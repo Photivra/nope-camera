@@ -6982,6 +6982,7 @@ NopeCore	VideoPlan/allowsPhotos	var allowsPhotos: Bool { get }
 NopeCore	VideoPlan/bitsPerSecond	let bitsPerSecond: Int?
 NopeCore	VideoPlan/estimatedBytesPerSecond	var estimatedBytesPerSecond: Double? { get }
 NopeCore	VideoPlan/fastestRateOfTwoFiles	static let fastestRateOfTwoFiles: VideoFrameRate
+NopeCore	VideoPlan/fastestRateOfTwoOpenGateFiles	static let fastestRateOfTwoOpenGateFiles: VideoFrameRate
 NopeCore	VideoPlan/fastestUsualFrameRate	static let fastestUsualFrameRate: VideoFrameRate
 NopeCore	VideoPlan/fileFrameRate	var fileFrameRate: VideoFrameRate { get }
 NopeCore	VideoPlan/format	var format: VideoFormat { get }

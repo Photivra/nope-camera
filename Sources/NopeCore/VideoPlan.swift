@@ -201,18 +201,57 @@ public struct VideoPlan: Equatable, Sendable {
     ///
     /// Measured on an iPhone 16 Pro Max, iOS 27.2, in HEVC: its encoder keeps up with about 86 4K frames a
     /// second while the camera runs, and two files at 60 fps need 120, so about three frames in ten were
-    /// lost. With one file at 60 fps, and with two at 30, none was. No app can raise it.
+    /// lost. With one file at 60 fps, and with two at 30, none was. No app can raise it. A size larger than
+    /// 4K has its own limit (``fastestRateOfTwoOpenGateFiles``).
     public static let fastestRateOfTwoFiles: VideoFrameRate = 30
 
-    /// The rates too fast for two files at once (``fastestRateOfTwoFiles``): those above it that some size of
-    /// 4K or larger has. A rate that only a smaller size has isn't limited.
+    /// The fastest rate two files of a video larger than 4K, which is open gate, are recorded at together, in
+    /// frames per second (``fastestRateOfTwoFiles`` is 4K's).
+    ///
+    /// At 30 fps an iPhone 16 Pro Max, iOS 27.2, lost about 8% of the frames of both files in six takes of
+    /// six (4032 × 3024, HEVC, 2026-12-31).
+    ///
+    /// **Assumption:** 25 fps loses none. By the pixels, 86 frames of 4K a second are about 58 of open gate,
+    /// and two files at 25 fps need 50; not measured yet.
+    public static let fastestRateOfTwoOpenGateFiles: VideoFrameRate = 25
+
+    /// Whether the encoder keeps up with two files at once in this size, at this rate. A size smaller than
+    /// 4K isn't limited.
+    ///
+    /// - Parameters:
+    ///   - size: The size.
+    ///   - rate: The frame rate.
+    /// - Returns: `false` for a rate above the size's limit.
+    private static func keepsUpWithTwoFiles(_ size: VideoFormatOption, at rate: VideoFrameRate) -> Bool {
+        let pixels = size.dimensions.pixelCount
+        guard pixels >= mostPixelsCompared else { return true }
+        return rate <= (pixels > mostPixelsCompared ? fastestRateOfTwoOpenGateFiles : fastestRateOfTwoFiles)
+    }
+
+    /// The rates too fast for two files at once: those some size of 4K or larger has, and none of these
+    /// keeps up with. A rate that only a smaller size has isn't limited.
     ///
     /// - Parameter sizes: The sizes the recording can have.
     /// - Returns: The rates, rising. Empty when the sizes have no other rate, which a recording then keeps.
     static func ratesTooFastForTwoFiles(of sizes: [VideoFormatOption]) -> [VideoFrameRate] {
         let large = sizes.filter { $0.dimensions.pixelCount >= mostPixelsCompared }
-        let tooFast = frameRates(of: large).filter { $0 > fastestRateOfTwoFiles }
+        let tooFast = frameRates(of: large).filter { rate in
+            !large.contains { $0.frameRates.contains(rate) && keepsUpWithTwoFiles($0, at: rate) }
+        }
         return tooFast == frameRates(of: sizes) ? [] : tooFast
+    }
+
+    /// The sizes two files at once are recorded in at a rate, for an app that always records the largest
+    /// size: open gate gives way to 4K at a rate only 4K keeps up with, so the person's rate stays.
+    ///
+    /// - Parameters:
+    ///   - sizes: The sizes the recording can have.
+    ///   - rate: The frame rate, or `nil` when there is none.
+    /// - Returns: The sizes that keep up, or all of them when none of 4K or larger does.
+    static func sizesOfTwoFiles(_ sizes: [VideoFormatOption], at rate: VideoFrameRate?) -> [VideoFormatOption] {
+        guard let rate, !ratesTooFastForTwoFiles(of: sizes).contains(rate) else { return sizes }
+        let keepingUp = sizes.filter { $0.frameRates.contains(rate) && keepsUpWithTwoFiles($0, at: rate) }
+        return keepingUp.isEmpty ? sizes : keepingUp
     }
 
     /// Whether a recording makes two files at once: one with a picture style and the unmodified one.
@@ -244,7 +283,9 @@ public struct VideoPlan: Equatable, Sendable {
     /// strongest weaker level any size has.
     ///
     /// While the recording makes two files, one with a picture style and the unmodified one, a 4K video is
-    /// recorded at up to ``fastestRateOfTwoFiles``. The person's own rate comes back with one file.
+    /// recorded at up to ``fastestRateOfTwoFiles`` and open gate at up to ``fastestRateOfTwoOpenGateFiles``.
+    /// An app that always records the largest size takes 4K at the rates between them. The person's own rate
+    /// and the largest size come back with one file.
     ///
     /// - Parameters:
     ///   - settings: The person's choices.
@@ -279,11 +320,14 @@ public struct VideoPlan: Equatable, Sendable {
             let tooFast = makesTwoFiles ? Self.ratesTooFastForTwoFiles(of: sizes) : []
             return Self.nearest(to: wanted, in: Self.frameRates(of: sizes).filter { !tooFast.contains($0) })
         }
+        let largestRate = rate(in: sizes)
         guard
             let option = app.recordsLargestSize
-                ? Self.largest(of: sizes, at: rate(in: sizes), stabilized: settings.stabilization)
+                ? Self.largest(
+                    of: makesTwoFiles ? Self.sizesOfTwoFiles(sizes, at: largestRate) : sizes, at: largestRate,
+                    stabilized: settings.stabilization)
                 : sizes.first(where: { $0.resolution == settings.resolution }) ?? Self.largest(of: sizes, at: nil),
-            let rate = app.recordsLargestSize ? rate(in: sizes) : rate(in: [option])
+            let rate = app.recordsLargestSize ? largestRate : rate(in: [option])
         else { return nil }
         self.option = option
         self.timeLapse = timeLapse
@@ -550,7 +594,8 @@ public struct VideoChoices: Equatable, Sendable {
     public let frameRates: [VideoFrameRate]
 
     /// The ``frameRates`` that can't be recorded now, rising: a 4K video with a picture style and the
-    /// unmodified video beside it is recorded at up to ``VideoPlan/fastestRateOfTwoFiles``. An interface
+    /// unmodified video beside it is recorded at up to ``VideoPlan/fastestRateOfTwoFiles``, and open gate at
+    /// up to ``VideoPlan/fastestRateOfTwoOpenGateFiles`` where no 4K has the rate. An interface
     /// dims them and says why. Empty with one file.
     public let frameRatesTooFastForTwoFiles: [VideoFrameRate]
 
@@ -561,6 +606,10 @@ public struct VideoChoices: Equatable, Sendable {
     /// The stabilization the person asked for, which the largest size keeps.
     let stabilization: VideoStabilization
 
+    /// Whether the recording makes two files at once, so that a fast rate can have a smaller size
+    /// (``VideoPlan/sizesOfTwoFiles(_:at:)``).
+    let makesTwoFiles: Bool
+
     /// The size a frame rate is recorded in, in an app that always records the largest size
     /// (``VideoOptions/recordsLargestSize``): the largest the format in use has at that rate, with
     /// the person's stabilization, on the storage in use. A fast rate often has a smaller size
@@ -570,7 +619,9 @@ public struct VideoChoices: Equatable, Sendable {
     /// - Returns: The size, or `nil` for a rate that isn't offered, and in an app whose size is the
     ///   person's choice.
     public func resolution(at frameRate: VideoFrameRate) -> VideoResolution? {
-        VideoPlan.largest(of: largestSizes, at: frameRate, stabilized: stabilization)?.resolution
+        VideoPlan.largest(
+            of: makesTwoFiles ? VideoPlan.sizesOfTwoFiles(largestSizes, at: frameRate) : largestSizes, at: frameRate,
+            stabilized: stabilization)?.resolution
     }
 
     /// The stabilization levels of the format, size and frame rate in use, the weakest first, without
@@ -640,10 +691,12 @@ public struct VideoChoices: Equatable, Sendable {
         resolutions =
             app.recordsLargestSize ? [] : sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         frameRates = app.recordsLargestSize ? VideoPlan.frameRates(of: sizes) : plan?.option.frameRates ?? []
+        let makesTwoFiles =
+            plan.map { VideoPlan.makesTwoFiles(settings, format: $0.format, usesPictureStyle: usesPictureStyle) } ?? false
+        self.makesTwoFiles = makesTwoFiles
         frameRatesTooFastForTwoFiles =
             plan.map { plan in
-                VideoPlan.makesTwoFiles(settings, format: plan.format, usesPictureStyle: usesPictureStyle)
-                    ? VideoPlan.ratesTooFastForTwoFiles(of: app.recordsLargestSize ? sizes : [plan.option]) : []
+                makesTwoFiles ? VideoPlan.ratesTooFastForTwoFiles(of: app.recordsLargestSize ? sizes : [plan.option]) : []
             } ?? []
         stabilization = settings.stabilization
         slowMotion = plan.flatMap { plan in
@@ -654,7 +707,8 @@ public struct VideoChoices: Equatable, Sendable {
         stabilizationLevels =
             plan.map { plan in
                 guard app.recordsLargestSize else { return plan.option.stabilizationLevels(at: plan.frameRate) }
-                let levels = sizes.filter { $0.frameRates.contains(plan.frameRate) }
+                let levels = (makesTwoFiles ? VideoPlan.sizesOfTwoFiles(sizes, at: plan.frameRate) : sizes)
+                    .filter { $0.frameRates.contains(plan.frameRate) }
                     .flatMap { $0.stabilizationLevels(at: plan.frameRate) }
                 return VideoStabilization.allCases.filter(levels.contains)
             } ?? []

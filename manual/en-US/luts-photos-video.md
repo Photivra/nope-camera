@@ -35,7 +35,8 @@ you stop. The sound isn't changed.
 With [Also Save Unmodified](settings:settings.video.alsoSaveUnmodified) on, both videos are recorded at
 the same time, as two files, so they need twice the storage. In 4K they record at up to
 {fact:video.twoFilesRate}: faster rates are dimmed in {ui:Frame Rate}, and your own rate comes back when you turn
-the LUT or the switch off. If only the one with the LUT fails, the
+the LUT or the switch off. [Open gate](topic:video-size) then records at up to {fact:video.twoOpenGateFilesRate}, and
+faster rates in 4K. If only the one with the LUT fails, the
 other is saved and the camera says so. Photos have their own switch.
 
 {ui:Tone Curve with LUTs} is for photos only.

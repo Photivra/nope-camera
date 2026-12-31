@@ -80,6 +80,7 @@ struct ManualFactsTests {
         "mirrorFrontCamera.default": .compare { FactWords.onOff(FactWords.newSettings().mirrorsFrontCamera) },
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
         "video.twoFilesRate": .compare { VideoText.frameRate(VideoPlan.fastestRateOfTwoFiles) },
+        "video.twoOpenGateFilesRate": .compare { VideoText.frameRate(VideoPlan.fastestRateOfTwoOpenGateFiles) },
         "overlayOpacity.default": .compare { "\(FactorySettingsConfig.values.overlayOpacity.percent)%" },
         "overlayOpacity.lowest": .compare { "\(OverlayOpacity.percentRange.lowerBound)%" },
         "lensButtonsInMillimeters.default": .compare { FactWords.onOff(FactorySettingsConfig.values.showsFocalLengths) },

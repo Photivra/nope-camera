@@ -348,5 +348,9 @@
   "video.twoFilesRate": {
     "text": "30 fps",
     "compare": "VideoPlan.fastestRateOfTwoFiles (Sources/NopeCore/VideoPlan.swift)"
+  },
+  "video.twoOpenGateFilesRate": {
+    "text": "25 fps",
+    "compare": "VideoPlan.fastestRateOfTwoOpenGateFiles (Sources/NopeCore/VideoPlan.swift)"
   }
 }

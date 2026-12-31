@@ -21,6 +21,8 @@ choices. The line on the camera says which, such as 4K.
   size: 240 fps can mean 1080p.
 - **Stabilization.** A [level](topic:video-stabilization) you chose is kept, in the largest size
   that has it.
+- **Two files.** With a LUT and {ui:Also Save Unmodified} on, open gate records at up to
+  {fact:video.twoOpenGateFilesRate}, and faster rates in 4K.
 - **Where it is saved.** Some sizes can be recorded only to an
   [external drive](topic:record-to-a-drive). Without one, the next largest is used.
 

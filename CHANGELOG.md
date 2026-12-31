@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0 (the maintainer's decision of 2026-12-31): with a LUT and Also Save Unmodified both on, a video at 30 fps is recorded in 4K where it was open gate, and open gate stays at 24 and 25 fps. Two open gate files at 30 fps lost about 8% of their frames on an iPhone 16 Pro Max, in six takes of six. That two at 25 fps lose none is worked out from the pixels, not measured yet. With one file nothing changes.
+- Package: `VideoPlan.fastestRateOfTwoOpenGateFiles` is that limit, and `VideoChoices.resolution(at:)` answers with the size two files get.
 - Fixed, in development for 1.3.0: Record pressed while the camera is still taking a changed video setting shows a spinner until the recording starts by itself, and VoiceOver reads "Starting the camera…"; before, nothing showed that the press was taken (#22).
 - Package: `VideoModel.waitsToStart` is public and observed: record was pressed and the recording starts once the camera has a change. `CameraModel.canPressShutter` is `false` meanwhile (#22).
 - Fixed, in development for 1.3.0: when a LUT and Also Save Unmodified make two files of a recording, Keep This Video? asks again for the second file when it holds a detail the first question didn't name; the first answer covered both. A detail that Photivra Nope Camera leaves out is also recognized when a photo holds it written as XMP, and is not taken for an entry the app doesn't recognize; `docs/file-data.json` lists those names.

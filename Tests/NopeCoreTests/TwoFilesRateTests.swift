@@ -4,7 +4,8 @@ import Testing
 @testable import NopeCore
 
 /// A 4K video with a picture style and the unmodified video beside it records at up to
-/// ``VideoPlan/fastestRateOfTwoFiles``: no device measured encodes two faster ones without losing frames.
+/// ``VideoPlan/fastestRateOfTwoFiles``, and open gate at up to ``VideoPlan/fastestRateOfTwoOpenGateFiles``: no
+/// device measured encodes two faster ones without losing frames.
 struct TwoFilesRateTests {
     /// 4K up to 120 fps, Full HD up to 240.
     static let options = [
@@ -51,6 +52,44 @@ struct TwoFilesRateTests {
         #expect(uhd.plan?.frameRate == 30 && uhd.frameRatesTooFastForTwoFiles == [60, 120])
         let hd = Self.choices(app: VideoFixture.app) { $0.resolution = .hd1080 }
         #expect(hd.plan?.frameRate == 60 && hd.frameRatesTooFastForTwoFiles.isEmpty)
+    }
+
+    /// Open gate up to 30 fps and 4K up to 60, as an iPhone 16 Pro Max has them in HEVC.
+    static let openGate = [
+        VideoFormatOption(
+            format: .standard, resolution: .openGate, dimensions: PhotoDimensions(width: 4032, height: 3024),
+            frameRates: [24, 25, 30], stabilization: [.standard: [24, 25, 30]]),
+        VideoFixture.option(.standard, rates: [24, 25, 30, 60], levels: [.standard: [24, 25, 30, 60], .cinematic: [30]]),
+        VideoFixture.option(.standard, .hd1080, rates: [30, 60, 240]),
+    ]
+
+    /// Two open gate files keep up at 25 fps and not at 30, so 30 fps is recorded in 4K and stays 30.
+    @Test func openGateGivesWayToFourKAtThirty() {
+        let both = Self.choices(30, options: Self.openGate)
+        #expect(both.plan?.frameRate == 30 && both.plan?.option.resolution == .uhd4K)
+        #expect(both.frameRatesTooFastForTwoFiles == [60])
+        #expect([24, 25, 30, 240].map { both.resolution(at: $0) } == [.openGate, .openGate, .uhd4K, .hd1080])
+        #expect(both.resolution(at: 60) == .uhd4K, "a dimmed rate keeps its size")
+        #expect(both.stabilizationLevels == [.standard, .cinematic], "4K's levels")
+        let slower = Self.choices(25, options: Self.openGate)
+        #expect(slower.plan?.frameRate == 25 && slower.plan?.option.resolution == .openGate)
+        let faster = Self.choices(60, options: Self.openGate)
+        #expect(faster.plan?.frameRate == 30 && faster.plan?.option.resolution == .uhd4K)
+        let one = Self.choices(30, options: Self.openGate, unmodified: false)
+        #expect(one.plan?.option.resolution == .openGate && one.resolution(at: 30) == .openGate, "one file keeps open gate")
+    }
+
+    /// Without a 4K that has the rate, open gate is limited itself; also where the person chose the size.
+    @Test func openGateAloneIsLimited() {
+        let alone = Self.choices(30, options: [Self.openGate[0]])
+        #expect(alone.plan?.frameRate == 25 && alone.plan?.option.resolution == .openGate)
+        #expect(alone.frameRatesTooFastForTwoFiles == [30])
+        let chosen = Self.choices(30, options: Self.openGate, app: VideoFixture.app) { $0.resolution = .openGate }
+        #expect(chosen.plan?.frameRate == 25 && chosen.frameRatesTooFastForTwoFiles == [30])
+        // Nothing slower: it records what it has.
+        let only = VideoFormatOption(
+            format: .standard, resolution: .openGate, dimensions: PhotoDimensions(width: 4032, height: 3024), frameRates: [30])
+        #expect(Self.choices(30, options: [only]).plan?.frameRate == 30)
     }
 
     /// A lens with nothing slower records what it has.

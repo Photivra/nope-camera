@@ -78814,7 +78814,8 @@ let frameRatesTooFastForTwoFiles: [VideoFrameRate]
 ```
 
 The ``frameRates`` that can't be recorded now, rising: a 4K video with a picture style and the
-unmodified video beside it is recorded at up to ``VideoPlan/fastestRateOfTwoFiles``. An interface
+unmodified video beside it is recorded at up to ``VideoPlan/fastestRateOfTwoFiles``, and open gate at
+up to ``VideoPlan/fastestRateOfTwoOpenGateFiles`` where no 4K has the rate. An interface
 dims them and says why. Empty with one file.
 
 ## `VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:usesPictureStyle:)`
@@ -78848,6 +78849,17 @@ let largestSizes: [VideoFormatOption]
 
 The sizes of the format in use that can be recorded now, where the app always records the
 largest; empty where the person chooses the size.
+
+## `VideoChoices/makesTwoFiles`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let makesTwoFiles: Bool
+```
+
+Whether the recording makes two files at once, so that a fast rate can have a smaller size
+(``VideoPlan/sizesOfTwoFiles(_:at:)``).
 
 ## `VideoChoices/plan`
 
@@ -81516,7 +81528,25 @@ picture style and the unmodified one (``VideoSettings/alsoSavesUnmodified``).
 
 Measured on an iPhone 16 Pro Max, iOS 27.2, in HEVC: its encoder keeps up with about 86 4K frames a
 second while the camera runs, and two files at 60 fps need 120, so about three frames in ten were
-lost. With one file at 60 fps, and with two at 30, none was. No app can raise it.
+lost. With one file at 60 fps, and with two at 30, none was. No app can raise it. A size larger than
+4K has its own limit (``fastestRateOfTwoOpenGateFiles``).
+
+## `VideoPlan/fastestRateOfTwoOpenGateFiles`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static let fastestRateOfTwoOpenGateFiles: VideoFrameRate
+```
+
+The fastest rate two files of a video larger than 4K, which is open gate, are recorded at together, in
+frames per second (``fastestRateOfTwoFiles`` is 4K's).
+
+At 30 fps an iPhone 16 Pro Max, iOS 27.2, lost about 8% of the frames of both files in six takes of
+six (4032 × 3024, HEVC, 2026-12-31).
+
+**Assumption:** 25 fps loses none. By the pixels, 86 frames of 4K a second are about 58 of open gate,
+and two files at 25 fps need 50; not measured yet.
 
 ## `VideoPlan/fastestUsualFrameRate`
 
@@ -81655,7 +81685,9 @@ size, and the size is the largest that has that rate and the person's stabilizat
 strongest weaker level any size has.
 
 While the recording makes two files, one with a picture style and the unmodified one, a 4K video is
-recorded at up to ``fastestRateOfTwoFiles``. The person's own rate comes back with one file.
+recorded at up to ``fastestRateOfTwoFiles`` and open gate at up to ``fastestRateOfTwoOpenGateFiles``.
+An app that always records the largest size takes 4K at the rates between them. The person's own rate
+and the largest size come back with one file.
 
 - Parameters:
   - settings: The person's choices.
@@ -81787,8 +81819,8 @@ internal, declared in `Sources/NopeCore/VideoPlan.swift`
 static func ratesTooFastForTwoFiles(of sizes: [VideoFormatOption]) -> [VideoFrameRate]
 ```
 
-The rates too fast for two files at once (``fastestRateOfTwoFiles``): those above it that some size of
-4K or larger has. A rate that only a smaller size has isn't limited.
+The rates too fast for two files at once: those some size of 4K or larger has, and none of these
+keeps up with. A rate that only a smaller size has isn't limited.
 
 - Parameter sizes: The sizes the recording can have.
 - Returns: The rates, rising. Empty when the sizes have no other rate, which a recording then keeps.
@@ -81837,6 +81869,22 @@ let replacesChosenFormat: Bool
 
 Whether the person chose another format, which this lens or storage doesn't have. The
 format line then says which one is recorded instead.
+
+## `VideoPlan/sizesOfTwoFiles(_:at:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func sizesOfTwoFiles(_ sizes: [VideoFormatOption], at rate: VideoFrameRate?) -> [VideoFormatOption]
+```
+
+The sizes two files at once are recorded in at a rate, for an app that always records the largest
+size: open gate gives way to 4K at a rate only 4K keeps up with, so the person's rate stays.
+
+- Parameters:
+  - sizes: The sizes the recording can have.
+  - rate: The frame rate, or `nil` when there is none.
+- Returns: The sizes that keep up, or all of them when none of 4K or larger does.
 
 ## `VideoPlan/soundChannels`
 
