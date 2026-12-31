@@ -5937,7 +5937,7 @@ Applies an offer or settings that arrived while something was in the way, or jus
 to a mode that is offered, and restarts the camera when it would record something else.
 
 Called when either changes and when a recording ends. A photo or series in progress is
-waited for.
+waited for, also one that began while the microphone access was read.
 
 ## `CameraModel/areControlsLocked`
 
@@ -6190,6 +6190,19 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 The burst speeds offered on the selected lens: Fast, and Slow unless Fast measured under
 ``DriveModel/slowBurstMinimumFastRate`` on it in this session.
+
+## `CameraModel/cameraChanges`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var cameraChanges: Int { get set }
+```
+
+How many changes of what the camera runs are under way, from the moment one is asked for until the
+camera has it. iOS ends a recording whose camera is set up again, so a recording starts only while
+this is 0 (``startRecording()``), and a change waits for a recording's end
+(``cameraModeChangeBlocker``).
 
 ## `CameraModel/cameraModeChangeBlocker`
 
@@ -8857,6 +8870,17 @@ internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
 Reads the space the device keeps free for ProRes recordings, and restarts the camera in another
 format when ProRes can, or can no longer, be recorded to the device.
 
+## `CameraModel/recordingChangeWaitSeconds`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor static let recordingChangeWaitSeconds: Double
+```
+
+The longest a recording waits for the camera to have a change, in seconds. An assumption, to be
+confirmed on a device: on an iPhone 16 Pro Max a change took about 3 seconds.
+
 ## `CameraModel/recordingHoldsWhiteBalance`
 
 internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
@@ -9855,6 +9879,10 @@ internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
 ```
 
 Starts a recording, if one can start now.
+
+While the camera is being set up for a change, the recording waits for it, and then has it. Another
+press meanwhile changes nothing. When the camera can't record after the change, or doesn't have it
+within ``recordingChangeWaitSeconds``, the state says that nothing was recorded.
 
 ## `CameraModel/startRecording(afterSeconds:)`
 
@@ -80921,6 +80949,17 @@ public, declared in `Sources/NopeCore/VideoModel.swift`
 
 The device's external drives, or `nil` in an app that records to none. The app sets it once,
 before the camera starts.
+
+## `VideoModel/waitsToStart`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var waitsToStart: Bool
+```
+
+Whether record was pressed while the camera was being set up for a change: the recording starts
+once it is, so another press starts none (`CameraModel.startRecording()`).
 
 ## `VideoOptions`
 
