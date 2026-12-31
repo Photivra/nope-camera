@@ -30,9 +30,17 @@ struct HeldRecordingQuestionTests {
         question.answer()
         question.isShown = false
         #expect(!question.showsAgain(isHeld: true))
+        // The next one, also the second file of the same recording, shows after the pause: iOS may still be
+        // closing the alert.
         question.follow(isHeld: false)
+        #expect(!question.showsAgain(isHeld: false))
         question.follow(isHeld: true)
-        #expect(question.isShown && !question.isAnswered)
+        #expect(!question.isShown && !question.isAnswered && question.showsAgain(isHeld: true))
+        // Also when both changes come as one.
+        question.isShown = true
+        question.answer()
+        question.follow(isHeld: true)
+        #expect(!question.isShown && question.showsAgain(isHeld: true))
         #expect(HeldRecordingQuestion.pauseBeforeShowingAgain == .milliseconds(500))
     }
 }
