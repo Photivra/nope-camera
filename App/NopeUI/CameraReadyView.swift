@@ -173,6 +173,10 @@ struct CameraReadyView: View {
     /// The measured height of the column layout's status on the picture beside a strip-style
     /// column, in points, as it was while Q's panel was closed: the panel starts under it.
     @State private var columnPictureStatusHeight: CGFloat = 0
+
+    /// How far under the top of the picture's rows the lowest warning or banner reaches, in points,
+    /// measured (``PictureOverlay/noticesReachChanged``); zero while there is none.
+    @State private var noticesReach: CGFloat = 0
     /// The measured height of the column layout's format line in Video, in points (``columnFormatLine``).
     @State private var columnFormatLineHeight = HeightAtTextSize()
     /// The height of the column layout's picture, in points: its own size, measured where no
@@ -1673,6 +1677,14 @@ struct CameraReadyView: View {
     /// Whether this is the column of the open iPhone Duo, turned: no side strip, and no popovers.
     private var isTurnedDuoColumn: Bool { layout == .column && !hasSideStrip && !offersPopovers }
 
+    /// Whether Q's panel in the column layout starts under the warnings and banners on the picture:
+    /// while there are any on the closed iPhone Duo held upright, whose panel is nearly as wide as
+    /// the picture and lay on them ("Battery Low"; iOS 27.2 Simulator). Elsewhere they have room
+    /// beside the panel.
+    private var keepsNoticesOverPanel: Bool {
+        layout == .column && hasSideStrip && horizontalSizeClass == .compact && !rotation.isSideways && noticesReach > 0
+    }
+
     /// Whether the row above the column layout's picture is too narrow for the sound meter.
     private var columnRowLacksRoomForMeter: Bool {
         hasSideStrip && horizontalSizeClass == .compact
@@ -2469,9 +2481,12 @@ struct CameraReadyView: View {
                     QuickPanelMetrics.columnInset),
                 // Under the status where it lies above the picture: the picture's top in the area.
                 // On the picture of the open iPhone Duo, turned, under the status there.
+                // On the closed one, under the warnings and banners while there are any.
                 statusHeight: QuickPanelMetrics.columnStatusReach(
                     pictureTop: (columnAreaSize.height - columnPictureHeight) / 2 + columnPictureDrop,
-                    statusHeight: isTurnedDuoColumn ? columnPictureStatusHeight : 0, isOnPicture: !columnStatusLiesOutside)
+                    statusHeight: keepsNoticesOverPanel ? noticesReach : isTurnedDuoColumn ? columnPictureStatusHeight : 0,
+                    isOnPicture: keepsNoticesOverPanel || !columnStatusLiesOutside),
+                holdsNotices: keepsNoticesOverPanel
             ) {
                 if isQuickMenuOpen {
                     QuickPanel(context: context, isPresented: $showsQuickMenu, openSettings: openSettings)
@@ -2568,7 +2583,7 @@ struct CameraReadyView: View {
             .overlay {
                 PictureOverlay(
                     model: model, settings: settings, isColumn: isColumn, insets: pictureInsets(isColumn: isColumn),
-                    middleFrameChanged: { pictureMiddleFrame = $0 }
+                    middleFrameChanged: { pictureMiddleFrame = $0 }, noticesReachChanged: { noticesReach = $0 }
                 ) {
                     if isColumn {
                         // Above the picture where the space there holds it (``columnStatusLiesOutside``).
@@ -2655,7 +2670,10 @@ struct CameraReadyView: View {
         guard isQuickMenuOpen, let panel = quickPanelFrame else { return insets }
         let covered = pictureFrame.intersection(panel)
         guard !covered.isNull, covered.width > 0, covered.height > 0 else { return insets }
-        if isColumn {
+        if isColumn, keepsNoticesOverPanel {
+            // The rows keep their width over the panel, so the warnings stay as they were.
+            insets.bottom = pictureFrame.maxY - max(panel.minY, pictureFrame.minY)
+        } else if isColumn {
             insets.trailing = VideoPictureFrame.panelInset(
                 picture: pictureFrame, panel: panel, isRightToLeft: layoutDirection == .rightToLeft)
         } else {

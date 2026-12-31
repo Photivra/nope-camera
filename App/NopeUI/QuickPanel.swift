@@ -948,10 +948,15 @@ enum QuickPanelMetrics {
     ///     in points; zero where it is on the picture.
     ///   - areaHeight: The picture area's height, in points.
     ///   - panelHeight: The panel's height with all its content, in points.
+    ///   - holdsNotices: Whether the height is down to a warning's or a banner's lower edge. Those
+    ///     are never covered while half the area is left for the panel, which then scrolls.
     /// - Returns: The status's height, or zero.
-    static func columnTopInset(statusHeight: CGFloat, areaHeight: CGFloat, panelHeight: CGFloat) -> CGFloat {
-        guard statusHeight > 0, panelHeight <= areaHeight - statusHeight - 2 * columnInset else { return 0 }
-        return statusHeight
+    static func columnTopInset(
+        statusHeight: CGFloat, areaHeight: CGFloat, panelHeight: CGFloat, holdsNotices: Bool = false
+    ) -> CGFloat {
+        guard statusHeight > 0 else { return 0 }
+        let fits = panelHeight <= areaHeight - statusHeight - 2 * columnInset
+        return fits || (holdsNotices && statusHeight <= areaHeight / 2) ? statusHeight : 0
     }
 
     /// Where the panel sits in the column layout, measured down from the top of the picture area
@@ -1010,6 +1015,10 @@ struct QuickPanelColumnLayout: Layout {
     /// the panel leaves free while it fits under it; zero where the status is on the picture.
     let statusHeight: CGFloat
 
+    /// Whether ``statusHeight`` is down to a warning's or a banner's lower edge, which the panel
+    /// leaves free also where it then scrolls.
+    let holdsNotices: Bool
+
     /// Creates the layout.
     ///
     /// - Parameters:
@@ -1017,9 +1026,11 @@ struct QuickPanelColumnLayout: Layout {
     ///     points.
     ///   - statusHeight: The height at the area's top that the status above the picture takes,
     ///     in points.
-    init(quickLineInset: CGFloat, statusHeight: CGFloat = 0) {
+    ///   - holdsNotices: Whether that height is down to a warning's or a banner's lower edge.
+    init(quickLineInset: CGFloat, statusHeight: CGFloat = 0, holdsNotices: Bool = false) {
         self.quickLineInset = quickLineInset
         self.statusHeight = statusHeight
+        self.holdsNotices = holdsNotices
     }
 
     /// The whole space offered.
@@ -1044,7 +1055,7 @@ struct QuickPanelColumnLayout: Layout {
         for subview in subviews {
             let content = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             let top = QuickPanelMetrics.columnTopInset(
-                statusHeight: statusHeight, areaHeight: bounds.height, panelHeight: content.height)
+                statusHeight: statusHeight, areaHeight: bounds.height, panelHeight: content.height, holdsNotices: holdsNotices)
             let placement = QuickPanelMetrics.columnPlacement(
                 areaHeight: bounds.height - top, quickLine: bounds.height - top - quickLineInset, panelHeight: content.height)
             subview.place(
