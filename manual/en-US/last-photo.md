@@ -44,7 +44,6 @@ In Settings › Screen, set [Last Photo Opens](settings:settings.lastPhotoOpens)
   preview; older ones show **{ui:Saved in Photos}**. **{ui:Viewer: Clear}** there empties Last
   Photo until your next photo. Photos keeps them.
 - A video shows its first frame and length. {ui:Play it in Photos. The app keeps no copy of the video.}
-- After you change to Photo, a spinner stands here while your last video is still saving.
 - If a new photo arrives, tap **{ui:New Photo}**.
 - Leaving the app closes the viewer and empties Last Photo.
 - The Lock Screen camera has no previews, **{ui:Share…}** or **{ui:Open in Photos}**, and
