@@ -25,9 +25,9 @@ extension NopeAppUITests {
     static let clippedTextPages: [(row: String, title: String)] = [
         ("settings.presets", "Presets"), ("settings.formats", "Format"),
         ("settings.allPhotoSettings", allPhotoSettingsTitle), ("settings.copies", "HEIF and JPEG Copies"),
-        ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each File"),
+        ("settings.photoSize", "Photo Size"), ("settings.fastShutter", "Fast Shutter"),
+        ("settings.shootingModes", "Shooting Modes"), ("settings.details", "Details in Each File"),
         ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
-        ("settings.fastShutter", "Fast Shutter"), ("settings.shootingModes", "Shooting Modes"),
         ("settings.overlays", "Viewfinder Overlays"), ("settings.overlayOpacity", "Overlay Opacity"),
         ("settings.manualControls", "Manual Controls"),
         ("settings.accessibility", "Accessibility"),
@@ -246,6 +246,8 @@ extension NopeAppUITests {
     ///   - sideways: Whether the iPhone is turned sideways once Settings is open.
     @MainActor
     func sweepSettingsForClippedText(largest: Bool, sideways: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+        // Every page is visited, and each finding reported, not only the first page's.
+        continueAfterFailure = true
         // Settings opens at launch: at the largest size the camera's Settings button is inside
         // its scrolling panel, and this test is about Settings, not the way to it.
         let app = launchOnSettingsPage(
@@ -262,7 +264,7 @@ extension NopeAppUITests {
         if largest && !sideways {
             for identifier in Self.oneWordRows { assertOneWordTitleIsWhole(app, identifier, file: file, line: line) }
         }
-        for page in Self.clippedTextPages {
+        for (index, page) in Self.clippedTextPages.enumerated() {
             let row = settingsListElement(app, page.row, file: file, line: line)
             XCTAssertTrue(row.exists, "\(page.row) is in Settings", file: file, line: line)
             row.tap()
@@ -275,6 +277,15 @@ extension NopeAppUITests {
                 auditsTop: sideways || Self.clippedTextTopsAuditedHere(largest: largest).contains(page.title),
                 file: file, line: line)
             app.backButton.tap()
+            // The pages All Photo Settings opens follow each other, so it stays open between them: at the
+            // largest size, finding its row in the Settings list took minutes.
+            let next = Self.clippedTextPages.dropFirst(index + 1).first?.row
+            if let next, Self.rowsOnAllPhotoSettings.contains(page.row), Self.rowsOnAllPhotoSettings.contains(next) {
+                XCTAssertTrue(
+                    app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 10), "back to All Photo Settings from \(page.title)",
+                    file: file, line: line)
+                continue
+            }
             leaveAllPhotoSettings(app, after: page.row, file: file, line: line)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
         }
@@ -309,6 +320,46 @@ extension NopeAppUITests {
     func testSettingsPagesHaveNoClippedTextSidewaysAtTheLargestSize() throws {
         try XCTSkipIf(isPad, "the iPad turns its whole window; covered upright on iPad")
         try sweepSettingsForClippedText(largest: true, sideways: true)
+    }
+
+    /// "When controls are hidden", the heading over Keep Scopes and Readout on All Photo Settings, grows
+    /// at every text size and isn't cut (issue #447): the measurement behind the audit's "Text clipped"
+    /// on it at the default size, while the screen recording showed it whole on one line (iPhone 18 Pro
+    /// Simulator, iOS 27.2). Measured in the footnote style, the smallest a section heading is set in.
+    @MainActor
+    func testTheHiddenControlsHeadingIsWholeAtEveryTextSize() throws {
+        let words = "When controls are hidden"
+        var previous: CGFloat?
+        var measured: [String] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.allPhotoSettings", row: "settings.cleanViewScopes", title: Self.allPhotoSettingsTitle,
+                extraArguments: size)
+        } measure: { app, category in
+            let heading = app.staticTexts[words].firstMatch
+            let window = app.windows.firstMatch.frame
+            let bar = app.navigationBars.firstMatch.frame
+            // In Settings' own list: on an iPad the middle of the window isn't on it.
+            scrollSettings(app, to: heading)
+            settle()
+            XCTAssertTrue(heading.exists, category)
+            let frame = heading.frame
+            XCTAssertTrue(frame.minY >= bar.maxY && frame.maxY <= window.maxY, "the heading is on screen at \(category): \(frame)")
+            assertHoldsItsWholeText(
+                heading, words, style: .footnote,
+                category: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category), in: app)
+            measured.append("\(category): \(frame.width) × \(frame.height)")
+            if let previous { XCTAssertGreaterThan(frame.height, previous, "the heading isn't taller at \(category)") }
+            previous = frame.height
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "The heading at \(category)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
+        attachment.name = "When controls are hidden heights"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     /// Sideways at the largest size, the search field scrolls away with the list (finding 3.6):

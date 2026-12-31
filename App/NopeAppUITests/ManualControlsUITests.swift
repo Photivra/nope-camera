@@ -99,7 +99,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons["Presets"].appears(timeout: 5))
         XCTAssertLessThanOrEqual(whiteBalance.frame.maxX, place.minX)
         XCTAssertGreaterThanOrEqual(whiteBalance.frame.minX, app.windows.firstMatch.frame.minX)
-        if isPad { XCTAssertEqual(whiteBalance.frame.minX, atRest.minX, accuracy: 1, "the row slid on an iPad") }
+        // By its middle: the ring around an open control is part of its frame.
+        if isPad { XCTAssertEqual(whiteBalance.frame.midX, atRest.midX, accuracy: 1, "the row slid on an iPad") }
         XCTAssertEqual(more.frame, place, "Manual Tools moved")
     }
 

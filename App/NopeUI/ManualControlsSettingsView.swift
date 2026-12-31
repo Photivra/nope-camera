@@ -84,6 +84,7 @@ struct ManualControlsSettingsView: View {
                     }
                     .disabled(Self.isLastShown(control, hidden: settings.hiddenManualControls))
                     .accessibilityIdentifier(Self.identifier(of: control))
+                    .environment(\.switchRowWords, ControlText.name(control).split(whereSeparator: \.isWhitespace).map(String.init))
                 }
             } header: {
                 ManualControlsSettingsText.controlsShown

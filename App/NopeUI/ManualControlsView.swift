@@ -81,6 +81,9 @@ struct SlidingControls: View {
     /// Where the controls are now.
     @State private var places = ControlPlaces()
 
+    /// Whether the controls are wider than the row, so that it slides.
+    @State private var slides = true
+
     /// Whether Reduce Motion is on.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -115,7 +118,7 @@ struct SlidingControls: View {
                     ForEach(controls, id: \.self) { control in
                         ControlReadout(
                             model: model, control: control, isOpen: openControl == control,
-                            isDimmed: openControl != nil && openControl != control
+                            isDimmed: openControl != nil && openControl != control, rowSlides: slides
                         ) {
                             openControl = openControl == control ? nil : control
                         }
@@ -130,6 +133,9 @@ struct SlidingControls: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width } action: { _, isWider in
+                slides = isWider
+            }
             .fixedSize(horizontal: false, vertical: true)
             .edgeFade(axis: .horizontal, length: ManualControlRow.fade)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
@@ -296,6 +302,9 @@ struct ControlReadout: View {
     /// Whether another control's dial is open.
     let isDimmed: Bool
 
+    /// Whether the row slides under a swipe, which ends a press by itself.
+    let rowSlides: Bool
+
     /// Opens or closes the dial.
     let toggle: () -> Void
 
@@ -316,8 +325,13 @@ struct ControlReadout: View {
     ///   - control: The control.
     ///   - isOpen: Whether its dial is open.
     ///   - isDimmed: Whether another control's dial is open. Defaults to `false`.
+    ///   - rowSlides: Whether the row slides under a swipe. Defaults to `true`.
     ///   - toggle: Opens or closes the dial.
-    init(model: CameraModel, control: ManualControl, isOpen: Bool, isDimmed: Bool = false, toggle: @escaping () -> Void) {
+    init(
+        model: CameraModel, control: ManualControl, isOpen: Bool, isDimmed: Bool = false, rowSlides: Bool = true,
+        toggle: @escaping () -> Void
+    ) {
+        self.rowSlides = rowSlides
         self.model = model
         self.control = control
         self.isOpen = isOpen
@@ -374,6 +388,9 @@ struct ControlReadout: View {
             value
         }
         .buttonStyle(ManualControlStyle(look: look, isOpen: isOpen, isDimmed: isDimmed, isPressed: $isPressed))
+        // Only where nothing slides: beside a sliding row's own drag it could keep the row from sliding.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: ManualControlHold.moveDistance).onChanged { _ in hold.move() }, isEnabled: !rowSlides)
         .task(id: isPressed) { await waitForHold() }
         .sensoryFeedback(NopeHaptic.controlToAuto, trigger: holds)
         .accessibilityElement(children: .ignore)

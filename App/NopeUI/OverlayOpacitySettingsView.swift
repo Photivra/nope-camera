@@ -190,7 +190,9 @@ struct OverlayOpacitySample: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Self.scenes.indices, id: \.self) { index in
+                // One picture with one name: the tile's own words are drawing, not text to read.
                 control
+                    .accessibilityHidden(true)
                     .padding(NopeSpace.s)
                     .frame(maxWidth: .infinity)
                     .background(Self.scenes[index].color)
@@ -203,13 +205,32 @@ struct OverlayOpacitySample: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    /// "ISO 100" on a tile, as in the manual controls.
+    /// The tile's small name.
+    private static var name: Text { Text(verbatim: "ISO").font(NopeFont.readoutMode) }
+
+    /// The tile's value.
+    private static var value: Text { Text(100, format: .number).font(NopeFont.dialValue) }
+
+    /// "ISO 100" on a tile, as in the manual controls. Drawn as a picture in the room the texts would take:
+    /// it shows the camera, and is not text to read on this page.
     private var control: some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
-            Text(verbatim: "ISO").font(NopeFont.readoutMode)
-            Text(100, format: .number).font(NopeFont.dialValue)
+            Self.name
+            Self.value
         }
-        .foregroundStyle(NopeColor.label)
+        .hidden()
+        .overlay {
+            Canvas { context, size in
+                let name = context.resolve(Self.name.foregroundStyle(NopeColor.label))
+                let value = context.resolve(Self.value.foregroundStyle(NopeColor.label))
+                let nameSize = name.measure(in: size)
+                let baseline = max(name.firstBaseline(in: size), value.firstBaseline(in: size))
+                context.draw(name, at: CGPoint(x: 0, y: baseline - name.firstBaseline(in: size)), anchor: .topLeading)
+                context.draw(
+                    value, at: CGPoint(x: nameSize.width + NopeSpace.xxs, y: baseline - value.firstBaseline(in: size)),
+                    anchor: .topLeading)
+            }
+        }
         .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget)
         .nopeBackground(.tile, in: RoundedRectangle(cornerRadius: NopeRadius.small))
     }

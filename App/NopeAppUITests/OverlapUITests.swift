@@ -173,35 +173,55 @@ final class OverlapUITests: XCTestCase {
     }
 
     /// An aid that doesn't fit is removed, not covered, and comes back when there is room again,
-    /// on every device: at the largest text size below the accessibility sizes, on the manual
-    /// camera with every aid and false color, the White Balance dial and the Timer card take the
+    /// on the iPhone: on the manual camera the White Balance dial and the Timer card take the
     /// room of at least one aid that showed before; each one that left comes back when the card
-    /// and the dial close. On the iPhone 18 Pro Simulator (402 points) the legend leaves in
-    /// portrait; the iPad turns sideways, where the readout leaves (iPad Air 11-inch (M4)
-    /// Simulator, iOS 27.2: in portrait every aid fits). The 375-point iPhone's own steps are
+    /// and the dial close. On the iPhone 18 Pro Simulator (402 points) the readout leaves in
+    /// portrait, with every aid and zebras at the default text size. At the largest text size below
+    /// the accessibility sizes nothing has to leave there since the dials are lower (#442), so only
+    /// the overlaps are checked. On the iPad, sideways at that text size, every aid stays: since the
+    /// lower dials there is room for all of them (iPad Air 11-inch (M4) Simulator, iOS 27.2), and
+    /// the test checks that none leaves without need. The 375-point iPhone's own steps are
     /// `testAnAidThatDoesNotFitIsRemovedAndComesBack`.
     @MainActor
     func testAnAidLeavesForADialAndACardAndComesBack() {
-        let app = launch(
-            Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText,
-            orientation: isPad ? .landscapeLeft : .portrait)
+        let extraLarge = Self.everyOverlayWithFalseColor + Self.extraLargeText
+        openAndCloseDialAndCard(extraLarge, "XXXL", needsRoom: false)
+        if !isPad { openAndCloseDialAndCard(Self.everyOverlayWithZebras, "default size", needsRoom: true) }
+    }
+
+    /// Opens the White Balance dial and the Timer card over the aids and closes them again.
+    /// Nothing may overlap, and every aid that left must come back.
+    ///
+    /// - Parameters:
+    ///   - aids: The aids and the text size, as launch arguments.
+    ///   - name: What a failure calls them.
+    ///   - needsRoom: Whether at least one aid must leave.
+    @MainActor
+    private func openAndCloseDialAndCard(_ aids: [String], _ name: String, needsRoom: Bool) {
+        let app = launch(Self.manual + aids + Self.busyStatus, orientation: isPad ? .landscapeLeft : .portrait)
         let before = shownAids(app)
-        NSLog("Aids before: %@", before.sorted().joined(separator: ", "))
-        XCTAssertFalse(before.isEmpty, "no aid is shown before the dial and the card open")
-        XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
-        XCTAssertTrue(tap(app, "Timer"), "no Timer card")
+        NSLog("Aids before, %@: %@", name, before.sorted().joined(separator: ", "))
+        XCTAssertFalse(before.isEmpty, "\(name): no aid is shown before the dial and the card open")
+        XCTAssertTrue(tap(app, "White Balance"), "\(name): no White Balance dial")
+        XCTAssertTrue(tap(app, "Timer"), "\(name): no Timer card")
         waitForStillLayout(app, timeout: .seconds(1))
         let squeezed = shownAids(app)
         let removed = before.subtracting(squeezed)
-        NSLog("Aids with the dial and the card: %@; removed: %@", squeezed.sorted().joined(separator: ", "), removed.sorted().joined(separator: ", "))
-        XCTAssertFalse(removed.isEmpty, "no aid made room for the dial and the card: \(squeezed.sorted())")
-        assertNoOverlaps(app, "White Balance dial and Timer card at XXXL")
-        XCTAssertTrue(tap(app, "Single"), "the Timer card didn't close")
-        XCTAssertTrue(tap(app, "White Balance"), "the White Balance dial didn't close")
-        for aid in removed.sorted() {
-            XCTAssertTrue(overlapElement(app, aid).appears(timeout: 5), "\(aid) didn't come back")
+        NSLog(
+            "Aids with the dial and the card, %@: %@; removed: %@", name, squeezed.sorted().joined(separator: ", "),
+            removed.sorted().joined(separator: ", "))
+        if needsRoom {
+            XCTAssertFalse(removed.isEmpty, "\(name): no aid made room for the dial and the card: \(squeezed.sorted())")
+        } else if isPad {
+            XCTAssertEqual(removed, [], "\(name): an aid left though the iPad has room")
         }
-        assertNoOverlaps(app, "dial and card closed at XXXL")
+        assertNoOverlaps(app, "White Balance dial and Timer card, \(name)")
+        XCTAssertTrue(tap(app, "Single"), "\(name): the Timer card didn't close")
+        XCTAssertTrue(tap(app, "White Balance"), "\(name): the White Balance dial didn't close")
+        for aid in removed.sorted() {
+            XCTAssertTrue(overlapElement(app, aid).appears(timeout: 5), "\(name): \(aid) didn't come back")
+        }
+        assertNoOverlaps(app, "dial and card closed, \(name)")
     }
 
     /// On a 375-point iPhone in portrait with the manual controls on, an aid that doesn't fit is

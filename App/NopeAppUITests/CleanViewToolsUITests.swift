@@ -95,4 +95,46 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
         try audit(app, checksContrast: !isPad)
     }
+
+    /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and
+    /// a line of each is larger at each size than at the one before. The measurement behind the audit's
+    /// "Dynamic Type font sizes are unsupported" on Keep Guides and Exposure Aids at the default size (iPad
+    /// Air 11-inch (M4) Simulator, iOS 27.2). Nothing is set aside here.
+    @MainActor
+    func testTheKeepSwitchNamesGrowAtEveryTextSize() throws {
+        continueAfterFailure = true
+        let names = ["Keep Scopes and Readout", "Keep Guides and Exposure Aids"]
+        var lineHeights: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.allPhotoSettings", row: "settings.cleanViewScopes", title: Self.allPhotoSettingsTitle,
+                extraArguments: size)
+        } measure: { app, category in
+            for name in names {
+                let text = app.cells.staticTexts[name].firstMatch
+                scrollSettings(app, to: text)
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
+                assertHoldsItsWholeText(
+                    text, name, style: .body,
+                    category: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category), in: app)
+                // The lines the app broke it into, which can be one more than the text needs at the row's width
+                // (Keep Scopes and Readout at XXXL on an iPhone).
+                let height = text.frame.height
+                let font = UIFont.preferredFont(
+                    forTextStyle: .body,
+                    compatibleWith: UITraitCollection(
+                        preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category)))
+                TextSizeRun.record(name, at: category, text.frame.size)
+                lineHeights[name, default: []].append(height / max(1, (height / font.lineHeight).rounded()))
+            }
+        }
+        for name in names {
+            let grown = lineHeights[name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
 }
