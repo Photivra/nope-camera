@@ -32,6 +32,16 @@ enum OverlayOpacityText {
         bundle: SettingsText.bundle,
         comment: "Under the slider on the Overlay Opacity page in Settings (issue #446). Q is the camera's quick menu button; keep the letter. Approved by the maintainer, 2026-12-30.")
 
+    /// What VoiceOver calls the sample over the light picture.
+    static let lightSample = LocalizedStringResource(
+        "Sample over a light picture", bundle: SettingsText.bundle,
+        comment: "VoiceOver label of the first of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a light gray area (issue #446).")
+
+    /// What VoiceOver calls the sample over the dark picture.
+    static let darkSample = LocalizedStringResource(
+        "Sample over a dark picture", bundle: SettingsText.bundle,
+        comment: "VoiceOver label of the second of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a nearly black area (issue #446).")
+
     /// Why the slider changes nothing now.
     static let solidNow = LocalizedStringResource(
         "The backgrounds are solid now. Night Mode, Reduce Transparency and Increase Contrast keep them solid.",
@@ -164,12 +174,16 @@ struct OverlayOpacitySettingsView: View {
     }
 }
 
-/// A control as the camera draws it, over a light and over a dark picture, side by side. A
-/// picture only: the slider says the value.
+/// A control as the camera draws it, over a light and over a dark picture, side by side. Each is
+/// one picture for VoiceOver, which says what it shows; the slider says the value.
 struct OverlayOpacitySample: View {
     /// The light picture's gray, near white, and the dark one's, near black: the two scenes behind
     /// which a background is hardest to read. This app's choice.
-    static let scenes = [NopeColor.sampleLightPicture, NopeColor.sampleDarkPicture]
+    /// Each comes with what VoiceOver calls its sample.
+    static let scenes = [
+        (color: NopeColor.sampleLightPicture, label: OverlayOpacityText.lightSample),
+        (color: NopeColor.sampleDarkPicture, label: OverlayOpacityText.darkSample),
+    ]
 
     /// The two pictures.
     var body: some View {
@@ -178,12 +192,14 @@ struct OverlayOpacitySample: View {
                 control
                     .padding(NopeSpace.s)
                     .frame(maxWidth: .infinity)
-                    .background(Self.scenes[index])
+                    .background(Self.scenes[index].color)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(Self.scenes[index].label))
+                    .accessibilityAddTraits(.isImage)
             }
         }
         // The camera's text doesn't grow without end either, and the sample says nothing the page doesn't.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityHidden(true)
     }
 
     /// "ISO 100" on a tile, as in the manual controls.
