@@ -2324,8 +2324,13 @@ landscape at the largest text size below the accessibility sizes, and none may l
 `testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`. Three more check the 375-point
 iPhone's own steps and skip on wider screens, so CI's devices never run them:
 `testAnAidThatDoesNotFitIsRemovedAndComesBack`, `testADialAndACardKeepTheShutterOnScreen` and
-`testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling`.
-There the bottom stack is taller than its room and scrolls (`ScrollingWhenTaller`). Run them on
+`testABurstSummaryStaysWhileADialOpensAndCloses`.
+Before the dials became lower (#442) the bottom stack was taller than its room there and scrolled
+(`ScrollingWhenTaller`). Below the accessibility text sizes it no longer does: measured at the
+largest of them with Battery Low, for the ISO, Focus and White Balance dials with each of the
+Timer, Burst, Bracket and Interval cards (iPhone 13 mini Simulator and a 4.7-inch one, iOS 27.2,
+2026-12-31). The readout row is wider than an iPhone, so these tests slide it to White Balance
+before they tap, and check that the dial opened. Run them on
 the iPhone 13 mini Simulator (iOS 27.2) before a release and after a change to the camera's
 layout:
 
@@ -2358,13 +2363,13 @@ taps on the picture between the status chips, and without an axis it didn't size
 The views' own state is lost at that point, so what a card or a hint must keep is held by the camera
 screen: a mode card's end message (`EndedRunsPresence`, `EndedRunsTests`) and which hints VoiceOver
 has heard (`NoticeArrivals`, `NoticeArrivalsTests`; issue #275).
-`testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling` opens and closes a dial under a burst's
-summary on the iPhone 13 mini Simulator and expects the summary to stay. The other UI tests of
-`OverlapUITests` show that the layout is unchanged. The test uses the `manual` simulated camera: the
-`burst` one has no white balance, so its dial is a short card and the stack never scrolls.
+`testABurstSummaryStaysWhileADialOpensAndCloses` opens and closes a dial under a burst's
+summary on the iPhone 13 mini Simulator and expects the summary to stay, and the stack not to
+scroll. The other UI tests of `OverlapUITests` show that the layout is unchanged.
 
-Run on 2026-12-23 on the iPhone 13 mini Simulator (iOS 27.2): the test passes, and it fails at "the
-summary stays" when the card keeps its end message in its own state, as before the change. The other
+Run on 2026-12-23 on the iPhone 13 mini Simulator (iOS 27.2), while the dial still made the stack
+scroll: the test passed, and it failed at "the summary stays" when the card kept its end message in
+its own state, as before the change. The other
 `OverlapUITests` passed there, on the iPhone 18 Pro and on the iPad Air 11-inch (M4) Simulators, apart
 from the tests that skip on that screen.
 

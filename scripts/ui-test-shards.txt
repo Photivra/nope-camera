@@ -625,7 +625,7 @@
 5 7 OverlayUITests/testOverlaySettingsAndManualTools 78 65
 8 1 OverlayUITests/testOverlaySettingsAtTheLargestTextSize 120 94
 1 1 OverlayUITests/testWaveformAndVectorscopeShow 45e 45e
-5 5 OverlapUITests/testABurstSummaryStaysWhenTheStackStartsAndStopsScrolling 12e 12e
+5 5 OverlapUITests/testABurstSummaryStaysWhileADialOpensAndCloses 12e 12e
 5 6 OverlapUITests/testADialAndACardKeepTheShutterOnScreen 14 11
 5 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -
 7 - NopeAppUITests/testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera 1 -
