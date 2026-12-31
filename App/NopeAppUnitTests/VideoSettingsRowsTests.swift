@@ -2,6 +2,7 @@ import Foundation
 import NopeCore
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import NopeUI
 
@@ -283,13 +284,28 @@ struct VideoSettingsRowsTests {
 
     /// The line under Frame Rate says what the fast rates are for, or what to change to get them.
     @Test func frameRateSaysWhereSlowMotionIs() {
-        let lines = { VideoSettingsText.frameRateHints($0).map { String(localized: $0) } }
+        let lines = { VideoSettingsText.frameRateHints($0, isLimited: false).map { String(localized: $0) } }
         let purpose = "Rates above 60 fps are for slow motion. Slow the video down in an editor."
         #expect(lines(.offered(inSmallerSize: false)) == [purpose])
         #expect(lines(.offered(inSmallerSize: true)) == [purpose, "They may record in a smaller size."])
         #expect(lines(.inFormat(.standard)) == ["For slow motion, choose HEVC\u{A0}· Processed, which has rates above 60 fps."])
         #expect(lines(.notOnThisLens) == ["This lens has no rates above 60 fps for slow motion."])
         #expect(lines(.inResolution(.uhd4K)).isEmpty && lines(nil).isEmpty)
+        // Rates dimmed for the unmodified video beside one with a LUT: the reason comes first.
+        let limited = VideoSettingsText.frameRateHints(.offered(inSmallerSize: false), isLimited: true).map { String(localized: $0) }
+        #expect(limited == ["With a LUT and Also Save Unmodified on, 4K records at up to 30 fps.", purpose])
+        #expect(VideoText.frameRate(VideoPlan.fastestRateOfTwoFiles) == "30 fps", "the texts name this rate")
+    }
+
+    /// A dimmed choice stays in the menu and can't be chosen; the others can.
+    @Test @MainActor func aMenuShowsADimmedChoice() throws {
+        let button = SettingsMenuButton(
+            selection: .constant(30), choices: [[30, 60]], dimmed: [60], name: { "\($0) fps" }, accessibility: nil)
+        let group = try #require(button.menu().children.first as? UIMenu)
+        let actions = group.children.compactMap { $0 as? UIAction }
+        #expect(actions.map(\.title) == ["30 fps", "60 fps"])
+        #expect(actions.map { $0.attributes.contains(.disabled) } == [false, true])
+        #expect(actions.map(\.state) == [.on, .off])
     }
 
     /// Record Run's next start is on the page only while videos count from it, at the rate they record.

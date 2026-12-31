@@ -3432,10 +3432,6 @@
       "comment" : "In What's in This Video, under Processing: Also Save Unmodified saved a second video, without the LUT (issue #362). Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
     },
-    "With a LUT in use, also saves the video without the LUT, as a separate video." : {
-      "comment" : "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-24.",
-      "extractionState" : "manual"
-    },
     "The video was saved without the LUT, because it couldn't be applied." : {
       "comment" : "Shown after a video was saved without the LUT the person chose, because the file with the LUT could not be made or saved (issue #362). A LUT is the person's own .cube color look. Honesty wording: never imply the video has the LUT. Approved by the maintainer, 2026-12-24.",
       "extractionState" : "manual"
@@ -3550,6 +3546,10 @@
     },
     "iOS shapes the sound as it does for video. Off, the app asks iOS for the least processing, and iOS may then record with one microphone." : {
       "comment" : "Explains the iOS Sound Processing switch on the Video page in Settings (issue #22). Says only what Apple documents: with the least processing, iOS uses the device's primary microphone. Never say the sound is unprocessed. Must not claim more, or admit less, than the English. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "With a LUT in use, also saves the video without the LUT, as a separate video. 4K then records at up to 30 fps." : {
+      "comment" : "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A 4K video is then recorded at 30 frames per second at most, because the device can't encode two faster ones at once. A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     }
   },

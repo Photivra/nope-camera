@@ -29,9 +29,7 @@ struct FactorySettingsValuesTests {
 
     /// The keys a snapshot holds.
     static func keys(of snapshot: NopeSettingsSnapshot) throws -> Set<String> {
-        let values = try #require(
-            PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any])
-        return Set(values.keys)
+        Set(try #require(snapshot.storedValues()).keys)
     }
 
     /// A configuration with these factory values.

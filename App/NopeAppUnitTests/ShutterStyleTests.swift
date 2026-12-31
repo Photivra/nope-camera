@@ -21,4 +21,10 @@ struct ShutterStyleTests {
             ShutterStyle.ringColor(isEnabled: false, isNightMode: isNightMode, increaseContrast: increaseContrast)
                 == NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast))
     }
+
+    /// The small shutter of a recording has the shutter's fill, and the ring's color while disabled.
+    @Test func theSmallDiscHasTheShuttersColors() {
+        #expect(SmallShutterStyle.discColor(isEnabled: true, ring: .red) == NopeColor.selectedFill)
+        #expect(SmallShutterStyle.discColor(isEnabled: false, ring: .red) == .red)
+    }
 }

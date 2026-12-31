@@ -796,7 +796,7 @@ The person's settings live in one place that every target of the app can read: t
   tries again by itself after each wait in `TimingConfig.lockScreenCopyRetryDelays` (5 s, 20 s, 60 s,
   120 s), then stops: iOS can refuse a hand-off for a while and accept the same one later. The copy is a `NopeSettingsSnapshot` (every
   `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
-  settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  settings; `makeLockScreenSnapshot()`; its keys have `.` in place of `NopeSettings.`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
   3,584 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
   sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
@@ -1456,7 +1456,10 @@ records the unmodified video at the same time. `LookRecording` joins the two: th
 when both files have, and when one ends the other is stopped. `RecordedMovie.hasLook` and `unmodified`
 say what came of it. The file with the LUT is saved first. If it can't be made or saved, the unmodified
 one is saved in its place (`RecordingStyle.failed`); `SavedRecording.unmodified` says what became of
-the second file. A time-lapse with a LUT has each due frame drawn before `TimeLapseWriter` writes it.
+the second file. The encoder doesn't keep up with two 4K files above 30 fps (about 86 frames a second on
+an iPhone 16 Pro Max, where two at 60 need 120), so `VideoPlan` records them at up to
+`VideoPlan.fastestRateOfTwoFiles`, and `VideoChoices.frameRatesTooFastForTwoFiles` are dimmed. How slower
+devices keep up is not measured. A time-lapse with a LUT has each due frame drawn before `TimeLapseWriter` writes it.
 
 Which outputs the session needs depends on the files, so `VideoRequest.lookUse` is part of what the
 camera runs, and choosing a first LUT, or none, restarts it in Video; going from one LUT to another

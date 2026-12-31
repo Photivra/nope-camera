@@ -52,6 +52,24 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
     public func encodedSize() throws -> Int {
         try JSONEncoder().encode(self).count
     }
+
+    /// What stands for ``SharedSettingsStore/keyPrefix`` in the Lock Screen camera's copy
+    /// (``NopeSettings/makeLockScreenSnapshot()``), whose size is limited: written out in every key, the
+    /// prefix would take about 120 of its bytes.
+    static let shortKeyPrefix = "."
+
+    /// The values by the keys the settings are stored under, whichever form the snapshot's keys have.
+    ///
+    /// - Returns: The values, or `nil` when they aren't a property list of a dictionary. A key that belongs
+    ///   to no setting is returned as it is.
+    public func storedValues() -> [String: Any]? {
+        guard let values = try? PropertyListSerialization.propertyList(from: values, format: nil) as? [String: Any] else { return nil }
+        let named = values.map { key, value in
+            (key.hasPrefix(Self.shortKeyPrefix) ? SharedSettingsStore.keyPrefix + key.dropFirst(Self.shortKeyPrefix.count) : key, value)
+        }
+        // A key in both forms, which no app writes, keeps one of them.
+        return Dictionary(named) { first, _ in first }
+    }
 }
 
 extension NopeSettings {
@@ -78,6 +96,8 @@ extension NopeSettings {
     /// The camera takes the video choices the copy doesn't hold from the factory settings
     /// (``factoryVideo``), which are the same in the app and its Lock Screen camera.
     ///
+    /// Its keys are written short; ``NopeSettingsSnapshot/storedValues()`` gives them as stored.
+    ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
     public func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot {
@@ -97,8 +117,13 @@ extension NopeSettings {
             values[OverlayOptions.placesKey] =
                 OverlayPlaces(storedValue: places).leavingOut(MovableOverlay.leftOutOfTheLockScreenCopy).storedValue
         }
+        let prefix = SharedSettingsStore.keyPrefix
+        let short = values.map { key, value in
+            (key.hasPrefix(prefix) ? NopeSettingsSnapshot.shortKeyPrefix + key.dropFirst(prefix.count) : key, value)
+        }
         return NopeSettingsSnapshot(
-            values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
+            values: try PropertyListSerialization.data(
+                fromPropertyList: Dictionary(uniqueKeysWithValues: short), format: .binary, options: 0))
     }
 
     /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
@@ -153,10 +178,7 @@ extension NopeSettings {
     /// - Returns: `true` when the snapshot could be read.
     @discardableResult
     public func apply(_ snapshot: NopeSettingsSnapshot) -> Bool {
-        guard
-            let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil)
-                as? [String: Any]
-        else { return false }
+        guard let values = snapshot.storedValues() else { return false }
         for key in storedSettingsKeys() where values[key] == nil {
             store.removeValue(forKey: key)
         }

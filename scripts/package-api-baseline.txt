@@ -4399,6 +4399,7 @@ NopeCore	NopeSettingsSnapshot/empty	static var empty: NopeSettingsSnapshot { get
 NopeCore	NopeSettingsSnapshot/encodedSize()	func encodedSize() throws -> Int
 NopeCore	NopeSettingsSnapshot/init(factory:)	init(factory: FactorySettings)
 NopeCore	NopeSettingsSnapshot/init(values:)	init(values: Data)
+NopeCore	NopeSettingsSnapshot/storedValues()	func storedValues() -> [String : Any]?
 NopeCore	NopeSettingsSnapshot/values	let values: Data
 NopeCore	OneDimensionalColorLookupTable	: Equatable
 NopeCore	OneDimensionalColorLookupTable	: Sendable
@@ -6722,7 +6723,8 @@ NopeCore	VideoChoices/SlowMotion/notOnThisLens	case notOnThisLens
 NopeCore	VideoChoices/SlowMotion/offered(inSmallerSize:)	case offered(inSmallerSize: Bool)
 NopeCore	VideoChoices/formats	let formats: [FormatChoice]
 NopeCore	VideoChoices/frameRates	let frameRates: [VideoFrameRate]
-NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)	init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
+NopeCore	VideoChoices/frameRatesTooFastForTwoFiles	let frameRatesTooFastForTwoFiles: [VideoFrameRate]
+NopeCore	VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:usesPictureStyle:)	init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true, usesPictureStyle: Bool = false)
 NopeCore	VideoChoices/plan	let plan: VideoPlan?
 NopeCore	VideoChoices/resolution(at:)	func resolution(at frameRate: VideoFrameRate) -> VideoResolution?
 NopeCore	VideoChoices/resolutions	let resolutions: [VideoResolution]
@@ -6975,12 +6977,13 @@ NopeCore	VideoPlan	struct VideoPlan
 NopeCore	VideoPlan/allowsPhotos	var allowsPhotos: Bool { get }
 NopeCore	VideoPlan/bitsPerSecond	let bitsPerSecond: Int?
 NopeCore	VideoPlan/estimatedBytesPerSecond	var estimatedBytesPerSecond: Double? { get }
+NopeCore	VideoPlan/fastestRateOfTwoFiles	static let fastestRateOfTwoFiles: VideoFrameRate
 NopeCore	VideoPlan/fastestUsualFrameRate	static let fastestUsualFrameRate: VideoFrameRate
 NopeCore	VideoPlan/fileFrameRate	var fileFrameRate: VideoFrameRate { get }
 NopeCore	VideoPlan/format	var format: VideoFormat { get }
 NopeCore	VideoPlan/frameRate	let frameRate: VideoFrameRate
 NopeCore	VideoPlan/holdsWhiteBalance	var holdsWhiteBalance: Bool { get }
-NopeCore	VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)	init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
+NopeCore	VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:usesPictureStyle:)	init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true, usesPictureStyle: Bool = false)
 NopeCore	VideoPlan/isHighFrameRate	var isHighFrameRate: Bool { get }
 NopeCore	VideoPlan/option	let option: VideoFormatOption
 NopeCore	VideoPlan/recordsSound	let recordsSound: Bool

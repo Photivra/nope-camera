@@ -187,6 +187,38 @@ public struct VideoPlan: Equatable, Sendable {
     /// different times.
     public var wasPausedAndResumed: Bool { timePaused > .zero }
 
+    /// The fastest rate two files of a 4K video are recorded at together, in frames per second: one with a
+    /// picture style and the unmodified one (``VideoSettings/alsoSavesUnmodified``).
+    ///
+    /// Measured on an iPhone 16 Pro Max, iOS 27.2, in HEVC: its encoder keeps up with about 86 4K frames a
+    /// second while the camera runs, and two files at 60 fps need 120, so about three frames in ten were
+    /// lost. With one file at 60 fps, and with two at 30, none was. No app can raise it.
+    public static let fastestRateOfTwoFiles: VideoFrameRate = 30
+
+    /// The rates too fast for two files at once (``fastestRateOfTwoFiles``): those above it that some size of
+    /// 4K or larger has. A rate that only a smaller size has isn't limited.
+    ///
+    /// - Parameter sizes: The sizes the recording can have.
+    /// - Returns: The rates, rising. Empty when the sizes have no other rate, which a recording then keeps.
+    static func ratesTooFastForTwoFiles(of sizes: [VideoFormatOption]) -> [VideoFrameRate] {
+        let large = sizes.filter { $0.dimensions.pixelCount >= mostPixelsCompared }
+        let tooFast = frameRates(of: large).filter { $0 > fastestRateOfTwoFiles }
+        return tooFast == frameRates(of: sizes) ? [] : tooFast
+    }
+
+    /// Whether a recording makes two files at once: one with a picture style and the unmodified one.
+    ///
+    /// A time-lapse isn't counted: its frames come slower than any video's.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's choices.
+    ///   - format: The format recorded.
+    ///   - usesPictureStyle: Whether a picture style is chosen that a video takes.
+    /// - Returns: `true` when it makes two.
+    static func makesTwoFiles(_ settings: VideoSettings, format: VideoFormat, usesPictureStyle: Bool) -> Bool {
+        usesPictureStyle && settings.alsoSavesUnmodified && format.takesPictureStyles && !settings.isTimeLapse
+    }
+
     /// Works out the next recording.
     ///
     /// The format is the person's where the lens has it and the storage can take it. Otherwise it
@@ -202,6 +234,9 @@ public struct VideoPlan: Equatable, Sendable {
     /// size, and the size is the largest that has that rate and the person's stabilization, or the
     /// strongest weaker level any size has.
     ///
+    /// While the recording makes two files, one with a picture style and the unmodified one, a 4K video is
+    /// recorded at up to ``fastestRateOfTwoFiles``. The person's own rate comes back with one file.
+    ///
     /// - Parameters:
     ///   - settings: The person's choices.
     ///   - options: What the lens can record.
@@ -210,10 +245,12 @@ public struct VideoPlan: Equatable, Sendable {
     ///   - microphoneIsAllowed: Whether the app may use the microphone.
     ///   - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
     ///     space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
+    ///   - usesPictureStyle: Whether a picture style is chosen that a video takes, in a format that has one.
+    ///     Defaults to `false`.
     /// - Returns: `nil` when the lens can record nothing the app offers on this storage.
     public init?(
         settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool,
-        recordsProResInside: Bool = true
+        recordsProResInside: Bool = true, usesPictureStyle: Bool = false
     ) {
         let usable = options.filter {
             app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty
@@ -227,12 +264,17 @@ public struct VideoPlan: Equatable, Sendable {
             chosen: settings.format, from: app.recordsLargestSize ? formats.filter(largest.contains) : formats,
             orChosenFrom: formats, preferred: app.preferredFormats)
         let sizes = usable.filter { $0.format == format }
+        let makesTwoFiles = format.map { Self.makesTwoFiles(settings, format: $0, usesPictureStyle: usesPictureStyle) } ?? false
+        // The rate the recording gets of those some sizes have.
+        func rate(in sizes: [VideoFormatOption]) -> VideoFrameRate? {
+            let tooFast = makesTwoFiles ? Self.ratesTooFastForTwoFiles(of: sizes) : []
+            return Self.nearest(to: wanted, in: Self.frameRates(of: sizes).filter { !tooFast.contains($0) })
+        }
         guard
             let option = app.recordsLargestSize
-                ? Self.largest(
-                    of: sizes, at: Self.nearest(to: wanted, in: Self.frameRates(of: sizes)), stabilized: settings.stabilization)
+                ? Self.largest(of: sizes, at: rate(in: sizes), stabilized: settings.stabilization)
                 : sizes.first(where: { $0.resolution == settings.resolution }) ?? Self.largest(of: sizes, at: nil),
-            let rate = Self.nearest(to: wanted, in: option.frameRates)
+            let rate = app.recordsLargestSize ? rate(in: sizes) : rate(in: [option])
         else { return nil }
         self.option = option
         self.timeLapse = timeLapse
@@ -498,6 +540,11 @@ public struct VideoChoices: Equatable, Sendable {
     /// says which size a rate is recorded in).
     public let frameRates: [VideoFrameRate]
 
+    /// The ``frameRates`` that can't be recorded now, rising: a 4K video with a picture style and the
+    /// unmodified video beside it is recorded at up to ``VideoPlan/fastestRateOfTwoFiles``. An interface
+    /// dims them and says why. Empty with one file.
+    public let frameRatesTooFastForTwoFiles: [VideoFrameRate]
+
     /// The sizes of the format in use that can be recorded now, where the app always records the
     /// largest; empty where the person chooses the size.
     let largestSizes: [VideoFormatOption]
@@ -553,15 +600,17 @@ public struct VideoChoices: Equatable, Sendable {
     ///   - microphoneIsAllowed: Whether the app may use the microphone.
     ///   - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
     ///     space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
+    ///   - usesPictureStyle: Whether a picture style is chosen that a video takes, in a format that has one.
+    ///     Defaults to `false`.
     public init(
         settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool,
-        recordsProResInside: Bool = true
+        recordsProResInside: Bool = true, usesPictureStyle: Bool = false
     ) {
         let offered = options.filter { app.offeredFormats.contains($0.format) && !$0.frameRates.isEmpty }
         let usable = offered.filter { $0.fits(hasDrive: hasDrive, recordsProResInside: recordsProResInside) }
         let plan = VideoPlan(
             settings: settings, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed,
-            recordsProResInside: recordsProResInside)
+            recordsProResInside: recordsProResInside, usesPictureStyle: usesPictureStyle)
         self.plan = plan
         formats = VideoFormat.allCases.filter { format in offered.contains { $0.format == format } }.map { format in
             // What this format would record with the person's other choices.
@@ -569,7 +618,7 @@ public struct VideoChoices: Equatable, Sendable {
             chosen.format = format
             let own = VideoPlan(
                 settings: chosen, options: options, app: app, hasDrive: hasDrive, microphoneIsAllowed: microphoneIsAllowed,
-                recordsProResInside: recordsProResInside)
+                recordsProResInside: recordsProResInside, usesPictureStyle: usesPictureStyle)
             return FormatChoice(
                 format: format, needsDrive: !usable.contains { $0.format == format },
                 needsReservedStorage: !usable.contains { $0.format == format }
@@ -582,6 +631,11 @@ public struct VideoChoices: Equatable, Sendable {
         resolutions =
             app.recordsLargestSize ? [] : sizes.map(\.resolution).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         frameRates = app.recordsLargestSize ? VideoPlan.frameRates(of: sizes) : plan?.option.frameRates ?? []
+        frameRatesTooFastForTwoFiles =
+            plan.map { plan in
+                VideoPlan.makesTwoFiles(settings, format: plan.format, usesPictureStyle: usesPictureStyle)
+                    ? VideoPlan.ratesTooFastForTwoFiles(of: app.recordsLargestSize ? sizes : [plan.option]) : []
+            } ?? []
         stabilization = settings.stabilization
         slowMotion = plan.flatMap { plan in
             Self.slowMotion(

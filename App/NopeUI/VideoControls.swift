@@ -93,7 +93,8 @@ struct CameraModeButton: View {
 }
 
 /// The button that takes a photo during a recording, in Last Photo's place (decision V18;
-/// docs/design/release-1.3-ux.md, F7). Shown only while something records and the camera gives a photo
+/// docs/design/release-1.3-ux.md, F7). It is Photo's shutter drawn small (``SmallShutterStyle``; the
+/// maintainer's decision of 2026-12-31). Shown only while something records and the camera gives a photo
 /// beside it (``isShown(state:photoFormat:)``). VoiceOver reads the photo's format as its value.
 struct PhotoWhileRecordingButton: View {
     /// The camera.
@@ -126,16 +127,16 @@ struct PhotoWhileRecordingButton: View {
         Button {
             Task { await model.send(.video(.takePhoto)) }
         } label: {
-            Label { name } icon: { Image(systemName: "camera.shutter.button") }
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .iconButtonSymbolSize()
+            Color.clear
+                .frame(width: NopeSize.photoWhileRecording, height: NopeSize.photoWhileRecording)
+                .contentShape(Circle())
         }
-        .buttonStyle(NopeIconButtonStyle(size: NopeSize.photoWhileRecording))
+        .buttonStyle(SmallShutterStyle())
         .disabled(!model.canTakePhotoWhileRecording)
         .accessibilityShowsLargeContentViewer {
-            Label { name } icon: { Image(systemName: "camera.shutter.button") }
+            Label { name } icon: { Image(systemName: "camera.circle") }
         }
+        .accessibilityLabel(name)
         .accessibilityValue(Text(verbatim: model.video.photoFormat.map(VideoText.photoFormatName) ?? ""))
         .accessibilityIdentifier(Self.identifier)
     }
