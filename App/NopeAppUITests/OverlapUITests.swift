@@ -210,7 +210,11 @@ final class OverlapUITests: XCTestCase {
         NSLog(
             "Aids with the dial and the card, %@: %@; removed: %@", name, squeezed.sorted().joined(separator: ", "),
             removed.sorted().joined(separator: ", "))
-        if needsRoom {
+        if statusBarFrame().map(Self.isBesideThePicture) == true {
+            // The closed iPhone Duo, with the controls beside the picture: there is room for the dial,
+            // the card and every aid (measured on its Simulator, iOS 27.2), so none may leave.
+            XCTAssertEqual(removed, [], "\(name): an aid left though the closed iPhone Duo has room")
+        } else if needsRoom {
             XCTAssertFalse(removed.isEmpty, "\(name): no aid made room for the dial and the card: \(squeezed.sorted())")
         } else if isPad {
             XCTAssertEqual(removed, [], "\(name): an aid left though the iPad has room")
@@ -288,11 +292,16 @@ final class OverlapUITests: XCTestCase {
         }
     }
 
-    /// The status bar's height, from the system's status bar, or `nil` when XCTest doesn't list it.
+    /// Whether a status bar is the closed iPhone Duo's, in the strip beside the picture. SpringBoard
+    /// reports that one 223 × 317 points large, not where it is drawn (Simulator, iOS 27.2); a bar at
+    /// the top is at most 62 points high.
+    private static func isBesideThePicture(_ bar: CGRect) -> Bool { bar.height > 100 }
+
+    /// The system's status bar, or `nil` when XCTest doesn't list it.
     @MainActor
-    private func statusBarHeight() -> CGFloat? {
+    private func statusBarFrame() -> CGRect? {
         let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
-        return bar.exists && !bar.frame.isEmpty ? bar.frame.maxY : nil
+        return bar.exists && !bar.frame.isEmpty ? bar.frame : nil
     }
 
     /// On every device, at the largest text size below the accessibility sizes, with the White
@@ -307,11 +316,16 @@ final class OverlapUITests: XCTestCase {
         waitForStillLayout(app, timeout: .seconds(1))
         let window = app.windows.firstMatch.frame
         let chip = try XCTUnwrap(frame(app, "FormatStatus.raw"))
-        let statusBar = statusBarHeight()
+        let statusBar = statusBarFrame()
         NSLog("Format status %@, status bar %@, window %@", NSCoder.string(for: chip), String(describing: statusBar), NSCoder.string(for: window))
         if !isPad {
             let bar = try XCTUnwrap(statusBar, "the status bar isn't listed")
-            XCTAssertGreaterThanOrEqual(chip.minY, window.minY + bar - OverlapCheck.tolerance, "the format status is below the status bar")
+            if Self.isBesideThePicture(bar) {
+                // The closed iPhone Duo: the clock is in the strip with the shutter, beside the picture.
+                XCTAssertLessThanOrEqual(chip.maxX, app.buttons["Take Photo"].frame.minX, "the format status is beside the status bar")
+            } else {
+                XCTAssertGreaterThanOrEqual(chip.minY, bar.maxY - OverlapCheck.tolerance, "the format status is below the status bar")
+            }
         }
         XCTAssertGreaterThanOrEqual(chip.minY, window.minY, "the format status is on screen")
         XCTAssertLessThanOrEqual(app.buttons["Take Photo"].frame.maxY, window.maxY, "the shutter is on screen")

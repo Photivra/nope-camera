@@ -162,6 +162,37 @@ extension NopeAppUITests {
         }
     }
 
+    /// The three texts under What Assistants Get hold every line at every text size: the measurement
+    /// behind the audit's "Text clipped" on the last of them on the closed iPhone Duo at the default
+    /// size (iOS 27.2 Simulator), where the screenshot shows it whole.
+    @MainActor
+    func testWhatAssistantsGetIsWholeAtEveryTextSize() throws {
+        try atEveryTextSize { size in
+            launchOnSettingsPage("denied", page: "settings.assistantAccess", title: "Assistant Access", extraArguments: size)
+        } measure: { app, category in
+            for start in ["After an action,", "While access is on,", "This covers Photivra Nope Camera"] {
+                let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+                scrollSettings(app, to: text)
+                XCTAssertTrue(text.exists, "\(start) \(category)")
+                let row = text.frame
+                TextSizeRun.record(start, at: category, row.size)
+                // The text's frame is its list row: 16 points wider at each side, and 14 higher above and below.
+                let font = UIFont.preferredFont(
+                    forTextStyle: .body,
+                    compatibleWith: UITraitCollection(
+                        preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category)))
+                let needed = (text.label as NSString).boundingRect(
+                    with: CGSize(width: row.width - 32 + 1, height: .greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil
+                ).height
+                NSLog("Row \"%@\" at %@: %.1f high, its text needs %.1f", start, category, row.height, needed)
+                XCTAssertGreaterThanOrEqual(row.height - 28, needed - font.lineHeight / 2, "\(start) is cut at \(category): \(row)")
+                let window = app.windows.firstMatch.frame
+                XCTAssertTrue(row.minX >= window.minX && row.maxX <= window.maxX, "\(start) runs past the window at \(category): \(row)")
+            }
+        }
+    }
+
     @MainActor
     func testAssistantAccessPageRightToLeft() throws {
         let app = launch("denied", extraArguments: Self.rightToLeft)

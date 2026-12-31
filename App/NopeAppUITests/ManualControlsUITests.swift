@@ -174,9 +174,10 @@ extension NopeAppUITests {
                 XCTAssertTrue(app.buttons["Presets"].exists)
                 XCTAssertTrue(app.sliders["Tint"].exists)
             }
+            // Less a rounding error: 43.99999999999994 on the closed iPhone Duo.
             for target in ["Auto", "Decrease", "Increase"] {
-                XCTAssertGreaterThanOrEqual(app.buttons[target].firstMatch.frame.height, 44, "\(name): \(target)")
-                XCTAssertGreaterThanOrEqual(app.buttons[target].firstMatch.frame.width, 44, "\(name): \(target)")
+                XCTAssertGreaterThanOrEqual(app.buttons[target].firstMatch.frame.height, 44 - 0.01, "\(name): \(target)")
+                XCTAssertGreaterThanOrEqual(app.buttons[target].firstMatch.frame.width, 44 - 0.01, "\(name): \(target)")
             }
             keepScreenshot("manual-\(name)")
             if name == "Aperture" {
