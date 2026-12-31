@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- With a LUT and Also Save Unmodified both on, the two files of a take are checked and copied at the same time, in development for 1.3.0, so saving should take less time (it took 17.7 seconds for a 3-minute take on an iPad, one after the other; the gain on a device is not measured). Only on the device's own storage, and only with room for both copies and 200 MB beside them; otherwise, and on an external drive, one after the other as before. Checks, signatures, questions and the order in Photos stay as they were.
 - Take Photo during a recording is a small white shutter instead of a camera symbol, in development for 1.3.0 (the maintainer's decision of 2026-12-31); its place, size and name stay the same.
 - With a LUT and Also Save Unmodified both on, 4K records at up to 30 fps, in development for 1.3.0 (the maintainer's decision of 2026-12-31): at 60 fps an iPhone 16 Pro Max lost about three frames in ten, because its encoder doesn't keep up with two 4K videos at once. The faster rates are dimmed and the reason stands under Frame Rate; the chosen rate comes back with one file. With the LUT alone, 60 fps lost none.
 - Fixed, in development for 1.3.0: the Lock Screen camera's copy of the settings, with every setting at its longest value, could be a few bytes over the 3,584 the app allows itself (3,587 in one test run; iOS allows 4,096). It writes its settings' names shorter now.

@@ -118,6 +118,8 @@ struct MoviePreparer: Sendable {
     ///   - plan: Its metadata plan.
     ///   - selection: The frames to keep, or `nil` for all.
     ///   - files: Where the copy goes.
+    ///   - attempt: What ``attempt(_:plan:selection:files:)`` already made of it, or `nil`, the default,
+    ///     to do that now.
     ///   - keeps: Asks the person whether to keep a recording that holds the details it is given,
     ///     or `nil`, the default, to refuse such a recording.
     /// - Returns: The file to save.
@@ -125,28 +127,51 @@ struct MoviePreparer: Sendable {
     ///   kept by the person's choice.
     func prepare(
         _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection? = nil, files: RecordingFiles,
-        keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil
+        attempt: Attempt? = nil, keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil
     ) async throws(RecordingError) -> Prepared {
-        let original = Self.passing(url, plan.allowlist())
-        if let original, selection == nil { return original }
-        if let rewriter, let copy = try? await files.newFile(beside: url) {
-            if (try? await rewriter.rewrite(url, to: copy, as: MovieRewrite(plan, selection: selection))) != nil,
-                let passed = Self.passing(copy, plan.allowlist())
-            {
-                files.discard(url)
-                return passed
-            }
-            files.discard(copy)
-        }
-        if var passed = original ?? Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false) {
-            passed.isUnevenlySpaced = selection != nil
-            return passed
-        }
+        let made = if let attempt { attempt } else { await self.attempt(url, plan: plan, selection: selection, files: files) }
+        if let passed = made.passed { return passed }
         // Privacy rule: a recording that holds what its plan leaves out is saved only when the
         // person, shown what it holds, says so (the maintainer's decision of 2026-12-30).
         guard let keeps, var held = Self.held(url, plan), await keeps(held.heldDetails) else { throw .metadataNotAllowed }
         held.isUnevenlySpaced = selection != nil
         return held
+    }
+
+    /// What came of making a recording pass without asking anyone.
+    struct Attempt: Equatable, Sendable {
+        /// The file that passed, or `nil` when neither the recording nor a copy did.
+        let passed: Prepared?
+    }
+
+    /// Checks a recording and copies it when it has to, and asks the person nothing: so two files can
+    /// be made ready at the same time, and a question still comes when it is that file's turn.
+    ///
+    /// Side effects: as ``prepare(_:plan:selection:files:attempt:keeps:)``.
+    ///
+    /// - Parameters:
+    ///   - url: The recording.
+    ///   - plan: Its metadata plan.
+    ///   - selection: The frames to keep, or `nil` for all.
+    ///   - files: Where the copy goes.
+    /// - Returns: The file that passed, if one did.
+    func attempt(
+        _ url: URL, plan: MovieMetadataPlan, selection: MovieFrameSelection?, files: RecordingFiles
+    ) async -> Attempt {
+        let original = Self.passing(url, plan.allowlist())
+        if let original, selection == nil { return Attempt(passed: original) }
+        if let rewriter, let copy = try? await files.newFile(beside: url) {
+            if (try? await rewriter.rewrite(url, to: copy, as: MovieRewrite(plan, selection: selection))) != nil,
+                let passed = Self.passing(copy, plan.allowlist())
+            {
+                files.discard(url)
+                return Attempt(passed: passed)
+            }
+            files.discard(copy)
+        }
+        var passed = original ?? Self.passing(url, plan.allowlist(withTimecode: false), hasPlannedTimecode: false)
+        passed?.isUnevenlySpaced = selection != nil
+        return Attempt(passed: passed)
     }
 
     /// Reads a recording that didn't pass and names what it holds against its plan.
