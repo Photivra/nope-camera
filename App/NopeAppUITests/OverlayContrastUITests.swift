@@ -424,7 +424,10 @@ extension NopeAppUITests {
         XCTAssertTrue(slider.appears(timeout: 20))
         XCTAssertEqual(slider.value as? String, "40%")
         XCTAssertEqual(app.buttons[button].label, "Use the Default (90%)")
-        try audit(app, checksContrast: !isPad)
+        // Without the Dynamic Type check, here alone: `testOverlayOpacityDefaultButtonGrowsAtEveryTextSize`
+        // measures the button it reported instead (the maintainer's decision of 2026-12-30;
+        // docs/TESTING.md, "The Overlay Opacity page's text size").
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
     }
 
     /// The page at the largest text size and right to left.
@@ -437,8 +440,9 @@ extension NopeAppUITests {
         try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
     }
 
-    /// "Use the Default (90%)" grows at every text size and isn't cut: the measurement behind the
-    /// audit's Dynamic Type finding on it at the default size (issue #446). The button's frame is its
+    /// "Use the Default (90%)" grows at every text size and isn't cut: the condition on
+    /// which `testOverlayOpacityPage` leaves out the Dynamic Type check at 40% (the maintainer's decision
+    /// of 2026-12-30; docs/TESTING.md, "The Overlay Opacity page's text size"; issue #446). The button's frame is its
     /// list row, 20 points wider than the text at each side and about 15 higher above and below it, so
     /// the row less these must hold every line of the text.
     @MainActor
