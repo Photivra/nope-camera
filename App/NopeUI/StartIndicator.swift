@@ -350,7 +350,7 @@ struct StartIndicator: View {
         // One element, the mark and the words with their plate.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access."))
+            Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera."))
         .accessibilityIdentifier("startIndicator")
     }
 }
@@ -365,7 +365,7 @@ extension StartIndicator {
     /// - Returns: The words.
     fileprivate func words(width: CGFloat) -> some View {
         StartWordsWidth(maximumWidth: max(width - 2 * NopeSpace.l, 0)) {
-            Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access.")
+            Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera.")
                 .font(.subheadline)
                 .foregroundStyle(isNightMode ? NopeColor.label : NopeColor.labelSecondary)
                 .multilineTextAlignment(.center)

@@ -76,7 +76,7 @@ struct SessionStatusView: View {
                 .padding(NopeSpace.m)
         } else if status == .starting, !showsStartIndicator, isCameraStartSlow {
             ProgressView {
-                Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access.")
+                Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera.")
             }
             .padding(NopeSpace.m)
             .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))

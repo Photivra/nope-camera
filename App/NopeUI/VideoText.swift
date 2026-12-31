@@ -169,7 +169,7 @@ enum VideoText {
     /// - Returns: "Starting the camera…", or `nil` while none waits.
     static func waitingValue(waitsToStart: Bool) -> Text? {
         guard waitsToStart else { return nil }
-        return Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access.")
+        return Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera.")
     }
 
     /// Announced when a recording starts (string VT5).

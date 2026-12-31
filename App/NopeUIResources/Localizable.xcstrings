@@ -6382,7 +6382,7 @@
       "extractionState" : "manual"
     },
     "Starting the camera…" : {
-      "comment" : "Shown briefly while the app checks camera access.",
+      "comment" : "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera.",
       "extractionState" : "manual"
     },
     "Status" : {
