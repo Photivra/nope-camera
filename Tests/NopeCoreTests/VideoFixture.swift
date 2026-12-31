@@ -57,6 +57,8 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     private(set) var photoStarts: [CaptureRequest] = []
     private(set) var videoStarts: [VideoRequest] = []
     private(set) var recordingStarts = 0
+    /// How often the camera had been set up for video when the last recording started.
+    private(set) var videoStartsBeforeRecording = 0
     private(set) var recordingStops = 0
 
     /// What the camera was told about pauses, in order.
@@ -108,6 +110,10 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     func setOnNextVideoStart(_ hook: @escaping @Sendable () async -> CaptureError?) { onNextVideoStart = hook }
     func setRecordable(_ capabilities: VideoCapabilities) { recordable = capabilities }
 
+    /// Runs during the next reading of the microphone access, before it answers.
+    private var onNextMicrophoneRead: (@Sendable () async -> Void)?
+    func setOnNextMicrophoneRead(_ hook: @escaping @Sendable () async -> Void) { onNextMicrophoneRead = hook }
+
     func currentPermission() async -> CameraPermission { .authorized }
     func requestPermission() async -> CameraPermission { .authorized }
     func deviceCapabilities() async -> DeviceCapabilities { capabilities }
@@ -116,7 +122,12 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
     func capturePhoto(_ request: CaptureRequest) async throws(CaptureError) -> CapturedPhoto { throw .captureFailed }
 
     func videoCapabilities() async -> VideoCapabilities { recordable }
-    func microphoneAccess() async -> MicrophoneAccess { microphone }
+    func microphoneAccess() async -> MicrophoneAccess {
+        let hook = onNextMicrophoneRead
+        onNextMicrophoneRead = nil
+        await hook?()
+        return microphone
+    }
     func requestMicrophoneAccess() async -> MicrophoneAccess {
         microphoneRequests += 1
         microphone = answer
@@ -132,6 +143,7 @@ actor ScriptedVideoBackend: VideoCaptureBackend {
         metadata: [MovieMetadataItem], to file: URL?, readableWhileLocked: Bool, look: RecordingLook?
     ) async throws(RecordingError) {
         recordingStarts += 1
+        videoStartsBeforeRecording = videoStarts.count
         recordingLooks.append(look)
         recordingMetadata = metadata
         recordingFiles.append(file)

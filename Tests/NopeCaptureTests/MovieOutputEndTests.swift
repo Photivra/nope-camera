@@ -20,6 +20,8 @@ struct MovieOutputEndTests {
     @Test func aCompleteFileIsKeptWithItsReason() {
         #expect(MovieOutputEnd.outcome(of: Self.error(.diskFull, finished: true)) == .finished(.storageFull))
         #expect(MovieOutputEnd.outcome(of: Self.error(.sessionWasInterrupted, finished: true)) == .finished(.cameraStopped))
+        // The camera was set up again during the recording: the person reads that it stopped by itself.
+        #expect(MovieOutputEnd.outcome(of: Self.error(.sessionConfigurationChanged, finished: true)) == .finished(.cameraStopped))
     }
 
     @Test func anIncompleteFileIsAFailure() {

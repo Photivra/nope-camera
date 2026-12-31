@@ -137,6 +137,10 @@ public final class VideoModel {
     /// recording started. An interface offers ``VideoIntent/markGoodTake`` with the result.
     public internal(set) var goodTake: GoodTakeMark?
 
+    /// Whether record was pressed while the camera was being set up for a change: the recording starts
+    /// once it is, so another press starts none (`CameraModel.startRecording()`).
+    @ObservationIgnored var waitsToStart = false
+
     /// What the recording being saved holds although its plan leaves it out, while the person is
     /// asked whether to keep it; `nil` otherwise. An interface shows the details and sends
     /// ``VideoIntent/answerHeldRecording(keep:)``. Only an app whose policy asks
