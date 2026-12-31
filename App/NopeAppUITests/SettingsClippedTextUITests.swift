@@ -246,6 +246,8 @@ extension NopeAppUITests {
     ///   - sideways: Whether the iPhone is turned sideways once Settings is open.
     @MainActor
     func sweepSettingsForClippedText(largest: Bool, sideways: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+        // Every page is visited, and each finding reported, not only the first page's.
+        continueAfterFailure = true
         // Settings opens at launch: at the largest size the camera's Settings button is inside
         // its scrolling panel, and this test is about Settings, not the way to it.
         let app = launchOnSettingsPage(
