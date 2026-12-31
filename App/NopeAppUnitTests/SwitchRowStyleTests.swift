@@ -42,6 +42,18 @@ struct SwitchRowStyleTests {
         #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: false, isAccessibilitySize: true))
         #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: true, isAccessibilitySize: true))
     }
+
+    /// A word that doesn't fit beside the switch at an accessibility size puts the switch under the label.
+    @Test func theSwitchGoesUnderALabelWhoseWordDoesNotFitBesideIt() {
+        func isBelow(_ word: CGFloat, in row: CGFloat, large: Bool = true) -> Bool {
+            NopeSwitchRow.putsSwitchBelow(longestWord: word, rowWidth: row, switchWidth: 63, isAccessibilitySize: large)
+        }
+        #expect(isBelow(300, in: 330))
+        #expect(!isBelow(259, in: 330), "it just fits: 330 less 71")
+        #expect(!isBelow(0, in: 330), "the words aren't known")
+        #expect(!isBelow(300, in: 0), "not measured yet")
+        #expect(!isBelow(300, in: 330, large: false))
+    }
 }
 
 /// A row with a button of its own style (a saved preset, a format, a choice of the share step) keeps

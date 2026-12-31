@@ -152,6 +152,13 @@ extension VerticalAlignment {
     static let nopeSwitchLine = VerticalAlignment(NopeSwitchLine.self)
 }
 
+extension EnvironmentValues {
+    /// The words of a switch row's label, for a label with a word as long as "Compensation":
+    /// ``NopeSwitchRow`` puts the switch under it where that word doesn't fit beside the switch. None by
+    /// default, because a toggle's style can't read its label.
+    @Entry var switchRowWords: [String] = []
+}
+
 /// The drawing of ``NopeSwitchRowStyle``.
 struct NopeSwitchRow: View {
     /// The toggle's label and state.
@@ -172,6 +179,15 @@ struct NopeSwitchRow: View {
     /// The system switch's size, measured by this row, or `nil` before it is. Only the system's
     /// switch is measured: the drawn one keeps the same room.
     @State private var measuredSwitchSize: CGSize?
+
+    /// The label's words, or none when they aren't known.
+    @Environment(\.switchRowWords) private var words
+
+    /// The width of the label's longest word, in points; 0 before it is measured.
+    @State private var longestWordWidth: CGFloat = 0
+
+    /// The row's width, in points; 0 before it is measured.
+    @State private var rowWidth: CGFloat = 0
 
     /// The system switch's frame on iOS 27, measured (iPhone 18 Pro Max Simulator, iOS 27.2):
     /// the switch's size until it is measured.
@@ -207,6 +223,27 @@ struct NopeSwitchRow: View {
         switchWidth + NopeSpace.xs
     }
 
+    /// Whether the switch goes under the label: a word of the label is wider than the room beside the
+    /// switch, and would be broken there. Only at the accessibility text sizes, and only in a row whose
+    /// words are known (``SwiftUICore/EnvironmentValues/switchRowWords``).
+    ///
+    /// - Parameters:
+    ///   - longestWord: The width of the label's longest word, in points; 0 when it isn't known.
+    ///   - rowWidth: The row's width, in points; 0 before it is measured.
+    ///   - switchWidth: The width of the switch's room, in points.
+    ///   - isAccessibilitySize: Whether the text size is one of the accessibility sizes.
+    /// - Returns: Whether the switch goes under the label.
+    static func putsSwitchBelow(longestWord: CGFloat, rowWidth: CGFloat, switchWidth: CGFloat, isAccessibilitySize: Bool) -> Bool {
+        isAccessibilitySize && rowWidth > 0 && longestWord > rowWidth - trailingRoom(switchWidth: switchWidth)
+    }
+
+    /// Whether this row's switch goes under its label.
+    private var isStacked: Bool {
+        Self.putsSwitchBelow(
+            longestWord: longestWordWidth, rowWidth: rowWidth, switchWidth: switchSize.width,
+            isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
+
     /// The room this row keeps for its switch (``switchRoom(measured:remembered:)``).
     private var switchSize: CGSize {
         Self.switchRoom(measured: measuredSwitchSize, remembered: MeasuredSystemSwitch.last)
@@ -240,9 +277,11 @@ struct NopeSwitchRow: View {
                 .alignmentGuide(.nopeSwitchLine) { dimensions in
                     NopeSwitchRowStyle.switchCenter(lineHeight: lineHeight, labelHeight: dimensions.height)
                 }
-                .padding(.trailing, Self.trailingRoom(switchWidth: switchSize.width))
+                .padding(.trailing, isStacked ? 0 : Self.trailingRoom(switchWidth: switchSize.width))
+                .padding(.bottom, isStacked ? switchSize.height + NopeSpace.xs : 0)
                 .frame(minHeight: switchSize.height, alignment: .leading)
-                .overlay(alignment: Alignment(horizontal: .trailing, vertical: .nopeSwitchLine)) {
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { rowWidth = $0 }
+                .overlay(alignment: Alignment(horizontal: .trailing, vertical: isStacked ? .bottom : .nopeSwitchLine)) {
                     switchControl
                         .alignmentGuide(.nopeSwitchLine) { dimensions in dimensions[VerticalAlignment.center] }
                 }
@@ -292,6 +331,7 @@ struct NopeSwitchRow: View {
             configuration.label
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(alignment: .topLeading) { lineMeasure }
+                .background(alignment: .topLeading) { wordMeasure }
                 // With the system's switch the label's colors are the caller's, as in the
                 // system's row; the drawn switch's row draws its name in the disabled color
                 // itself, as NightModeSwitch does.
@@ -314,6 +354,18 @@ struct NopeSwitchRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityHidden(true)
+    }
+
+    /// The label's words, unseen, each on a line of its own in the label's font: as wide as the longest
+    /// (``longestWordWidth``).
+    private var wordMeasure: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(words.indices, id: \.self) { Text(verbatim: words[$0]).fixedSize() }
+        }
+        .fixedSize()
+        .hidden()
+        .accessibilityHidden(true)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { longestWordWidth = $0 }
     }
 
     /// One line of text in the label's font, unseen: its height is ``lineHeight``.

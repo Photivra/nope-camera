@@ -151,6 +151,13 @@ struct ManualControlsTests {
         #expect(press(held: true) == [true, false])
         let opens = hold.opensDial()
         #expect(opens)
+        // Swiped slowly where the row doesn't slide: the control stays set by hand.
+        hold.begin()
+        hold.move()
+        let swipeSetsAuto = hold.completes(isManual: true)
+        #expect(!swipeSetsAuto)
+        // The next hold counts again.
+        #expect(press(held: true) == [true, false])
     }
 
     @Test func aHoldLastsUntilThePressEnds() async {

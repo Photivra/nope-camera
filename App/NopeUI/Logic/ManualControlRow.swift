@@ -125,6 +125,13 @@ struct ManualControlHold: Equatable {
     /// Whether the press under way, or the last one, has put the control back on Auto.
     private(set) var hasSetAuto = false
 
+    /// Whether the finger has moved along since the press began (``moveDistance``).
+    private(set) var hasMoved = false
+
+    /// How far a finger moves, in points, before its press is a swipe and no longer a hold: the distance
+    /// SwiftUI's drag gesture has by default.
+    static let moveDistance: CGFloat = 10
+
     /// Creates a hold with no press yet.
     init() {}
 
@@ -132,15 +139,23 @@ struct ManualControlHold: Equatable {
     /// the button, so what it did is forgotten here.
     mutating func begin() {
         hasSetAuto = false
+        hasMoved = false
+    }
+
+    /// The finger moved along: this press sets nothing back to Auto. Where the row slides, sliding ends the
+    /// press by itself; where every control is in sight, as on an iPad, nothing else does.
+    mutating func move() {
+        hasMoved = true
     }
 
     /// The press has lasted long enough.
     ///
     /// - Parameter isManual: Whether the control is set by hand.
-    /// - Returns: Whether it goes back to Auto now. On Auto a hold stays a press.
+    /// - Returns: Whether it goes back to Auto now. On Auto a hold stays a press, and so does one whose
+    ///   finger moved.
     mutating func completes(isManual: Bool) -> Bool {
-        hasSetAuto = isManual
-        return isManual
+        hasSetAuto = isManual && !hasMoved
+        return hasSetAuto
     }
 
     /// The finger was lifted on the button.
