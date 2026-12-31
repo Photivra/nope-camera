@@ -125,6 +125,9 @@ struct ManualControlHold: Equatable {
     /// Whether the press under way, or the last one, has put the control back on Auto.
     private(set) var hasSetAuto = false
 
+    /// Creates a hold with no press yet.
+    init() {}
+
     /// A press begins. One that ended elsewhere, as when the row slid under the finger, never reached
     /// the button, so what it did is forgotten here.
     mutating func begin() {
