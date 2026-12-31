@@ -251,7 +251,7 @@ struct ReadoutWidthTests {
         #expect(sizes.count == 1, "\(control): the control follows its value: \(sizes)")
     }
 
-    /// A lens that can't set a control shows its name and "n/a" in the width it always has, and whole, at
+    /// A lens that can't set a control shows "n/a", with its name if it has one, in its usual width and whole, at
     /// every text size the row is used at. The listing says which of the two sets the width.
     @Test(arguments: ManualControl.allCases)
     func aControlTheLensCannotSetKeepsItsWidth(control: ManualControl) throws {
