@@ -170,6 +170,8 @@ extension NopeAppUITests {
                 XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
                 app.activate()
                 XCTAssertTrue(alert.appears(timeout: 10), "the question is still there after the background")
+                // A tap sent while the app is still returning can be lost.
+                settle()
             } else {
                 try audit(app)
                 // Longer than the pause before a closed alert shows again.

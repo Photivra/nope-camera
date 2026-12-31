@@ -49,13 +49,23 @@ struct HeldRecordingAlert: ViewModifier {
         } message: { details in
             Text(verbatim: HeldRecordingText.message(for: details))
         }
-        .onChange(of: isHeld, initial: true) { _, isHeld in question.follow(isHeld: isHeld) }
-        .task(id: question) {
+        // The details, not whether there are any: the second file of a recording can be held in the same
+        // update in which the first was answered.
+        .onChange(of: model.video.heldDetails, initial: true) { _, details in question.follow(isHeld: details != nil) }
+        .task(id: Wait(question: question, details: model.video.heldDetails)) {
             guard question.showsAgain(isHeld: isHeld) else { return }
             try? await Task.sleep(for: HeldRecordingQuestion.pauseBeforeShowingAgain)
             guard !Task.isCancelled, question.showsAgain(isHeld: model.video.heldDetails != nil) else { return }
             question.isShown = true
         }
+    }
+
+    /// What the pause before the alert shows again belongs to: it starts anew when either changes.
+    private struct Wait: Equatable {
+        /// Whether the alert is shown, and answered.
+        let question: HeldRecordingQuestion
+        /// What the video that waits holds, or `nil` while none waits.
+        let details: [HeldDetail]?
     }
 
     /// Sends the person's answer.
