@@ -37,7 +37,7 @@ enum VideoSettingsRows {
         case sound
         /// Where it is saved: Save To, Clip Names, Finish Saving While Locked.
         case whereItIsSaved
-        /// Other ways to record: Time-lapse, Photo While Recording, Slow Motion Playback.
+        /// Other ways to record: Time-lapse, Slow Motion Playback.
         case otherWays
         /// On the screen only: Normal Contrast LUT, Frame Guides, Safe Area, False Color, Show Timecode, Show
         /// Shutter Angle: what the camera draws to help see the picture. Nothing here is recorded, as the
@@ -75,7 +75,7 @@ enum VideoSettingsRows {
         case .focusAndExposure: [.videoSmoothFocus, .videoKeepShutterAngle, .videoLockExposureAndWhiteBalance]
         case .sound: [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring]
         case .whereItIsSaved: [.videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked]
-        case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
+        case .otherWays: [.videoTimeLapse, .videoSlowMotionPlayback]
         case .onTheScreenOnly:
             [.videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle]
         case .whenControlsAreHidden: [.videoCleanViewScopes, .videoCleanViewGuides]

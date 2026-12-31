@@ -35,7 +35,7 @@ struct VideoSettingsRowsTests {
                 [.videoKeepShutterAngle, .videoLockExposureAndWhiteBalance],
                 [.videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring],
                 [.videoFinishSavingWhileLocked],
-                [.videoTimeLapse, .videoPhotoWhileRecording],
+                [.videoTimeLapse],
                 [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle],
                 [.videoCleanViewScopes, .videoCleanViewGuides],
                 [.videoRedFrame, .videoThemeColor, .videoTooBrightHint], [.videoWatchHaptics],
@@ -167,25 +167,14 @@ struct VideoSettingsRowsTests {
         #expect(names == ["At the Rate Recorded", "Marked as Slow Motion"])
     }
 
-    /// Photo While Recording is one of the other ways to shoot, and says why none can be taken.
-    @Test func photoWhileRecordingSaysWhyThereIsNone() throws {
+    /// The app offers no photo during a recording (the maintainer's decision of 2026-12-31): no row, and
+    /// search finds none.
+    @Test func thereIsNoSettingForAPhotoDuringARecording() {
         let video = SettingsSearch.Availability().withVideo(Self.choices(), canPairAppleWatch: true)
-        for word in ["still", "HEIF"] {
-            #expect(SettingsSearch.settings(matching: word, availability: video).contains(.videoPhotoWhileRecording), "\(word)")
+        for word in ["still", "snapshot", "photo while recording"] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).allSatisfy { !$0.rawValue.contains("photoWhileRecording") })
         }
-        #expect(!SettingsSearch.Availability().withVideo(nil, canPairAppleWatch: true).offers(.videoPhotoWhileRecording))
-        #expect(SettingsID.videoPhotoWhileRecording.navigationPath == [.video])
-        #expect(SettingsID.videoPhotoWhileRecording.scrollTarget == .videoPhotoWhileRecording)
-        let names = VideoSettings.PhotoWhileRecording.allCases.map(VideoSettingsText.name(of:))
-        #expect(names == ["RAW When Available", "HEIF", "Off"])
-        let reason = { (offer: CameraModeOffer, plan: VideoPlan?) in
-            VideoSettingsText.noPhotoReason(offer: offer, plan: plan).map { String(localized: $0) }
-        }
-        let log2 = try #require(VideoControlsTests.plan(.appleLog2ProRes))
-        #expect(reason(.videoOnly, log2) == "The camera is set to Video Only.")
-        #expect(reason(.photoAndVideo, log2) == "The camera takes no photos while it records Apple Log 2.")
-        #expect(reason(.photoAndVideo, VideoControlsTests.plan(.standard)) == nil)
-        #expect(reason(.photoAndVideo, nil) == nil)
+        #expect(SettingsID.allCases.allSatisfy { !$0.rawValue.contains("photoWhileRecording") })
     }
 
     /// Normal Contrast LUT is for Log video only (issue #393, decision V33), first in its group.

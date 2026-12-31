@@ -41,7 +41,12 @@ public struct VideoOptions: Equatable, Sendable {
     /// the size to the person.
     public let recordsLargestSize: Bool
 
-    /// Creates options. Every argument but the last two is required: the package chooses none.
+    /// Whether the app lets the person take a photo during a recording. `false` leaves
+    /// ``VideoSettings/photoWhileRecording`` unread, so the camera isn't set up for a photo in Video
+    /// whatever is stored, and ``CameraModel/canTakePhotoWhileRecording`` stays `false`.
+    public let offersPhotoWhileRecording: Bool
+
+    /// Creates options. Every argument but the last three is required: the package chooses none.
     ///
     /// - Parameters:
     ///   - offeredFormats: The formats the app offers.
@@ -52,10 +57,14 @@ public struct VideoOptions: Equatable, Sendable {
     ///     aperture. `true` by default.
     ///   - recordsLargestSize: Whether the size is always the largest, with no choice. `false` by
     ///     default: the person chooses the size.
+    ///   - offersPhotoWhileRecording: Whether a photo can be taken during a recording. `true` by
+    ///     default: the person's setting decides.
     public init(
         offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate,
-        clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false
+        clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false,
+        offersPhotoWhileRecording: Bool = true
     ) {
+        self.offersPhotoWhileRecording = offersPhotoWhileRecording
         self.recordsLargestSize = recordsLargestSize
         self.offeredFormats = offeredFormats
         self.preferredFormats = preferredFormats

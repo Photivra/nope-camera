@@ -92,56 +92,6 @@ struct CameraModeButton: View {
     }
 }
 
-/// The button that takes a photo during a recording, in Last Photo's place (decision V18;
-/// docs/design/release-1.3-ux.md, F7). It is Photo's shutter drawn small (``SmallShutterStyle``; the
-/// maintainer's decision of 2026-12-31). Shown only while something records and the camera gives a photo
-/// beside it (``isShown(state:photoFormat:)``). VoiceOver reads the photo's format as its value.
-struct PhotoWhileRecordingButton: View {
-    /// The camera.
-    let model: CameraModel
-
-    /// The button's accessibility identifier.
-    static let identifier = "photoWhileRecording"
-
-    /// Creates the button.
-    ///
-    /// - Parameter model: The camera.
-    init(model: CameraModel) {
-        self.model = model
-    }
-
-    /// Whether the button is on the camera.
-    ///
-    /// - Parameters:
-    ///   - state: The recording.
-    ///   - photoFormat: The format of a photo beside it, or `nil` when the camera takes none.
-    /// - Returns: `true` while it records, also while the recording is paused.
-    static func isShown(state: RecordingState, photoFormat: CaptureFormat?) -> Bool {
-        RecordingPhase(state) != .none && photoFormat != nil
-    }
-
-    /// The button. It dims while the camera takes a photo and while too many wait to be saved.
-    var body: some View {
-        let name = Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
-        let model = model
-        Button {
-            Task { await model.send(.video(.takePhoto)) }
-        } label: {
-            Color.clear
-                .frame(width: NopeSize.photoWhileRecording, height: NopeSize.photoWhileRecording)
-                .contentShape(Circle())
-        }
-        .buttonStyle(SmallShutterStyle())
-        .disabled(!model.canTakePhotoWhileRecording)
-        .accessibilityShowsLargeContentViewer {
-            Label { name } icon: { Image(systemName: "camera.circle") }
-        }
-        .accessibilityLabel(name)
-        .accessibilityValue(Text(verbatim: model.video.photoFormat.map(VideoText.photoFormatName) ?? ""))
-        .accessibilityIdentifier(Self.identifier)
-    }
-}
-
 /// How far a recording is, as the camera screen shows and announces it.
 enum RecordingPhase: Equatable {
     /// Nothing is recorded: before a recording, while it starts, and once it is being finished.
@@ -727,7 +677,7 @@ struct VideoFormatLine: View {
             Text(
                 verbatim: VideoText.formatLine(
                     plan, namesFormat: false, place: model.video.place, isRecording: isRecording,
-                    keepsLensData: model.keepsLensCorrectionDataInVideo, photo: isRecording ? model.video.photoFormat : nil,
+                    keepsLensData: model.keepsLensCorrectionDataInVideo,
                     guide: model.video.settings.frameGuide, secondsLeft: model.recordingSecondsLeft(at: .now)))
                 .multilineTextAlignment(isBesideMeter ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)

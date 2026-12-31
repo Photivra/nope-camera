@@ -728,7 +728,7 @@ and zoom 1.0.
   reduction, sharpening, local tone mapping and lens correction turned off. A new install saves RAW and a HEIF copy (from 1.2; RAW only before,
   issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
-  JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
+  JPEG, on a lens without HEVC, or when the person chose JPEG without HEIF). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
   the file without changing its pixels and writes only the allowlisted metadata. It asks the
   camera to compress the file at maximum quality (`AVVideoQualityKey` 1.0, Photivra Nope

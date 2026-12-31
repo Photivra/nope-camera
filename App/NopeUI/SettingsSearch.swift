@@ -148,8 +148,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoFinishSavingWhileLocked = "settings.video.finishSavingWhileLocked"
     /// The Time-lapse row, on Video, and its page.
     case videoTimeLapse = "settings.video.timeLapse"
-    /// Photo While Recording, on Video.
-    case videoPhotoWhileRecording = "settings.video.photoWhileRecording"
     /// Slow Motion Playback, on Video where the format and size have a rate above 60 fps.
     case videoSlowMotionPlayback = "settings.video.slowMotionPlayback"
     /// Normal Contrast LUT, on Video while it records Log (issue #393).
@@ -423,7 +421,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .overlays
         case .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
-            .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
+            .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
             .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance, .videoCleanViewScopes, .videoCleanViewGuides:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
@@ -469,7 +467,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .video, .videoFormat, .videoFrameRate,
             .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode, .videoSound,
             .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
-            .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
+            .videoFinishSavingWhileLocked, .videoTimeLapse, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
             .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics,
             .videoCleanViewScopes, .videoCleanViewGuides:
@@ -970,9 +968,6 @@ enum SettingsText {
     /// "Time-lapse".
     static let videoTimeLapse = LocalizedStringResource("Time-lapse", bundle: bundle, comment: "Row on the Video page in Settings, its page's title, the page's switch and their Voice Control name: records one frame every few seconds, so the video plays faster than life (issue #22).")
 
-    /// The Photo While Recording row's title.
-    static let videoPhotoWhileRecording = LocalizedStringResource("Photo While Recording", bundle: bundle, comment: "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are RAW When Available, HEIF and Off.")
-
     /// The Slow Motion Playback row's title.
     static let videoSlowMotionPlayback = LocalizedStringResource("Slow Motion Playback", bundle: bundle, comment: "Row on the Video page in Settings: whether a video of a high frame rate is marked to play in slow motion or at full speed (issue #22). Its choices are At the Rate Recorded and Marked as Slow Motion.")
     /// "Normal Contrast LUT".
@@ -1200,7 +1195,6 @@ enum SettingsText {
         case .videoReservedStorage: videoReservedStorage
         case .videoFinishSavingWhileLocked: videoFinishSavingWhileLocked
         case .videoTimeLapse: videoTimeLapse
-        case .videoPhotoWhileRecording: videoPhotoWhileRecording
         case .videoSlowMotionPlayback: videoSlowMotionPlayback
         case .videoNormalContrast: videoNormalContrast
         case .videoFrameGuides: videoFrameGuides
@@ -1376,8 +1370,6 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Finish Saving While Locked", defaultValue: "video, lock, screen, protection, privacy, background, save", bundle: bundle, comment: "Settings search keywords for Finish Saving While Locked, separated by commas. Not shown on screen (issue #22).")
         case .videoTimeLapse:
             LocalizedStringResource("Search keywords: Time-lapse", defaultValue: "video, timelapse, time lapse, interval, speed up, fast motion", bundle: bundle, comment: "Settings search keywords for Time-lapse, separated by commas. Not shown on screen: include other spellings (issue #22).")
-        case .videoPhotoWhileRecording:
-            LocalizedStringResource("Search keywords: Photo While Recording", defaultValue: "video, still, snapshot, picture, frame, RAW, HEIF", bundle: bundle, comment: "Settings search keywords for Photo While Recording, separated by commas. Not shown on screen: include other spellings (issue #22). RAW and HEIF are names.")
         case .videoSlowMotionPlayback:
             LocalizedStringResource("Search keywords: Slow Motion Playback", defaultValue: "video, slo-mo, slow down, speed, 120, 240, fps", bundle: bundle, comment: "Settings search keywords for Slow Motion Playback, separated by commas. Not shown on screen: include other spellings (issue #22).")
         case .videoNormalContrast:
@@ -1922,7 +1914,7 @@ enum SettingsSearch {
             case .lastPhotoOpens: offersLastPhotoOpens
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoSoundProcessing, .videoMonitoring, .videoTimeLapse,
-                .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
+                .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
                 .videoLockExposureAndWhiteBalance, .videoCleanViewScopes, .videoCleanViewGuides:
                 offersVideo
             case .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat

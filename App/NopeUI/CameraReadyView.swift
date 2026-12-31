@@ -2202,11 +2202,10 @@ struct CameraReadyView: View {
                         // inconsistent".
                         HStack(spacing: 0) {
                             Spacer(minLength: 0)
-                            // One width for Last Photo, the photo button of a recording and
-                            // Show Controls, so Pause doesn't move when one takes another's
-                            // place (the photo button is narrower: Pause moved 1 point). Each
-                            // stands at the place's end toward Pause, so the space to Pause is
-                            // the same for all three; the round C is as wide as Last Photo.
+                            // One width for Last Photo and Show Controls, so Pause doesn't move
+                            // when one takes the other's place. Each stands at the place's end
+                            // toward Pause, so the space to Pause is the same for both; the round
+                            // C is as wide as Last Photo.
                             thumbnailOrShowControls
                                 .frame(width: NopeSize.thumbnail, alignment: .trailing)
                             Spacer(minLength: 0)
@@ -2396,20 +2395,16 @@ struct CameraReadyView: View {
     }
 
     /// Whether the column shows the Photo and Video button and Switch Camera: in a side strip not
-    /// during a recording, when neither can be used and Take Photo needs the place.
+    /// during a recording, when neither can be used.
     private var showsColumnModeButtons: Bool {
         !(hasStripColumn && model.video.state.isActive)
     }
 
-    /// The thumbnail slot; in clean view the Show Controls button in its place, and during a recording
-    /// the photo button.
+    /// The thumbnail slot; in clean view the Show Controls button in its place. During a recording a tap
+    /// doesn't open Photos: leaving the app would end the recording.
     @ViewBuilder private var thumbnailOrShowControls: some View {
         if model.isCleanView {
             ShowControlsButton { Task { await model.send(.setCleanView(false)) } }
-                .uprightUnit()
-                .excludedFromCleanViewSwipe(in: swipeEdges)
-        } else if PhotoWhileRecordingButton.isShown(state: model.video.state, photoFormat: model.video.photoFormat) {
-            PhotoWhileRecordingButton(model: model)
                 .uprightUnit()
                 .excludedFromCleanViewSwipe(in: swipeEdges)
         } else {
@@ -2424,7 +2419,7 @@ struct CameraReadyView: View {
                 // A photo or video on a drive isn't in Photos: a tap opens the viewer (issue #251).
                 openPhoto: sessionPhotos?.last?.place.drive == nil ? openPhotosApp.map { open in { open() } } : nil,
                 showDetails: { showsPhotoDetails = true },
-                isSeriesRunning: isSeriesUnderWay,
+                isSeriesRunning: isSeriesUnderWay || model.video.state.isActive,
                 // The photo not saved yet, or not saved: dimmed, and never a button (issue #129).
                 pending: model.pendingPhoto,
                 showsFailure: bannerError != nil,

@@ -227,34 +227,6 @@ struct VideoControlsTests {
         #expect(!VideoText.formatLine(plan).contains(VideoText.lensDataKept))
     }
 
-    /// While recording the line says what a photo taken now is saved as.
-    @Test func theLineSaysThePhotosFormat() throws {
-        let plan = try #require(Self.plan(.standard))
-        for (format, name) in [
-            (CaptureFormat.bayerRAW(pixelFormat: "bgg4"), "RAW"), (.processedFallback(.heif), "HEIF"), (.processedFallback(.jpeg), "JPEG"),
-        ] {
-            #expect(VideoText.photoFormatName(format) == name)
-            #expect(VideoText.formatLine(plan, photo: format).hasSuffix(factLine(" · Photos\u{A0}\(name)")))
-        }
-        #expect(!VideoText.formatLine(plan).contains("Photos"))
-        // A format an app adds to the package is named by its file, and never "RAW".
-        for (container, name) in [(PhotoFormat.raw, "DNG"), (.heif, "HEIF"), (.jpeg, "JPEG")] {
-            let added = try #require(AddedPhotoFormat(id: "example", container: container, mayMergeFrames: true))
-            #expect(VideoText.photoFormatName(.added(added)) == name)
-        }
-    }
-
-    /// The photo button is on the camera only during a recording the camera gives a photo beside.
-    @Test func thePhotoButtonIsForARecording() throws {
-        let heif = CaptureFormat.processedFallback(.heif)
-        #expect(PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: heif))
-        #expect(!PhotoWhileRecordingButton.isShown(state: .recording(since: .now), photoFormat: nil))
-        #expect(!PhotoWhileRecordingButton.isShown(state: .idle, photoFormat: heif))
-        #expect(!PhotoWhileRecordingButton.isShown(state: try Self.saved(.person), photoFormat: heif))
-        #expect(PhotoWhileRecordingButton.isShown(state: .paused(elapsed: .seconds(3)), photoFormat: heif))
-        #expect(!PhotoWhileRecordingButton.isShown(state: .paused(elapsed: .seconds(3)), photoFormat: nil))
-    }
-
     // MARK: - Pause and resume
 
     /// A recording is recording or paused only between its start and its stop.

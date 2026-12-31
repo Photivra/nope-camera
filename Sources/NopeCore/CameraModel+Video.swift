@@ -419,9 +419,14 @@ extension CameraModel {
                 keepsLensCorrectionData: saveSettings.metadata.isOn(.lensCorrections),
                 microphoneID: video.settings.microphoneID, microphoneDirection: video.settings.microphoneDirection,
                 lookUse: videoStyle(for: plan) == nil ? .off : video.settings.alsoSavesUnmodified ? .besideUnmodified : .alone,
-                // Video Only takes no photo, also while recording (decision V29).
-                photos: video.offer.allows(.photo) ? video.settings.photoWhileRecording : .off)
+                photos: offersPhotoWhileRecording ? video.settings.photoWhileRecording : .off)
         }
+    }
+
+    /// Whether the camera is made ready for photos during a recording: the app offers them, and the
+    /// camera isn't set to Video Only, which takes no photo (decision V29).
+    var offersPhotoWhileRecording: Bool {
+        video.offer.allows(.photo) && video.options?.offersPhotoWhileRecording != false
     }
 
     /// Whether autofocus moves the lens more slowly in the mode the camera is in: Photo and Video each

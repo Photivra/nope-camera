@@ -7,9 +7,11 @@ import Foundation
 ///
 /// ``CameraModel/saveSettings`` holds the current value. The format rule from issue #1,
 /// "Formats", lives here: RAW only by default (issue #80), any combination of RAW, HEIF and JPEG, and
-/// never none. A lens without Bayer RAW always saves its labeled processed fallback instead.
+/// never none. A lens without Bayer RAW saves one labeled processed file instead: a JPEG when JPEG is
+/// chosen and HEIF isn't, otherwise its processed fallback.
 public struct SaveSettings: Equatable, Codable, Sendable {
-    /// The formats saved for a photo taken with a Bayer RAW lens. Never empty.
+    /// The formats saved for a photo taken with a Bayer RAW lens. Never empty. A lens without Bayer RAW
+    /// saves one file, a JPEG when these hold JPEG and not HEIF.
     public private(set) var formats: Set<PhotoFormat>
 
     /// The metadata choices, including the signature switch.

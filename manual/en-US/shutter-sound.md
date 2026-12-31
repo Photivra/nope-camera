@@ -40,7 +40,6 @@ says so.
   Interval and Astro, and the photos of Compare.
 - Photos you take with your Apple Watch, Siri, Shortcuts, the volume buttons or the Camera
   Control follow it too, and so does the Lock Screen camera.
-- A photo taken while a video records always asks iOS for silence.
 - Presets don't hold it, and applying one leaves it as it is. **{ui:Factory Defaults}** turns
   it on.
 - A change applies from the next photo.

@@ -38,7 +38,10 @@ enum VideoConfig {
         // `A001_Kitchen_T3`, and `A001_Kitchen_T3_G` once it is marked as a good take. A mark can't
         // be taken back in the app. For another app: any prefix and suffix, or no suffix for no mark.
         clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"),
-        keepsExposurePerMode: true, recordsLargestSize: true)
+        keepsExposurePerMode: true, recordsLargestSize: true,
+        // This app offers no photo during a recording for now (the maintainer's decision of 2026-12-31):
+        // no button, no setting, and a stored choice of one is left unread. For another app: `true`, the default.
+        offersPhotoWhileRecording: false)
 
     /// What a recording may say about itself (issue #22): the documented video allowlist
     /// (docs/PRIVACY.md, "Videos"), under the same switches as a photo's details.
@@ -113,7 +116,8 @@ enum VideoConfig {
         settings.isTimeLapse = false
         settings.timeLapseInterval = 2
         settings.timeLapsePlaybackRate = 30
-        settings.photoWhileRecording = .leastProcessed
+        // Never read: `options` offers no photo during a recording.
+        settings.photoWhileRecording = .off
         settings.frameGuide = .off
         settings.showsSafeArea = false
         settings.viewfinderLook = .asRecorded

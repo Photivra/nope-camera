@@ -26,7 +26,6 @@ The switch is shown where a lens of your device can do it.
 
 - With the flash. The camera steadies a photo only without it.
 - On a lens that can't be steadied.
-- For photos taken in Video.
 
 ## Good to know {#notes}
 
