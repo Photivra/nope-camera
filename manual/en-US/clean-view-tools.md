@@ -4,7 +4,7 @@ title: Keep tools when controls are hidden
 summary: Choose which viewfinder tools stay on the camera in clean view, in Photo and in Video.
 kind: task
 keywords: clean view, hide controls, keep histogram, keep grid, keep level, scopes, guides, overlays, sound meter, time left
-index: Keep Scopes and Readout = settings.cleanViewScopes; Keep Guides and Exposure Aids = settings.cleanViewGuides; Tools in clean view; Grid, in clean view > #what; Histogram, in clean view > #what
+index: Keep Scopes and Readout = settings.cleanViewScopes; Keep Guides and Exposure Aids = settings.cleanViewGuides; Keep Scopes and Readout, in Video = settings.video.cleanViewScopes; Keep Guides and Exposure Aids, in Video = settings.video.cleanViewGuides; Tools in clean view; Grid, in clean view > #what; Histogram, in clean view > #what
 settings: settings.cleanViewScopes, settings.cleanViewGuides, settings.video.cleanViewScopes, settings.video.cleanViewGuides
 since: 1.3.0
 related: clean-view, viewfinder-overlays, histogram-and-readout, grid-and-level, zebras-and-false-color, focus-peaking
