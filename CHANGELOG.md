@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0: in Night Mode the controls beside the picture of a closed iPhone Duo stand where they stand outside it; the shutter was 26 points higher.
 - Fixed, in development for 1.3.0: with Start in Clean View on, the shutter of an iPhone Duo open like a book stands where it stands with the controls shown; it was 25 points lower until they first showed.
 - Fixed, in development for 1.3.0: on the closed iPhone Duo held upright, Q's panel opens under the warnings and messages on the picture, such as Battery Low, and no longer lies on them. Without one, the panel opens where it did.
 - Fixed, in development for 1.3.0: a slow swipe that starts on a manual control set by hand no longer puts it on Auto where the row doesn't slide, as on an iPad (#442). In Settings › Camera › Manual Controls at the largest text sizes, the switch goes under "Exposure Compensation" where the word doesn't fit beside it, instead of breaking the word (#441). The sample on the Overlay Opacity page is drawn as one picture (#446).

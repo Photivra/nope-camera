@@ -627,9 +627,9 @@ struct CameraReadyView: View {
                 .onGeometryChange(for: SideStripStatus.Report.self) {
                     SideStripStatus.Report(regions: CameraLayout.reservedRegions(of: $0), size: $0.size)
                 } action: {
-                    // While the controls are hidden the status bar is too, and iOS leaves the
-                    // clock's area out: the last height is kept, so they come back where they were.
-                    sideStripStatus.update($0, showsControls: showsControls)
+                    // While the status bar is hidden iOS shortens the clock's area or leaves it out:
+                    // the last height is kept, so the controls are where they are with the clock.
+                    sideStripStatus.update($0, showsClock: showsControls && !isNightMode)
                 }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)

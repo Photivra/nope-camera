@@ -341,27 +341,32 @@ struct CameraLayoutTests {
         // Started in clean view, open: the same height with the clock reported first and without it.
         for reports in [[clockOnBook, noneOnBook], [noneOnBook], [noneOnBook, clockOnBook]] {
             var status = SideStripStatus()
-            for report in reports { status.update(report, showsControls: false) }
+            for report in reports { status.update(report, showsClock: false) }
             #expect(status.height == 132)
-            status.update(clockOnBook, showsControls: true)
+            status.update(clockOnBook, showsClock: true)
             #expect(status.height == 132)
         }
 
         var status = SideStripStatus()
-        status.update(noneOnClosed, showsControls: false)
+        status.update(noneOnClosed, showsClock: false)
         #expect(status.height == 182)
-        status.update(clockOnClosed, showsControls: true)
+        status.update(clockOnClosed, showsClock: true)
         #expect(status.height == 178)
-        // A shorter area while the controls are hidden, and none, also in Night Mode with the controls.
-        status.update(Report(regions: [CGRect(x: 382, y: 0, width: 84, height: 90)], size: closed), showsControls: false)
+        // A shorter area while the clock is hidden, and none.
+        let shorter = Report(regions: [CGRect(x: 382, y: 0, width: 84, height: 82)], size: closed)
+        status.update(shorter, showsClock: false)
         #expect(status.height == 178)
-        status.update(noneOnClosed, showsControls: true)
+        status.update(noneOnClosed, showsClock: false)
         #expect(status.height == 178)
         // Opened while the clock is hidden, and closed again.
-        status.update(noneOnBook, showsControls: false)
+        status.update(noneOnBook, showsClock: false)
         #expect(status.height == 132)
-        status.update(clockOnBook, showsControls: true)
-        status.update(noneOnClosed, showsControls: false)
+        status.update(clockOnBook, showsClock: true)
+        status.update(noneOnClosed, showsClock: false)
+        #expect(status.height == 182)
+        // Started in Night Mode, closed: not the shorter area either.
+        status = SideStripStatus()
+        status.update(shorter, showsClock: false)
         #expect(status.height == 182)
     }
 
