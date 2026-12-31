@@ -918,7 +918,7 @@ enum QuickPanelMetrics {
     static let columnInset = NopeSpace.xs
 
     /// The height at the top of the column layout's picture area that the status takes, in points,
-    /// for ``columnTopInset(statusHeight:areaHeight:panelHeight:)``: above the picture, the space
+    /// for ``columnTopInset(statusHeight:areaHeight:panelHeight:holdsNotices:)``: above the picture, the space
     /// down to the picture's top; on the picture, down to the status's lower edge with
     /// ``NopeSpace/xs`` under it, so the panel doesn't cover the status (on the open iPhone Duo,
     /// turned, it covered the last 14 points of the sound meter in 16:9; iOS 27.2 Simulator).
