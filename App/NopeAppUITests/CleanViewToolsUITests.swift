@@ -86,7 +86,7 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewGuides")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewScopes")), "0")
         moveSettingsListUpOnIPad(app)
-        try audit(app, checksContrast: !isPad)
+        try audit(app, checksContrast: !isPad, beforeAnotherRound: { moveSettingsListUpOnIPad(app) })
         leaveAllPhotoSettings(app)
         settingsElement(app, "settings.video").tap()
         let scopes = settingsElement(app, "settings.video.cleanViewScopes")
@@ -97,21 +97,26 @@ extension NopeAppUITests {
         try audit(app, checksContrast: !isPad)
     }
 
-    /// Moves the list of the Settings popover up by half its height, twice, on iPad. The audit enlarges a text
-    /// where it is, and one in the popover's lower part is pushed past its edge: with the group there, the
-    /// audit reported its heading and both switches as "Dynamic Type font sizes are unsupported" (iPad Air
-    /// 11-inch (M4), iOS 27.2). A slow drag that ends held, so the list doesn't coast.
+    /// Moves the Settings list up by half its height, twice, on iPad, so that the group isn't in the list's
+    /// lower part, where the audit's enlarged text is pushed past the edge. The audit turns the Settings
+    /// popover into a sheet, as the largest text sizes do, and the list is then at another place (iPad Air
+    /// 11-inch (M4), iOS 27.2: the group's rows at 756 to 894 of 1180 points), so this runs before each round.
+    /// A slow drag that ends held, so the list doesn't coast.
     @MainActor
     private func moveSettingsListUpOnIPad(_ app: XCUIApplication) {
         guard isPad else { return }
-        let popover = app.popovers.firstMatch
+        let list = settingsListFrame(app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        func point(_ fraction: CGFloat) -> XCUICoordinate {
+            origin.withOffset(CGVector(dx: list.midX, dy: list.minY + list.height * fraction))
+        }
         for _ in 0..<2 {
-            popover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(
-                forDuration: 0.05, thenDragTo: popover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)),
-                withVelocity: .slow, thenHoldForDuration: 0.3)
+            point(0.75).press(forDuration: 0.05, thenDragTo: point(0.25), withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         settle()
-        XCTAssertTrue(app.staticTexts["When controls are hidden"].firstMatch.isHittable, "the group is still in view")
+        let heading = app.staticTexts["When controls are hidden"].firstMatch
+        XCTAssertTrue(heading.isHittable, "the group is still in view")
+        NSLog("The hidden controls group at %@ in the list %@", NSCoder.string(for: heading.frame), NSCoder.string(for: list))
     }
 
     /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and
