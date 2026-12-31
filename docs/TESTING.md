@@ -2317,10 +2317,11 @@ the drive strip the targets touch, and within the lens group they are 4 points a
 (docs/design/BUILD-SPEC.md, 3.1). Its tests that squeeze the picture run on CI's devices, the
 iPhone 18 Pro and iPad Air 11-inch (M4) Simulators; on a larger screen where every aid fits,
 such as a 13-inch iPad, the first one fails and needs a larger squeeze:
-`testAnAidLeavesForADialAndACardAndComesBack` (at the largest text size below the accessibility
-sizes, the White Balance dial and the Timer card take an aid's room; the iPhone 18 Pro Simulator
-removes the legend in portrait, the iPad Air 11-inch (M4) Simulator, where every aid fits in
-portrait, the readout in landscape; each comes back) and
+`testAnAidLeavesForADialAndACardAndComesBack` (the White Balance dial and the Timer card take an
+aid's room, and it comes back; the iPhone 18 Pro Simulator removes the readout in portrait, with
+zebras at the default text size, and the iPad Air 11-inch (M4) Simulator, where every aid fits in
+portrait, the readout in landscape, with false color at the largest text size below the
+accessibility sizes) and
 `testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen`. Three more check the 375-point
 iPhone's own steps and skip on wider screens, so CI's devices never run them:
 `testAnAidThatDoesNotFitIsRemovedAndComesBack`, `testADialAndACardKeepTheShutterOnScreen` and
