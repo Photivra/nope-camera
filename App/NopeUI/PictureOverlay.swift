@@ -5,6 +5,24 @@ import SwiftUI
 /// measured.
 private let pictureRowsSpace = "PictureOverlay.rows"
 
+/// The name of the space of ``PictureOverlay``'s status and notices, in which the notices' lower
+/// edge is measured.
+private let pictureTopRowsSpace = "PictureOverlay.topRows"
+
+/// How far down the lowest warning or banner reaches in the status and notices, in points; zero
+/// while there is none.
+struct PictureNoticesReach: PreferenceKey {
+    /// No warning and no banner.
+    static let defaultValue: CGFloat = 0
+
+    /// The lowest of them.
+    ///
+    /// - Parameters:
+    ///   - value: The lowest so far.
+    ///   - nextValue: The next one's lower edge.
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// The one owner of the picture's space (docs/design/BUILD-SPEC.md, 3.1, "One owner of the
 /// picture's space"): everything the camera draws over the picture, laid out as a flow of rows,
 /// so no part lies on another.
@@ -49,6 +67,11 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// kept inside it.
     let middleFrameChanged: (CGRect) -> Void
 
+    /// Called with how far under the rows' top the lowest warning or banner reaches, in points,
+    /// when it changes; zero while there is none. Q's panel starts under it where it has no room
+    /// beside the panel (``QuickPanelMetrics/columnTopInset(statusHeight:areaHeight:panelHeight:holdsNotices:)``).
+    let noticesReachChanged: (CGFloat) -> Void
+
     /// Row 1, the status.
     let status: Status
 
@@ -92,13 +115,14 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     ///   - isColumn: Whether this is the column layout.
     ///   - insets: What covers the picture's edges, in points.
     ///   - middleFrameChanged: Called with the middle row's frame in the camera's space.
+    ///   - noticesReachChanged: Called with how far down the lowest warning or banner reaches.
     ///   - status: Row 1.
     ///   - notices: Row 2.
     ///   - middle: Row 4's content.
     ///   - bottom: Row 5.
     init(
         model: CameraModel, settings: NopeSettings, isColumn: Bool = false, insets: EdgeInsets,
-        middleFrameChanged: @escaping (CGRect) -> Void,
+        middleFrameChanged: @escaping (CGRect) -> Void, noticesReachChanged: @escaping (CGFloat) -> Void = { _ in },
         @ViewBuilder status: () -> Status, @ViewBuilder notices: () -> Notices, @ViewBuilder middle: () -> Middle,
         @ViewBuilder bottom: () -> Bottom
     ) {
@@ -107,6 +131,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         self.isColumn = isColumn
         self.insets = insets
         self.middleFrameChanged = middleFrameChanged
+        self.noticesReachChanged = noticesReachChanged
         self.status = status()
         self.notices = notices()
         self.middle = middle()
@@ -284,8 +309,16 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     private var statusAndNotices: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
             status
-            notices
+            // On each notice, so that no notice at all adds no row and no gap.
+            Group { notices }
+                .background {
+                    GeometryReader {
+                        Color.clear.preference(key: PictureNoticesReach.self, value: $0.frame(in: .named(pictureTopRowsSpace)).maxY)
+                    }
+                }
         }
+        .coordinateSpace(.named(pictureTopRowsSpace))
+        .onPreferenceChange(PictureNoticesReach.self) { [noticesReachChanged] in noticesReachChanged($0) }
         // The status is on the picture here, so it gets the dark backing.
         .environment(\.isStatusOnPicture, true)
     }
