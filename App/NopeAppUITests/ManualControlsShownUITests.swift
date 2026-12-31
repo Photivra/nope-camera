@@ -94,4 +94,48 @@ extension NopeAppUITests {
             try audit(app, checksContrast: !isPad)
         }
     }
+
+    /// The notes of the Manual Controls page that the audit reported at the default text size as "Dynamic
+    /// Type font sizes are partially unsupported" (iPhone 18 Pro, iOS 27.2): the start of each.
+    static let manualControlsNotes = ["At least one control stays on", "A control that is off stays on Auto"]
+
+    /// Each of ``manualControlsNotes`` is larger at every one of the nine text sizes than at the size before,
+    /// stays inside the window, and is as high as all its lines, so that none is cut. As for the notes on the
+    /// Format page, what is compared is the height of a line.
+    @MainActor
+    func testManualControlsNotesGrowAtEveryTextSize() throws {
+        // Every text and size is measured, and each failure reported, not only the first.
+        continueAfterFailure = true
+        var lineHeights: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.manualControls", title: "Manual Controls",
+                extraArguments: ["-NopeSettings.hiddenManualControls", "(aperture, exposureCompensation, focus, iso, whiteBalance)"] + size)
+        } measure: { app, category in
+            for start in Self.manualControlsNotes {
+                let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+                // The list makes a row only as it scrolls near.
+                for _ in 0..<12 where !note.exists { app.swipeUp(velocity: .slow) }
+                XCTAssertTrue(note.exists, "\(start) at \(category)")
+                guard note.exists else { continue }
+                let frame = note.frame
+                NSLog("Manual Controls note %@: %@ %.1f x %.1f", category, start, frame.width, frame.height)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(start) at \(category)")
+                XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(start) at \(category)")
+                // The list keeps 28 points above and below a note between two sections.
+                let (line, isWhole) = Self.lineHeight(
+                    in: frame, of: note.label, style: .footnote, at: category, margins: CGSize(width: 40, height: 28))
+                XCTAssertTrue(isWhole, "\(start) is cut off at \(category)")
+                TextSizeRun.record(start, at: category, frame.size)
+                lineHeights[start, default: []].append(line)
+            }
+        }
+        for start in Self.manualControlsNotes {
+            let grown = lineHeights[start] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, start)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(start) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
 }

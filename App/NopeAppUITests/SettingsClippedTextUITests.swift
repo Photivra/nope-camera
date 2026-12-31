@@ -320,6 +320,52 @@ extension NopeAppUITests {
         try sweepSettingsForClippedText(largest: true, sideways: true)
     }
 
+    /// "When controls are hidden", the heading over Keep Scopes and Readout on All Photo Settings, grows
+    /// at every text size and isn't cut (issue #447): the measurement behind the audit's "Text clipped"
+    /// on it at the default size, while the screen recording showed it whole on one line (iPhone 18 Pro
+    /// Simulator, iOS 27.2). Measured in the footnote style, the smallest a section heading is set in.
+    @MainActor
+    func testTheHiddenControlsHeadingIsWholeAtEveryTextSize() throws {
+        let words = "When controls are hidden"
+        var previous: CGFloat?
+        var measured: [String] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.allPhotoSettings", row: "settings.cleanViewScopes", title: Self.allPhotoSettingsTitle,
+                extraArguments: size)
+        } measure: { app, category in
+            let heading = app.staticTexts[words].firstMatch
+            let window = app.windows.firstMatch.frame
+            let bar = app.navigationBars.firstMatch.frame
+            var swipes = 0
+            while !(heading.exists && heading.frame.minY >= bar.maxY && heading.frame.maxY <= window.maxY) && swipes < 12 {
+                // The row was scrolled to, so its heading is above.
+                let list = app.windows.firstMatch
+                list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                    .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+                swipes += 1
+            }
+            settle()
+            XCTAssertTrue(heading.exists, category)
+            let frame = heading.frame
+            XCTAssertTrue(frame.minY >= bar.maxY && frame.maxY <= window.maxY, "the heading is on screen at \(category): \(frame)")
+            assertHoldsItsWholeText(
+                heading, words, style: .footnote,
+                category: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category), in: app)
+            measured.append("\(category): \(frame.width) × \(frame.height)")
+            if let previous { XCTAssertGreaterThan(frame.height, previous, "the heading isn't taller at \(category)") }
+            previous = frame.height
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "The heading at \(category)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
+        attachment.name = "When controls are hidden heights"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// Sideways at the largest size, the search field scrolls away with the list (finding 3.6):
     /// once the list is scrolled, the field is no longer on screen.
     @MainActor
