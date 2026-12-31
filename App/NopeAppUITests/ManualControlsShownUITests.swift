@@ -91,10 +91,12 @@ extension NopeAppUITests {
             let last = controlSwitch(app, "shutter")
             XCTAssertEqual(switchValue(last), "1")
             XCTAssertFalse(last.isEnabled)
-            // Scrolled to: at the largest size on the closed iPhone Duo the note is below the screen.
-            XCTAssertTrue(scrollSettings(app, to: element(app, containing: "At least one control stays on")).exists)
             try audit(
                 app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.manualControlsNotes) })
+            // At the largest text size the note is below the screen, and the list loads it only when it comes near.
+            let note = element(app, containing: "At least one control stays on")
+            scrollSettings(app, to: note)
+            XCTAssertTrue(note.exists)
         }
     }
 
