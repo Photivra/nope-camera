@@ -339,14 +339,8 @@ extension NopeAppUITests {
             let heading = app.staticTexts[words].firstMatch
             let window = app.windows.firstMatch.frame
             let bar = app.navigationBars.firstMatch.frame
-            var swipes = 0
-            while !(heading.exists && heading.frame.minY >= bar.maxY && heading.frame.maxY <= window.maxY) && swipes < 12 {
-                // The row was scrolled to, so its heading is above.
-                let list = app.windows.firstMatch
-                list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-                    .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
-                swipes += 1
-            }
+            // In Settings' own list: on an iPad the middle of the window isn't on it.
+            scrollSettings(app, to: heading)
             settle()
             XCTAssertTrue(heading.exists, category)
             let frame = heading.frame

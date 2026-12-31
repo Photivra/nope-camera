@@ -173,19 +173,19 @@ final class OverlapUITests: XCTestCase {
     }
 
     /// An aid that doesn't fit is removed, not covered, and comes back when there is room again,
-    /// on every device: on the manual camera the White Balance dial and the Timer card take the
+    /// on the iPhone: on the manual camera the White Balance dial and the Timer card take the
     /// room of at least one aid that showed before; each one that left comes back when the card
     /// and the dial close. On the iPhone 18 Pro Simulator (402 points) the readout leaves in
-    /// portrait, with every aid and zebras at the default text size; the iPad turns sideways, with
-    /// every aid and false color at the largest text size below the accessibility sizes, where the
-    /// readout leaves (iPad Air 11-inch (M4) Simulator, iOS 27.2: in portrait every aid fits).
-    /// At that text size nothing has to leave on the iPhone since the dials are lower (#442), so
-    /// there only the overlaps are checked. The 375-point iPhone's own steps are
+    /// portrait, with every aid and zebras at the default text size. At the largest text size below
+    /// the accessibility sizes nothing has to leave there since the dials are lower (#442), so only
+    /// the overlaps are checked. On the iPad, sideways at that text size, every aid stays: since the
+    /// lower dials there is room for all of them (iPad Air 11-inch (M4) Simulator, iOS 27.2), and
+    /// the test checks that none leaves without need. The 375-point iPhone's own steps are
     /// `testAnAidThatDoesNotFitIsRemovedAndComesBack`.
     @MainActor
     func testAnAidLeavesForADialAndACardAndComesBack() {
         let extraLarge = Self.everyOverlayWithFalseColor + Self.extraLargeText
-        openAndCloseDialAndCard(extraLarge, "XXXL", needsRoom: isPad)
+        openAndCloseDialAndCard(extraLarge, "XXXL", needsRoom: false)
         if !isPad { openAndCloseDialAndCard(Self.everyOverlayWithZebras, "default size", needsRoom: true) }
     }
 
@@ -212,6 +212,8 @@ final class OverlapUITests: XCTestCase {
             removed.sorted().joined(separator: ", "))
         if needsRoom {
             XCTAssertFalse(removed.isEmpty, "\(name): no aid made room for the dial and the card: \(squeezed.sorted())")
+        } else if isPad {
+            XCTAssertEqual(removed, [], "\(name): an aid left though the iPad has room")
         }
         assertNoOverlaps(app, "White Balance dial and Timer card, \(name)")
         XCTAssertTrue(tap(app, "Single"), "\(name): the Timer card didn't close")
