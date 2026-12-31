@@ -377,7 +377,7 @@ enum SettingsChoiceText {
 /// JPEG Copies, Paired with RAW, Photo Size, Interval's Start Delay, and the pickers of the
 /// Astro, Bracket and Focus Bracket sheets (issue #240).
 ///
-/// - **Menu** (``init(title:selection:choices:details:menuName:)``), for up to about five short
+/// - **Menu** (``init(title:selection:choices:dimmed:details:menuName:)``), for up to about five short
 ///   choices that need no explanation of their own. The row is drawn as an ordinary view and a
 ///   clear system menu button covers it as the target (``SettingsMenuButton``), so the row stays
 ///   drawn while the menu is open, and the menu opens from the value at the trailing edge. Step

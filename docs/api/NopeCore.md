@@ -78532,12 +78532,24 @@ The frame rates of the format and size in use, in frames per second, rising. In 
 always records the largest size, every rate the format has in any size (``resolution(at:)``
 says which size a rate is recorded in).
 
-## `VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)`
+## `VideoChoices/frameRatesTooFastForTwoFiles`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
+let frameRatesTooFastForTwoFiles: [VideoFrameRate]
+```
+
+The ``frameRates`` that can't be recorded now, rising: a 4K video with a picture style and the
+unmodified video beside it is recorded at up to ``VideoPlan/fastestRateOfTwoFiles``. An interface
+dims them and says why. Empty with one file.
+
+## `VideoChoices/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:usesPictureStyle:)`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+init(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true, usesPictureStyle: Bool = false)
 ```
 
 Works out the choices. The arguments are ``VideoPlan``'s.
@@ -78550,6 +78562,8 @@ Works out the choices. The arguments are ``VideoPlan``'s.
   - microphoneIsAllowed: Whether the app may use the microphone.
   - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
     space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
+  - usesPictureStyle: Whether a picture style is chosen that a video takes, in a format that has one.
+    Defaults to `false`.
 
 ## `VideoChoices/largestSizes`
 
@@ -80411,6 +80425,17 @@ so the drive lets the app rename it.
 - Parameter recording: The recording.
 - Returns: ``GoodTakeMark/offered``, or `nil`.
 
+## `VideoModel/hasChosenPictureStyle`
+
+internal, declared in `Sources/NopeCore/VideoModel.swift`
+
+```swift
+@MainActor var hasChosenPictureStyle: Bool
+```
+
+Whether a picture style is chosen and usable, set by the camera's model. Observed, because it changes
+what a 4K video beside its unmodified copy can be recorded at (``choices(for:settings:)``).
+
 ## `VideoModel/hasLostDrive`
 
 internal, declared in `Sources/NopeCore/ExternalDrive.swift`
@@ -81185,6 +81210,21 @@ depths, because the microphone's own isn't known here. Compressed sound, a small
 these files, isn't. A time-lapse uses one frame's bytes each
 interval; an automatic one has no fixed rate, so nothing is said about it.
 
+## `VideoPlan/fastestRateOfTwoFiles`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static let fastestRateOfTwoFiles: VideoFrameRate
+```
+
+The fastest rate two files of a 4K video are recorded at together, in frames per second: one with a
+picture style and the unmodified one (``VideoSettings/alsoSavesUnmodified``).
+
+Measured on an iPhone 16 Pro Max, iOS 27.2, in HEVC: its encoder keeps up with about 86 4K frames a
+second while the camera runs, and two files at 60 fps need 120, so about three frames in ten were
+lost. With one file at 60 fps, and with two at 30, none was. No app can raise it.
+
 ## `VideoPlan/fastestUsualFrameRate`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
@@ -81298,12 +81338,12 @@ var holdsWhiteBalance: Bool { get }
 Whether the camera records with one white balance held for the whole recording: ProRes RAW, which
 leaves the white balance to the editor.
 
-## `VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:)`
+## `VideoPlan/init(settings:options:app:hasDrive:microphoneIsAllowed:recordsProResInside:usesPictureStyle:)`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true)
+init?(settings: VideoSettings, options: [VideoFormatOption], app: VideoOptions, hasDrive: Bool, microphoneIsAllowed: Bool, recordsProResInside: Bool = true, usesPictureStyle: Bool = false)
 ```
 
 Works out the next recording.
@@ -81321,6 +81361,9 @@ last two around: the frame rate is the person's, else the nearest the format has
 size, and the size is the largest that has that rate and the person's stabilization, or the
 strongest weaker level any size has.
 
+While the recording makes two files, one with a picture style and the unmodified one, a 4K video is
+recorded at up to ``fastestRateOfTwoFiles``. The person's own rate comes back with one file.
+
 - Parameters:
   - settings: The person's choices.
   - options: What the lens can record.
@@ -81329,6 +81372,8 @@ strongest weaker level any size has.
   - microphoneIsAllowed: Whether the app may use the microphone.
   - recordsProResInside: Whether the device's own storage takes ProRes now: `false` where that needs
     space that isn't set aside (``ReservedVideoStorage/isRequired``). Defaults to `true`.
+  - usesPictureStyle: Whether a picture style is chosen that a video takes, in a format that has one.
+    Defaults to `false`.
 - Returns: `nil` when the lens can record nothing the app offers on this storage.
 
 ## `VideoPlan/isHighFrameRate`
@@ -81376,6 +81421,24 @@ duration (an assumption until device check VS1 measures the real range).
 - Parameter lens: The lens.
 - Returns: The lens with the video ranges.
 
+## `VideoPlan/makesTwoFiles(_:format:usesPictureStyle:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func makesTwoFiles(_ settings: VideoSettings, format: VideoFormat, usesPictureStyle: Bool) -> Bool
+```
+
+Whether a recording makes two files at once: one with a picture style and the unmodified one.
+
+A time-lapse isn't counted: its frames come slower than any video's.
+
+- Parameters:
+  - settings: The person's choices.
+  - format: The format recorded.
+  - usesPictureStyle: Whether a picture style is chosen that a video takes.
+- Returns: `true` when it makes two.
+
 ## `VideoPlan/matchingShutter`
 
 internal, declared in `Sources/NopeCore/VideoReadings.swift`
@@ -81422,6 +81485,20 @@ let option: VideoFormatOption
 ```
 
 The camera's option: format, size and ranges.
+
+## `VideoPlan/ratesTooFastForTwoFiles(of:)`
+
+internal, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+static func ratesTooFastForTwoFiles(of sizes: [VideoFormatOption]) -> [VideoFrameRate]
+```
+
+The rates too fast for two files at once (``fastestRateOfTwoFiles``): those above it that some size of
+4K or larger has. A rate that only a smaller size has isn't limited.
+
+- Parameter sizes: The sizes the recording can have.
+- Returns: The rates, rising. Empty when the sizes have no other rate, which a recording then keeps.
 
 ## `VideoPlan/recordsSound`
 
