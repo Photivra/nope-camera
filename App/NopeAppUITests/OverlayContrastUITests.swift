@@ -306,6 +306,36 @@ extension NopeAppUITests {
         try audit(app)
     }
 
+    /// Every text and symbol of the White Balance dial is readable over the white and the black scene, each
+    /// measured from the picture: 4.5:1, and 3:1 for a symbol. Apple's contrast audit gives no answer while
+    /// this dial is open on an iPhone Duo open like a book: it doesn't finish in its 15 seconds there,
+    /// three times out of three (iOS 27.2 Simulator, 2026-12-31).
+    @MainActor
+    func testTheWhiteBalanceDialKeepsItsContrast() throws {
+        for scene in ["white", "black"] {
+            let app = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"] + Self.scene(scene))
+            let button = app.buttons["White Balance"].firstMatch
+            XCTAssertTrue(button.appears(timeout: 20))
+            button.tap()
+            let dial = app.descendants(matching: .any)["controlDial"].firstMatch
+            XCTAssertTrue(dial.appears(timeout: 10))
+            settle()
+            try checkOverlay(app, dial, "White Balance dial, \(scene)", text: Self.manualControlColors(Self.standardOverlayText))
+            var measured = 0
+            for element in dial.staticTexts.allElementsBoundByIndex + dial.buttons.allElementsBoundByIndex
+            where element.exists && !element.frame.isEmpty {
+                let name = "\(element.label), White Balance dial, \(scene)"
+                let contrast = try XCTUnwrap(measureOverlay(app, element, name).textContrast, "no text in \(name)")
+                let isSymbol = ["Decrease", "Increase"].contains(element.label)
+                NSLog("Overlay %@: %.2f:1", name, contrast)
+                XCTAssertGreaterThanOrEqual(contrast, isSymbol ? 3 : 4.5, name)
+                measured += 1
+            }
+            XCTAssertGreaterThanOrEqual(measured, 4, "the dial's texts and buttons were measured")
+            app.terminate()
+        }
+    }
+
     /// In Night Mode every background over the picture is solid black (decision 140), over the
     /// white scene, and the audit passes; Q's panel too.
     @MainActor
