@@ -7200,7 +7200,7 @@ Side effects: may store that night mode is no longer the helper's.
 internal, declared in `Sources/NopeCore/CameraModel+ProcessedFormat.swift`
 
 ```swift
-@MainActor var formatChoiceRestartsCamera: Bool
+@MainActor var formatChoiceRestartsCamera: Bool { get }
 ```
 
 Whether the selected formats ask the running camera for another file than it was started for:
@@ -8374,7 +8374,7 @@ Whether the drive strip offers Bracket: the lens can take either type, or a brac
 internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
 
 ```swift
-@MainActor var offersPhotoWhileRecording: Bool
+@MainActor var offersPhotoWhileRecording: Bool { get }
 ```
 
 Whether the camera is made ready for photos during a recording: the app offers them, and the
