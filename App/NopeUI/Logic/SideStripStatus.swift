@@ -4,8 +4,8 @@ import Foundation
 /// the shutter stays where it is when the controls or the clock come back.
 ///
 /// iOS lists the clock's whole area only while the status bar is shown. With it hidden, in clean view and in
-/// Night Mode, it lists none on the open iPhone Duo and a shorter one on the closed one. A report then is
-/// therefore never a measurement: the last measured height stays, or before one, the display's own default.
+/// Night Mode, it lists none on the open iPhone Duo and a shorter one on the closed one. A report then
+/// is never a measurement: the last measured height stays, or before one, the display's own default.
 /// At a start in clean view the bar may be hidden before the first report or after it. With the closed
 /// iPhone Duo's height as the only default, the open one held like a book started with its shutter 25 points
 /// too low, and with the shorter area the closed one had it 26 points too high in Night Mode (iOS 27.2
