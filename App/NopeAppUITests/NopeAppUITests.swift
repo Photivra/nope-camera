@@ -1438,6 +1438,9 @@ final class NopeAppUITests: XCTestCase {
     @MainActor
     func nightSearchBandBottom(_ app: XCUIApplication) -> CGFloat? {
         let band = app.descendants(matching: .any).matching(identifier: "nightSearchBand").firstMatch
+        // Asked first: a snapshot of an element that isn't there tries again for about two seconds, and
+        // this is read twice for every drag in Settings.
+        guard band.exists else { return nil }
         return (try? band.snapshot())?.frame.maxY
     }
 

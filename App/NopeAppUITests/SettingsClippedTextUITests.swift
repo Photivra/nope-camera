@@ -25,9 +25,9 @@ extension NopeAppUITests {
     static let clippedTextPages: [(row: String, title: String)] = [
         ("settings.presets", "Presets"), ("settings.formats", "Format"),
         ("settings.allPhotoSettings", allPhotoSettingsTitle), ("settings.copies", "HEIF and JPEG Copies"),
-        ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each File"),
+        ("settings.photoSize", "Photo Size"), ("settings.fastShutter", "Fast Shutter"),
+        ("settings.shootingModes", "Shooting Modes"), ("settings.details", "Details in Each File"),
         ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
-        ("settings.fastShutter", "Fast Shutter"), ("settings.shootingModes", "Shooting Modes"),
         ("settings.overlays", "Viewfinder Overlays"), ("settings.overlayOpacity", "Overlay Opacity"),
         ("settings.manualControls", "Manual Controls"),
         ("settings.accessibility", "Accessibility"),
@@ -262,7 +262,7 @@ extension NopeAppUITests {
         if largest && !sideways {
             for identifier in Self.oneWordRows { assertOneWordTitleIsWhole(app, identifier, file: file, line: line) }
         }
-        for page in Self.clippedTextPages {
+        for (index, page) in Self.clippedTextPages.enumerated() {
             let row = settingsListElement(app, page.row, file: file, line: line)
             XCTAssertTrue(row.exists, "\(page.row) is in Settings", file: file, line: line)
             row.tap()
@@ -275,6 +275,15 @@ extension NopeAppUITests {
                 auditsTop: sideways || Self.clippedTextTopsAuditedHere(largest: largest).contains(page.title),
                 file: file, line: line)
             app.backButton.tap()
+            // The pages All Photo Settings opens follow each other, so it stays open between them: at the
+            // largest size, finding its row in the Settings list took minutes.
+            let next = Self.clippedTextPages.dropFirst(index + 1).first?.row
+            if let next, Self.rowsOnAllPhotoSettings.contains(page.row), Self.rowsOnAllPhotoSettings.contains(next) {
+                XCTAssertTrue(
+                    app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 10), "back to All Photo Settings from \(page.title)",
+                    file: file, line: line)
+                continue
+            }
             leaveAllPhotoSettings(app, after: page.row, file: file, line: line)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)", file: file, line: line)
         }
