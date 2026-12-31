@@ -85,8 +85,8 @@ extension NopeAppUITests {
         flipSwitch(guides)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewGuides")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewScopes")), "0")
-        moveSettingsListUpOnIPad(app)
-        try audit(app, checksContrast: !isPad, beforeAnotherRound: { moveSettingsListUpOnIPad(app) })
+        try audit(
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
         leaveAllPhotoSettings(app)
         settingsElement(app, "settings.video").tap()
         let scopes = settingsElement(app, "settings.video.cleanViewScopes")
@@ -94,35 +94,14 @@ extension NopeAppUITests {
         flipSwitch(scopes)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewScopes")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
-        try audit(app, checksContrast: !isPad)
-    }
-
-    /// Moves the Settings list up by half its height, twice, on iPad, so that the group isn't in the list's
-    /// lower part, where the audit's enlarged text is pushed past the edge. The audit turns the Settings
-    /// popover into a sheet, as the largest text sizes do, and the list is then at another place (iPad Air
-    /// 11-inch (M4), iOS 27.2: the group's rows at 756 to 894 of 1180 points), so this runs before each round.
-    /// A slow drag that ends held, so the list doesn't coast.
-    @MainActor
-    private func moveSettingsListUpOnIPad(_ app: XCUIApplication) {
-        guard isPad else { return }
-        let list = settingsListFrame(app)
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        func point(_ fraction: CGFloat) -> XCUICoordinate {
-            origin.withOffset(CGVector(dx: list.midX, dy: list.minY + list.height * fraction))
-        }
-        for _ in 0..<2 {
-            point(0.75).press(forDuration: 0.05, thenDragTo: point(0.25), withVelocity: .slow, thenHoldForDuration: 0.3)
-        }
-        settle()
-        let heading = app.staticTexts["When controls are hidden"].firstMatch
-        XCTAssertTrue(heading.isHittable, "the group is still in view")
-        NSLog("The hidden controls group at %@ in the list %@", NSCoder.string(for: heading.frame), NSCoder.string(for: list))
+        try audit(
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
     }
 
     /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and
     /// a line of each is larger at each size than at the one before. The measurement behind the audit's
     /// "Dynamic Type font sizes are unsupported" on Keep Guides and Exposure Aids at the default size (iPad
-    /// Air 11-inch (M4) Simulator, iOS 27.2) while the group is in the popover's lower part.
+    /// Air 11-inch (M4) Simulator, iOS 27.2), which `testTheKeepSwitchesInSettings` sets aside. Nothing is set aside here.
     @MainActor
     func testTheKeepSwitchNamesGrowAtEveryTextSize() throws {
         continueAfterFailure = true
