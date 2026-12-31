@@ -302,9 +302,12 @@ struct ControlReadout: View {
     /// Counts the holds that put the control back on Auto, for the haptic.
     @State private var holds = 0
 
-    /// Whether the touch under way has put the control back on Auto, so that lifting the finger doesn't
-    /// open the dial as well.
-    @State private var wasHeld = false
+    /// Whether the control is pressed.
+    @State private var isPressed = false
+
+    /// What the press under way has done: once it has put the control back on Auto, lifting the finger
+    /// doesn't open the dial as well.
+    @State private var hold = ManualControlHold()
 
     /// Creates a control.
     ///
@@ -366,12 +369,12 @@ struct ControlReadout: View {
     /// The button.
     private var button: some View {
         Button {
-            if wasHeld { wasHeld = false } else { toggle() }
+            if hold.opensDial() { toggle() }
         } label: {
             value
         }
-        .buttonStyle(ManualControlStyle(look: look, isOpen: isOpen, isDimmed: isDimmed))
-        .simultaneousGesture(holdForAuto)
+        .buttonStyle(ManualControlStyle(look: look, isOpen: isOpen, isDimmed: isDimmed, isPressed: $isPressed))
+        .task(id: isPressed) { await waitForHold() }
         .sensoryFeedback(NopeHaptic.controlToAuto, trigger: holds)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ControlText.name(control)))
@@ -401,17 +404,16 @@ struct ControlReadout: View {
     }
 
     /// Touch and hold: a control set by hand goes back to Auto, with a haptic. Nothing on any other.
-    private var holdForAuto: some Gesture {
-        LongPressGesture(minimumDuration: ManualControlRow.holdSeconds)
-            // A touch that ended elsewhere, as when the row slid under the finger, never reached the
-            // button; the next touch starts afresh.
-            .onChanged { _ in wasHeld = false }
-            .onEnded { _ in
-                guard isManual else { return }
-                wasHeld = true
-                holds += 1
-                Task { await model.send(.manual(.setAuto(control))) }
-            }
+    /// It times the button's own press: a long press gesture of its own kept a swipe from sliding the
+    /// row (measured in the Simulator, iOS 27.2). The row ends the press when it starts to slide, which
+    /// ends the wait.
+    private func waitForHold() async {
+        guard isPressed else { return }
+        hold.begin()
+        guard await ManualControlHold.lasts(ManualControlRow.holdSeconds), hold.completes(isManual: isManual) else { return }
+        holds += 1
+        // Its own task, so that lifting the finger doesn't stop it.
+        Task { await model.send(.manual(.setAuto(control))) }
     }
 
     /// The shutter's angle after its value in Video, such as "180°", or `nil`.
@@ -552,16 +554,21 @@ struct ManualControlStyle: ButtonStyle {
     /// Whether another control's dial is open.
     let isDimmed: Bool
 
+    /// Says whether the button is pressed.
+    @Binding var isPressed: Bool
+
     /// Creates the style.
     ///
     /// - Parameters:
     ///   - look: How the control looks.
     ///   - isOpen: Whether its dial is open.
     ///   - isDimmed: Whether another control's dial is open.
-    init(look: ManualControlLook, isOpen: Bool, isDimmed: Bool) {
+    ///   - isPressed: Says whether the button is pressed. Defaults to telling nobody.
+    init(look: ManualControlLook, isOpen: Bool, isDimmed: Bool, isPressed: Binding<Bool> = .constant(false)) {
         self.look = look
         self.isOpen = isOpen
         self.isDimmed = isDimmed
+        _isPressed = isPressed
     }
 
     /// The styled control.
@@ -573,6 +580,7 @@ struct ManualControlStyle: ButtonStyle {
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: NopeRadius.small))
             .hoverEffect(.highlight)
             .modifier(NopePressEffect(isPressed: configuration.isPressed))
+            .onChange(of: configuration.isPressed) { _, now in isPressed = now }
     }
 }
 

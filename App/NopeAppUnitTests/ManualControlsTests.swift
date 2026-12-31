@@ -129,6 +129,37 @@ struct ManualControlsTests {
         #expect(appearance(.set, true).fill != appearance(.set, false).fill)
     }
 
+    // MARK: - Holding a control
+
+    /// What a hold's length and the end of its press do, each time from a new press.
+    @Test func aPressOpensTheDialAndAHoldOfAControlSetByHandPutsItOnAuto() {
+        var hold = ManualControlHold()
+        /// Presses, holds when asked, and lets go: whether the control goes on Auto, and the dial opens.
+        func press(held: Bool, isManual: Bool = true, liftsOnButton: Bool = true) -> [Bool] {
+            hold.begin()
+            let setsAuto = held ? hold.completes(isManual: isManual) : false
+            return [setsAuto, liftsOnButton ? hold.opensDial() : false]
+        }
+        #expect(press(held: false) == [false, true])
+        #expect(press(held: true) == [true, false])
+        // Held on Auto: a press.
+        #expect(press(held: true, isManual: false) == [false, true])
+        // Held, then lifted beside the button: the next press opens the dial.
+        #expect(press(held: true, liftsOnButton: false) == [true, false])
+        #expect(press(held: false) == [false, true])
+        // VoiceOver's press comes without a touch, also after a hold.
+        #expect(press(held: true) == [true, false])
+        let opens = hold.opensDial()
+        #expect(opens)
+    }
+
+    @Test func aHoldLastsUntilThePressEnds() async {
+        #expect(await ManualControlHold.lasts(0.01))
+        let press = Task { await ManualControlHold.lasts(60) }
+        press.cancel()
+        #expect(await press.value == false)
+    }
+
     // MARK: - What a control says
 
     @Test func onlyIsoAndFocusShowTheirNames() {

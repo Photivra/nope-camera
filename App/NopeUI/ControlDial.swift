@@ -204,7 +204,9 @@ struct ScaleSlider: View {
             // The slider stays in the line's middle, level with − and +, and the range has room under it
             // at every text size.
             .frame(minHeight: max(NopeSize.minTarget, 2 * (rangeHeight + Self.trackClearance)))
-            .overlay(alignment: .bottom) { range(of: scale) }
+            // The range reaches into the dial's lower padding, so that the knob at an end of the slider
+            // doesn't touch it. The dial is no taller for it.
+            .overlay(alignment: .bottom) { range(of: scale).offset(y: NopeSpace.xxs) }
             .overlay {
                 if isHeld {
                     DialBubble(

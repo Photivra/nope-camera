@@ -119,6 +119,50 @@ enum ManualControlRow {
     static let knobRadius: CGFloat = 19
 }
 
+/// One press of a manual control: a press opens or closes its dial, and one held for
+/// ``ManualControlRow/holdSeconds`` puts a control set by hand back on Auto instead.
+struct ManualControlHold: Equatable {
+    /// Whether the press under way, or the last one, has put the control back on Auto.
+    private(set) var hasSetAuto = false
+
+    /// A press begins. One that ended elsewhere, as when the row slid under the finger, never reached
+    /// the button, so what it did is forgotten here.
+    mutating func begin() {
+        hasSetAuto = false
+    }
+
+    /// The press has lasted long enough.
+    ///
+    /// - Parameter isManual: Whether the control is set by hand.
+    /// - Returns: Whether it goes back to Auto now. On Auto a hold stays a press.
+    mutating func completes(isManual: Bool) -> Bool {
+        hasSetAuto = isManual
+        return isManual
+    }
+
+    /// The finger was lifted on the button.
+    ///
+    /// - Returns: Whether the dial opens or closes: not after a hold that put the control on Auto. The
+    ///   next press does again.
+    mutating func opensDial() -> Bool {
+        defer { hasSetAuto = false }
+        return !hasSetAuto
+    }
+
+    /// Waits while a press lasts.
+    ///
+    /// - Parameter seconds: How long.
+    /// - Returns: `false` when the task was cancelled before, because the press had ended.
+    static func lasts(_ seconds: Double) async -> Bool {
+        do {
+            try await Task.sleep(for: .seconds(seconds))
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
 /// How one manual control looks: who sets its value, or why nobody can. Never told by color alone:
 /// a control set by hand is filled and bold, and one the person can't change has a lock.
 enum ManualControlLook: CaseIterable, Sendable {

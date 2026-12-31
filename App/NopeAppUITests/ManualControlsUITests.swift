@@ -15,6 +15,10 @@ extension NopeAppUITests {
     /// Night mode on at launch.
     private static let manualNightMode = ["-NopeSettings.isNightModeOn", "YES"]
 
+    /// The f-numbers of the simulated wide lens (`SimulatedCameraLaunch`), as the aperture's picker
+    /// lists them.
+    private static let wideStops = ["f/1.48", "f/1.8", "f/2.8", "f/4"]
+
     /// The readouts' VoiceOver names, in the row's order.
     private static let readoutNames = ["ISO", "Shutter", "Aperture", "Exposure Compensation", "Focus", "White Balance"]
 
@@ -99,6 +103,32 @@ extension NopeAppUITests {
         XCTAssertEqual(more.frame, place, "Manual Tools moved")
     }
 
+    /// A swipe that starts on a control set by hand slides the row, opens nothing and leaves the control
+    /// set by hand, though a hold there would put it on Auto. On an iPad nothing slides.
+    @MainActor
+    func testASwipeFromAControlSetByHandSlidesTheRowAndKeepsIt() throws {
+        let app = launch("manual", extraArguments: Self.manualControlsOn)
+        let shutter = readout(app, "Shutter")
+        XCTAssertTrue(shutter.appears(timeout: 20))
+        shutter.tap()
+        app.buttons["Increase"].tap()
+        XCTAssertTrue((shutter.value as? String)?.hasPrefix("Manual") ?? false)
+        shutter.tap()
+        XCTAssertTrue(manualWaitForDisappearance(app.buttons["Increase"]))
+        let before = shutter.frame
+        let start = shutter.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // Slower than the hold takes, so that a hold not ended by the slide would show.
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -120, dy: 0)), withVelocity: 100, thenHoldForDuration: 0.6)
+        if isPad {
+            XCTAssertEqual(shutter.frame.minX, before.minX, accuracy: 1, "the row slid on an iPad")
+        } else {
+            XCTAssertLessThan(shutter.frame.minX, before.minX - 60, "the row didn't slide")
+        }
+        XCTAssertTrue((shutter.value as? String)?.hasPrefix("Manual") ?? false, "the swipe put the shutter on Auto")
+        XCTAssertFalse(app.buttons["Increase"].exists, "the swipe opened the dial")
+    }
+
     /// Touching and holding a control set by hand puts it back on Auto and opens nothing; on Auto the
     /// hold does nothing but what a press does. A UI test, because the gesture needs the running app.
     @MainActor
@@ -131,7 +161,13 @@ extension NopeAppUITests {
             XCTAssertTrue(button.isSelected, "\(name) isn't shown as open")
             XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5), name)
             XCTAssertTrue(app.buttons["Decrease"].exists, name)
-            XCTAssertTrue(element(app, containing: "This lens:").exists, name)
+            let picker = app.segmentedControls.firstMatch
+            if name == "Aperture", picker.exists {
+                // Few f-numbers: a picker with all of them, instead of the slider with the lens's range.
+                XCTAssertEqual(picker.buttons.allElementsBoundByIndex.map(\.label), Self.wideStops, "the picker's f-numbers")
+            } else {
+                XCTAssertTrue(element(app, containing: "This lens:").exists, name)
+            }
             XCTAssertLessThan(app.buttons["Increase"].frame.maxY, button.frame.minY, "\(name)'s dial isn't above the row")
             if name == "White Balance" {
                 XCTAssertTrue(app.buttons["Presets"].exists)
@@ -152,6 +188,10 @@ extension NopeAppUITests {
         }
         // A step sets the control manually; Auto hands it back.
         let iso = readout(app, "ISO")
+        // White Balance, at the row's other end, slid ISO away where the row is wider than its card.
+        if iso.frame.minX < app.windows.firstMatch.frame.minX {
+            app.scrollViews.containing(.button, identifier: "ISO").firstMatch.swipeRight()
+        }
         iso.tap()
         app.buttons["Increase"].tap()
         XCTAssertTrue((iso.value as? String)?.hasPrefix("Manual") ?? false)

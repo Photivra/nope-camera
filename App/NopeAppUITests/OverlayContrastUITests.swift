@@ -437,6 +437,57 @@ extension NopeAppUITests {
         try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
     }
 
+    /// "Use the Default (90%)" grows at every text size and isn't cut: the measurement behind the
+    /// audit's Dynamic Type finding on it at the default size (issue #446). The button's frame is its
+    /// list row, 20 points wider than the text at each side and about 15 higher above and below it, so
+    /// the row less these must hold every line of the text.
+    @MainActor
+    func testOverlayOpacityDefaultButtonGrowsAtEveryTextSize() throws {
+        let words = "Use the Default (90%)"
+        var previous: CGFloat?
+        var measured: [String] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.overlayOpacity", title: "Overlay Opacity",
+                extraArguments: ["-NopeSettings.overlayOpacity", "40"] + size)
+        } measure: { app, category in
+            let button = app.buttons["overlayOpacityDefault"]
+            let window = app.windows.firstMatch.frame
+            var swipes = 0
+            while !(button.exists && button.isHittable && button.frame.maxY <= window.maxY) && swipes < 8 {
+                app.swipeUp(velocity: .slow)
+                swipes += 1
+            }
+            XCTAssertTrue(button.exists && button.isHittable, category)
+            XCTAssertEqual(button.label, words)
+            let frame = button.frame
+            let font = UIFont.preferredFont(
+                forTextStyle: .body,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category)))
+            let needed = (words as NSString).boundingRect(
+                with: CGSize(width: frame.width - 40 + 1, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil
+            ).height
+            TextSizeRun.record(words, at: category, frame.size)
+            measured.append("\(category): \(frame.width) × \(frame.height), the text needs \(needed)")
+            NSLog("Default button %@", measured.last ?? "")
+            XCTAssertGreaterThanOrEqual(frame.height - 30, needed - font.lineHeight / 2, "the text is cut at \(category): \(frame)")
+            XCTAssertTrue(frame.minX >= window.minX && frame.maxX <= window.maxX, "the button runs past the window at \(category): \(frame)")
+            if let previous { XCTAssertGreaterThan(frame.height, previous, "the button isn't taller at \(category)") }
+            previous = frame.height
+            if category == NopeAppUITests.textSizeCategories.last {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Use the Default at the largest text size"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+        }
+        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
+        attachment.name = "Use the Default heights"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// The camera over a white scene at 10%, at the default and at 100%, with the controls that lie
     /// on the picture, for the pictures the thin edge is judged by; the ISO readout's background
     /// gets darker with each. The rules are unit-tested (`OverlayOpacityViewsTests`).
