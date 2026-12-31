@@ -6536,6 +6536,9 @@ the screen doesn't:
 - ISO, shutter and aperture are offered only while manual controls are on
   (``ManualControlsModel/isEnabled``) and the lens can set them. A fixed aperture has no
   picker.
+- While manual controls are on, a control the person hid from the row
+  (``ManualControlsModel/isShown(_:)``) has no picker. In full auto, where there is no row,
+  exposure compensation keeps its own.
 - The lens is offered where the lens buttons show two lenses or more and the lens in use
   is one of them (``CameraSwitch/lensGroup(lenses:selected:)``), and is disabled while the
   lens can't be changed (``lensChangeBlocker``).
@@ -7938,6 +7941,26 @@ bracket, burst or run stopped on an error, which ``captureStatus`` then reports 
 An interface shows Last Photo, its badges and a Not Signed warning from these after a
 press ends, so they show the newest saved photo also after a part-way failure.
 
+## `CameraModel/leaveHiddenManualControl(_:)`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+@MainActor func leaveHiddenManualControl(_ control: ManualControl) async
+```
+
+Puts a control the person has just hidden on Auto, exposure compensation at 0, in Photo and in
+Video, so that nothing they can't see stays set by hand.
+
+During a recording it waits until the recording ends, so that hiding a control never changes
+the picture being recorded, and does nothing if the control is shown again by then. While the
+astro helper is on, its own values stay, and the control shows until the helper is turned off.
+
+Send it after ``NopeSettings/setManualControl(_:isShown:)`` hides a control. A control set in
+another way while it is hidden (a preset, the Light Meter) keeps its value and shows.
+
+- Parameter control: The control.
+
 ## `CameraModel/leaveHiddenShootingMode(hidden:settings:)`
 
 public, declared in `Sources/NopeCore/DriveModeVisibility.swift`
@@ -8151,6 +8174,27 @@ turns the helper off, because its frames need them; turning them on from elsewhe
 "Manual controls" option) makes them the person's, so the helper leaves them on.
 
 - Parameter intent: The manual control intent that was handled.
+
+## `CameraModel/manualControlsToLeave`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var manualControlsToLeave: Set<ManualControl>
+```
+
+The controls hidden during a recording, which go on Auto when it ends
+(``leaveHiddenManualControl(_:)``).
+
+## `CameraModel/manualControlsWait`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var manualControlsWait: Task<Void, Never>?
+```
+
+The wait for that recording to end, or `nil`.
 
 ## `CameraModel/nextIdleRuleChange`
 
@@ -9591,6 +9635,20 @@ that arrives during the call is compared with them and not with older ones.
 - Parameters:
   - pickers: The pickers the state asks for now.
   - backend: The backend.
+
+## `CameraModel/shownTools(keeping:)`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+@MainActor func shownTools(keeping tools: CleanViewTools) -> CleanViewTools.Groups
+```
+
+The groups of viewfinder tools to show now: both while the controls show, and in clean view
+what the person keeps in the mode in use.
+
+- Parameter tools: The person's choice (``NopeSettings/cleanViewTools``).
+- Returns: The groups. A tool of a group in it shows only while it is turned on.
 
 ## `CameraModel/showsFlickerHint`
 
@@ -14154,6 +14212,167 @@ light): the inverse of the standard's equations, full range.
   - cr: The cell's red difference, 0 to 255.
   - matrix: The standard the values follow.
 - Returns: Red, green and blue, each kept within 0 to 255.
+
+## `CleanViewTools`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct CleanViewTools
+```
+
+The viewfinder tools that stay on the screen while the controls are hidden, in clean view, one
+choice for Photo and one for Video (issue #447).
+
+Stability: stable since 1.3.
+
+Each tool stays only while it is turned on itself. The package stores the person's choice
+(``NopeSettings/cleanViewTools``) and says what to show (``CameraModel/shownTools(keeping:)``); an
+interface draws only those, and asks the live analysis only for them
+(``LiveAnalysisNeeds/needed(for:showing:)``), so a hidden tool costs no battery. Controls are never
+among them.
+
+```swift
+let shown = model.shownTools(keeping: settings.cleanViewTools)
+if shown.contains(.guides), settings.overlays.showsGrid { GridOverlay() }
+```
+
+## `CleanViewTools/Groups`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+Conforms to: `Equatable`, `ExpressibleByArrayLiteral`, `Hashable`, `OptionSet`, `RawRepresentable`, `Sendable`, `SendableMetatype`, `SetAlgebra`.
+
+```swift
+struct Groups
+```
+
+A set of the two groups of tools.
+
+Stability: stable since 1.3.
+
+## `CleanViewTools/Groups/all`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+static let all: Groups
+```
+
+Both groups, as while the controls show.
+
+## `CleanViewTools/Groups/guides`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+static let guides: CleanViewTools.Groups
+```
+
+What lies on the picture itself: the grid, the level, the frame guide and the safe area,
+focus peaking, zebras and false color.
+
+## `CleanViewTools/Groups/init(rawValue:)`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+init(rawValue: Int)
+```
+
+Creates a set from its bits.
+
+- Parameter rawValue: The bits; ones that name no group are dropped.
+
+## `CleanViewTools/Groups/rawValue`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+let rawValue: Int
+```
+
+The groups as bits.
+
+## `CleanViewTools/Groups/scopes`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+static let scopes: CleanViewTools.Groups
+```
+
+The histogram, the waveform, the vectorscope and the live camera readout, with the zebra
+level and the false-color legend; in Video also the sound meter and the line with the format
+and the time left.
+
+## `CleanViewTools/init(photo:video:)`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+init(photo: Groups = [], video: Groups = [])
+```
+
+Creates a choice.
+
+- Parameters:
+  - photo: What stays in Photo; nothing by default.
+  - video: What stays in Video; nothing by default.
+
+## `CleanViewTools/init(storedValue:)`
+
+internal, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+init(storedValue: Int)
+```
+
+Reads a stored choice; bits a later version could add are dropped.
+
+- Parameter storedValue: The number.
+
+## `CleanViewTools/none`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+static let none: CleanViewTools
+```
+
+Nothing stays: the value where neither the person nor the app chose.
+
+## `CleanViewTools/photo`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+var photo: Groups
+```
+
+What stays in Photo.
+
+## `CleanViewTools/storedValue`
+
+internal, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+var storedValue: Int { get }
+```
+
+The choice as one number to store: Photo's bits, then Video's.
+
+## `CleanViewTools/video`
+
+public, declared in `Sources/NopeCore/CleanViewTools.swift`
+
+```swift
+var video: Groups
+```
+
+What stays in Video.
 
 ## `ClipName`
 
@@ -21658,6 +21877,18 @@ case aperturePriority
 Aperture priority (A): the person sets the aperture, the camera sets ISO and shutter. Only on
 a lens that can change its aperture. Stability: stable since 1.3.
 
+## `ExposureMode/controls`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+var controls: Set<ManualControl> { get }
+```
+
+The controls the person sets in this mode; none in Program.
+
+Stability: stable since 1.3.
+
 ## `ExposureMode/isoPriority`
 
 public, declared in `Sources/NopeCore/ManualControl.swift`
@@ -22485,6 +22716,16 @@ var captureControlItems: [CaptureControlItem]
 
 What a light press of the capture button offers (``NopeSettings/captureControlItems``).
 
+## `FactorySettings/cleanViewTools`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var cleanViewTools: CleanViewTools
+```
+
+The viewfinder tools that stay while the controls are hidden (``NopeSettings/cleanViewTools``).
+
 ## `FactorySettings/correctsDistortion`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
@@ -22559,6 +22800,17 @@ var hiddenDriveModes: Set<ShootingMode>
 The shooting modes hidden from the drive menu (``NopeSettings/hiddenDriveModes``). Single
 is never hidden, whatever this holds.
 
+## `FactorySettings/hiddenManualControls`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var hiddenManualControls: Set<ManualControl>
+```
+
+The manual controls left out of the row (``NopeSettings/hiddenManualControls``). A value that
+holds every control hides none.
+
 ## `FactorySettings/init(_:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
@@ -22581,8 +22833,9 @@ public, declared in `Sources/NopeCore/FactorySettings.swift`
 init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch)
 ```
 
-Creates the values as 1.2 did, without the nine that 1.3 added. They get the package's
-built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
+Creates the values as 1.2 did, without the twelve that 1.3 added. They get the package's
+built-in values: ``overlayOpacity`` ``OverlayOpacity/solid``, ``cleanViewTools`` ``CleanViewTools/none``, ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureControlItems``,
+no ``hiddenManualControls``,
 ``offersControlsLock`` off, ``showsCloseUpHint`` on, ``showsFocalLengths`` off,
 ``VideoSettings/neutral``,
 ``CameraMode/photo`` and ``CameraModeOffer/photoAndVideo``.
@@ -22623,12 +22876,12 @@ built-in values: ``smoothsPhotoFocus`` and ``stabilizesLens`` off, no ``captureC
   - correctsDistortion: See ``correctsDistortion``.
   - meterMatch: See ``meterMatch``.
 
-## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:showsFocalLengths:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
+## `FactorySettings/init(save:showsManualControls:startsInCleanView:lastPhotoOpens:overlays:overlayOpacity:cleanViewTools:fastShutter:flashMode:torchLevel:isNightModeOn:tintsViewfinderInNightMode:keepsScreenOn:dimAfter:keepsNightModeAfterAstro:showsLiveActivity:followsFaces:smoothsPhotoFocus:stabilizesLens:captureControlItems:offersControlsLock:pinch:hiddenDriveModes:hiddenManualControls:timerDelay:burstSpeed:startsOnTimer:interval:showsSteadyHint:showsCloseUpHint:appearance:customColors:shutterSound:whenSharing:neutralFileNames:showsProcessedMarker:showsNoRAWOnLensButtons:showsFocalLengths:photoSizes:assistantAccess:assistantAsk:correctsDistortion:meterMatch:video:cameraMode:cameraModeOffer:)`
 
 public, declared in `Sources/NopeCore/FactorySettings.swift`
 
 ```swift
-init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, showsFocalLengths: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
+init(save: SaveSettings, showsManualControls: Bool, startsInCleanView: Bool, lastPhotoOpens: LastPhotoOpens, overlays: OverlayOptions, overlayOpacity: OverlayOpacity, cleanViewTools: CleanViewTools, fastShutter: FastShutter, flashMode: FlashMode, torchLevel: Double, isNightModeOn: Bool, tintsViewfinderInNightMode: Bool, keepsScreenOn: Bool, dimAfter: DimAfter, keepsNightModeAfterAstro: Bool, showsLiveActivity: Bool, followsFaces: Bool, smoothsPhotoFocus: Bool, stabilizesLens: Bool, captureControlItems: [CaptureControlItem], offersControlsLock: Bool, pinch: PinchAction, hiddenDriveModes: Set<ShootingMode>, hiddenManualControls: Set<ManualControl>, timerDelay: SelfTimerDelay, burstSpeed: BurstSpeed, startsOnTimer: Bool, interval: IntervalSettings?, showsSteadyHint: Bool, showsCloseUpHint: Bool, appearance: AppearanceIdentifier?, customColors: ThemeCustomColors, shutterSound: Bool, whenSharing: WhenSharing, neutralFileNames: Bool, showsProcessedMarker: Bool, showsNoRAWOnLensButtons: Bool, showsFocalLengths: Bool, photoSizes: [Lens.ID : PhotoDimensions], assistantAccess: Bool, assistantAsk: AssistantAskLevel, correctsDistortion: Bool, meterMatch: MeterMatch, video: VideoSettings, cameraMode: CameraMode, cameraModeOffer: CameraModeOffer)
 ```
 
 Creates the values. Every argument is required: the package chooses none.
@@ -22639,6 +22892,8 @@ Creates the values. Every argument is required: the package chooses none.
   - startsInCleanView: See ``startsInCleanView``.
   - lastPhotoOpens: See ``lastPhotoOpens``.
   - overlays: See ``overlays``.
+  - overlayOpacity: See ``overlayOpacity``.
+  - cleanViewTools: See ``cleanViewTools``.
   - fastShutter: See ``fastShutter``.
   - flashMode: See ``flashMode``.
   - torchLevel: See ``torchLevel``; 0 to 1.
@@ -22655,6 +22910,7 @@ Creates the values. Every argument is required: the package chooses none.
   - offersControlsLock: See ``offersControlsLock``.
   - pinch: See ``pinch``.
   - hiddenDriveModes: See ``hiddenDriveModes``.
+  - hiddenManualControls: See ``hiddenManualControls``.
   - timerDelay: See ``timerDelay``.
   - burstSpeed: See ``burstSpeed``.
   - startsOnTimer: See ``startsOnTimer``.
@@ -22759,6 +23015,16 @@ var offersControlsLock: Bool
 ```
 
 Whether the interface offers the lock of the controls (``NopeSettings/offersControlsLock``).
+
+## `FactorySettings/overlayOpacity`
+
+public, declared in `Sources/NopeCore/FactorySettings.swift`
+
+```swift
+var overlayOpacity: OverlayOpacity
+```
+
+How solid the backgrounds over the live picture are (``NopeSettings/overlayOpacity``).
 
 ## `FactorySettings/overlays`
 
@@ -34397,14 +34663,32 @@ public, declared in `Sources/NopeCore/FrameAnalysis.swift`
 static func needed(for options: OverlayOptions, isCleanView: Bool) -> LiveAnalysisNeeds
 ```
 
-What the camera screen needs now: the histogram, the waveform in its style and the vectorscope
-while they are on, outside clean view, and focus peaking whenever it is on. Zebras and false color follow focus peaking's rule (design 12.5);
-while both are on, false color is drawn and zebras are not, so only false color is
-measured.
+What a camera screen needs whose guides always stay in clean view and whose scopes never do.
+An interface that gives the person the choice calls ``needed(for:showing:)`` instead.
 
 - Parameters:
   - options: The overlay options.
   - isCleanView: Whether clean view is on.
+- Returns: The needs; empty when no overlay that needs video is shown.
+
+## `LiveAnalysisNeeds/needed(for:showing:)`
+
+public, declared in `Sources/NopeCore/FrameAnalysis.swift`
+
+```swift
+static func needed(for options: OverlayOptions, showing groups: CleanViewTools.Groups) -> LiveAnalysisNeeds
+```
+
+What the camera screen needs now: the histogram, the waveform in its style and the vectorscope
+while they are on and the scopes show, and focus peaking, zebras and false color while they are
+on and the guides show. While zebras and false color are both on, false color is drawn and
+zebras are not, so only false color is measured (design 12.5).
+
+Stability: stable since 1.3.
+
+- Parameters:
+  - options: The overlay options.
+  - groups: The groups of tools that show now (``CameraModel/shownTools(keeping:)``).
 - Returns: The needs; empty when no overlay that needs video is shown.
 
 ## `LiveAnalysisNeeds/needsColor`
@@ -34762,7 +35046,7 @@ public, declared in `Sources/NopeCore/LiveViewModel.swift`
 
 Asks for what the screen shows now, and drops what it no longer needs.
 
-- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:isCleanView:)``.
+- Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:showing:)``.
 
 Side effect: starts, changes or stops the backend's video analysis.
 
@@ -37642,6 +37926,87 @@ of the picture becomes the white balance, switching it to Manual
 (``WhiteBalance/isMeasured``). Works with or without
 ``beginWhiteBalanceMeasurement`` before it, so a Shortcuts action can send it alone.
 
+## `ManualControlVisibility`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+enum ManualControlVisibility
+```
+
+Which manual controls the camera's row shows (issue #441).
+
+Stability: stable since 1.3.
+
+The person chooses the controls in Settings (``NopeSettings/hiddenManualControls``), one choice for
+Photo and Video. The rules:
+
+- A hidden control is left to the camera: it stays on Auto, exposure compensation at 0. An
+  interface that hides one sends ``CameraModel/leaveHiddenManualControl(_:)``.
+- At least one control is always shown, so that the row always has something in it.
+- A hidden control shows while something other than the row has set it by hand (a preset, the
+  astro helper, the Light Meter, a shortcut), so a value in use is never out of sight. It hides
+  again once it is back on Auto.
+- The exposure modes an interface lists are those whose controls all show, and the mode in use.
+
+## `ManualControlVisibility/canHide(_:hidden:)`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+static func canHide(_ control: ManualControl, hidden: Set<ManualControl>) -> Bool
+```
+
+Whether a control can be hidden, or hidden still: `false` for the last one shown.
+
+- Parameters:
+  - control: The control.
+  - hidden: The controls the person hid.
+
+## `ManualControlVisibility/exposureModes(_:hidden:current:)`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+static func exposureModes(_ offered: [ExposureMode], hidden: Set<ManualControl>, current: ExposureMode) -> [ExposureMode]
+```
+
+The exposure modes to list.
+
+- Parameters:
+  - offered: The modes the lens offers, in order.
+  - hidden: The controls the person hid.
+  - current: The mode in use, which is always listed.
+- Returns: The modes whose controls all show, and the current one, in the same order.
+
+## `ManualControlVisibility/shownCount(hidden:)`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+static func shownCount(hidden: Set<ManualControl>) -> Int
+```
+
+How many controls the person chose to see, for a Settings row's value ("All", or "3 of 6").
+Every control counts, on every device: the lens in use may not be able to set one that shows.
+
+- Parameter hidden: The controls the person hid.
+- Returns: 1 to 6.
+
+## `ManualControlVisibility/storable(_:)`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+static func storable(_ hidden: Set<ManualControl>) -> Set<ManualControl>
+```
+
+A choice of hidden controls as it can be stored: one that hides every control hides none, as
+it can't have been made in an interface that keeps one on.
+
+- Parameter hidden: The controls to hide.
+- Returns: The same controls, or none.
+
 ## `ManualControlsModel`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -38254,6 +38619,22 @@ planned around the camera's reading), so they always apply.
   - capture: Takes one photo of an interval series the way the shutter does, waiting
     while the series is paused, and says what came of it.
 
+## `ManualControlsModel/hiddenControls`
+
+public, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor var hiddenControls: Set<ManualControl> { get set }
+```
+
+The controls the person chose not to see (issue #441), empty unless the app sets them: from
+``NopeSettings/hiddenManualControls``, when the camera opens and whenever that changes.
+``isShown(_:)`` and ``shownExposureModes`` follow it, and so do the capture button's pickers
+(``CameraModel/captureControlPickers()``). Setting it changes nothing on the camera;
+``CameraModel/leaveHiddenManualControl(_:)`` puts a control on Auto.
+
+Stability: stable since 1.3.
+
 ## `ManualControlsModel/holdForRecording(while:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -38443,6 +38824,19 @@ open: opening it starts from the camera's last full-auto reading, which belongs 
 lens and exposure (``resetReadingAids()`` drops it on a change), because the hardware sends
 a reading only when a value changes; closing it clears the reading again.
 
+## `ManualControlsModel/isShown(_:)`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+@MainActor func isShown(_ control: ManualControl) -> Bool
+```
+
+Whether the row shows a control: the person didn't hide it (``hiddenControls``), or something
+else has set it by hand on a lens that can use it.
+
+- Parameter control: A control.
+
 ## `ManualControlsModel/isShutterLongerThanInterval`
 
 public, declared in `Sources/NopeCore/ManualControlsModel.swift`
@@ -38542,6 +38936,19 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 ```
 
 The camera's last reading, in full auto too, for the fast shutter rule and the hints.
+
+## `ManualControlsModel/leaveControlOfOtherMode(_:)`
+
+internal, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+@MainActor func leaveControlOfOtherMode(_ control: ManualControl)
+```
+
+Puts a control on Auto in the mode not in use, where that mode keeps an exposure of its own.
+
+- Parameter control: The control; focus, white balance and exposure compensation have one
+  value for both modes, and change nothing here.
 
 ## `ManualControlsModel/lens`
 
@@ -38847,6 +39254,20 @@ internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
 Applies the settings again after the camera started, because starting it returns every
 control to automatic. Does nothing in full auto.
 
+## `ManualControlsModel/setAuto(_:in:)`
+
+internal, declared in `Sources/NopeCore/ManualControlsModel.swift`
+
+```swift
+@MainActor func setAuto(_ control: ManualControl, in next: inout ManualSettings)
+```
+
+Returns one control to Auto, and keeps the exposure mode possible on the lens.
+
+- Parameters:
+  - control: The control.
+  - next: The settings to change.
+
 ## `ManualControlsModel/setExposureCompensation(_:)`
 
 internal, declared in `Sources/NopeCore/ManualControlsModel+Auto.swift`
@@ -39021,6 +39442,17 @@ The person's settings. ``ManualSettings/automatic`` (full auto) by default.
 With manual controls off they stay automatic, except exposure compensation set with the
 Exposure control, and the Light Meter's Metering while its page is open
 (``lightMeterMetering``).
+
+## `ManualControlsModel/shownExposureModes`
+
+public, declared in `Sources/NopeCore/ManualControlVisibility.swift`
+
+```swift
+@MainActor var shownExposureModes: [ExposureMode] { get }
+```
+
+The exposure modes to list on the selected lens
+(``ManualControlVisibility/exposureModes(_:hidden:current:)``).
 
 ## `ManualControlsModel/showsMeterScale`
 
@@ -48794,6 +49226,17 @@ static let captureControlItems: String
 What a light press of the capture button offers, an array of ``CaptureControlItem``
 raw values in the order of its cases.
 
+## `NopeSettings/Key/cleanViewTools`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let cleanViewTools: String
+```
+
+What stays while the controls are hidden, one number (``CleanViewTools/storedValue``; issue
+#447); presets leave it out (``presetExcludedKeys``).
+
 ## `NopeSettings/Key/correctsDistortion`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -48876,6 +49319,17 @@ static let hiddenDriveModes: String
 The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
 Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
 it; presets leave it out (``presetExcludedKeys``).
+
+## `NopeSettings/Key/hiddenManualControls`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let hiddenManualControls: String
+```
+
+The manual controls left out of the row, a sorted list of ``ManualControl`` raw values
+(issue #441); presets leave it out (``presetExcludedKeys``).
 
 ## `NopeSettings/Key/interval`
 
@@ -49002,6 +49456,17 @@ static let offersControlsLock: String
 
 Whether the lock of the controls is offered.
 
+## `NopeSettings/Key/overlayOpacity`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+static let overlayOpacity: String
+```
+
+The opacity of the backgrounds over the picture, a whole number of percent (issue #446);
+presets leave it out (``presetExcludedKeys``).
+
 ## `NopeSettings/Key/photoSizes`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -49036,8 +49501,11 @@ applying a preset should never make the phone start or stop making a sound
 holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
 changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
 Opens, which is how the camera screen behaves, not how a photo is taken
-(docs/design/release-1.1-final.md, 35.1); and Calibration, which is about the
-device and the person's meter (issue #391).
+(docs/design/release-1.1-final.md, 35.1); Calibration, which is about the
+device and the person's meter (issue #391); the overlay opacity, which is about the
+person's eyes and the light they stand in, not how a photo is taken (issue #446); the
+hidden manual controls, for the reason of Shooting Modes (issue #441); and the tools kept
+while the controls are hidden, which is how the camera screen behaves (issue #447).
 
 ## `NopeSettings/Key/recordRun`
 
@@ -49322,7 +49790,7 @@ Night mode then is the snapshot's, a choice the person made by applying it (a pr
 the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
 
 A snapshot without Last Photo Opens removes it, as a preset's does; the caller writes it
-back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)``,
+back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:overlayOpacity:hiddenManualControls:cleanViewTools:)``,
 which always stores it. Left removed, the next launch would decide it again from 1.0.0's
 marker (``SharedSettingsStore/decideLastPhotoOpens(in:)``), which every store holds after
 its first 1.1.0 launch, and give Viewer.
@@ -49458,6 +49926,20 @@ order of `CaptureControlItem.allCases`. Its first value is the app's
 settings hold is no item, with which the button is the shutter only, as before the choice
 existed. The app passes it to ``CameraModel`` with
 ``CameraIntent/setCaptureControlItems(_:)``. Presets store it.
+
+## `NopeSettings/cleanViewTools`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var cleanViewTools: CleanViewTools { get set }
+```
+
+The viewfinder tools that stay while the controls are hidden, in Photo and in Video (issue #447).
+``CleanViewTools/none`` where neither the person nor the app's factory settings chose. In the
+Lock Screen camera's copy, and in no preset (``Key/presetExcludedKeys``).
+
+Stability: stable since 1.3.
 
 ## `NopeSettings/configuration`
 
@@ -49613,6 +50095,24 @@ still runs from Siri, Shortcuts, the Apple Watch and a preset. It is kept across
 is in the Lock Screen camera's snapshot, and is not stored in presets, so applying a saved
 preset never changes which controls exist (``Key/presetExcludedKeys``). Factory Defaults
 empties it. A stored mode this device doesn't offer is kept and has no effect.
+
+## `NopeSettings/hiddenManualControls`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var hiddenManualControls: Set<ManualControl> { get set }
+```
+
+The manual controls left out of the camera's row (issue #441), one choice for Photo and Video.
+Empty, every control shown, where neither the person nor the app's factory settings chose. It
+never holds all of them (``ManualControlVisibility``).
+
+The app gives it to ``ManualControlsModel/hiddenControls``. It is in the Lock Screen camera's
+copy, and in no preset, so applying one never changes which controls exist
+(``Key/presetExcludedKeys``).
+
+Stability: stable since 1.3.
 
 ## `NopeSettings/holdsLook(_:)`
 
@@ -50047,6 +50547,22 @@ public, declared in `Sources/NopeCore/NopeSettings.swift`
 
 The selected formats in display order: RAW, HEIF, JPEG.
 
+## `NopeSettings/overlayOpacity`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor var overlayOpacity: OverlayOpacity { get set }
+```
+
+How solid the backgrounds of everything over the live picture are (issue #446), for the
+interface to draw with; the package only stores it. One choice for Photo and Video, in the Lock
+Screen camera's copy, and in no preset (``Key/presetExcludedKeys``). ``OverlayOpacity/solid``
+where neither the person nor the app's factory settings chose one. It changes nothing in a
+saved photo or video.
+
+Stability: stable since 1.3.
+
 ## `NopeSettings/overlays`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -50181,12 +50697,12 @@ Returns one of the app's own settings to its default, by removing its stored val
 
 - Parameter setting: The setting.
 
-## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)`
+## `NopeSettings/restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:overlayOpacity:hiddenManualControls:cleanViewTools:)`
 
 internal, declared in `Sources/NopeCore/NopeSettings.swift`
 
 ```swift
-@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil, meterMatch: MeterMatch? = nil)
+@MainActor func restore(metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?, whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil, lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil, meterMatch: MeterMatch? = nil, overlayOpacity: OverlayOpacity? = nil, hiddenManualControls: Set<ManualControl>? = nil, cleanViewTools: CleanViewTools? = nil)
 ```
 
 Puts back the Privacy group's photo settings (Details in Each File, Location and Sign
@@ -50214,6 +50730,12 @@ either (3.9 and 3.10).
     when a preset from before 1.1.0, which holds no look, is applied.
   - meterMatch: The Calibration adjustment to keep, or `nil` to keep the preset's,
     which holds none: Off, for Factory Defaults.
+  - overlayOpacity: The overlay opacity to keep, or `nil` to keep the preset's, which holds
+    none: the app's first value, for Factory Defaults.
+  - hiddenManualControls: The hidden manual controls to keep, or `nil` to keep the preset's,
+    which holds none: the app's first value, for Factory Defaults.
+  - cleanViewTools: The tools kept while the controls are hidden, or `nil` to keep the preset's,
+    which holds none: the app's first value, for Factory Defaults.
 
 ## `NopeSettings/save`
 
@@ -50357,6 +50879,18 @@ Chooses the picture style for the HEIF and JPEG copies, or None, and saves the c
 returns for a swipe, or the person's pick in the format menu or Settings.
 
 - Parameter id: The style's identifier, or `nil` for None.
+
+## `NopeSettings/setCleanViewTools(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setCleanViewTools(_ tools: CleanViewTools)
+```
+
+Sets which viewfinder tools stay while the controls are hidden, and saves the change.
+
+- Parameter tools: What stays in Photo and in Video.
 
 ## `NopeSettings/setCopyrightNotice(_:)`
 
@@ -50529,6 +51063,18 @@ Replaces the hidden modes, and saves the change. Single is left out.
 
 - Parameter hidden: The modes to leave out of the row.
 
+## `NopeSettings/setHiddenManualControls(_:)`
+
+internal, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setHiddenManualControls(_ hidden: Set<ManualControl>)
+```
+
+Replaces the hidden manual controls, and saves the change.
+
+- Parameter hidden: The controls to leave out of the row.
+
 ## `NopeSettings/setKeepsNightModeAfterAstro(_:)`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -50565,6 +51111,24 @@ Sets what a tap on Last Photo opens, and saves the change. Only the Settings row
 Defaults and the app's first launch of 1.1.0 change it.
 
 - Parameter choice: The Photos app or the app's own viewer.
+
+## `NopeSettings/setManualControl(_:isShown:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setManualControl(_ control: ManualControl, isShown: Bool)
+```
+
+Shows or hides one control in the row of manual controls, and saves the change. The last one
+shown can't be hidden: hiding it does nothing (``ManualControlVisibility/canHide(_:hidden:)``).
+
+It doesn't change the camera by itself: the interface that hides a control also sends
+``CameraModel/leaveHiddenManualControl(_:)``.
+
+- Parameters:
+  - control: The control.
+  - isShown: Whether the row shows it.
 
 ## `NopeSettings/setMetadataItem(_:isIncluded:)`
 
@@ -50684,6 +51248,18 @@ Turns the offer to lock the controls on or off, and saves the change
 (``offersControlsLock``). It locks and unlocks nothing itself.
 
 - Parameter isOn: Whether the interface offers the lock.
+
+## `NopeSettings/setOverlayOpacity(_:)`
+
+public, declared in `Sources/NopeCore/NopeSettings.swift`
+
+```swift
+@MainActor func setOverlayOpacity(_ opacity: OverlayOpacity)
+```
+
+Sets how solid the backgrounds over the live picture are, and saves the change.
+
+- Parameter opacity: The opacity, 10% to 100%.
 
 ## `NopeSettings/setOverlayPlace(_:for:in:)`
 
@@ -52261,6 +52837,86 @@ case stackedUpright
 
 The picture between bands above and below it, held upright.
 
+## `OverlayOpacity`
+
+public, declared in `Sources/NopeCore/OverlayOpacity.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct OverlayOpacity
+```
+
+How solid the backgrounds of everything an interface lays over the live picture are (issue
+#446), in percent, from 10 to 100.
+
+Stability: stable since 1.3.
+
+The package stores the person's choice (``NopeSettings/overlayOpacity``) and draws nothing with
+it: what counts as a background over the picture is the interface's. An app sets its own first
+value in its factory settings (``FactorySettings/overlayOpacity``); without one the value is
+``solid``, at which text over the picture has the contrast its own background gives it, whatever
+the scene. An interface whose first value is lower should check that text keeps 4.5:1 over a white
+and over a black scene (WCAG 2.2, 1.4.3).
+
+```swift
+settings.setOverlayOpacity(OverlayOpacity(percent: 60))
+panelColor.opacity(settings.overlayOpacity.fraction)  // 0.6
+```
+
+## `OverlayOpacity/fraction`
+
+public, declared in `Sources/NopeCore/OverlayOpacity.swift`
+
+```swift
+var fraction: Double { get }
+```
+
+The opacity as a fraction, 0.1 to 1, as drawing code takes it.
+
+## `OverlayOpacity/init(percent:)`
+
+public, declared in `Sources/NopeCore/OverlayOpacity.swift`
+
+```swift
+init(percent: Int)
+```
+
+Creates an opacity, moved inside ``percentRange`` when it lies outside it, as a value stored by
+another version could.
+
+- Parameter percent: The opacity in percent.
+
+## `OverlayOpacity/percent`
+
+public, declared in `Sources/NopeCore/OverlayOpacity.swift`
+
+```swift
+let percent: Int
+```
+
+The opacity in percent, within ``percentRange``.
+
+## `OverlayOpacity/percentRange`
+
+public, declared in `Sources/NopeCore/OverlayOpacity.swift`
+
+```swift
+static let percentRange: ClosedRange<Int>
+```
+
+The percentages a person can choose: 10 to 100 (the maintainer's decision of 2026-12-30).
+
+## `OverlayOpacity/solid`
+
+public, declared in `Sources/NopeCore/OverlayOpacity.swift`
+
+```swift
+static let solid: OverlayOpacity
+```
+
+Backgrounds the picture doesn't show through: 100%, the value where an app sets none.
+
 ## `OverlayOptions`
 
 public, declared in `Sources/NopeCore/OverlayOptions.swift`
@@ -52604,7 +53260,8 @@ func showsLiveReadout(inCleanView isCleanView: Bool) -> Bool
 ```
 
 Whether the live camera readout is shown on a camera screen: when it is on, and not
-in clean view, which hides it with the other controls (issue #52).
+in clean view, which hides it with the other controls (issue #52). An interface that lets the
+person keep it there reads ``CameraModel/shownTools(keeping:)`` instead.
 
 - Parameter isCleanView: Whether clean view is on.
 - Returns: `true` if the readout is shown.
@@ -68273,6 +68930,9 @@ changes which controls exist; Factory Defaults shows every mode again
 how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
 (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
 about the device and the person's meter; Factory Defaults turns it off (issue #391). The
+overlay opacity is never stored either; Factory Defaults returns it to the app's first value (issue #446), and
+so with the hidden manual controls (``NopeSettings/hiddenManualControls``, issue #441) and the tools
+kept while the controls are hidden (``NopeSettings/cleanViewTools``, issue #447). The
 copyright line (``NopeSettings/setCopyrightNotice(_:)``) is never stored either: a preset
 only turns its switch on or off, and Factory Defaults applied in the app removes the line. A
 preset saved by 1.0.0 may hold a burst count,
