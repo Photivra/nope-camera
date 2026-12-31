@@ -85,7 +85,7 @@ extension NopeAppUITests {
         flipSwitch(guides)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewGuides")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewScopes")), "0")
-        moveSettingsListUpOnIPad(app)
+        moveSettingsListUp(app)
         try audit(app, checksContrast: !isPad)
         leaveAllPhotoSettings(app)
         settingsElement(app, "settings.video").tap()
@@ -100,11 +100,12 @@ extension NopeAppUITests {
     /// Moves the list of the Settings popover up by half its height, twice, on iPad. The audit enlarges a text
     /// where it is, and one in the popover's lower part is pushed past its edge: with the group there, the
     /// audit reported its heading and both switches as "Dynamic Type font sizes are unsupported" (iPad Air
-    /// 11-inch (M4), iOS 27.2). A slow drag that ends held, so the list doesn't coast.
+    /// 11-inch (M4), iOS 27.2). The same on the open iPhone Duo held like a book, whose sheet is as low as
+    /// that popover. A slow drag that ends held, so the list doesn't coast.
     @MainActor
-    private func moveSettingsListUpOnIPad(_ app: XCUIApplication) {
-        guard isPad else { return }
-        let popover = app.popovers.firstMatch
+    private func moveSettingsListUp(_ app: XCUIApplication) {
+        guard isPad || app.isOnTheOpenDuoLikeABook else { return }
+        let popover = isPad ? app.popovers.firstMatch : app.collectionViews.firstMatch
         for _ in 0..<2 {
             popover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(
                 forDuration: 0.05, thenDragTo: popover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)),

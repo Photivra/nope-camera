@@ -1456,10 +1456,13 @@ final class NopeAppUITests: XCTestCase {
     /// - Returns: `false` when the element is gone, not hittable or not in view.
     @MainActor
     func isInSettingsView(_ element: XCUIElement, in app: XCUIApplication, list: CGRect) -> Bool {
-        guard element.exists, element.isHittable, let row = (try? element.snapshot())?.frame else { return false }
+        guard element.exists, let row = (try? element.snapshot())?.frame else { return false }
         let visible = visibleSettingsFrame(list, in: app)
-        if row.height <= visible.height { return visible.contains(row) }
-        return row.minY <= visible.midY && row.maxY >= visible.midY
+        let isInPlace =
+            row.height <= visible.height ? visible.contains(row) : row.minY <= visible.midY && row.maxY >= visible.midY
+        // Asked last, and only for a row in place: for one outside the screen of an open iPhone Duo held
+        // like a book, XCTest doesn't answer but fails the test ("Failed to determine hittability").
+        return isInPlace && element.isHittable
     }
 
     /// The list under the open screen's navigation bar, as ``settingsListFrame(_:)`` finds it, or

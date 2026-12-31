@@ -132,7 +132,10 @@ extension NopeAppUITests {
                     in: frame, of: note.label, style: .footnote, at: category, margins: CGSize(width: 40, height: 28))
                 XCTAssertTrue(isWhole, "\(start) is cut off at \(category)")
                 TextSizeRun.record(start, at: category, frame.size)
-                lineHeights[start, default: []].append(line)
+                // The row itself where its width is the same at every size, as on every iPhone: a row of one
+                // line is 6 points higher than its line and the 28, so there a line's height misleads
+                // (the open iPhone Duo, whose first note takes one line up to XL).
+                lineHeights[start, default: []].append(isPad ? line : frame.height)
             }
         }
         for start in Self.manualControlsNotes {
