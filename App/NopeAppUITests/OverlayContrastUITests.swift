@@ -402,4 +402,64 @@ extension NopeAppUITests {
         try checkOverlay(app, card, "Timer card, largest, white", text: Self.manualControlColors(Self.standardOverlayText))
         try audit(app)
     }
+
+    /// Overlay Opacity (issue #446): the page at the default, without a way back to it; at 40% with
+    /// one. A UI test, because the slider's name and
+    /// value for VoiceOver and the page's audit need the running app.
+    @MainActor
+    func testOverlayOpacityPage() throws {
+        // iPad: Settings is a popover, whose contrast the audit misreads (docs/TESTING.md).
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        var app = launchOnSettingsPage("manual", page: "settings.overlayOpacity", title: "Overlay Opacity")
+        var slider = app.sliders["Opacity"]
+        XCTAssertTrue(slider.appears(timeout: 20))
+        XCTAssertEqual(slider.value as? String, "90%")
+        let button = "overlayOpacityDefault"
+        XCTAssertFalse(app.buttons[button].exists)
+        try audit(app, checksContrast: !isPad)
+
+        app = launchOnSettingsPage(
+            "manual", page: "settings.overlayOpacity", title: "Overlay Opacity", extraArguments: ["-NopeSettings.overlayOpacity", "40"])
+        slider = app.sliders["Opacity"]
+        XCTAssertTrue(slider.appears(timeout: 20))
+        XCTAssertEqual(slider.value as? String, "40%")
+        XCTAssertEqual(app.buttons[button].label, "Use the Default (90%)")
+        try audit(app, checksContrast: !isPad)
+    }
+
+    /// The page at the largest text size and right to left.
+    @MainActor
+    func testOverlayOpacityPageAtTheLargestTextSize() throws {
+        let app = launchOnSettingsPage(
+            "manual", page: "settings.overlayOpacity", title: "Overlay Opacity",
+            extraArguments: ["-NopeSettings.overlayOpacity", "40"] + Self.largestTextSize + Self.rightToLeft)
+        XCTAssertTrue(app.sliders["Opacity"].appears(timeout: 20))
+        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
+    }
+
+    /// The camera over a white scene at 10%, at the default and at 100%, with the controls that lie
+    /// on the picture, for the pictures the thin edge is judged by; the ISO readout's background
+    /// gets darker with each. The rules are unit-tested (`OverlayOpacityViewsTests`).
+    @MainActor
+    func testOverlayOpacityChangesTheBackgrounds() throws {
+        var lightest = 256
+        for percent in ["10", "90", "100"] {
+            let app = launch(
+                "lightMeter",
+                extraArguments: [
+                    "-NopeSettings.showsManualControls", "YES", "-NopeSettings.overlayOpacity", percent,
+                    "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.showsHistogram", "YES",
+                ] + Self.scene("white"))
+            let iso = app.buttons["ISO"].firstMatch
+            XCTAssertTrue(iso.appears(timeout: 20))
+            settle()
+            let whole = XCTAttachment(screenshot: app.screenshot())
+            whole.name = "Overlay Opacity \(percent)% over white"
+            whole.lifetime = .keepAlways
+            add(whole)
+            let green = try measureOverlay(app, iso, "ISO readout at \(percent)%").background.green
+            XCTAssertLessThan(green, lightest, "\(percent)%")
+            lightest = green
+        }
+    }
 }

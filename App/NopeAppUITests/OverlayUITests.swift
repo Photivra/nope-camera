@@ -160,7 +160,7 @@ final class OverlayUITests: XCTestCase {
         try audit(app)
         app.terminate()
 
-        // Both stay on for the next launch and show in clean view; the tray shows them as on.
+        // Both stay on for the next launch; the tray shows them as on.
         let again = launch("manual", ["-NopeSimulatedViewfinder", "white", "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.showsLevel", "YES"])
         XCTAssertTrue(again.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'clockwise'")).firstMatch.appears(timeout: 5))
         try audit(again)
@@ -197,7 +197,7 @@ final class OverlayUITests: XCTestCase {
         XCTAssertTrue((readout.value as? String)?.contains("1/120 · ISO 100 · f/1.8 · Auto") == true)
         try audit(app)
 
-        // Clean view hides both; the guides and peaking would stay.
+        // Clean view hides both, and the guides and peaking (`CleanViewToolsUITests`).
         openTray(app)
         app.buttons["Hide Controls"].tap()
         XCTAssertFalse(histogram.appears(timeout: 2))

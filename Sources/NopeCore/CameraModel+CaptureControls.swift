@@ -17,6 +17,9 @@ extension CameraModel {
     /// - ISO, shutter and aperture are offered only while manual controls are on
     ///   (``ManualControlsModel/isEnabled``) and the lens can set them. A fixed aperture has no
     ///   picker.
+    /// - While manual controls are on, a control the person hid from the row
+    ///   (``ManualControlsModel/isShown(_:)``) has no picker. In full auto, where there is no row,
+    ///   exposure compensation keeps its own.
     /// - The lens is offered where the lens buttons show two lenses or more and the lens in use
     ///   is one of them (``CameraSwitch/lensGroup(lenses:selected:)``), and is disabled while the
     ///   lens can't be changed (``lensChangeBlocker``).
@@ -56,6 +59,7 @@ extension CameraModel {
         if control != .exposureCompensation {
             guard manual.isEnabled, availability.isAdjustable else { return nil }
         }
+        if manual.isEnabled, !manual.isShown(control) { return nil }
         let selected = manual.value(of: control).map(scale.nearestIndex(to:)) ?? 0
         return CaptureControlPicker(
             item: item, title: labels.title(item), symbolName: labels.symbolName(item),

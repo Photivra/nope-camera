@@ -200,6 +200,8 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Settings on the capture button, the Camera Control (`captureControlItems`) | None |
 | Offer to lock the controls (`offersControlsLock`) | Off |
 | Hidden shooting modes (`hiddenDriveModes`) | None |
+| Hidden manual controls (`hiddenManualControls`) | None |
+| Tools kept in clean view (`cleanViewTools`) | `CleanViewTools.none` |
 | Self-timer delay, burst speed, start on timer | 3 seconds, `.fast`, off |
 | Steady hint (`showsSteadyHint`) | On |
 | Close-up hint (`showsCloseUpHint`) | On |
@@ -209,6 +211,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Processed marker (`showsProcessedMarker`) | On |
 | "No RAW" on lens buttons (`showsNoRAWOnLensButtons`) | On |
 | Focal lengths on lens buttons (`showsFocalLengths`) | Off |
+| Opacity of the backgrounds over the picture (`overlayOpacity`) | `OverlayOpacity.solid`: 100% |
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |
 | Distortion correction (`correctsDistortion`) | Off |
 | Calibration (`meterMatch`) | `MeterMatch.off` |

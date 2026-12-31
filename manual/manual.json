@@ -54,6 +54,7 @@
         "waveform-and-vectorscope",
         "zebras-and-false-color",
         "viewfinder-overlays",
+        "overlay-opacity",
         "move-overlays",
         "focus-on-faces",
         "smooth-autofocus",
@@ -68,6 +69,7 @@
       "subtitle": "ISO, shutter, focus, white balance",
       "topics": [
         "manual-controls",
+        "manual-controls-shown",
         "manual-exposure",
         "manual-focus-wb",
         "gray-card-white-balance",
@@ -153,6 +155,7 @@
       "subtitle": "Clean view, Q, Night Mode, themes, presets",
       "topics": [
         "clean-view",
+        "clean-view-tools",
         "quick-menu",
         "night-mode",
         "appearance",

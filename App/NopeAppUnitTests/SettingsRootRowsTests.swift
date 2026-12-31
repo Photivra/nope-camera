@@ -56,8 +56,8 @@ struct SettingsRootRowsTests {
             .formats, .savePhotosTo, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection,
-            .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode,
+            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection,
+            .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
             .howToUse, .help, .accessibility, .honesty, .about,
@@ -79,8 +79,8 @@ struct SettingsRootRowsTests {
         #expect(Self.rows(Self.nothing) == [
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .lockControls,
-            .startInCleanView, .overlays, .nightMode, .redViewfinder,
+            .focusOnFaces, .manualControls, .lockControls,
+            .startInCleanView, .overlays, .overlayOpacity, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
         #expect(SettingsRootRows.rows(in: nil, availability: Self.nothing) == [])
@@ -167,14 +167,18 @@ struct SettingsRootRowsTests {
                 [.copies, .photoSize, .mirrorFrontCamera],
                 [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
                 [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
+                [.cleanViewScopes, .cleanViewGuides],
             ])
-        // HEIF and JPEG Copies, Shooting Modes, Fast Shutter and Show Steady Hint are on every device.
-        #expect(SettingsRootRows.allPhotoSettings(availability: Self.nothing) == [[.copies], [.shootingModes, .fastShutter], [.showSteadyHint]])
+        // HEIF and JPEG Copies, Shooting Modes, Fast Shutter, Show Steady Hint and what stays in clean
+        // view are on every device.
+        #expect(
+            SettingsRootRows.allPhotoSettings(availability: Self.nothing)
+                == [[.copies], [.shootingModes, .fastShutter], [.showSteadyHint], SettingsRootRows.cleanView])
         var withoutLiveActivity = Self.everything
         withoutLiveActivity.offersLiveActivity = false
-        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity).last == [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint])
+        #expect(SettingsRootRows.allPhotoSettings(availability: withoutLiveActivity)[2] == [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint])
         // The rows that were in the Screen group are found on the page.
-        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity] {
+        for row in [SettingsID.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides] {
             #expect(row.navigationPath == [.allPhotoSettings], "\(row)")
             #expect(row.scrollTarget == row, "\(row)")
             #expect(SettingsSearch.place(of: row) == "Photos › All Photo Settings", "\(row)")
@@ -202,7 +206,7 @@ struct SettingsRootRowsTests {
     @Test("The Camera group has only the rows photos and videos both use; the rows only photos use are on All Photo Settings")
     func theCameraGroupsRows() {
         let rows = SettingsRootRows.rows(in: .camera, availability: Self.everything)
-        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection])
+        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection])
         // Search treats no row of the group as a photo setting in Video Only, and every row of
         // All Photo Settings as one.
         for row in rows {
@@ -277,17 +281,15 @@ struct SettingsRootRowsTests {
         }
     }
 
-    @Test("Only rows of the list itself: nothing from a page, and no Manual Controls switch")
+    @Test("Only rows of the list itself: nothing from a page")
     func onlyTheListsOwnRows() {
         let rows = Self.rows(Self.everything)
         #expect(Set(rows).count == rows.count)
         for row in rows {
             #expect(row.page == nil, "\(row) belongs to a page")
         }
-        // The master switch is only on Details in Each File; Manual Controls left Settings
-        // (issue #77) and has no identifier there.
+        // The master switch is only on Details in Each File.
         #expect(!rows.contains(.detailsRemoveAll))
-        #expect(!SettingsID.allCases.contains { $0.rawValue.localizedCaseInsensitiveContains("manualControls") })
     }
 
     @Test("Every row search places on the Settings list is a row of the list")

@@ -50,7 +50,7 @@ extension NopeAppUITests {
         "settings.copies", "settings.photoSize", "settings.mirrorFrontCamera",
         "settings.shootingModes", "settings.shutterSound", "settings.opticalStabilization", "settings.fastShutter",
         "settings.showProcessedMarker", "settings.showNoRAWOnLensButtons",
-        "settings.showSteadyHint", "settings.liveActivity",
+        "settings.showSteadyHint", "settings.liveActivity", "settings.cleanViewScopes", "settings.cleanViewGuides",
     ]
 
     /// Opens All Photo Settings, the last row of the Photos group, from the Settings list; does

@@ -35,7 +35,8 @@ show below it, for Photo and Video alike:
 ## Good to know {#notes}
 
 - {ui:Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.}
-- The marks are on the screen only, never in a photo or video.
+- The marks are on the screen only, never in a photo or video. They hide with the controls unless you
+  [keep them](topic:clean-view-tools).
 - While you set an end of a focus bracket's range, the marks show even with the switch
   off, in the same color and strength. See [Bracketing](topic:bracketing).
 - To check focus closer, also turn on [Magnify](topic:focus-aids#magnify).

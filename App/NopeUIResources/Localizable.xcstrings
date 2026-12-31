@@ -140,6 +140,14 @@
       "comment" : "Video size on the camera's format line: 3840 by 2160 pixels (issue #22).",
       "extractionState" : "manual"
     },
+    "%@, fixed on this lens" : {
+      "comment" : "Value of a control the lens can't change, such as a fixed aperture, for VoiceOver and in the list at the largest text sizes. The value is for example f/1.78.",
+      "extractionState" : "manual"
+    },
+    "A control that is off stays on Auto and does not show on the camera. It shows while a preset, Astro or the Light Meter has set it by hand. The choice is the same in Photo and in Video." : {
+      "comment" : "Footer of the Manual Controls page in Settings (issue #441): a hidden control is left to the camera; when a preset, the Astro helper or the Light Meter sets its value, it shows until it is back on Auto. Auto, Astro, Light Meter, Photo and Video are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
     "A full press still takes the photo, or starts and stops a video. The settings are the same in Photo and Video." : {
       "comment" : "Footer of the Camera Control page in Settings: pressing the button all the way down keeps its job as the shutter, and the page's choices apply to the camera's Photo and Video modes alike. Photo and Video are the modes' names; use their translations.",
       "extractionState" : "manual"
@@ -254,6 +262,10 @@
     },
     "Astro starts from the shutter button." : {
       "comment" : "Interval Shooting while its Astro switch is on, where the Start button is otherwise: the night sky helper's frames start when the shutter button is pressed. Astro is the helper's name on the camera.",
+      "extractionState" : "manual"
+    },
+    "At least one control stays on, so that Manual Controls always has something to show." : {
+      "comment" : "Footer of the Manual Controls page in Settings while only one control's switch is on: that switch can't be turned off (issue #441). Manual Controls is the name of the feature; use its translation.",
       "extractionState" : "manual"
     },
     "At the Rate Recorded" : {
@@ -540,6 +552,10 @@
       "comment" : "Under the dimmed Continue button of the share step before an option is chosen, and its VoiceOver hint (issue #132, string 240).",
       "extractionState" : "manual"
     },
+    "Choose the controls the camera shows." : {
+      "comment" : "Explanation under the Manual Controls row in Settings › Camera: its page chooses which manual controls (ISO, shutter and the others) the camera's row shows while Manual Controls are on (issue #441).",
+      "extractionState" : "manual"
+    },
     "Choose what a light press on the Camera Control changes." : {
       "comment" : "Explanation under the Camera Control row in Settings › Camera. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation. A light press is Apple's term for pressing it gently, which shows a setting to slide through; a full press takes the photo.",
       "extractionState" : "manual"
@@ -592,6 +608,10 @@
       "comment" : "Focus bracket card while the series is paused: it goes on when the app is open and the camera runs again.",
       "extractionState" : "manual"
     },
+    "Controls Shown" : {
+      "comment" : "Heading over the switches of the Manual Controls page in Settings, one for each manual control, and the name of the row in Manual Tools that opens that page: which controls the camera's row shows (issue #441).",
+      "extractionState" : "manual"
+    },
     "Couldn't measure the white balance. Try again." : {
       "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, when a gray card measurement gave no usable value (issue #418). The white balance has not changed.",
       "extractionState" : "manual"
@@ -642,6 +662,50 @@
     },
     "Drive not connected" : {
       "comment" : "Name of a choice of Save To in Settings, of photos and of videos: the external drive the person chose isn't connected (issue #251, string VT30). A sentence under it says where files go meanwhile. Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "How solid the backgrounds of everything over the picture are. Text and symbols stay solid. The quick menu (Q) is always solid." : {
+      "comment" : "Under the slider on the Overlay Opacity page in Settings (issue #446). Q is the camera's quick menu button; keep the letter. Approved by the maintainer, 2026-12-30.",
+      "extractionState" : "manual"
+    },
+    "Keep Guides and Exposure Aids" : {
+      "comment" : "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the grid, level, frame guides, focus peaking, zebras and false color stay on the camera while the controls are hidden (issue #447).",
+      "extractionState" : "manual"
+    },
+    "Keep Scopes and Readout" : {
+      "comment" : "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the histogram, waveform, vectorscope and Live Camera Readout stay on the camera while the controls are hidden; in Video the sound meter and the format line too (issue #447).",
+      "extractionState" : "manual"
+    },
+    "Manual Controls: %lld of %lld" : {
+      "comment" : "Value of the Manual Controls row in Settings › Camera, and of Controls Shown in Manual Tools, when some controls are hidden: the controls the camera shows (the first number), of all six (the second), such as 3 of 6 (issue #441).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Manual Controls: All" : {
+      "comment" : "Value of the Manual Controls row in Settings › Camera, and of Controls Shown in Manual Tools, when the camera shows every manual control (issue #441).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "Opacity" : {
+      "comment" : "Heading and name of the slider on the Overlay Opacity page in Settings, and the row under it with the value: how solid the backgrounds over the picture are, from 10% to 100% (issue #446).",
+      "extractionState" : "manual"
+    },
+    "Overlay Opacity" : {
+      "comment" : "Row in Settings › Screen, its page's title and their Voice Control name: how solid the backgrounds of everything the camera draws over the picture are, from 10% to 100% (issue #446).",
       "extractionState" : "manual"
     },
     "Photos · No drive" : {
@@ -1548,8 +1612,72 @@
       "comment" : "Explains the Factory Defaults preset.",
       "extractionState" : "manual"
     },
+    "Scopes and readout: histogram, waveform, vectorscope, Live Camera Readout, the sound meter and the format and time left line. Guides and exposure aids: grid, level, frame guides, focus peaking, zebras and false color. Each stays only while it is turned on. With a switch off, they hide together with the controls in Video." : {
+      "comment" : "Note under Keep Scopes and Readout and Keep Guides and Exposure Aids on the Video page in Settings (issue #447): what each of the two switches keeps on the camera while the controls are hidden. The format and time left line says what is recorded and how much time the free space holds. Live Camera Readout and Video are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Scopes and readout: histogram, waveform, vectorscope, Live Camera Readout. Guides and exposure aids: grid, level, frame guides, focus peaking, zebras and false color. Each stays only while it is turned on. With a switch off, they hide together with the controls in Photo." : {
+      "comment" : "Note under Keep Scopes and Readout and Keep Guides and Exposure Aids on All Photo Settings (issue #447): what each of the two switches keeps on the camera while the controls are hidden. Live Camera Readout and Photo are names in the app; use their translations.",
+      "extractionState" : "manual"
+    },
+    "Search keywords: Keep Guides and Exposure Aids" : {
+      "comment" : "Settings search keywords for Keep Guides and Exposure Aids, separated by commas. Not shown on screen: list the words people in your language would type to keep the grid, the level and the marks on the picture while the controls are hidden (issue #447).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clean view, hide controls, grid, level, frame guides, safe area, focus peaking, zebras, false color, false colour"
+          }
+        }
+      }
+    },
+    "Search keywords: Keep Scopes and Readout" : {
+      "comment" : "Settings search keywords for Keep Scopes and Readout, separated by commas. Not shown on screen: list the words people in your language would type to keep the histogram and the other scopes on the screen while the controls are hidden (issue #447).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "clean view, hide controls, histogram, waveform, vectorscope, sound meter, time left"
+          }
+        }
+      }
+    },
+    "Search keywords: Manual Controls page" : {
+      "comment" : "Settings search keywords for the Manual Controls page, separated by commas. Not shown on screen: list the words people in your language would type to find where they choose which manual controls the camera shows (issue #441).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "controls shown, hide, show, fewer, choose, ISO, shutter speed, aperture, exposure compensation, focus, white balance"
+          }
+        }
+      }
+    },
+    "Search keywords: Overlay Opacity" : {
+      "comment" : "Settings search keywords for Overlay Opacity, separated by commas. Not shown on screen: list the words people in your language would type to change how much of the picture shows through the backgrounds of the camera's controls and graphs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "transparency, transparent, see-through, background, solid, dim, darker, lighter, slider, percent"
+          }
+        }
+      }
+    },
+    "The backgrounds are solid now. Night Mode, Reduce Transparency and Increase Contrast keep them solid." : {
+      "comment" : "On the Overlay Opacity page in Settings, only while one of the three is on: the slider's value is kept but changes nothing then (issue #446). Night Mode is the app's switch; use its translation. Reduce Transparency and Increase Contrast are iOS accessibility settings: use the names iOS shows in this language.",
+      "extractionState" : "manual"
+    },
     "This drive is encrypted. iOS doesn't recommend it for recording." : {
       "comment" : "Under an external drive's name in Save To, of photos and of videos: the system reports that the drive isn't suitable for recording, because the drive is encrypted. It can still be chosen (issue #251). Approved by the maintainer, 2026-12-29.",
+      "extractionState" : "manual"
+    },
+    "Use the Default (%@)" : {
+      "comment" : "Button on the Overlay Opacity page in Settings, shown once the slider was moved: sets the app's own value again. The value is a percentage, such as 90%.",
       "extractionState" : "manual"
     },
     "Video: Save To" : {
@@ -1778,6 +1906,10 @@
     },
     "Waveform Style" : {
       "comment" : "Name of the choice under the Waveform switch: one brightness graph, or three graphs for red, green and blue (issue #417).",
+      "extractionState" : "manual"
+    },
+    "When controls are hidden" : {
+      "comment" : "Heading in Settings, on All Photo Settings and on the Video page, over two switches: which tools stay on the camera while Hide Controls (clean view) hides the controls (issue #447).",
       "extractionState" : "manual"
     },
     "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording." : {
@@ -4832,10 +4964,6 @@
     },
     "First frame in %@" : {
       "comment" : "Astro card on the camera while the start delay counts down: the first frame is taken after this many seconds. The value is a short number of seconds, such as 8s, formatted by the system."
-    },
-    "Fixed, %@" : {
-      "comment" : "VoiceOver value of a control the lens can't change, such as a fixed aperture. The value is for example f/1.78.",
-      "extractionState" : "manual"
     },
     "Flash" : {
       "comment" : "Camera menu and its Voice Control name: when the flash fires (Off, Auto, On).",

@@ -13,7 +13,7 @@ tests: WaveformTests, ColorScopesTests, ScopeMarksTests, ScopeTextTests
 
 Both are in [Viewfinder Overlays](settings:settings.overlays.waveform) and in
 **{ui:Manual Tools}**, under **{ui:Live Aids}**. They work in Photo and Video, hide with the
-other controls, and can be [moved](topic:move-overlays). Neither is ever in a photo or a video.
+other controls unless you [keep them](topic:clean-view-tools), and can be [moved](topic:move-overlays). Neither is ever in a photo or a video.
 
 ## Waveform {#waveform}
 

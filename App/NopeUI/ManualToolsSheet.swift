@@ -27,6 +27,12 @@ struct ManualToolsSheet: View {
     /// Dismisses the sheet.
     @Environment(\.dismiss) private var dismiss
 
+    /// Opens Settings at a page, or `nil` where Settings can't be opened.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// Whether Settings opens at Manual Controls once the sheet has gone.
+    @State private var opensControlsShown = false
+
     /// Counts presses of Set All Controls to Auto, to trigger the haptic.
     @State private var setAllAutoPresses = 0
 
@@ -57,13 +63,16 @@ struct ManualToolsSheet: View {
                 // One group, as drawn (docs/design/screens/manual-pro-tools), with the Light
                 // Meter row after Metering (release-1.1.md, 36.5).
                 Section {
-                    if manual.exposureModes.count > 1 {
+                    if manual.shownExposureModes.count > 1 {
                         exposureModePicker
                     }
                     if manual.capabilities.meteringModes.count > 1 {
                         meteringPicker
                     }
                     lightMeterRow
+                    if let settings, openSettingsAt != nil, !model.video.state.isActive {
+                        controlsShownRow(settings)
+                    }
                 }
                 if manual.capabilities.supportsExposureLock || manual.capabilities.supportsFocusLock {
                     locksSection
@@ -87,6 +96,11 @@ struct ManualToolsSheet: View {
                 }
             }
             .sheetHelpButton("sheet.manualTools")
+        }
+        .onDisappear {
+            guard opensControlsShown else { return }
+            opensControlsShown = false
+            openSettingsAt?(.manualControls)
         }
     }
 
@@ -130,12 +144,13 @@ struct ManualToolsSheet: View {
         Task { await model.send(.manual(intent)) }
     }
 
-    /// The exposure mode picker: P, A, S, I or M, as the lens supports.
+    /// The exposure mode picker: P, A, S, I or M, as the lens supports, less the modes that set a
+    /// control the person hid (issue #441).
     private var exposureModePicker: some View {
         Picker(
             selection: Binding(get: { manual.exposureMode }, set: { send(.setExposureMode($0)) })
         ) {
-            ForEach(manual.exposureModes, id: \.self) { mode in
+            ForEach(manual.shownExposureModes, id: \.self) { mode in
                 Text(verbatim: ControlText.name(mode)).tag(mode)
             }
         } label: {
@@ -159,6 +174,33 @@ struct ManualToolsSheet: View {
             Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
         }
         .accessibilityIdentifier("manualTools.metering")
+    }
+
+    /// The row that closes the sheet and opens Settings at Manual Controls (issue #441), as the Photo
+    /// Format sheet's rows do: the camera can't show both at once. Left out where Settings can't be
+    /// opened and during a recording.
+    ///
+    /// - Parameter settings: The person's settings.
+    private func controlsShownRow(_ settings: NopeSettings) -> some View {
+        Button {
+            opensControlsShown = true
+            dismiss()
+        } label: {
+            HStack(spacing: NopeSpace.xs) {
+                LabeledContent {
+                    ManualControlsSettingsText.summary(hidden: settings.hiddenManualControls)
+                } label: {
+                    ManualControlsSettingsText.controlsShown
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(CameraStyle.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .tint(.primary)
+        .accessibilityIdentifier("manualTools.controlsShown")
     }
 
     /// The Light Meter row (issue #184): pushes the Light Meter page inside this sheet.

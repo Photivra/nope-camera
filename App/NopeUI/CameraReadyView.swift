@@ -444,6 +444,12 @@ struct CameraReadyView: View {
     /// Whether the controls are shown: not in clean view.
     private var showsControls: Bool { !model.isCleanView }
 
+    /// Whether Video's sound meter and format line are shown: with the controls, and in clean view while
+    /// the person keeps the scopes and the readout there (issue #447).
+    private var showsVideoReadings: Bool {
+        model.video.isOn && model.shownTools(keeping: settings.cleanViewTools).contains(.scopes)
+    }
+
     /// Whether a swipe in the empty area toggles clean view (docs/design/release-1.1.md, 30.1):
     /// not in the scrolling layout, where the drag scrolls (as on the picture); not while Q is
     /// open; not while a dial or the exposure control is open, or while a sheet of this screen is
@@ -634,6 +640,8 @@ struct CameraReadyView: View {
         .environment(\.lensesAreInVideo, model.video.isOn)
         // Whether the lens views name a lens by its focal length in millimeters, in Photo and in Video.
         .environment(\.showsLensFocalLengths, settings.showsFocalLengths)
+        // How solid the backgrounds over the picture are, and how strong the marks on it (issue #446).
+        .environment(\.overlayOpacity, settings.overlayOpacity.fraction)
         // While Manual Tools or the Last Photo viewer covers the screen, the camera controls under
         // it are hidden from assistive technologies, so VoiceOver reads only what covers them.
         .accessibilityHidden(showsManualTools || model.isViewerOpen)
@@ -785,6 +793,15 @@ struct CameraReadyView: View {
             openControl = nil
             showsExposureDial = false
         }
+        // The aperture's dial closes when the lens's aperture is a fixed value: that control is no
+        // button, so it couldn't be closed from the row.
+        .onChange(of: model.manual.availability(of: .aperture)) { _, availability in
+            if case .fixed = availability, openControl == .aperture { openControl = nil }
+        }
+        // So does the dial of a control the person hides in Settings, beside the camera on iPad.
+        .onChange(of: model.manual.hiddenControls) { old, new in
+            if ManualControlRow.closesDial(of: openControl, hidden: old, now: new) { openControl = nil }
+        }
         // The gray card box goes with the White Balance dial, which holds its Set and Cancel (issue
         // #418): without them the box would stay on the picture with nothing to end it.
         .onChange(of: openControl) { _, control in
@@ -867,6 +884,16 @@ struct CameraReadyView: View {
                         // before they were ever shown (Start in Clean View), it is worked out.
                         Color.clear.frame(
                             height: bandsHeight > 0 ? bandsHeight : stackedRowsHeight + stackedRowGap + stackedLensRowTopGap)
+                            // Video's format line, where the person keeps it, at its own place at the
+                            // foot of that space. The bands aren't dimmed then, so over the picture it
+                            // has a backing.
+                            .overlay(alignment: .bottom) {
+                                if showsVideoReadings, !isQuickMenuOpen, !showsMeterInBottomStack {
+                                    VideoFormatLine(model: model, isOnPicture: bandsOverlayPicture)
+                                        .frame(maxWidth: .infinity, minHeight: NopeSize.driveRow)
+                                        .padding(.horizontal, NopeSpace.m)
+                                }
+                            }
                     } else {
                         rows
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandsHeight = $0 }
@@ -1021,7 +1048,7 @@ struct CameraReadyView: View {
     /// above it.
     private var wideVideoStatusRow: some View {
         wideVideoStatus
-            .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
+            .frame(minHeight: showsControls || showsVideoReadings ? NopeSize.minTarget : nil)
             // The tallest it has been at this text size: a row that wrapped once, as when a
             // recording starts, keeps the place its wrapped height allows, so it changes place at
             // most once and has its room above it from then on.
@@ -1222,7 +1249,7 @@ struct CameraReadyView: View {
                     if wideVideoRowsAbovePicture > 0 {
                         VStack(alignment: .leading, spacing: wideVideoStatusRowGap) {
                             wideVideoStatusRow
-                            if wideVideoRowsAbovePicture > 1, showsControls { wideVideoMeterRow }
+                            if wideVideoRowsAbovePicture > 1, showsVideoReadings { wideVideoMeterRow }
                         }
                         .padding(.horizontal, NopeSpace.xs)
                         .padding(.bottom, NopeSpace.xs)
@@ -1264,6 +1291,8 @@ struct CameraReadyView: View {
                         Color.clear.frame(height: wideVideoRowsHeight)
                     } else if showsControls {
                         lensRow
+                            // On the picture the buttons' fill follows Overlay Opacity (issue #446).
+                            .environment(\.controlsLieOnPicture, !wideVideoLensRowLiesUnderPicture)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
@@ -1446,7 +1475,7 @@ struct CameraReadyView: View {
                 .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
                 .frame(height: CameraLayout.scrollingPictureHeight)
                 .frame(maxWidth: .infinity)
-            if LiveAidsPanel.isShown(model) {
+            if LiveAidsPanel.isShown(model, settings) {
                 LiveAidsPanel(model: model, settings: settings)
             }
             if !model.video.isOn { modeCards.id(Self.modeCardRow) }
@@ -1474,6 +1503,9 @@ struct CameraReadyView: View {
                     ManualControlsList(model: model)
                     ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools, showsName: true)
                 }
+            } else if showsVideoReadings {
+                VideoFormatLine(model: model)
+                    .frame(maxWidth: .infinity)
             }
         }
         .padding(NopeSpace.m)
@@ -1555,7 +1587,7 @@ struct CameraReadyView: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if columnFormatLineLiesOutside, showsControls, !isQuickMenuOpen {
+                if columnFormatLineLiesOutside, showsVideoReadings, !isQuickMenuOpen {
                     // The same at the lower edge, with the line hanging from it.
                     columnFormatLine
                         .padding(.top, columnOutsideGap)
@@ -1583,8 +1615,8 @@ struct CameraReadyView: View {
                 // video while recording (iPhone Duo Simulator, closed).
                 if hasStripColumn, model.video.isOn { wideVideoStatus } else { pictureStatus }
             }
-            .frame(minHeight: model.video.isOn && showsControls ? NopeSize.minTarget : nil)
-            if model.video.isOn, showsControls { soundStatus }
+            .frame(minHeight: showsVideoReadings ? NopeSize.minTarget : nil)
+            if showsVideoReadings { soundStatus }
         }
         // Kept from before Q's panel opened: what the panel covers may change the status.
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -1604,11 +1636,11 @@ struct CameraReadyView: View {
                 // with REC, the format and the meter it ran past it, under the front camera
                 // (closed iPhone Duo, open gate). There the meter is on the picture in every
                 // state, so it never changes place (``columnMeterOnPicture``).
-                if showsControls, model.video.isOn, !columnRowLacksRoomForMeter { soundStatus }
+                if showsVideoReadings, !columnRowLacksRoomForMeter { soundStatus }
             }
             pillsAndDriveMode
         }
-        .frame(minHeight: showsControls ? NopeSize.minTarget : nil)
+        .frame(minHeight: showsControls || showsVideoReadings ? NopeSize.minTarget : nil)
         .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
             columnStatusHeight.set(height, at: textSize)
             if model.video.isOn { columnRoomHeight.raise(to: height.rounded(.up), at: textSize) }
@@ -1620,7 +1652,7 @@ struct CameraReadyView: View {
     /// room for it with REC and the format (the closed iPhone Duo, 362 points). The open one has
     /// a side strip too, and a row more than twice as wide, so its meter stays in the row.
     private var columnMeterOnPicture: Bool {
-        columnRowLacksRoomForMeter && model.video.isOn && showsControls
+        columnRowLacksRoomForMeter && showsVideoReadings
     }
 
     /// Whether the column layout's picture starts at the screen's leading edge and is not
@@ -2554,11 +2586,11 @@ struct CameraReadyView: View {
                             // Each row is here only where the space above the picture doesn't
                             // hold it (``wideVideoRowsAbovePicture``).
                             if wideVideoRowsAbovePicture < 1 { wideVideoStatusRow }
-                            if showsControls, !showsMeterInBottomStack, wideVideoRowsAbovePicture < 2 { wideVideoMeterRow }
+                            if showsVideoReadings, !showsMeterInBottomStack, wideVideoRowsAbovePicture < 2 { wideVideoMeterRow }
                         }
                     } else if rotation.isSideways {
                         pictureStatus
-                    } else if model.video.isOn, showsControls {
+                    } else if showsVideoReadings {
                         // The status is above the picture here, so the sound meter has the upper
                         // corner, and the notices go under it.
                         soundStatus
@@ -2587,22 +2619,26 @@ struct CameraReadyView: View {
                             // The switch is centered under the mode card, 12 points apart; its
                             // capsule fits its words (docs/design/release-1.2.md, section 8).
                             VStack(spacing: NopeSpace.s) {
-                                pictureBottomStack()
+                                pictureBottomStack(isColumn: true)
                                 // While a series runs the switch can't change the mode, so it is
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
-                                if showsControls, model.video.isOn {
+                                if showsVideoReadings {
                                     // Under the picture where the space there holds it.
-                                    if !columnFormatLineLiesOutside { columnFormatLine }
-                                } else if showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
+                                    if !columnFormatLineLiesOutside {
+                                        columnFormatLine.frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                                    }
+                                } else if !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
                                     columnDriveStrip
+                                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
                                         .transition(.opacity)
                                 }
                             }
                             .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
-                            .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                            // The manual controls may be wider than the rest.
+                            .frame(maxWidth: ManualControlRow.maxWidth)
                         } else {
-                            pictureBottomStack()
+                            pictureBottomStack(isColumn: false)
                         }
                     }
                 }
@@ -2735,26 +2771,35 @@ struct CameraReadyView: View {
     /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
     /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
     /// 7).
-    private func pictureBottomStack() -> some View {
-        VStack(spacing: NopeSpace.xs) {
+    ///
+    /// - Parameter isColumn: Whether this is the column layout, in which everything but the manual
+    ///   controls is at most ``NopeSize/pictureStackMaxWidth`` wide.
+    private func pictureBottomStack(isColumn: Bool) -> some View {
+        let otherWidth: CGFloat? = isColumn ? NopeSize.pictureStackMaxWidth : nil
+        return VStack(spacing: NopeSpace.xs) {
             CameraHints(
                 model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
                 showsTooBrightHint: $showsTooBrightHint)
+                .frame(maxWidth: otherWidth)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
                 } else if showsExposureDial {
                     AutoExposureDial(model: model) { showsExposureDial = false }
+                        .frame(maxWidth: otherWidth)
                 }
             }
-            if !model.video.isOn { modeCards }
-            pictureStyleHint
-            guideCard
+            Group {
+                if !model.video.isOn { modeCards }
+                pictureStyleHint
+                guideCard
+            }
+            .frame(maxWidth: otherWidth)
             if showsControls, model.manual.isEnabled, !hidesReadouts {
-                // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
+                // Each control has its own backing (docs/design/manual-controls-1.3.md).
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
-            if model.video.isOn, showsControls, showsMeterInBottomStack {
+            if showsVideoReadings, showsMeterInBottomStack {
                 SidewaysVideoBottomRow {
                     soundStatus
                 } line: {
@@ -2937,7 +2982,7 @@ struct CameraReadyView: View {
             ViewfinderOverlays(model: model, settings: settings, recordedOrientation: recordedOrientation)
                 .transformEnvironment(\.cameraIsCovered) { $0 = $0 || presentsOwnSheet }
             // Elsewhere the meter is one of ``PictureOverlay``'s rows, so no notice lies on it.
-            if isScrolling, model.video.isOn, showsControls {
+            if isScrolling, showsVideoReadings {
                 soundStatus
                     .padding(NopeSpace.xs)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

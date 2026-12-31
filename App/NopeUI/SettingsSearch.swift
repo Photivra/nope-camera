@@ -80,6 +80,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
     /// The Show Steady Hint switch (issue #178), on All Photo Settings.
     case showSteadyHint = "settings.showSteadyHint"
+    /// Keep Scopes and Readout, for Photo (issue #447).
+    case cleanViewScopes = "settings.cleanViewScopes"
+    /// Keep Guides and Exposure Aids, for Photo.
+    case cleanViewGuides = "settings.cleanViewGuides"
     /// The Live Activity switch, last on All Photo Settings: the progress of a photo series.
     case liveActivity = "settings.liveActivity"
     /// The LUTs row and page (issue #362), under Presets at the top of the list: a LUT is for photos
@@ -160,6 +164,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case videoShowTimecode = "settings.video.showTimecode"
     /// Show Shutter Angle, on Video.
     case videoShowShutterAngle = "settings.video.showShutterAngle"
+    /// Keep Scopes and Readout, on Video (issue #447).
+    case videoCleanViewScopes = "settings.video.cleanViewScopes"
+    /// Keep Guides and Exposure Aids, on Video.
+    case videoCleanViewGuides = "settings.video.cleanViewGuides"
     /// Clean Picture on Monitor, on Video, where the system can show a picture on a monitor.
     case videoCleanMonitor = "settings.video.cleanMonitor"
     /// Red Frame While Recording, on Video.
@@ -244,7 +252,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Camera Control row and page, after Pinch, on an iPhone whose Camera Control can show
     /// settings.
     case cameraControl = "settings.cameraControl"
-    /// The Lock Controls switch, after Camera Control: whether Q has the tile that locks the controls.
+    /// The Manual Controls row and page, after Camera Control: which controls the camera's row shows
+    /// (issue #441).
+    case manualControls = "settings.manualControls"
+    /// The Lock Controls switch, after Manual Controls: whether Q has the tile that locks the controls.
     case lockControls = "settings.lockControls"
     /// The Distortion Correction switch, for photos and videos, last in the group.
     case distortionCorrection = "settings.distortionCorrection"
@@ -286,7 +297,9 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     case overlaysZebraLevel = "settings.overlays.zebraLevel"
     /// False Color, on Viewfinder Overlays.
     case overlaysFalseColor = "settings.overlays.falseColor"
-    /// The Too Close Hint switch, after Viewfinder Overlays, where the ultra wide lens can autofocus:
+    /// The Overlay Opacity row and page, after Viewfinder Overlays (issue #446).
+    case overlayOpacity = "settings.overlayOpacity"
+    /// The Too Close Hint switch, after Overlay Opacity, where the ultra wide lens can autofocus:
     /// whether the camera says, in Photo and in Video, that the subject may be too close to focus.
     case tooCloseHint = "settings.tooCloseHint"
     /// The Lens Buttons in mm switch, after Too Close Hint, where the camera shows lens buttons:
@@ -378,8 +391,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
-            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl,
-            .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
+            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl, .manualControls,
+            .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
             nil
@@ -388,7 +401,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .copies, .photoSize, .mirrorFrontCamera, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides:
             .allPhotoSettings
         case .pairedWithRAW: .formats
         // Under the formats, on their page (the maintainer's decision of 2026-12-28): the page the
@@ -411,7 +424,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .videoKeepShutterAngle, .videoStabilization, .videoSmoothFocus, .videoAlsoSaveUnmodified, .videoTimecode,
             .videoSound, .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoClipNames, .videoReservedStorage, .videoFinishSavingWhileLocked, .videoTimeLapse,
             .videoPhotoWhileRecording, .videoSlowMotionPlayback, .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor,
-            .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance:
+            .videoCleanMonitor, .videoWatchHaptics, .videoLockExposureAndWhiteBalance, .videoCleanViewScopes, .videoCleanViewGuides:
             .video
         case .license, .noticesAndTrademarks, .sendFeedback, .reportProblem, .rateOrReview: .about
         }
@@ -427,7 +440,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
+            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
             .copiesRestoreDefaults, .photoSize,
             .mirrorFrontCamera:
             .photos
@@ -438,13 +451,13 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection:
+        case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
             .overlaysLiveReadout, .overlaysZebras,
             .overlaysZebraLevel, .overlaysFalseColor,
-            .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
+            .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter:
             .screen
         case .lightMeter, .matchYourMeter: .lightMeter
         case .more, .howToUse, .help, .accessibility, .accessibilityShutterSound, .honesty, .honestyCloseUpFocus,
@@ -458,7 +471,8 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .videoMicrophone, .videoUncompressedSound, .videoSoundProcessing, .videoMonitoring, .videoRecordTo, .videoClipNames, .videoReservedStorage,
             .videoFinishSavingWhileLocked, .videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback,
             .videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoLockExposureAndWhiteBalance,
-            .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics:
+            .videoRedFrame, .videoFlickerHint, .videoTooBrightHint, .videoThemeColor, .videoCleanMonitor, .videoWatchHaptics,
+            .videoCleanViewScopes, .videoCleanViewGuides:
             .video
         }
     }
@@ -514,6 +528,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case shootingModes = "settings.shootingModes"
     /// Camera Control.
     case cameraControl = "settings.cameraControl"
+    /// Manual Controls (issue #441).
+    case manualControls = "settings.manualControls"
     /// Video (issue #22).
     case video = "settings.video"
     /// Format, above Video.
@@ -530,6 +546,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case videoWatchHaptics = "settings.video.watchHaptics"
     /// Viewfinder Overlays.
     case overlays = "settings.overlays"
+    /// Overlay Opacity (issue #446).
+    case overlayOpacity = "settings.overlayOpacity"
     /// Accessibility.
     case accessibility = "settings.accessibility"
     /// Honesty.
@@ -894,6 +912,8 @@ enum SettingsText {
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.")
     /// "Camera Control".
     static let cameraControl = LocalizedStringResource("Camera Control", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses what a light press on the iPhone's Camera Control changes. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation.")
+    /// "Manual Controls": the row and page in Settings.
+    static let manualControls = LocalizedStringResource("Manual Controls", bundle: bundle, comment: "Switch that shows manual exposure controls on the camera screen.")
     /// "Lock Controls": the switch, and the tile it adds to Q.
     static let lockControls = LocalizedStringResource("Lock Controls", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Approved by the maintainer, 2026-12-28.")
     /// "Pinch".
@@ -977,6 +997,8 @@ enum SettingsText {
     static let lastPhotoOpens = LocalizedStringResource("Last Photo Opens", bundle: bundle, comment: "Name of the setting in Settings › Screen that chooses what a tap on Last Photo, the small picture beside the shutter, opens: Photos or the viewer. \"Last Photo\" is that button's name; use its translation.")
     /// "Viewfinder Overlays".
     static let overlays = LocalizedStringResource("Viewfinder Overlays", bundle: bundle, comment: "Settings row and screen title: the grid, level, focus peaking, histogram and live readout drawn over the viewfinder.")
+    /// "Overlay Opacity".
+    static let overlayOpacity = LocalizedStringResource("Overlay Opacity", bundle: bundle, comment: "Row in Settings › Screen, its page's title and their Voice Control name: how solid the backgrounds of everything the camera draws over the picture are, from 10% to 100% (issue #446).")
     /// "Grid".
     static let grid = LocalizedStringResource("Grid", bundle: bundle, comment: "Name of the switch and quick control that draws guide lines over the viewfinder.")
     /// "Grid Style".
@@ -993,6 +1015,10 @@ enum SettingsText {
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
     /// "Show No RAW on Lens Buttons" (issue #267, string 529).
     static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
+    /// Keep Scopes and Readout, for photos and for videos (issue #447).
+    static let keepScopesAndReadout = LocalizedStringResource("Keep Scopes and Readout", bundle: bundle, comment: "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the histogram, waveform, vectorscope and Live Camera Readout stay on the camera while the controls are hidden; in Video the sound meter and the format line too (issue #447).")
+    /// Keep Guides and Exposure Aids, for photos and for videos.
+    static let keepGuidesAndExposureAids = LocalizedStringResource("Keep Guides and Exposure Aids", bundle: bundle, comment: "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the grid, level, frame guides, focus peaking, zebras and false color stay on the camera while the controls are hidden (issue #447).")
     /// "Show Steady Hint" (issue #178, string 172).
     static let showSteadyHint = LocalizedStringResource("Show Steady Hint", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether the camera shows the hint \"Hold it steady or use a tripod.\" when the shutter is slow for hand-holding (issue #178).")
     /// "Too Close Hint".
@@ -1189,12 +1215,14 @@ enum SettingsText {
         case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
         case .cameraControl: cameraControl
+        case .manualControls: manualControls
         case .lockControls: lockControls
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
         case .lastPhotoOpens: lastPhotoOpens
         case .overlays: overlays
+        case .overlayOpacity: overlayOpacity
         case .overlaysGrid: grid
         case .overlaysGridStyle: gridStyle
         case .overlaysLevel: level
@@ -1211,6 +1239,8 @@ enum SettingsText {
         case .overlaysFalseColor, .videoFalseColor: FalseColorText.falseColorTitle
         case .showProcessedMarker: showProcessedMarker
         case .showSteadyHint: showSteadyHint
+        case .cleanViewScopes, .videoCleanViewScopes: keepScopesAndReadout
+        case .cleanViewGuides, .videoCleanViewGuides: keepGuidesAndExposureAids
         case .tooCloseHint: tooCloseHint
         case .lensButtonsInMillimeters: lensButtonsInMillimeters
         case .nightMode: nightMode
@@ -1288,6 +1318,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .cameraControl:
             LocalizedStringResource("Search keywords: Camera Control", defaultValue: "button, light press, half press, slide, swipe, overlay, exposure, ISO, shutter, aperture, lens", bundle: bundle, comment: "Settings search keywords for the Camera Control page, separated by commas. Not shown on screen: list the words people in your language would type to find what the button on the side of the iPhone changes when it is pressed lightly.")
+        case .manualControls:
+            LocalizedStringResource("Search keywords: Manual Controls page", defaultValue: "controls shown, hide, show, fewer, choose, ISO, shutter speed, aperture, exposure compensation, focus, white balance", bundle: bundle, comment: "Settings search keywords for the Manual Controls page, separated by commas. Not shown on screen: list the words people in your language would type to find where they choose which manual controls the camera shows (issue #441).")
         case .lockControls:
             LocalizedStringResource("Search keywords: Lock Controls", defaultValue: "touch lock, screen lock, unlock, hold, accidental, touches, Q", bundle: bundle, comment: "Settings search keywords for Lock Controls, separated by commas. Not shown on screen: list the words people in your language would type to find how to stop touches by accident on the camera. Q is the name of the camera's quick menu button; keep it.")
         case .pinch:
@@ -1370,6 +1402,10 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Keep Night Mode After Astro", defaultValue: "red, dark, night sky, stars", bundle: bundle, comment: "Settings search keywords for Keep Night Mode After Astro, separated by commas. Not shown on screen.")
         case .lastPhotoOpens:
             LocalizedStringResource("Search keywords: Last Photo Opens", defaultValue: "viewer, photos app, thumbnail, review, camera roll, gallery", bundle: bundle, comment: "Settings search keywords for Last Photo Opens, separated by commas. Not shown on screen: list the words people in your language would type to choose what the small picture beside the shutter opens (issue #263).")
+        case .cleanViewScopes, .videoCleanViewScopes:
+            LocalizedStringResource("Search keywords: Keep Scopes and Readout", defaultValue: "clean view, hide controls, histogram, waveform, vectorscope, sound meter, time left", bundle: bundle, comment: "Settings search keywords for Keep Scopes and Readout, separated by commas. Not shown on screen: list the words people in your language would type to keep the histogram and the other scopes on the screen while the controls are hidden (issue #447).")
+        case .cleanViewGuides, .videoCleanViewGuides:
+            LocalizedStringResource("Search keywords: Keep Guides and Exposure Aids", defaultValue: "clean view, hide controls, grid, level, frame guides, safe area, focus peaking, zebras, false color, false colour", bundle: bundle, comment: "Settings search keywords for Keep Guides and Exposure Aids, separated by commas. Not shown on screen: list the words people in your language would type to keep the grid, the level and the marks on the picture while the controls are hidden (issue #447).")
         case .startInCleanView:
             LocalizedStringResource("Search keywords: Start in Clean View", defaultValue: "hide controls, minimal", bundle: bundle, comment: "Settings search keywords for Start in Clean View: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .keepScreenOn:
@@ -1399,6 +1435,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Too Close Hint", defaultValue: "close-up, macro, near, distance, focus, blurry, ultra wide, notice, warning", bundle: bundle, comment: "Settings search keywords for Too Close Hint, separated by commas. Not shown on screen: list the words people in your language would type to find the camera's hint that the subject may be too close to focus. Ultra Wide is a lens; use the same translation as the lens's name.")
         case .lensButtonsInMillimeters:
             LocalizedStringResource("Search keywords: Lens Buttons in mm", defaultValue: "focal length, millimeters, millimetres, 35 mm equivalent, 24 mm, lens labels, lens names, zoom, 1×", bundle: bundle, comment: "Settings search keywords for Lens Buttons in mm, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that shows the lens buttons as focal lengths in millimeters.")
+        case .overlayOpacity:
+            LocalizedStringResource("Search keywords: Overlay Opacity", defaultValue: "transparency, transparent, see-through, background, solid, dim, darker, lighter, slider, percent", bundle: bundle, comment: "Settings search keywords for Overlay Opacity, separated by commas. Not shown on screen: list the words people in your language would type to change how much of the picture shows through the backgrounds of the camera's controls and graphs.")
         case .overlaysPeakingColor:
             LocalizedStringResource("Search keywords: Peaking Color", defaultValue: "focus peaking, colour, magenta, red, green, blue, white, sharp, edges", bundle: bundle, comment: "Settings search keywords for Peaking Color on Viewfinder Overlays, separated by commas. Not shown on screen: list the words people in your language would type to find the color sharp edges are marked in. Keep both spellings of colour where your language has them.")
         case .overlaysPeakingStrength:
@@ -1885,7 +1923,7 @@ enum SettingsSearch {
             case .lightMeter, .matchYourMeter: offersLightMeter
             case .cameraModes, .video, .videoFormat, .videoTimecode, .videoSound, .videoMicrophone, .videoSoundProcessing, .videoMonitoring, .videoTimeLapse,
                 .videoPhotoWhileRecording, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle, .videoRedFrame, .videoTooBrightHint, .videoThemeColor,
-                .videoLockExposureAndWhiteBalance:
+                .videoLockExposureAndWhiteBalance, .videoCleanViewScopes, .videoCleanViewGuides:
                 offersVideo
             case .videoFrameRate, .videoKeepShutterAngle: hasVideoFormat
             case .videoStabilization: offersVideoStabilization

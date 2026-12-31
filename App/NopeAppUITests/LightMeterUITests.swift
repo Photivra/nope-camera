@@ -2,7 +2,7 @@ import XCTest
 import notify
 
 /// UI tests for the Light Meter (issue #184; docs/design/release-1.1.md, section 36): the meter
-/// scale under the readouts with a manual shutter or ISO, the Light Meter page opened from Pro
+/// scale above the controls with a manual shutter or ISO, the Light Meter page opened from Pro
 /// Tools, following the simulated reading, Hold, Use, Calculate, out of range, the camera not
 /// running, the scale as a row of the Manual list at the largest text size, Night Mode, right to
 /// left (the scale is not mirrored), the privacy cover, and audits. Added for 1.1.0's final
@@ -45,7 +45,7 @@ extension NopeAppUITests {
             line: line)
     }
 
-    /// The meter scale under the readouts.
+    /// The meter scale above the controls.
     @MainActor
     private func meterScale(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["meterScale"]
@@ -109,7 +109,7 @@ extension NopeAppUITests {
 
     // MARK: - The scale
 
-    /// The scale shows only with a manual shutter or ISO, under the readouts, follows the reading
+    /// The scale shows only with a manual shutter or ISO, above the controls, follows the reading
     /// and reads "Meter, 1.3 stops over" and "Meter, 0.7 stops under"; Auto removes it.
     @MainActor
     func testMeterScaleShowsOnlyWithAManualShutterOrISO() throws {
@@ -120,7 +120,7 @@ extension NopeAppUITests {
         setManual(app, "ISO")
         let scale = meterScale(app)
         XCTAssertTrue(scale.appears(timeout: 5), "no scale with a manual ISO")
-        XCTAssertGreaterThan(scale.frame.minY, iso.frame.maxY - 1, "the scale isn't under the readouts")
+        XCTAssertLessThan(scale.frame.maxY, iso.frame.minY + 1, "the scale isn't above the controls")
         XCTAssertGreaterThanOrEqual(scale.frame.width, iso.frame.width * 3)
         // It follows the reading, both ways.
         XCTAssertNotNil(waitForLabel(scale, containing: [Self.scaleOver]))
@@ -181,8 +181,8 @@ extension NopeAppUITests {
             let attachment = XCTAttachment(image: UIImage(cgImage: image))
             attachment.name = "meter scale: \(text)"
             add(attachment)
-            // The marker is 18 points tall; the number's digits are about 12.
-            let minimumRun = Int(15 * pixelScale)
+            // The marker is 16 points tall; the numbers' digits are about 10.
+            let minimumRun = Int(14 * pixelScale)
             var columns: [Int] = []
             for x in 0..<image.width {
                 var run = 0

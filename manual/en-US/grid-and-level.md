@@ -37,6 +37,7 @@ you. When it is level, iPhone taps as for the other levels, and VoiceOver says s
 ## Good to know {#notes}
 
 - The grid and the level are {fact:overlays.default} until you turn them on.
+- They hide with the controls unless you [keep them](topic:clean-view-tools).
 - The level's tap waits while a sheet is open over the camera, and while the app isn't
   in front.
 - With VoiceOver, the level says how far the camera is tilted.

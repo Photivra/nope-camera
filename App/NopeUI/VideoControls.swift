@@ -594,7 +594,8 @@ struct TwoLineStatusText: View {
 /// edge (``isBesideMeter``, ``SidewaysVideoBottomRow``; issue #425, the maintainer's decision of 2026-12-29).
 ///
 /// A tap opens Settings at the Format page. While a recording is under way, when the format can't
-/// change, it is only text.
+/// change, it is only text, and so it is in clean view, where it shows only if the person keeps it
+/// (issue #447) and no control does.
 struct VideoFormatLine: View {
     /// The camera.
     let model: CameraModel
@@ -654,6 +655,10 @@ struct VideoFormatLine: View {
                             AccessibilityNotification.Announcement(announcement).post()
                         }
                 }
+            } else if model.isCleanView {
+                // A tap there focuses.
+                line(plan)
+                    .allowsHitTesting(false)
             } else if let openSettingsAt, !model.video.state.isActive {
                 Button {
                     openSettingsAt(.videoFormat)

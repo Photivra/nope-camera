@@ -36,6 +36,7 @@ struct VideoSettingsRowsTests {
                 [.videoFinishSavingWhileLocked],
                 [.videoTimeLapse, .videoPhotoWhileRecording],
                 [.videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle],
+                [.videoCleanViewScopes, .videoCleanViewGuides],
                 [.videoRedFrame, .videoThemeColor, .videoTooBrightHint], [.videoWatchHaptics],
             ])
     }
@@ -338,7 +339,8 @@ struct VideoSettingsRowsTests {
                 VideoSettingsRows.rows(in: .focusAndExposure, availability: video) == (isShown ? [.videoSmoothFocus] : []) + others)
             #expect(SettingsSearch.settings(matching: "autofocus", availability: video).contains(.videoSmoothFocus) == isShown)
         }
-        #expect(SettingsSearch.settings(matching: "focus speed", availability: SettingsSearch.Availability()).isEmpty)
+        // Manual Controls has both words, for the focus and the shutter speed (issue #441).
+        #expect(SettingsSearch.settings(matching: "focus speed", availability: SettingsSearch.Availability()) == [.manualControls])
         let groups = VideoSettingsRows.Group.allCases
         #expect(groups.firstIndex(of: .focusAndExposure) == groups.firstIndex(of: .whatIsRecorded).map { $0 + 1 })
     }
@@ -437,7 +439,7 @@ struct VideoSettingsRowsTests {
         #expect(
             headings == [
                 "What is recorded", "Focus and exposure", "Sound", "Where it is saved", "Other ways to record", "On the screen only",
-                "Signs and hints", "Other devices",
+                "When controls are hidden", "Signs and hints", "Other devices",
             ])
     }
 

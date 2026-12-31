@@ -53,7 +53,8 @@ rate and about how much time is left. Tap either to choose another format.
 
 ## On the screen only {#screen}
 
-[Frame Guides and False Color](topic:frame-guides-false-color).
+[Frame Guides and False Color](topic:frame-guides-false-color), and what stays
+[when controls are hidden](topic:clean-view-tools).
 
 Under **{ui:Signs and hints}**:
 

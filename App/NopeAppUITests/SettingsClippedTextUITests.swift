@@ -28,7 +28,9 @@ extension NopeAppUITests {
         ("settings.photoSize", "Photo Size"), ("settings.details", "Details in Each File"),
         ("settings.whenSharing", "When Sharing"), ("settings.assistantAccess", "Assistant Access"),
         ("settings.fastShutter", "Fast Shutter"), ("settings.shootingModes", "Shooting Modes"),
-        ("settings.overlays", "Viewfinder Overlays"), ("settings.accessibility", "Accessibility"),
+        ("settings.overlays", "Viewfinder Overlays"), ("settings.overlayOpacity", "Overlay Opacity"),
+        ("settings.manualControls", "Manual Controls"),
+        ("settings.accessibility", "Accessibility"),
         ("settings.honesty", "Honesty"), ("settings.about", "About and Licenses"),
     ]
 

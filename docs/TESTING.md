@@ -3011,6 +3011,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | manual controls on, Ultra Wide, aperture dial fixed | default | left to right | dark | both | all | `NopeAppUITests/testExposureModesAndFixedAperture` |
 | Camera | manual controls readout list | largest | left to right | dark | both | all | `NopeAppUITests/testManualReadoutListAtTheLargestTextSize` |
 | Camera | manual controls readout row | default | left to right | dark | both | all | `NopeAppUITests/testManualReadoutRow` |
+| Camera | manual controls readout row, slid to its end | default | left to right | dark | both | all | `NopeAppUITests/testTheRowSlidesToAnOpenedControl` |
 | Camera | manual controls readout list, light stepping | largest | left to right | dark | both | all | `NopeAppUITests/testReadoutListAtTheLargestTextSizeInChangingLight` |
 | Camera | manual controls readout row in landscape, light stepping | default | left to right | dark | iPad | all | `NopeAppUITests/testReadoutWidthsHoldSidewaysOrInLandscape` |
 | Camera | manual controls readout row sideways, light stepping | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testReadoutWidthsHoldSidewaysOrInLandscape` |
@@ -3031,7 +3032,12 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | manual controls, ISO dial open | default | right to left | dark | both | all | `NopeAppUITests/testManualControlsDialRightToLeft` |
 | Camera | manual controls, ISO dial open, ISO set manually | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, Shutter dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
-| Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedApertureDial` |
+| Camera | manual controls, Ultra Wide, fixed aperture | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedAperture` |
+| Camera | manual controls, only ISO, shutter and white balance shown | default | left to right | dark | both | all | `NopeAppUITests/testTheRowWithThreeManualControls` |
+| Camera | controls hidden, histogram, readout, grid and level kept in Photo | default | left to right | dark | both | all | `NopeAppUITests/testToolsKeptInPhotoStayWithTheControlsHidden` |
+| Camera | controls hidden, histogram, sound meter and format line kept in Video | default | left to right | dark | both | all | `NopeAppUITests/testToolsKeptInVideoStayWithTheControlsHidden` |
+| Settings | All Photo Settings, When controls are hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheKeepSwitchesInSettings` |
+| Settings | Video, When controls are hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheKeepSwitchesInSettings` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls sideways, White Balance presets open | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testWhiteBalancePresetsReadUprightSideways` |
@@ -3591,6 +3597,11 @@ used); the device `iPhone`, `iPad`, `both` or
 | Settings | Dim After row in view, Never with its note | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | Dim After row in view, Never with its note | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | subject too close, Too Close Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheTooCloseHintSwitch` |
+| Settings | Overlay Opacity, at the default and at 40% | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPage` |
+| Settings | Overlay Opacity at 40% | largest | right to left | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPageAtTheLargestTextSize` |
+| Settings | Manual Controls, ISO just hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testHidingAManualControlTakesItOutOfTheRow` |
+| Settings | Manual Controls with one control left | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheLastManualControlStaysOn` |
+| Settings | Manual Controls with one control left | largest | right to left | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheLastManualControlStaysOn` |
 | Settings | subject too close, Lens Buttons in mm row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheLensButtonsInMillimetersSwitch` |
 | Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |
@@ -5959,8 +5970,10 @@ Night mode's form rows are judged at that minimum too: the night red is 5.0:1 on
 
 Issues #250 and #264, decisions 138 to 140. The controls over the live picture sit on one
 shared token, `NopeMaterial.backing` (docs/design/tokens.md, "Materials"): the panel color at
-80% with Standard, 88% with Blue and White and 90% with the other themes and Custom, over
-`.ultraThinMaterial`. It is solid with Reduce Transparency, Increase Contrast or in Night Mode,
+the person's Overlay Opacity, 90% by default (issue #446), over
+`.ultraThinMaterial`. Until 1.3.0 it was 80% with Standard, 88% with Blue and White and 90% with the
+other themes and Custom; those are now the lowest values at which each theme's text passes
+(`NopeMaterial.passingDimming(for:)`), below which text gets a thin edge. It is solid with Reduce Transparency, Increase Contrast or in Night Mode,
 and Q's panel is always solid.
 
 The values come from two checks:
@@ -5983,7 +5996,11 @@ The values come from two checks:
   screen too. Increase Contrast can't be turned on in a UI test; it takes the same solid branch
   as Reduce Transparency (`OverlayContrastTests.materialsTurnSolid`).
 
-Measured on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
+At the default of 90% nothing has been measured yet in the themes that were below it; the
+calculation says their contrast rises. The marks' lowest strengths are by calculation
+(`PictureMarkTests`). How the thin edge reads at low values is to be judged on a device, outdoors.
+
+Measured at the values before 1.3.0 on the iPhone 18 Pro Simulator, iOS 27.2, 2026-12-12. The weakest text is the secondary
 text's color, which since 2026-12-26 these overlays use only for ticks and chevrons; the disabled column is the high-contrast gray
 used for unfilled disabled words over the picture:
 

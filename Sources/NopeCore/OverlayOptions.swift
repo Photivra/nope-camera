@@ -170,7 +170,8 @@ public struct OverlayOptions: Equatable, Sendable {
     }
 
     /// Whether the live camera readout is shown on a camera screen: when it is on, and not
-    /// in clean view, which hides it with the other controls (issue #52).
+    /// in clean view, which hides it with the other controls (issue #52). An interface that lets the
+    /// person keep it there reads ``CameraModel/shownTools(keeping:)`` instead.
     ///
     /// - Parameter isCleanView: Whether clean view is on.
     /// - Returns: `true` if the readout is shown.

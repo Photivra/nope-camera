@@ -43,6 +43,9 @@ enum VideoSettingsRows {
         /// Shutter Angle: what the camera draws to help see the picture. Nothing here is recorded, as the
         /// group's note says.
         case onTheScreenOnly
+        /// When controls are hidden: Keep Scopes and Readout, Keep Guides and Exposure Aids: what stays in
+        /// clean view in Video (issue #447). Photo's are on All Photo Settings.
+        case whenControlsAreHidden
         /// Signs and hints: Red Frame While Recording, Theme Color for Recording, Flicker Hint, Too Bright
         /// Hint: what says that the camera records, or that something may be wrong. Nothing here is recorded
         /// either, and the group has the same note (the maintainer's decision of 2026-12-28, which split it
@@ -57,7 +60,7 @@ enum VideoSettingsRows {
         var hasScreenOnlyNote: Bool {
             switch self {
             case .onTheScreenOnly, .signsAndHints: true
-            case .whatIsRecorded, .focusAndExposure, .sound, .whereItIsSaved, .otherWays, .otherDevices: false
+            case .whatIsRecorded, .focusAndExposure, .sound, .whereItIsSaved, .otherWays, .whenControlsAreHidden, .otherDevices: false
             }
         }
     }
@@ -75,6 +78,7 @@ enum VideoSettingsRows {
         case .otherWays: [.videoTimeLapse, .videoPhotoWhileRecording, .videoSlowMotionPlayback]
         case .onTheScreenOnly:
             [.videoNormalContrast, .videoFrameGuides, .videoSafeArea, .videoFalseColor, .videoShowTimecode, .videoShowShutterAngle]
+        case .whenControlsAreHidden: [.videoCleanViewScopes, .videoCleanViewGuides]
         case .signsAndHints: [.videoRedFrame, .videoThemeColor, .videoFlickerHint, .videoTooBrightHint]
         case .otherDevices: [.videoCleanMonitor, .videoWatchHaptics]
         }

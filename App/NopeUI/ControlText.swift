@@ -85,6 +85,18 @@ enum ControlText {
         }
     }
 
+    /// An exposure compensation that always has a sign: "+0.7", "−1.3" or "±0.0", so that it can't be
+    /// mistaken for another control's number (issue #442).
+    ///
+    /// - Parameter compensation: The compensation, in EV.
+    static func signedCompensation(_ compensation: Double) -> String {
+        guard (compensation * 10).rounded() != 0 else {
+            // The sign reads the same in every launch language.
+            return "±" + 0.formatted(.number.precision(.fractionLength(1)))
+        }
+        return value(compensation, of: .exposureCompensation)
+    }
+
     /// The shortest exposure shown as seconds rather than a fraction: 0.3 s, where cameras
     /// switch from fractions to seconds.
     private static let shortestWholeSeconds = 0.3
@@ -174,7 +186,7 @@ enum ControlText {
     }
 
     /// The relative focus position as a word alone: Near, Middle or Far, the names Help quotes. A
-    /// readout shows ``focusNumber(_:)`` alone.
+    /// control in the row shows ``focusNumber(_:)`` alone.
     ///
     /// - Parameter position: The lens position, 0 (closest) to 1 (far).
     static func focusWord(_ position: Double) -> String {

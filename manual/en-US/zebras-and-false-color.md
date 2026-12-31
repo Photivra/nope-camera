@@ -42,4 +42,4 @@ Without Color, in iOS Settings, also shows the patterns.
 
 - {ui:Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal.}
 - {ui:Live aids are measured on the preview, a few times a second, only while they show. Nothing is saved.}
-- In clean view only the legend hides.
+- Both hide with the controls unless you [keep them](topic:clean-view-tools).

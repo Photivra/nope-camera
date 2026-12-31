@@ -151,7 +151,6 @@ tests *LiveActivity* LiveActivity*
 tests *ManualControls* ManualControls* ReadoutWidth* QuickMenu* FastShutterScope*
 tests *ManualTools* ManualControls* QuickMenu* ReadoutWidth*
 tests App/NopeUI/ControlDial.swift ManualControls* ReadoutWidth*
-tests App/NopeUI/ReadoutValueLayout.swift ReadoutWidth* ManualControls* Overlay*
 tests *Exposure* ManualControls* ExposureAids* Overlay*
 
 # --- The manual and Help ---------------------------------------------------------------------------

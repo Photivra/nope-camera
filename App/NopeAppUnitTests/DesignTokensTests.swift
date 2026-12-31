@@ -78,7 +78,9 @@ struct DesignTokensTests {
         #expect(NopeRadius.lensItemTwoLine == 10)
         #expect(NopeSize.guideOutline == 1.5)
         #expect(NopeSize.noticeLineMaxWidth == NopeSize.pictureStackMaxWidth)
-        #expect(NopeFont.readoutValue == NopeFont.tileName.monospacedDigit())
+        #expect(NopeFont.readoutValue == .body.monospacedDigit())
+        #expect(NopeFont.readoutValueSet == .body.weight(.bold).monospacedDigit())
+        #expect(NopeFont.dialBubble == .title.weight(.semibold).monospacedDigit())
         let tables: [(name: String, value: CGFloat)] = NopeSpace.all + NopeRadius.all + NopeSize.all
         for token in NopeSpace.additional + NopeRadius.additional + NopeSize.additional {
             #expect(!tables.contains { $0.name == token.name }, "\(token.name) is listed twice")
@@ -288,10 +290,10 @@ struct DesignTokensTests {
         let documented = try Self.rows(under: "enum NopeMaterial")
         #expect(documented.map(\.name) == NopeMaterial.allCases.map(\.name))
         #expect(NopeMaterial.tileFillOpacity == 0.3)
-        // The shared token over the live picture with Standard (issue #250); the other themes'
+        // The lowest passing opacity over the live picture with Standard (issue #250); the other themes'
         // values and the solid cases are in OverlayContrastTests.
-        #expect(NopeMaterial.backingDimming == 0.8)
-        #expect(NopeMaterial.rowOverlayOpacity == 0.8)
+        #expect(NopeMaterial.passingDimming == 0.8)
+        #expect(NopeMaterial.defaultOverlayOpacity == 0.9)
         #expect(NopeMaterial.photoBackingDimming == 0.9)
     }
 
