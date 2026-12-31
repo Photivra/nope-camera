@@ -85,8 +85,9 @@ extension NopeAppUITests {
         flipSwitch(guides)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewGuides")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewScopes")), "0")
+        let measured = Self.measuredHiddenControlsTexts(onPad: isPad)
         try audit(
-            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: measured) })
         leaveAllPhotoSettings(app)
         settingsElement(app, "settings.video").tap()
         let scopes = settingsElement(app, "settings.video.cleanViewScopes")
@@ -95,7 +96,7 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewScopes")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
         try audit(
-            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: measured) })
     }
 
     /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and

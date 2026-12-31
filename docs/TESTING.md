@@ -5455,10 +5455,11 @@ hidden" alone, on iPhone, in `testSettingsPagesHaveNoClippedTextAtTheDefaultSize
 | --- | --- | --- | --- |
 | "When controls are hidden" | iPad, default size | `testTheKeepSwitchesInSettings` | `testTheHiddenControlsHeadingIsWholeAtEveryTextSize` |
 | "Keep Guides and Exposure Aids" | iPad, default size | `testTheKeepSwitchesInSettings` | `testTheKeepSwitchNamesGrowAtEveryTextSize` |
+| "Keep Scopes and Readout" | iPad, default size | `testTheKeepSwitchesInSettings`, on iPad | `testTheKeepSwitchNamesGrowAtEveryTextSize` |
 | the two notes on the Manual Controls page | iPhone, default size | `testHidingAManualControlTakesItOutOfTheRow`, `testTheLastManualControlStaysOn` | `testManualControlsNotesGrowAtEveryTextSize` |
 | Settings › Video, a finding that names no element | iPad, largest size | `testVideoSettingsAtTheLargestTextSize`, on iPad | `testVideoSettingsTextsGrowAtEveryTextSize`, `testVideoSwitchTextsGrowAtEveryTextSize` |
 
-The first three are matched by the text the finding names. The last names none, so on that page on an iPad a text size fault the audit reports without an element would be missed; one on a named text still
+The first four are matched by the text the finding names. The last names none, so on that page on an iPad a text size fault the audit reports without an element would be missed; one on a named text still
 fails. `MeasuredTextSizeFindingsTests` tests the rules. If a measuring test fails, its exception is withdrawn.
 
 On iPad the likely cause for the switches is known: the audit's larger text turns the Settings popover
