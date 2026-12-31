@@ -21,7 +21,7 @@ struct ManualControlsList: View {
     /// One row per control.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.m) {
-            ForEach(ManualControl.allCases, id: \.self) { control in
+            ForEach(ManualControlRow.order, id: \.self) { control in
                 ControlRow(model: model, control: control)
             }
             if model.manual.showsMeterScale, let reading = model.manual.reading {

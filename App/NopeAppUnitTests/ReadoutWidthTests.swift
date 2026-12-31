@@ -5,10 +5,10 @@ import Testing
 
 @testable import NopeUI
 
-/// The manual readout row's fixed widths (docs/design/release-1.1-final.md, section 2A; issue
-/// 229): the widest text of each control on several simulated devices, that no real value is
-/// drawn wider than it, that the row's arrangement is the same for the shortest, a middle and the
-/// longest value of every control at each tested width, and that Manual Tools' footer names
+/// The manual controls' fixed widths (docs/design/release-1.1-final.md, section 2A; issues #229 and
+/// #442): the widest text of each control on several simulated devices, that no real value is
+/// drawn wider than it, that a control is as wide for the shortest, a middle and the
+/// longest value, on Auto, by hand and held, and that Manual Tools' footer names
 /// everything Set All Controls to Auto resets (section 2B).
 @MainActor
 struct ReadoutWidthTests {
@@ -96,8 +96,8 @@ struct ReadoutWidthTests {
         #expect(SlotValue.widestText(for: .focus, in: lenses) == "100")
     }
 
-    /// No readout draws its control's name or focus's word; VoiceOver and Voice Control keep the name.
-    @Test func noReadoutsTextNamesItsControl() {
+    /// No value holds its control's name or focus's word; VoiceOver and Voice Control keep the name.
+    @Test func noValueNamesItsControl() {
         for device in Self.devices {
             for control in ManualControl.allCases {
                 let text = SlotValue.widestText(for: control, in: device.lenses)
@@ -174,15 +174,10 @@ struct ReadoutWidthTests {
         #expect(SlotValue.estimatedWidth("f") == 0.5)
     }
 
-    /// A value as a readout draws it: focus as its number alone.
-    static func visible(_ value: Double, of control: ManualControl) -> String {
-        control == .focus ? ControlText.focusNumber(value).formatted() : ControlText.value(value, of: control)
-    }
-
-    /// The width a value is drawn at in a readout, with monospaced digits.
+    /// The width a value set by hand is drawn at in its control.
     static func drawnWidth(_ text: String) throws -> CGFloat {
         let image = try #require(
-            ImageRenderer(content: Text(verbatim: text).font(NopeFont.tileName).monospacedDigit().fixedSize()).uiImage)
+            ImageRenderer(content: Text(verbatim: text).font(NopeFont.readoutValueSet).fixedSize()).uiImage)
         return image.size.width
     }
 
@@ -201,7 +196,7 @@ struct ReadoutWidthTests {
                 let widest = try Self.drawnWidth(SlotValue.widestText(for: control, in: device.lenses))
                 for lens in device.lenses {
                     for value in Self.realValues(for: control, on: lens) {
-                        let text = Self.visible(value, of: control)
+                        let text = SlotValue.drawn(value, of: control)
                         let width = try Self.drawnWidth(text)
                         #expect(width <= widest + 0.5, "\(device.name): \(control) \(text) is wider than its widest text")
                     }
@@ -210,115 +205,70 @@ struct ReadoutWidthTests {
         }
     }
 
-    // MARK: - The arrangement doesn't follow the value
+    // MARK: - The width doesn't follow the value
 
-    /// A readout's ideal and narrowest sizes in its tile, measured as the row measures them: the
-    /// value with the widest text, with the tile style's 8 points on each side, and at least the
-    /// 44-point target.
-    static func readoutSizes(
-        control: ManualControl, value: String, in lenses: [Lens]
-    ) throws -> (ideal: CGSize, narrowest: CGSize) {
-        let widest = ReadoutText(value: SlotValue.widestText(for: control, in: lenses))
-        let readout = ReadoutValue(isManual: false, value: value, widest: widest)
-        let ideal = try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size
-        let narrowest = try #require(ImageRenderer(content: NarrowestWidthProbe { readout }.fixedSize()).uiImage).size
-        let tile = { (size: CGSize) in CGSize(width: max(size.width, NopeSize.minTarget), height: NopeSize.readout) }
-        return (tile(ideal), tile(narrowest))
+    /// A control's cell.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - value: The value's text.
+    ///   - look: How it looks.
+    ///   - lenses: The lenses that set its width.
+    static func cell(_ control: ManualControl, value: String, look: ManualControlLook, in lenses: [Lens]) -> some View {
+        ManualControlValue(
+            look: look, label: SlotValue.label(for: control, look: look), text: ReadoutText(value: value),
+            widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses))
+        )
+        .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: false))
+    }
+
+    /// The size a view is drawn at when nothing limits it.
+    static func size(_ view: some View) throws -> CGSize {
+        try #require(ImageRenderer(content: view.fixedSize()).uiImage).size
     }
 
     /// The shortest, a middle and the longest value text of a control on a lens.
     static func sampleValues(for control: ManualControl, on lens: Lens) -> [String] {
-        let texts = realValues(for: control, on: lens).map { visible($0, of: control) }
+        let texts = realValues(for: control, on: lens).map { SlotValue.drawn($0, of: control) }
         let sorted = texts.sorted { SlotValue.estimatedWidth($0) < SlotValue.estimatedWidth($1) }
         guard let first = sorted.first, let last = sorted.last else { return ["–"] }
         return [first, sorted[sorted.count / 2], last]
     }
 
-    @Test func theArrangementIsTheSameForEveryValue() throws {
+    @Test(arguments: ManualControl.allCases)
+    func aControlsWidthIsTheSameForEveryValueAndLook(control: ManualControl) throws {
         let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
-        // 320 and 375: the narrowest iPhones; 402 and 440: today's; 600: an iPad column.
-        let widths: [CGFloat] = [320, 375, 402, 440, 600]
-        for control in ManualControl.allCases {
-            var arrangements: [[ReadoutRowLayout.Arrangement]] = []
-            for value in Self.sampleValues(for: control, on: Self.wide) {
-                var ideals: [CGSize] = []
-                var minimums: [CGSize] = []
-                for other in ManualControl.allCases {
-                    let text = other == control ? value : Self.sampleValues(for: other, on: Self.wide)[1]
-                    let sizes = try Self.readoutSizes(control: other, value: text, in: lenses)
-                    ideals.append(sizes.ideal)
-                    minimums.append(sizes.narrowest)
-                }
-                let button = CGSize(width: NopeSize.minTarget, height: NopeSize.readout)
-                arrangements.append(
-                    widths.map {
-                        ReadoutRowLayout.arrangement(ideals: ideals + [button], minimums: minimums + [button], width: $0, spacing: NopeSpace.xxs)
-                    })
-            }
-            for arrangement in arrangements.dropFirst() {
-                #expect(arrangement == arrangements[0], "\(control): the row follows the value")
+        var sizes: Set<CGFloat> = []
+        for value in Self.sampleValues(for: control, on: Self.wide) {
+            for look in [ManualControlLook.automatic, .set, .held] {
+                let size = try Self.size(Self.cell(control, value: value, look: look, in: lenses))
+                #expect(size.height == NopeSize.readout)
+                #expect(size.width >= NopeSize.minTarget)
+                sizes.insert(size.width)
             }
         }
+        #expect(sizes.count == 1, "\(control): the control follows its value: \(sizes)")
+        // A lens that can't set it shows its name and "n/a" in the same width.
+        let unavailable = Self.cell(control, value: "n/a", look: .unavailable, in: lenses)
+        #expect(try Self.size(unavailable).width <= (sizes.first ?? 0) + 1, "\(control)")
     }
 
-    /// The devices that show the compact forms, or two rows, all the time (plan 3.12, the risk;
-    /// decision 111): the row's width on each supported iPhone width, less the row's 8-point
-    /// inset on each side, with the three-lens device's widest values. The listing is written to
-    /// the test log. Measured 2026-12-28 (iOS 27.2 Simulator): every iPhone from 375 points (SE, mini)
-    /// up keeps one row, with the smaller inset or the compact forms. A 375-point iPhone took two rows
-    /// until each button showed its value alone, without "ISO" (issue #22).
-    @Test func whichIPhonesKeepOneRow() throws {
+    /// The row's length with the three-lens device's widest values, and what shows at rest on each
+    /// iPhone: the exposure triangle in full on every one (the maintainer's decision of 2026-12-30). The
+    /// listing is written to the test log.
+    @Test func theExposureTriangleShowsOnEveryIPhone() throws {
         let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
-        var ideals: [CGSize] = []
-        var minimums: [CGSize] = []
-        for control in ManualControl.allCases {
-            let sizes = try Self.readoutSizes(control: control, value: Self.sampleValues(for: control, on: Self.wide)[1], in: lenses)
-            ideals.append(sizes.ideal)
-            minimums.append(sizes.narrowest)
+        var ends: [CGFloat] = []
+        var x: CGFloat = 0
+        for control in ManualControlRow.order {
+            x += try Self.size(Self.cell(control, value: Self.sampleValues(for: control, on: Self.wide)[1], look: .automatic, in: lenses)).width
+            ends.append(x)
+            x += NopeSpace.xs
         }
-        let button = CGSize(width: NopeSize.minTarget, height: NopeSize.readout)
-        let idealWidth = (ideals + [button]).reduce(0) { $0 + $1.width } + NopeSpace.xxs * CGFloat(ideals.count)
-        // 375: iPhone SE and mini; 390 to 402: the standard iPhones; 420 to 440: Plus and Pro Max.
+        print("Manual controls end at \(ends) points")
         for screen: CGFloat in [375, 390, 393, 402, 420, 430, 440] {
-            let width = screen - 2 * NopeSpace.xs
-            let arrangement = ReadoutRowLayout.arrangement(
-                ideals: ideals + [button], minimums: minimums + [button], width: width, spacing: NopeSpace.xxs)
-            let form = !arrangement.isOneRow ? "two rows" : (idealWidth > width ? "one row, compact or smaller inset" : "one row, full size")
-            print("Readout row on a \(Int(screen))-point iPhone (\(Int(width)) points): \(form)")
-            #expect(arrangement.isOneRow, "a \(Int(screen))-point iPhone: \(form)")
-        }
-    }
-
-    @Test func theSizeIsTheWiderOfTheValueAndTheWidest() {
-        let current = CGSize(width: 30, height: 10)
-        #expect(ReadoutValueLayout.measure(current: current, widest: CGSize(width: 50, height: 9)) == CGSize(width: 50, height: 10))
-        // A value wider than the widest text by mistake is still measured whole.
-        #expect(ReadoutValueLayout.measure(current: CGSize(width: 60, height: 10), widest: CGSize(width: 50, height: 10)).width == 60)
-        #expect(ReadoutValueLayout.measure(current: current, widest: nil) == current)
-    }
-
-    @Test func theScaledFormDrawsEveryValueAtTheWidestValuesScale() {
-        // The widest value, 50 points, scaled into 44: a 25-point value gets 22.
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 25, measuredWidth: 50, room: 44) == 22)
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 50, measuredWidth: 50, room: 44) == 44)
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 60, measuredWidth: 50, room: 44) == 44)
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 25, measuredWidth: 0, room: 44) == 44)
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 25, measuredWidth: 0, room: -2) == 0)
-        // The mode line (the "M" badge and the shutter's angle) doesn't scale: at least its width,
-        // and never more than the room.
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 40, measuredWidth: 50, room: 44, modeLineWidth: 40) == 40)
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 50, measuredWidth: 50, room: 44, modeLineWidth: 40) == 44)
-        #expect(ReadoutValueLayout.scaledWidth(currentWidth: 46, measuredWidth: 50, room: 44, modeLineWidth: 46) == 44)
-    }
-
-    @Test func aShortValueBesideALongWidestDrawsInEveryTile() {
-        let widest = ReadoutText(value: "1/71,429")
-        for width: CGFloat in [30, 50, 61, 70, 90] {
-            let short = ReadoutLabel(isManual: false, value: "1/60", widest: widest)
-                .frame(width: width, height: 48)
-            #expect(ImageRenderer(content: short).uiImage != nil)
-            let notAvailable = ReadoutLabel(isManual: true, value: "n/a", widest: widest).frame(width: width, height: 48)
-            #expect(ImageRenderer(content: notAvailable).uiImage != nil)
+            let visible = screen - 2 * NopeSpace.xs - NopeSpace.xs - NopeSize.minTarget
+            #expect(ends[2] <= visible - ManualControlRow.fade, "a \(Int(screen))-point iPhone cuts the aperture")
         }
     }
 

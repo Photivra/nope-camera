@@ -8,7 +8,7 @@ The tokens of the design, as a list for the build. [design-system.html](design-s
 
 | Token | Value | Typical use |
 | --- | --- | --- |
-| `xxs` | 4 | Symbol-to-text gap in pills; gaps inside the lens group and between readouts |
+| `xxs` | 4 | Symbol-to-text gap in pills; gaps inside the lens group and between the parts of a manual control's line |
 | `xs` | 8 | Gap between controls and between tiles; inset of items from the picture edge; pill and capsule gaps |
 | `s` | 12 | Inner padding of pills and small capsules; padding of dials |
 | `m` | 16 | Screen margin; panel padding; capsule padding |
@@ -51,7 +51,7 @@ Radii named for one use, outside the table (`NopeRadius.additional`): `lensItemT
 | `driveWord` | 32 | Visible height of a drive word; target 44 |
 | `pill` | 28 | Pills and warning chips; target 44 |
 | `tileMin` | 56 | Minimum tile height |
-| `readout` | 48 | Manual readouts |
+| `readout` | 44 | Manual controls in the row (48 until 1.3.0; issue #442) |
 | `statusRow` | 44 | Status line |
 | `lensRow` | 56 | Lens row |
 | `driveRow` | 44 | Drive strip |
@@ -79,11 +79,13 @@ System font, Dynamic Type text styles. Sizes are at the default setting.
 | --- | --- | --- | --- |
 | `status` | `.subheadline.weight(.semibold)` | 15 | Format status, drive words, capsule labels, card titles |
 | `pill` | `.footnote.weight(.semibold)` | 13 | Pills, chips, small capsules, card detail |
-| `tileName` | `.caption.weight(.medium)` | 12 | Tile names, readout values |
+| `tileName` | `.caption.weight(.medium)` | 12 | Tile names |
 | `tileValue` | `.subheadline.weight(.semibold)` | 15 | Tile values |
-| `readoutMode` | `.caption2.weight(.bold)` | 11 | A or M on a readout |
-| `readoutValue` | `.caption.weight(.medium).monospacedDigit()` | 12 | Manual readout values, monospaced so a tile is measured with its widest value ([release-1.1-final.md](release-1.1-final.md), 2A) |
-| `dialValue` | `.body.weight(.semibold).monospacedDigit()` | 17 | Dial values |
+| `readoutMode` | `.caption2.weight(.bold)` | 11 | The small text beside a manual control's value: its name, its lock, the shutter's angle |
+| `readoutValue` | `.body.monospacedDigit()` | 17 | Manual control values, monospaced so a control is measured with its widest value ([manual-controls-1.3.md](manual-controls-1.3.md)) |
+| `readoutValueSet` | `.body.weight(.bold).monospacedDigit()` | 17 | The value of a manual control set by hand |
+| `dialBubble` | `.title.weight(.semibold).monospacedDigit()` | 28 | The value over the knob of a manual control's slider while it is held |
+| `dialValue` | `.body.weight(.semibold).monospacedDigit()` | 17 | The value on the Exposure dial of full auto |
 | `lens` | `.footnote.weight(.semibold).monospacedDigit()` | 13 | Lens labels |
 | `q` | `.title3.weight(.bold)` | 20 | The letter Q |
 | `countdown` | `.system(size: 96, weight: .bold)` with `@ScaledMetric` | 96 | Countdown |
@@ -199,7 +201,7 @@ Only Standard can be chosen until the Appearance setting is built (issue 138, pa
 | `rowOverlay` | `background` (black) at Overlay Opacity, solid in the same cases as `backing` (issue #250; until 1.1.0 72%, or 95% in a theme other than Standard, and never solid) | Lens row and drive strip where they overlay the picture |
 | `photoBacking` | `backing` as before issue #250: `.ultraThinMaterial` under `panel` at 90%, solid with Reduce Transparency or Increase Contrast, translucent in Night Mode | The capsules and the note line over a saved photo in the Last Photo viewer, and the labels in Compare, which issue #250 leaves unchanged |
 
-The small text of the manual controls and the mode cards takes `label`, not `labelSecondary` or `stripIdle`: a readout's "A" and "M", the meter scale's word and numbers, and a dial's range line, notes, angle and meter (the maintainer's decision of 2026-12-26); a mode card's detail line, the focus track's end labels and the focus dial's hint. It then keeps 7:1 on `backing`, on `tile` and on an open readout in every provided theme, over a white and a black scene; by calculation the least is 7.29:1, in Purple (`OverlayContrastTests`). The meter scale's ticks and the cards' chevrons stay `labelSecondary`.
+The small text of the manual controls and the mode cards takes `label`, not `labelSecondary` or `stripIdle`: the meter scale's numbers, and a dial's range and notes (the maintainer's decision of 2026-12-26); a mode card's detail line, the focus track's end labels and the focus dial's hint. It then keeps 7:1 on `backing`, on `tile` and on an open readout in every provided theme, over a white and a black scene; by calculation the least is 7.29:1, in Purple (`OverlayContrastTests`). The meter scale's ticks and the cards' chevrons stay `labelSecondary`.
 
 **Overlay Opacity (issue #446).** One setting, `NopeSettings.overlayOpacity`, for every background over the picture except `solid` and `photoBacking`. The default, 90% (`defaultOverlayOpacity`), is the lowest one value that passes in every built-in theme (`passingDimming(for:)`, below). Below 90% the system material and the tiles' gray fade with the panel (`strength(at:)`), so that at 10% a background is almost gone. Below a theme's passing value text and symbols get a thin edge in the panel's color (`NopeThinEdge`: two shadows of radius 0.6). Buttons that lie on the picture itself, as a wide video's lens row, take the opacity for their fill (`NopeOnPictureFill`). The marks on the picture have a scale each (`PictureMark`, `markStrength`): at 90% a mark is at its lowest strength that keeps 3:1 over every gray by calculation (grid 74%, level 91%, focus square 64%, frame guide 97%; focus peaking has no dark edge and keeps 100%), at 100% at its full one. False color and zebras don't follow it. With Reduce Transparency, Increase Contrast or in Night Mode backgrounds are solid and marks at full strength.
 

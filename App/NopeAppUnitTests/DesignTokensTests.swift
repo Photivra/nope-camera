@@ -78,7 +78,9 @@ struct DesignTokensTests {
         #expect(NopeRadius.lensItemTwoLine == 10)
         #expect(NopeSize.guideOutline == 1.5)
         #expect(NopeSize.noticeLineMaxWidth == NopeSize.pictureStackMaxWidth)
-        #expect(NopeFont.readoutValue == NopeFont.tileName.monospacedDigit())
+        #expect(NopeFont.readoutValue == .body.monospacedDigit())
+        #expect(NopeFont.readoutValueSet == .body.weight(.bold).monospacedDigit())
+        #expect(NopeFont.dialBubble == .title.weight(.semibold).monospacedDigit())
         let tables: [(name: String, value: CGFloat)] = NopeSpace.all + NopeRadius.all + NopeSize.all
         for token in NopeSpace.additional + NopeRadius.additional + NopeSize.additional {
             #expect(!tables.contains { $0.name == token.name }, "\(token.name) is listed twice")

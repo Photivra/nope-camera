@@ -1,8 +1,8 @@
 import NopeCore
 import SwiftUI
 
-/// The meter scale under the manual readouts (issue #184; `docs/design/release-1.1.md`, 36.2 and
-/// 36.5): a number line from −3 to +3 stops in thirds, a marker at the camera's offset from its
+/// The meter scale over the manual controls (issues #184 and #442; `docs/design/release-1.1.md`, 36.2 and
+/// 36.5; `docs/design/manual-controls-1.3.md`), one slim line: a number line from −3 to +3 stops in thirds, a marker at the camera's offset from its
 /// meter, and the offset as a number ("+1.3"). Shown only while the shutter or ISO is set by hand
 /// (`ManualControlsModel.showsMeterScale`); in full auto the camera already exposes to
 /// the meter.
@@ -16,7 +16,7 @@ import SwiftUI
 /// - **Night mode:** the ticks are drawn white too (``CameraColor``), as the words and numbers are
 ///   in every mode. The secondary gray under the multiply is 2.85:1 on black.
 /// - **Right to left:** the line is a number line and is not mirrored, so under is at the left in
-///   every language; the label and the number follow the layout direction.
+///   every language; the number after it follows the layout direction.
 /// - **VoiceOver:** one element, "Meter, 1.3 stops over", "Meter, 2.0 stops under" or "Matches
 ///   the meter" (string 181), read on focus and not announced as it changes.
 struct MeterScale: View {
@@ -33,30 +33,43 @@ struct MeterScale: View {
         self.offset = offset
     }
 
-    /// The label, the line and the number on the readouts' backing. The words and numbers are in
-    /// the text color, not the secondary one: they are small and over the live picture, and the
+    /// 20 points: the scale's height, which grows with the text size.
+    static let height: CGFloat = 20
+
+    /// The line between its two ends' numbers, then the offset, on the controls' backing. The numbers
+    /// are in the text color, not the secondary one: they are small and over the live picture, and the
     /// text color keeps 7:1 there in every provided theme (docs/design/tokens.md, "Materials").
     var body: some View {
         HStack(spacing: NopeSpace.xs) {
-            Text("Meter", bundle: .module, comment: "VoiceOver name of the exposure meter: how the exposure compares with the camera's reading.")
-                .font(NopeFont.tileName)
-                .foregroundStyle(NopeColor.label)
-            MeterLine(offset: offset, matchColor: isNightMode ? NopeColor.label : NopeColor.fact)
-                // A number line: under stays at the left in every language (36.5).
-                .environment(\.layoutDirection, .leftToRight)
-            MeterNumber(offset: offset)
-                .font(NopeFont.tileValue.monospacedDigit())
-                .foregroundStyle(NopeColor.label)
+            HStack(spacing: NopeSpace.xs) {
+                Text(verbatim: MeterText.stop(-Int(LightMeter.scaleLimit)))
+                MeterLine(offset: offset, matchColor: isNightMode ? NopeColor.label : NopeColor.fact)
+                Text(verbatim: MeterText.stop(Int(LightMeter.scaleLimit)))
+            }
+            .font(.caption2.monospacedDigit())
+            // A number line: under stays at the left in every language (36.5).
+            .environment(\.layoutDirection, .leftToRight)
+            ZStack(alignment: .trailing) {
+                // As wide as the widest offset, so the line holds still while the light changes.
+                MeterNumber(offset: Self.widestOffset).hidden()
+                MeterNumber(offset: offset)
+            }
+            .font(NopeFont.pill.monospacedDigit())
         }
+        .foregroundStyle(NopeColor.label)
+        .lineLimit(1)
         .padding(.horizontal, NopeSpace.s)
-        .padding(.vertical, NopeSpace.xxs)
-        .frame(maxWidth: .infinity)
-        // The shared backing over the picture, as the readouts above it (issue #250).
+        .frame(maxWidth: .infinity, minHeight: Self.height)
+        // The shared backing over the picture, as the controls under it (issue #250).
         .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: MeterText.spoken(offset)))
         .accessibilityIdentifier("meterScale")
     }
+
+    /// An offset as wide as any the scale is expected to show: two digits before the decimal and the
+    /// chevron.
+    static let widestOffset = 88.8
 }
 
 /// The offset as the scale writes it: "0" when it matches, otherwise one decimal with its sign,
@@ -88,17 +101,14 @@ struct MeterNumber: View {
     }
 }
 
-/// The scale's line: a tick at every third of a stop, a longer one and a label at each whole
-/// stop, and the marker. Drawn left to right.
+/// The scale's line: a tick at every third of a stop, a longer one at each whole stop, and the
+/// marker. Drawn left to right.
 struct MeterLine: View {
     /// The offset, in EV.
     let offset: Double
 
     /// The marker's color when the exposure matches the meter.
     let matchColor: Color
-
-    /// The whole stops labeled under the line.
-    static let labeledStops = Array(-Int(LightMeter.scaleLimit)...Int(LightMeter.scaleLimit))
 
     /// The height of a third-stop tick, in points.
     static let tickHeight: CGFloat = 6
@@ -110,10 +120,7 @@ struct MeterLine: View {
     static let markerWidth: CGFloat = 4
 
     /// The marker's height, in points: taller than the ticks, so it reads over them.
-    static let markerHeight: CGFloat = 18
-
-    /// The height of the labels' row: a caption line, growing with the text size.
-    @ScaledMetric(relativeTo: .caption2) private var labelHeight: CGFloat = 14
+    static let markerHeight: CGFloat = 16
 
     /// Creates the line.
     ///
@@ -125,41 +132,26 @@ struct MeterLine: View {
         self.matchColor = matchColor
     }
 
-    /// The ticks and marker over the labels.
+    /// The ticks and the marker.
     var body: some View {
-        VStack(spacing: 0) {
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                ZStack(alignment: .topLeading) {
-                    ForEach(-9...9, id: \.self) { third in
-                        let isWhole = third % 3 == 0
-                        Rectangle()
-                            .fill(CameraColor(NopeColor.labelSecondary))
-                            .frame(width: 1, height: isWhole ? Self.wholeTickHeight : Self.tickHeight)
-                            .position(
-                                x: Self.x(of: Double(third) / 3, width: width),
-                                y: Self.markerHeight / 2)
-                    }
-                    Capsule()
-                        .fill(LightMeter.matches(offset) ? matchColor : NopeColor.label)
-                        .frame(width: Self.markerWidth, height: Self.markerHeight)
-                        .position(x: Self.x(of: LightMeter.scalePosition(of: offset), width: width), y: Self.markerHeight / 2)
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .topLeading) {
+                ForEach(-9...9, id: \.self) { third in
+                    let isWhole = third % 3 == 0
+                    Rectangle()
+                        .fill(CameraColor(NopeColor.labelSecondary))
+                        .frame(width: 1, height: isWhole ? Self.wholeTickHeight : Self.tickHeight)
+                        .position(x: Self.x(of: Double(third) / 3, width: width), y: Self.markerHeight / 2)
                 }
+                Capsule()
+                    .fill(LightMeter.matches(offset) ? matchColor : NopeColor.label)
+                    .frame(width: Self.markerWidth, height: Self.markerHeight)
+                    .position(x: Self.x(of: LightMeter.scalePosition(of: offset), width: width), y: Self.markerHeight / 2)
             }
-            .frame(height: Self.markerHeight)
-            GeometryReader { proxy in
-                ForEach(Self.labeledStops, id: \.self) { stop in
-                    Text(verbatim: MeterText.stop(stop))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(NopeColor.label)
-                        .fixedSize()
-                        .position(x: Self.x(of: Double(stop), width: proxy.size.width), y: proxy.size.height / 2)
-                }
-            }
-            .frame(height: labelHeight)
         }
-        .padding(.horizontal, NopeSpace.xs)
-        .frame(minWidth: 120, maxWidth: .infinity)
+        .frame(minWidth: 96, maxWidth: .infinity)
+        .frame(height: Self.markerHeight)
     }
 
     /// Where a stop is on the line, from the left edge.
@@ -186,7 +178,7 @@ enum MeterText {
         return offset.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
     }
 
-    /// A whole stop under the line, with its sign: "−3" to "+3", and "0".
+    /// A whole stop at an end of the line, with its sign: "−3" to "+3", and "0".
     ///
     /// - Parameter stop: The stop.
     static func stop(_ stop: Int) -> String {

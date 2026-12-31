@@ -3011,6 +3011,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | manual controls on, Ultra Wide, aperture dial fixed | default | left to right | dark | both | all | `NopeAppUITests/testExposureModesAndFixedAperture` |
 | Camera | manual controls readout list | largest | left to right | dark | both | all | `NopeAppUITests/testManualReadoutListAtTheLargestTextSize` |
 | Camera | manual controls readout row | default | left to right | dark | both | all | `NopeAppUITests/testManualReadoutRow` |
+| Camera | manual controls readout row, slid to its end | default | left to right | dark | both | all | `NopeAppUITests/testTheRowSlidesToAnOpenedControl` |
 | Camera | manual controls readout list, light stepping | largest | left to right | dark | both | all | `NopeAppUITests/testReadoutListAtTheLargestTextSizeInChangingLight` |
 | Camera | manual controls readout row in landscape, light stepping | default | left to right | dark | iPad | all | `NopeAppUITests/testReadoutWidthsHoldSidewaysOrInLandscape` |
 | Camera | manual controls readout row sideways, light stepping | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testReadoutWidthsHoldSidewaysOrInLandscape` |
@@ -3031,7 +3032,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | manual controls, ISO dial open | default | right to left | dark | both | all | `NopeAppUITests/testManualControlsDialRightToLeft` |
 | Camera | manual controls, ISO dial open, ISO set manually | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, Shutter dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
-| Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedApertureDial` |
+| Camera | manual controls, Ultra Wide, fixed aperture | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedAperture` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls sideways, White Balance presets open | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testWhiteBalancePresetsReadUprightSideways` |

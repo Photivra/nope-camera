@@ -384,11 +384,13 @@
 7 4 NopeAppUITests/testManualControlsRightToLeft 13 16
 2 7 NopeAppUITests/testManualControlsSideways 16 1
 6 7 NopeAppUITests/testManualDialForEachControl 45 54
-6 2 NopeAppUITests/testManualFixedApertureDial 17 24
+6 2 NopeAppUITests/testManualFixedAperture 17 24
 6 5 NopeAppUITests/testManualToolsOpensInOneTap 20 30
 2 3 NopeAppUITests/testManualReadoutListAtTheLargestTextSize 14 20
 3 6 NopeAppUITests/testManualReadoutRow 16 18
 3 7 NopeAppUITests/testManualReadoutsHideWhileASeriesRuns 14 18
+2 7 NopeAppUITests/testTheRowSlidesToAnOpenedControl 30e 34e
+5 1 NopeAppUITests/testHoldingAControlPutsItBackOnAuto 30e 34e
 8 2 NopeAppUITests/testMetadataRejectionSavesNothingAndSaysSo 13 19
 2 6 NopeAppUITests/testMeterScaleIsNotMirroredAndNightMode 235 261
 4 2 NopeAppUITests/testMeterScaleShowsOnlyWithAManualShutterOrISO 30 29

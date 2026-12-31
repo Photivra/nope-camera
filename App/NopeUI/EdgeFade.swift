@@ -6,7 +6,7 @@ import SwiftUI
 /// content fits, or exactly fills its container, has none at all.
 ///
 /// It is a pure function of the scroll position, so it is tested without a screen
-/// (`EdgeFadeTests`); `View.edgeFade(axis:)` draws it.
+/// (`EdgeFadeTests`); `View.edgeFade(axis:length:)` draws it.
 enum EdgeFadeRule {
     /// Half a point: content that reaches less than this beyond an edge counts as none, so the
     /// rounding of a row that exactly fills its container draws no fade.
@@ -102,18 +102,24 @@ extension View {
     /// plain clip. The fade is decoration: it takes no touches and is hidden from assistive
     /// technologies, so a word under it keeps its target and VoiceOver reads it.
     ///
-    /// - Parameter axis: The scroll axis: the leading and trailing edges for `.horizontal`, the
-    ///   top and bottom for `.vertical`.
+    /// - Parameters:
+    ///   - axis: The scroll axis: the leading and trailing edges for `.horizontal`, the
+    ///     top and bottom for `.vertical`.
+    ///   - length: How far the fade reaches in from the edge, in points: ``NopeSize/edgeFade`` unless
+    ///     a row's design gives another, as the manual controls' does (``ManualControlRow/fade``).
     /// - Returns: The scroll view with the fade.
-    func edgeFade(axis: Axis) -> some View {
-        modifier(EdgeFade(axis: axis))
+    func edgeFade(axis: Axis, length: CGFloat = NopeSize.edgeFade) -> some View {
+        modifier(EdgeFade(axis: axis, length: length))
     }
 }
 
-/// The edge fade of `View.edgeFade(axis:)`.
+/// The edge fade of `View.edgeFade(axis:length:)`.
 struct EdgeFade: ViewModifier {
     /// The scroll axis.
     let axis: Axis
+
+    /// How far the fade reaches in from the edge, in points.
+    let length: CGFloat
 
     /// The scroll position, as the rule reads it.
     @State private var geometry = Geometry()
@@ -126,9 +132,12 @@ struct EdgeFade: ViewModifier {
 
     /// Creates the fade.
     ///
-    /// - Parameter axis: The scroll axis.
-    init(axis: Axis) {
+    /// - Parameters:
+    ///   - axis: The scroll axis.
+    ///   - length: How far the fade reaches in from the edge, in points.
+    init(axis: Axis, length: CGFloat) {
         self.axis = axis
+        self.length = length
     }
 
     /// The scroll position along the axis, in points.
@@ -186,12 +195,12 @@ struct EdgeFade: ViewModifier {
             } action: { _, new in
                 geometry = new
             }
-            .mask { EdgeFadeMask(axis: axis, edges: edges, layoutDirection: layoutDirection) }
+            .mask { EdgeFadeMask(axis: axis, edges: edges, layoutDirection: layoutDirection, length: length) }
     }
 }
 
 /// The alpha mask of the edge fade: opaque, with each fading end going toward transparent over
-/// `NopeSize.edgeFade` points. Drawn by screen side, so right to left is mirrored by the rule
+/// ``length`` points. Drawn by screen side, so right to left is mirrored by the rule
 /// (``EdgeFadeRule/Edges/sides(in:)``), not by the drawing.
 struct EdgeFadeMask: View {
     /// The scroll axis.
@@ -203,16 +212,21 @@ struct EdgeFadeMask: View {
     /// The row's layout direction.
     let layoutDirection: LayoutDirection
 
+    /// How far the fade reaches in from the edge, in points.
+    let length: CGFloat
+
     /// Creates the mask.
     ///
     /// - Parameters:
     ///   - axis: The scroll axis.
     ///   - edges: The fades to draw.
     ///   - layoutDirection: The row's layout direction.
-    init(axis: Axis, edges: EdgeFadeRule.Edges, layoutDirection: LayoutDirection) {
+    ///   - length: How far the fade reaches in from the edge, in points.
+    init(axis: Axis, edges: EdgeFadeRule.Edges, layoutDirection: LayoutDirection, length: CGFloat = NopeSize.edgeFade) {
         self.axis = axis
         self.edges = edges
         self.layoutDirection = layoutDirection
+        self.length = length
     }
 
     /// The mask.
@@ -230,7 +244,7 @@ struct EdgeFadeMask: View {
         .allowsHitTesting(false)
     }
 
-    /// One end: from `1 - fade` at the edge to opaque, `NopeSize.edgeFade` points in.
+    /// One end: from `1 - fade` at the edge to opaque, ``length`` points in.
     ///
     /// - Parameters:
     ///   - fade: How strongly the end fades, 0 to 1.
@@ -245,7 +259,7 @@ struct EdgeFadeMask: View {
             }
         return LinearGradient(colors: [edge, Color.black], startPoint: along.0, endPoint: along.1)  // not-a-color
             .frame(
-                width: axis == .horizontal ? NopeSize.edgeFade : nil,
-                height: axis == .vertical ? NopeSize.edgeFade : nil)
+                width: axis == .horizontal ? length : nil,
+                height: axis == .vertical ? length : nil)
     }
 }

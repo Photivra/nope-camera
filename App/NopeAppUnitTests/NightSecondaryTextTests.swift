@@ -40,7 +40,7 @@ struct NightSecondaryTextTests {
         #expect(NopeRGB(hex: 0xFF0000).contrast(with: .black) >= 4.5)
     }
 
-    /// "Meter" and the stops, left of the marker, which stands at the right end: in the text color
+    /// "−3", left of the marker, which stands at the right end: in the text color
     /// in both modes, which keeps 7:1 over the live picture (`OverlayContrastTests`).
     @Test func theMeterScalesTextIsInTheTextColorInBothModes() throws {
         let scale = MeterScale(offset: 3).frame(width: 360)
@@ -48,12 +48,16 @@ struct NightSecondaryTextTests {
         #expect(try brightest(scale, isNight: false, width: 180) > 0.97)
     }
 
-    /// A readout's "A" takes the tile's label color, not the darker secondary color the tile style
-    /// sets for a tile's name; "M" does too, in its badge.
-    @Test(arguments: [false, true]) func aReadoutsLetterIsInTheTilesLabelColor(isManual: Bool) throws {
-        let letter = ReadoutModeLetter(isManual: isManual)
-            .foregroundStyle(NopeColor.label).environment(\.nopeSecondaryLabel, .black)
-        #expect(try brightest(letter, isNight: false, width: 40) > 0.97)
+    /// In night mode a fixed value and a control that steps back keep the full red: the secondary gray
+    /// is too dark there. Outside it they take the secondary color.
+    @Test(arguments: [ManualControlLook.fixed, .automatic, .held])
+    func aControlThatStepsBackKeepsTheFullNightRed(look: ManualControlLook) throws {
+        let text = ReadoutText(value: "888")
+        let cell = ManualControlValue(look: look, label: "ISO", text: text, widest: text)
+            .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: true))
+            .frame(width: 100)
+        #expect(try brightest(cell, isNight: true, width: 100) > 0.97)
+        #expect(try brightest(cell, isNight: false, width: 100) < 0.97)
     }
 
     /// The detail line of a mode card and the end labels of the focus bracket's track are in the text

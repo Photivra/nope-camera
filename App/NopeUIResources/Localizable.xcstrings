@@ -140,6 +140,10 @@
       "comment" : "Video size on the camera's format line: 3840 by 2160 pixels (issue #22).",
       "extractionState" : "manual"
     },
+    "%@, fixed on this lens" : {
+      "comment" : "Value of a control the lens can't change, such as a fixed aperture, for VoiceOver and in the list at the largest text sizes. The value is for example f/1.78.",
+      "extractionState" : "manual"
+    },
     "A full press still takes the photo, or starts and stops a video. The settings are the same in Photo and Video." : {
       "comment" : "Footer of the Camera Control page in Settings: pressing the button all the way down keeps its job as the shutter, and the page's choices apply to the camera's Photo and Video modes alike. Photo and Video are the modes' names; use their translations.",
       "extractionState" : "manual"
@@ -4864,10 +4868,6 @@
     },
     "First frame in %@" : {
       "comment" : "Astro card on the camera while the start delay counts down: the first frame is taken after this many seconds. The value is a short number of seconds, such as 8s, formatted by the system."
-    },
-    "Fixed, %@" : {
-      "comment" : "VoiceOver value of a control the lens can't change, such as a fixed aperture. The value is for example f/1.78.",
-      "extractionState" : "manual"
     },
     "Flash" : {
       "comment" : "Camera menu and its Voice Control name: when the flash fires (Off, Auto, On).",

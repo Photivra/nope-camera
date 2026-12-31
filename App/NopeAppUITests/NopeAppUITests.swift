@@ -1709,11 +1709,10 @@ final class NopeAppUITests: XCTestCase {
 
         setAllControlsToAuto(app)
         app.buttons["Ultra Wide"].tap()
-        let aperture = app.buttons["Aperture"]
+        // A fixed aperture is a value with a lock, not a button (issue #442).
+        let aperture = app.staticTexts["Aperture"].firstMatch
         XCTAssertTrue(aperture.appears(timeout: 20))
-        XCTAssertTrue(hasValue(aperture, startingWith: "Fixed"))
-        aperture.tap()
-        XCTAssertTrue(app.staticTexts["This lens has a fixed aperture."].appears(timeout: 20))
+        XCTAssertEqual(aperture.value as? String, "f/2.2, fixed on this lens")
         try audit(app)
     }
 

@@ -24,7 +24,7 @@ import SwiftUI
 /// ```
 enum NopeSpace {
     /// 4 points: the gap between a symbol and its text in a pill, inside the lens group, and
-    /// between manual readouts.
+    /// between the parts of a manual control's line.
     static let xxs: CGFloat = 4
 
     /// 8 points: the gap between controls and between tiles, the inset of items from the
@@ -178,8 +178,8 @@ enum NopeSize {
     /// 56 points: the smallest height of a tile; it grows when the name wraps.
     static let tileMin: CGFloat = 56
 
-    /// 48 points: the height of a manual readout.
-    static let readout: CGFloat = 48
+    /// 44 points: the height of a manual control in the row (issue #442).
+    static let readout: CGFloat = 44
 
     /// 44 points: the status line of the stacked layout.
     static let statusRow: CGFloat = 44
@@ -295,19 +295,27 @@ enum NopeFont {
     /// Footnote, semibold (13 points): pills, chips, small capsules and card details.
     static var pill: Font { .footnote.weight(.semibold) }
 
-    /// Caption, medium (12 points): tile names and readout values.
+    /// Caption, medium (12 points): tile names.
     static var tileName: Font { .caption.weight(.medium) }
 
     /// Subheadline, semibold (15 points): tile values.
     static var tileValue: Font { .subheadline.weight(.semibold) }
 
-    /// Caption 2, bold (11 points): the A or M on a readout.
+    /// Caption 2, bold (11 points): the small text beside a manual control's value: its name, its
+    /// lock and the shutter's angle.
     static var readoutMode: Font { .caption2.weight(.bold) }
 
-    /// Caption, medium, monospaced digits (12 points): the values of the manual readouts, so
-    /// "1/111" and "1/888" are the same width and a tile can be measured with its setting's
-    /// widest value (issue #229; docs/design/release-1.1-final.md, 2A).
-    static var readoutValue: Font { .caption.weight(.medium).monospacedDigit() }
+    /// Body, monospaced digits (17 points): the values of the manual controls, so "1/111" and
+    /// "1/888" are the same width and a control can be measured with its widest value (issues #229
+    /// and #442).
+    static var readoutValue: Font { .body.monospacedDigit() }
+
+    /// Body, bold, monospaced digits (17 points): the value of a manual control set by hand.
+    static var readoutValueSet: Font { .body.weight(.bold).monospacedDigit() }
+
+    /// Title, semibold, monospaced digits (28 points): the value over the knob of a manual control's
+    /// slider while it is held.
+    static var dialBubble: Font { .title.weight(.semibold).monospacedDigit() }
 
     /// Body, semibold, monospaced digits (17 points): dial values.
     static var dialValue: Font { .body.weight(.semibold).monospacedDigit() }
@@ -341,7 +349,8 @@ enum NopeFont {
     static var all: [(name: String, font: Font)] {
         [
             ("status", status), ("pill", pill), ("tileName", tileName), ("tileValue", tileValue),
-            ("readoutMode", readoutMode), ("readoutValue", readoutValue), ("dialValue", dialValue), ("lens", lens), ("q", q),
+            ("readoutMode", readoutMode), ("readoutValue", readoutValue),
+            ("readoutValueSet", readoutValueSet), ("dialBubble", dialBubble), ("dialValue", dialValue), ("lens", lens), ("q", q),
             ("countdown", countdown),
         ]
     }
@@ -1579,6 +1588,9 @@ enum NopeHaptic {
 
     /// The lens changed.
     static var lensChanged: SensoryFeedback { .selection }
+
+    /// A manual control was held and went back to Auto.
+    static var controlToAuto: SensoryFeedback { .impact(weight: .light) }
 
     /// One second of a countdown passed.
     static var countdownSecond: SensoryFeedback { .impact(weight: .light) }

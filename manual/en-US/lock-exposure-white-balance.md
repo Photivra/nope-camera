@@ -3,8 +3,8 @@ id: lock-exposure-white-balance
 title: Lock exposure and white balance
 summary: Keep the brightness and color of a video from changing while you record.
 kind: task
-keywords: video, lock, AE lock, AWB, AEL, hold, held, constant, exposure changes, color shift, flicker, H
-index: Lock Exposure and White Balance = settings.video.lockExposureAndWhiteBalance; Exposure, locked in videos; White balance, locked in videos; H on the readouts > #held; Lock When Recording
+keywords: video, lock, AE lock, AWB, AEL, hold, held, constant, exposure changes, color shift, flicker, padlock
+index: Lock Exposure and White Balance = settings.video.lockExposureAndWhiteBalance; Exposure, locked in videos; White balance, locked in videos; Lock, on manual controls while recording > #held; Lock When Recording
 settings: settings.video.lockExposureAndWhiteBalance
 needs: offersVideo
 since: 1.3.0
@@ -29,7 +29,7 @@ Changing it during a recording counts for the next one.
 
 - Only what the camera set by itself. What you set or locked in
   [Manual Controls](topic:manual-controls) stays yours, and you can change it while you record.
-- While you record, “H” stands beside each held value in Manual Controls.
+- While you record, a lock stands before each held value in Manual Controls.
 - In full auto, exposure compensation still makes the video brighter or darker.
 - A large change of light is not followed. In a long [time-lapse](topic:time-lapse-slow-motion) of a
   sunset, the video goes dark.

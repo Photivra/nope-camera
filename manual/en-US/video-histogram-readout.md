@@ -27,8 +27,7 @@ It names the format of the video. With Show Timecode on, it also shows the timec
 
 With [Show Shutter Angle](settings:settings.video.showShutterAngle) on, it adds the shutter's angle at
 the video's frame rate: 1/60 s at 30 frames a second is 180°. [Manual Controls](topic:manual-controls)
-then show the angle too: beside **A** or **M** on the **{ui:Shutter}** readout, rounded to a whole
-degree from 10° up, and beside the value on its dial. The switch is off until you turn it on.
+then show the angle too, after the shutter's value, rounded to a whole degree from 10° up. The switch is off until you turn it on.
 
 ## The status line {#status}
 

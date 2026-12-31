@@ -787,6 +787,11 @@ struct CameraReadyView: View {
             openControl = nil
             showsExposureDial = false
         }
+        // The aperture's dial closes when the lens's aperture is a fixed value: that control is no
+        // button, so it couldn't be closed from the row.
+        .onChange(of: model.manual.availability(of: .aperture)) { _, availability in
+            if case .fixed = availability, openControl == .aperture { openControl = nil }
+        }
         // The gray card box goes with the White Balance dial, which holds its Set and Cancel (issue
         // #418): without them the box would stay on the picture with nothing to end it.
         .onChange(of: openControl) { _, control in
@@ -2591,22 +2596,26 @@ struct CameraReadyView: View {
                             // The switch is centered under the mode card, 12 points apart; its
                             // capsule fits its words (docs/design/release-1.2.md, section 8).
                             VStack(spacing: NopeSpace.s) {
-                                pictureBottomStack()
+                                pictureBottomStack(isColumn: true)
                                 // While a series runs the switch can't change the mode, so it is
                                 // set aside and the running card takes its place, 8 points above
                                 // the picture's lower edge (decision 107 (a)).
                                 if showsControls, model.video.isOn {
                                     // Under the picture where the space there holds it.
-                                    if !columnFormatLineLiesOutside { columnFormatLine }
+                                    if !columnFormatLineLiesOutside {
+                                        columnFormatLine.frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                                    }
                                 } else if showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
                                     columnDriveStrip
+                                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
                                         .transition(.opacity)
                                 }
                             }
                             .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
-                            .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+                            // The manual controls may be wider than the rest.
+                            .frame(maxWidth: ManualControlRow.maxWidth)
                         } else {
-                            pictureBottomStack()
+                            pictureBottomStack(isColumn: false)
                         }
                     }
                 }
@@ -2739,23 +2748,32 @@ struct CameraReadyView: View {
     /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
     /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
     /// 7).
-    private func pictureBottomStack() -> some View {
-        VStack(spacing: NopeSpace.xs) {
+    ///
+    /// - Parameter isColumn: Whether this is the column layout, in which everything but the manual
+    ///   controls is at most ``NopeSize/pictureStackMaxWidth`` wide.
+    private func pictureBottomStack(isColumn: Bool) -> some View {
+        let otherWidth: CGFloat? = isColumn ? NopeSize.pictureStackMaxWidth : nil
+        return VStack(spacing: NopeSpace.xs) {
             CameraHints(
                 model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
                 showsTooBrightHint: $showsTooBrightHint)
+                .frame(maxWidth: otherWidth)
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
                     ControlDial(model: model, control: openControl)
                 } else if showsExposureDial {
                     AutoExposureDial(model: model) { showsExposureDial = false }
+                        .frame(maxWidth: otherWidth)
                 }
             }
-            if !model.video.isOn { modeCards }
-            pictureStyleHint
-            guideCard
+            Group {
+                if !model.video.isOn { modeCards }
+                pictureStyleHint
+                guideCard
+            }
+            .frame(maxWidth: otherWidth)
             if showsControls, model.manual.isEnabled, !hidesReadouts {
-                // Each readout is a tile with its own backing (docs/design/screens/camera-manual).
+                // Each control has its own backing (docs/design/manual-controls-1.3.md).
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
             if model.video.isOn, showsControls, showsMeterInBottomStack {

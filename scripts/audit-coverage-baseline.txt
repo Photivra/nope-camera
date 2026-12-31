@@ -305,7 +305,6 @@ Camera | manual controls, ISO dial open | default | left to right | dark | both 
 Camera | manual controls, ISO dial open | default | right to left | dark | both | all
 Camera | manual controls, ISO dial open, ISO set manually | default | left to right | Night Mode | both | all
 Camera | manual controls, Shutter dial open | default | left to right | dark | both | all
-Camera | manual controls, Ultra Wide, fixed Aperture dial open | default | left to right | dark | both | all
 Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all
 Camera | manual controls, White Balance dial open | default | left to right | dark | both | all
 Camera | metadata check failed, nothing saved | default | left to right | dark | both | all
