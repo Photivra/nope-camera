@@ -50388,6 +50388,8 @@ leaves out where the waveform and the vectorscope were moved to
 The camera takes the video choices the copy doesn't hold from the factory settings
 (``factoryVideo``), which are the same in the app and its Lock Screen camera.
 
+Its keys are written short; ``NopeSettingsSnapshot/storedValues()`` gives them as stored.
+
 - Returns: The snapshot.
 - Throws: As ``makeSnapshot()``.
 
@@ -52336,6 +52338,31 @@ init(values: Data)
 Creates a snapshot from its encoded values.
 
 - Parameter values: A binary property list of a dictionary from key to value.
+
+## `NopeSettingsSnapshot/shortKeyPrefix`
+
+internal, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
+
+```swift
+static let shortKeyPrefix: String
+```
+
+What stands for ``SharedSettingsStore/keyPrefix`` in the Lock Screen camera's copy
+(``NopeSettings/makeLockScreenSnapshot()``), whose size is limited: written out in every key, the
+prefix would take about 120 of its bytes.
+
+## `NopeSettingsSnapshot/storedValues()`
+
+public, declared in `Sources/NopeCore/NopeSettingsSnapshot.swift`
+
+```swift
+func storedValues() -> [String : Any]?
+```
+
+The values by the keys the settings are stored under, whichever form the snapshot's keys have.
+
+- Returns: The values, or `nil` when they aren't a property list of a dictionary. A key that belongs
+  to no setting is returned as it is.
 
 ## `NopeSettingsSnapshot/values`
 

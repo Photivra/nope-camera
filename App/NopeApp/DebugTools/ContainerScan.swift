@@ -186,8 +186,7 @@ enum ContainerScan {
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
             Set(json.keys) == ["z", "n", "c"] || Set(json.keys) == ["values"],
             let copy = try? JSONDecoder().decode(LockScreenSettingsCopy.self, from: data),
-            let values = try? PropertyListSerialization.propertyList(from: copy.snapshot.values, format: nil)
-                as? [String: Any]
+            let values = copy.snapshot.storedValues()
         else { return false }
         return values.keys.allSatisfy(SharedSettingsStore.isSettingsKey)
     }

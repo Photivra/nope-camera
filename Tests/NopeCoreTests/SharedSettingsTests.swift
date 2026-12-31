@@ -543,8 +543,7 @@ struct NopeSettingsSnapshotTests {
             settings.setPhotoSize(sizes[1], for: lens)
         }
 
-        var values = try #require(
-            PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil) as? [String: Any])
+        var values = try #require(settings.makeLockScreenSnapshot().storedValues())
         // The waveform's and the vectorscope's places stay out of this copy, to keep it under the
         // limit; the other overlays' places, and the two graphs' switches and style, are in it.
         let places = try #require(values[OverlayOptions.placesKey] as? String)
@@ -586,8 +585,13 @@ struct NopeSettingsSnapshotTests {
                 "\(property.name) can be longer than the placeholder: set it to its largest value above")
             values[key] = Self.placeholder
         }
+        // The keys as the copy writes them.
+        let short = values.map { key, value in
+            (key.hasPrefix(SharedSettingsStore.keyPrefix) ? "." + key.dropFirst(SharedSettingsStore.keyPrefix.count) : key, value)
+        }
         let full = NopeSettingsSnapshot(
-            values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
+            values: try PropertyListSerialization.data(
+                fromPropertyList: Dictionary(uniqueKeysWithValues: short), format: .binary, options: 0))
 
         let size = try LockScreenSettingsCopy(full).encodedSize()
         #expect(size <= 3584, "the full copy is \(size) bytes")
@@ -634,6 +638,28 @@ struct NopeSettingsSnapshotTests {
         video.showsTooBrightHint.toggle()
         video.recordsInThemeColor.toggle()
         return video
+    }
+
+    /// The Lock Screen camera's copy writes its keys short, to stay under Apple's limit; both forms give the
+    /// stored keys, and the copy of an earlier version is still read.
+    @Test func theLockScreenCopyWritesItsKeysShort() throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setNightMode(true)
+        settings.setOverlayOpacity(.solid)
+        let copy = try settings.makeLockScreenSnapshot(), whole = try settings.makeSnapshot()
+        let written = try #require(PropertyListSerialization.propertyList(from: copy.values, format: nil) as? [String: Any])
+        #expect(!written.isEmpty && written.keys.allSatisfy { $0.hasPrefix(".") })
+        #expect(copy.values.count < whole.values.count)
+        #expect(try #require(copy.storedValues()) as NSDictionary == #require(whole.storedValues()) as NSDictionary)
+        for snapshot in [copy, whole] {
+            let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
+            #expect(lockScreen.applyLockScreenCopy(snapshot))
+            #expect(lockScreen.isNightModeOn && lockScreen.overlayOpacity == .solid)
+        }
+        let other = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(fromPropertyList: ["other": 1], format: .binary, options: 0))
+        #expect(other.storedValues()?.keys.first == "other", "no setting's key")
+        #expect(NopeSettingsSnapshot(values: Data("nope".utf8)).storedValues() == nil)
     }
 
     @Test func unreadableSnapshotChangesNothing() {

@@ -796,7 +796,7 @@ The person's settings live in one place that every target of the app can read: t
   tries again by itself after each wait in `TimingConfig.lockScreenCopyRetryDelays` (5 s, 20 s, 60 s,
   120 s), then stops: iOS can refuse a hand-off for a while and accept the same one later. The copy is a `NopeSettingsSnapshot` (every
   `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
-  settings; `makeLockScreenSnapshot()`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  settings; `makeLockScreenSnapshot()`; its keys have `.` in place of `NopeSettings.`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
   length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
   3,584 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
   sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval

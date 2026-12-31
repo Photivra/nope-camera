@@ -242,8 +242,7 @@ struct PhotoDriveTests {
 
         /// The save settings in a new copy.
         func copiedSave() throws -> Data {
-            let values = try PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil)
-            return try #require((values as? [String: Any])?[NopeSettings.Key.save] as? Data)
+            try #require(settings.makeLockScreenSnapshot().storedValues()?[NopeSettings.Key.save] as? Data)
         }
         let first = try copiedSave()
         for _ in 0..<20 { #expect(try copiedSave() == first, "the same settings give the same copy") }

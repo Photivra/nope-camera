@@ -4399,6 +4399,7 @@ NopeCore	NopeSettingsSnapshot/empty	static var empty: NopeSettingsSnapshot { get
 NopeCore	NopeSettingsSnapshot/encodedSize()	func encodedSize() throws -> Int
 NopeCore	NopeSettingsSnapshot/init(factory:)	init(factory: FactorySettings)
 NopeCore	NopeSettingsSnapshot/init(values:)	init(values: Data)
+NopeCore	NopeSettingsSnapshot/storedValues()	func storedValues() -> [String : Any]?
 NopeCore	NopeSettingsSnapshot/values	let values: Data
 NopeCore	OneDimensionalColorLookupTable	: Equatable
 NopeCore	OneDimensionalColorLookupTable	: Sendable

@@ -346,8 +346,7 @@ struct LockScreenCopyTests {
         let all = try FactorySettingsValuesTests.keys(of: settings.makeSnapshot())
         let copy = try FactorySettingsValuesTests.keys(of: settings.makeLockScreenSnapshot())
         #expect(copy == all && copy.isSuperset(of: [NopeSettings.Key.video, NopeSettings.Key.cameraMode]))
-        let values = try #require(
-            PropertyListSerialization.propertyList(from: settings.makeLockScreenSnapshot().values, format: nil) as? [String: Any])
+        let values = try #require(settings.makeLockScreenSnapshot().storedValues())
         let video = try #require(values[NopeSettings.Key.video] as? Data)
         let names = try #require(JSONSerialization.jsonObject(with: video) as? [String: Any]).keys
         #expect(Array(names) == ["recordsSound"], "only what differs from the factory settings, and no scene")
