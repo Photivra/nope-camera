@@ -16,6 +16,10 @@ extension NopeAppUITests {
     /// How far a frame may move and still be the same: half a point of rounding.
     private static let frameTolerance: CGFloat = 0.5
 
+    /// 4.5 points: how far the ring around an open control reaches past it on each side (the gap of 2 and
+    /// the ring of 2.5 of `ManualControlRow`).
+    private static let openRing: CGFloat = 4.5
+
     /// How many light steps a test watches: two rounds of short, middle, long and middle, at half
     /// a second each.
     private static let watchedSteps = 8
@@ -31,17 +35,31 @@ extension NopeAppUITests {
     }
 
     /// Fails when two sets of row frames differ by more than ``frameTolerance``: each tile's
-    /// position along the row, its width and height, and its height above the row's first tile.
+    /// position along the row, its width and height, and its height above Manual Tools, which never
+    /// gets a ring. The control whose dial is open is larger by its ring on each side, to a point, with
+    /// the same center.
     @MainActor
     private func assertSameFrames(
-        _ first: [CGRect], _ second: [CGRect], _ context: String, file: StaticString = #filePath, line: UInt = #line
+        _ first: [CGRect], _ second: [CGRect], _ context: String, open: String? = nil, file: StaticString = #filePath,
+        line: UInt = #line
     ) {
         XCTAssertEqual(first.count, second.count, context, file: file, line: line)
-        for (index, (before, after)) in zip(first, second).enumerated() {
+        // The row's own move up or down, which isn't a tile's.
+        let rowMove = (second.last?.minY ?? 0) - (first.last?.minY ?? 0)
+        for (index, (before, now)) in zip(first, second).enumerated() {
+            let after = now.offsetBy(dx: 0, dy: -rowMove)
             let name = index < Self.widthReadoutNames.count ? Self.widthReadoutNames[index] : "Manual Tools"
-            let rowBefore = before.minY - first[0].minY
-            let rowAfter = after.minY - second[0].minY
-            let moved = [before.minX - after.minX, rowBefore - rowAfter, before.width - after.width, before.height - after.height]
+            guard name != open else {
+                // The ring around the control is part of its frame.
+                let ringed = before.insetBy(dx: -Self.openRing, dy: -Self.openRing)
+                let grown = [ringed.minX - after.minX, ringed.minY - after.minY, ringed.maxX - after.maxX, ringed.maxY - after.maxY]
+                XCTAssertTrue(
+                    grown.allSatisfy { abs($0) <= 1 }, "\(context): \(name) with its ring went from \(before) to \(after)", file: file, line: line)
+                XCTAssertEqual(before.midX, after.midX, accuracy: Self.frameTolerance, "\(context): \(name)'s center", file: file, line: line)
+                XCTAssertEqual(before.midY, after.midY, accuracy: Self.frameTolerance, "\(context): \(name)'s center", file: file, line: line)
+                continue
+            }
+            let moved = [before.minX - after.minX, before.minY - after.minY, before.width - after.width, before.height - after.height]
             XCTAssertTrue(
                 moved.allSatisfy { abs($0) <= Self.frameTolerance },
                 "\(context): \(name) moved from \(before) to \(after)", file: file, line: line)
@@ -111,10 +129,10 @@ extension NopeAppUITests {
         let first = settledRowFrames(app)
         iso.tap()
         XCTAssertTrue(app.buttons["Increase"].appears(timeout: 5))
-        assertSameFrames(first, readoutRowFrames(app), "ISO's dial open")
+        assertSameFrames(first, readoutRowFrames(app), "ISO's dial open", open: "ISO")
         app.buttons["Increase"].tap()
         XCTAssertTrue((iso.value as? String)?.hasPrefix("Manual") ?? false)
-        assertSameFrames(first, readoutRowFrames(app), "ISO on manual")
+        assertSameFrames(first, readoutRowFrames(app), "ISO on manual", open: "ISO")
         try audit(app)
         app.buttons["Auto"].firstMatch.tap()
         XCTAssertTrue((iso.value as? String)?.hasPrefix("Auto") ?? false)

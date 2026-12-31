@@ -971,3 +971,4 @@
 2 5 NopeAppUITests/testToolsKeptInVideoStayWithTheControlsHidden 90e 90e
 3 6 NopeAppUITests/testTheKeepSwitchesInSettings 90e 90e
 4 7 NopeAppUITests/testOverlayOpacityDefaultButtonGrowsAtEveryTextSize 60e 60e
+5 2 NopeAppUITests/testASwipeFromAControlSetByHandSlidesTheRowAndKeepsIt 30e 30e
