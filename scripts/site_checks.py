@@ -73,7 +73,7 @@ BUDGETS = {
     # The manual's pages (docs/design/manual-1.1.md, 10.4; decision M12). A topic page's HTML has
     # the site's page budget ("html").
     "html_help_long": 16 * KB,  # /help/
-    "html_help_index": 20 * KB,  # /help/a-z/: it grows with every feature; video took it past 16 KB
+    "html_help_index": 22 * KB,  # /help/a-z/: it grows with every feature; 1.3.0's took it past 16 and 20 KB
     "html_help_all": 70 * KB,   # /help/all/
     "help_picture": 45 * KB,    # a picture, in the format a phone loads (WebP)
     "help_topic_all": 200 * KB,
