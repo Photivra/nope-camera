@@ -11,7 +11,7 @@ private let pictureTopRowsSpace = "PictureOverlay.topRows"
 
 /// How far down the lowest warning or banner reaches in the status and notices, in points; zero
 /// while there is none.
-struct PictureNoticesReach: PreferenceKey {
+enum PictureNoticesReach: PreferenceKey {
     /// No warning and no banner.
     static let defaultValue: CGFloat = 0
 
