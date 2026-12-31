@@ -122,8 +122,9 @@ extension NopeAppUITests {
                 NSLog("Manual Controls note %@: %@ %.1f x %.1f", category, start, frame.width, frame.height)
                 XCTAssertGreaterThanOrEqual(frame.minX, 0, "\(start) at \(category)")
                 XCTAssertLessThanOrEqual(frame.maxX, app.windows.firstMatch.frame.maxX, "\(start) at \(category)")
+                // The list keeps 28 points above and below a note between two sections.
                 let (line, isWhole) = Self.lineHeight(
-                    in: frame, of: note.label, style: .footnote, at: category, margins: CGSize(width: 40, height: 10))
+                    in: frame, of: note.label, style: .footnote, at: category, margins: CGSize(width: 40, height: 28))
                 XCTAssertTrue(isWhole, "\(start) is cut off at \(category)")
                 TextSizeRun.record(start, at: category, frame.size)
                 lineHeights[start, default: []].append(line)
