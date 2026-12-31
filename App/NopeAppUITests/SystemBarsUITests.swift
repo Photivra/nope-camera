@@ -122,6 +122,13 @@ extension NopeAppUITests {
         XCTAssertTrue(
             abs(shown.midX - shutter.midX) <= 1 && abs(shown.midY - shutter.midY) <= 1,
             "the shutter moved when the controls came back: \(shutter), then \(shown)")
+        quickControl(app, "Hide Controls")
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
+        settle()
+        let hidden = app.buttons["Take Photo"].frame
+        XCTAssertTrue(
+            abs(hidden.midX - shown.midX) <= 1 && abs(hidden.midY - shown.midY) <= 1,
+            "the shutter moved when the controls hid again: \(shown), then \(hidden)")
     }
 
     /// A warning about the photo stays on the picture when the bar hides; it doesn't move into the

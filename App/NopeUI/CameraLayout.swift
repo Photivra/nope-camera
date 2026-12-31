@@ -81,20 +81,21 @@ enum CameraLayout: Equatable {
         trailingInset >= NopeSize.shutter + 2 * NopeSpace.xxs
     }
 
-    /// The height at the top of the side strip that the system keeps for itself, in points, with
-    /// 8 points under it: on the iPhone Duo's outer display iOS reports that area as 174 points
-    /// tall (read in the Simulator, 2026-12-29). The camera reads the area from the system
-    /// (`GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:)`, iOS 27.1); without a
-    /// region in the strip it is the measured 174 points.
+    /// The lower edge of the clock's area on the iPhone Duo's outer display, in points, as iOS reports it
+    /// (read in the Simulator, 2026-12-29).
+    static var sideStripDefaultClockBottom: CGFloat { 174 }
+
+    /// The lower edge of the area at the top of the side strip that the system keeps for its clock, in
+    /// points. The camera reads the area from the system
+    /// (`GeometryProxy.reservedRegions(kind:options:layoutDirectionBehavior:)`, iOS 27.1).
     ///
     /// - Parameters:
     ///   - regions: The areas the system keeps for itself, in the whole screen's coordinates.
     ///   - width: The whole screen's width, in points: the strip's area ends there.
-    /// - Returns: The height, in points.
-    static func sideStripStatusHeight(regions: [CGRect], width: CGFloat) -> CGFloat {
+    /// - Returns: The edge, or `nil` while iOS lists no area there, as while the status bar is hidden.
+    static func sideStripClockBottom(regions: [CGRect], width: CGFloat) -> CGFloat? {
         // Half a point for rounding: the clock's area reaches the screen's trailing edge.
-        let inStrip = regions.filter { $0.maxX >= width - 0.5 }
-        return (inStrip.map(\.maxY).max() ?? 174) + NopeSpace.xs
+        regions.filter { $0.maxX >= width - 0.5 }.map(\.maxY).max()
     }
 
     /// The areas the system keeps for itself over a view, in the view's coordinates: the camera, and

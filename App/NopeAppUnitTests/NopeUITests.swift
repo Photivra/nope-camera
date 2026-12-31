@@ -302,9 +302,9 @@ struct CameraLayoutTests {
         // The controls start 8 points under the system's area in the strip: the closed iPhone Duo's
         // camera and clock, as iOS lists them; an area over the picture doesn't count.
         let camera = CGRect(x: 400, y: 29, width: 37, height: 37), clock = CGRect(x: 382, y: 0, width: 84, height: 170)
-        #expect(CameraLayout.sideStripStatusHeight(regions: [camera, clock], width: 466) == 178)
-        #expect(CameraLayout.sideStripStatusHeight(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == 182)
-        #expect(CameraLayout.sideStripStatusHeight(regions: [], width: 466) == 182)
+        #expect(CameraLayout.sideStripClockBottom(regions: [camera, clock], width: 466) == 170)
+        #expect(CameraLayout.sideStripClockBottom(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == nil)
+        #expect(CameraLayout.sideStripClockBottom(regions: [], width: 466) == nil)
         #expect(CameraLayout.sideStripShutter == 60)
         #expect(CameraLayout.sideStripLowerHeight(hasPause: false, gap: 8) == 156)
         // With Pause in the strip the part is one button taller.
@@ -322,6 +322,47 @@ struct CameraLayoutTests {
         #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 536, upperHeight: 220, upperCount: 4) == 8)
         // Never more than 16.
         #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 900, upperHeight: 132, upperCount: 3) == 16)
+    }
+
+    /// The clock's height in the side strip: kept while the clock is hidden, and right at a start in clean
+    /// view, whether iOS hides the status bar before its first report or after it.
+    @Test func sideStripKeepsTheClocksHeight() {
+        typealias Report = SideStripStatus.Report
+        let closed = CGSize(width: 466, height: 678), book = CGSize(width: 951, height: 669)
+        let clockOnClosed = Report(regions: [CGRect(x: 382, y: 0, width: 84, height: 170)], size: closed)
+        let clockOnBook = Report(
+            regions: [CGRect(x: 677, y: 21, width: 58, height: 37), CGRect(x: 867, y: 0, width: 84, height: 124)], size: book)
+        let noneOnClosed = Report(regions: [], size: closed)
+        let noneOnBook = Report(regions: [CGRect(x: 677, y: 21, width: 58, height: 37)], size: book)
+        // An iPhone held sideways is no open iPhone Duo.
+        #expect(Report(regions: [], size: CGSize(width: 678, height: 466)).isOpenBook == false)
+        #expect(SideStripStatus().height == 182)
+
+        // Started in clean view, open: the same height with the clock reported first and without it.
+        for reports in [[clockOnBook, noneOnBook], [noneOnBook], [noneOnBook, clockOnBook]] {
+            var status = SideStripStatus()
+            for report in reports { status.update(report, showsControls: false) }
+            #expect(status.height == 132)
+            status.update(clockOnBook, showsControls: true)
+            #expect(status.height == 132)
+        }
+
+        var status = SideStripStatus()
+        status.update(noneOnClosed, showsControls: false)
+        #expect(status.height == 182)
+        status.update(clockOnClosed, showsControls: true)
+        #expect(status.height == 178)
+        // A shorter area while the controls are hidden, and none, also in Night Mode with the controls.
+        status.update(Report(regions: [CGRect(x: 382, y: 0, width: 84, height: 90)], size: closed), showsControls: false)
+        #expect(status.height == 178)
+        status.update(noneOnClosed, showsControls: true)
+        #expect(status.height == 178)
+        // Opened while the clock is hidden, and closed again.
+        status.update(noneOnBook, showsControls: false)
+        #expect(status.height == 132)
+        status.update(clockOnBook, showsControls: true)
+        status.update(noneOnClosed, showsControls: false)
+        #expect(status.height == 182)
     }
 
     @Test func bandsFitBelowThePictureOnALargePhoneButOverlayOnA47InchPhone() {

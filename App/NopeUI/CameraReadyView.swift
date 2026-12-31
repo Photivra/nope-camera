@@ -153,8 +153,8 @@ struct CameraReadyView: View {
     private var trailingInset: CGFloat { keptBarInsets.trailing }
 
     /// The height the system's clock takes at the top of the side strip, in points
-    /// (``CameraLayout/sideStripStatusHeight(regions:width:)``).
-    @State private var sideStripStatusHeight = CameraLayout.sideStripStatusHeight(regions: [], width: 0)
+    /// (``SideStripStatus``).
+    @State private var sideStripStatus = SideStripStatus()
 
     /// The height of the lens row's controls, measured without the row's insets.
     @State private var lensControlsHeight: CGFloat = NopeSize.minTarget
@@ -624,12 +624,12 @@ struct CameraReadyView: View {
         .background {
             // Over the whole screen: the system's areas are listed only for a view they reach into.
             Color.clear
-                .onGeometryChange(for: CGFloat.self) {
-                    CameraLayout.sideStripStatusHeight(regions: CameraLayout.reservedRegions(of: $0), width: $0.size.width)
+                .onGeometryChange(for: SideStripStatus.Report.self) {
+                    SideStripStatus.Report(regions: CameraLayout.reservedRegions(of: $0), size: $0.size)
                 } action: {
-                    // While the controls are hidden the status bar is too, and iOS shortens the
-                    // clock's area: the last height is kept, so they come back where they were.
-                    if showsControls { sideStripStatusHeight = $0 }
+                    // While the controls are hidden the status bar is too, and iOS leaves the
+                    // clock's area out: the last height is kept, so they come back where they were.
+                    sideStripStatus.update($0, showsControls: showsControls)
                 }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -1554,7 +1554,7 @@ struct CameraReadyView: View {
                 // strip, so the picture keeps the whole safe area.
                 controlColumn
                     .frame(width: trailingInset)
-                    .padding(.top, sideStripStatusHeight)
+                    .padding(.top, sideStripStatus.height)
                     // The buttons stand midway between the picture and the screen's edge.
                     .offset(x: columnControlsOffset)
             } else {
