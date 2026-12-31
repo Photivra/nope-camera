@@ -142,6 +142,13 @@ struct MoviePreparer: Sendable {
     struct Attempt: Equatable, Sendable {
         /// The file that passed, or `nil` when neither the recording nor a copy did.
         let passed: Prepared?
+
+        /// Creates what the checks found.
+        ///
+        /// - Parameter passed: The file that passed, or `nil`.
+        init(passed: Prepared?) {
+            self.passed = passed
+        }
     }
 
     /// Checks a recording and copies it when it has to, and asks the person nothing: so two files can
