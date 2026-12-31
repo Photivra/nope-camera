@@ -3597,7 +3597,8 @@ used); the device `iPhone`, `iPad`, `both` or
 | Settings | Dim After row in view, Never with its note | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | Dim After row in view, Never with its note | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testDimAfterRowAtTheLargestTextSizeAndRightToLeft` |
 | Settings | subject too close, Too Close Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheTooCloseHintSwitch` |
-| Settings | Overlay Opacity, at the default and at 40% | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPage` |
+| Settings | Overlay Opacity, at the default | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPage` |
+| Settings | Overlay Opacity at 40% | default | left to right | dark | both | all but Dynamic Type (default size), contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPage` |
 | Settings | Overlay Opacity at 40% | largest | right to left | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPageAtTheLargestTextSize` |
 | Settings | Manual Controls, ISO just hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testHidingAManualControlTakesItOutOfTheRow` |
 | Settings | Manual Controls with one control left | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheLastManualControlStaysOn` |
@@ -5420,6 +5421,25 @@ at the default size, in `testVideoRecordsAndReturnsToPhoto`, on two conditions, 
 With the Frame Rate and Timecode rows in view, the first audit at the largest size reported
 "Dynamic Type font sizes are unsupported" with no element; the second didn't, so the test passes
 under the rule above. If either test fails, the exception is withdrawn.
+
+#### The Overlay Opacity page's text size
+
+At the default text size the audit reported "Use the Default (90%)", the button Settings › Manual
+Controls › Overlay Opacity shows while another opacity is chosen, as "Dynamic Type font sizes are
+partially unsupported" (iPhone 18 Pro Simulator, iOS 27.2, Xcode 27.3; issue #446). The cause wasn't
+found. By the maintainer's decision of 2026-12-30 the Dynamic Type check alone is left out of
+`testOverlayOpacityPage` where the page is at 40%; every other check stays there, and the page at the
+default opacity, without the button, is audited in full. The condition is
+`testOverlayOpacityDefaultButtonGrowsAtEveryTextSize`: at each of the nine text sizes the button is
+higher than at the size before, holds every line of its text and stays inside the window. Heights in
+points, on that Simulator:
+
+| | L | XL | XXL | XXXL | AX M | AX L | AX XL | AX XXL | AX XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| the button's row | 52 | 54 | 56 | 59 | 63.7 | 69.7 | 126 | 142.3 | 155.3 |
+| its text | 22 | 24 | 26 | 29 | 34 | 40 | 96 | 112.1 | 125.2 |
+
+If that test fails, the exception is withdrawn.
 
 #### The switch rows in Video settings
 
