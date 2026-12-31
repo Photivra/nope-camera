@@ -78,6 +78,38 @@ struct UnrecognizedPhotoEntriesTests {
         for violation in blocked { #expect(!MetadataVerifier.isUnrecognized(violation, allowlist: list), "\(violation)") }
     }
 
+    /// Privacy: a detail the package knows is blocked in its XMP form too, as an element or as an
+    /// attribute. Only a property no list names is kept.
+    @Test func aKnownDetailWrittenAsXMPIsBlocked() {
+        typealias Name = MetadataAllowlist.XMPName
+        let exif = "http://ns.adobe.com/exif/1.0/", tiff = "http://ns.adobe.com/tiff/1.0/", exifEX = "http://cipa.jp/exif/1.0/"
+        let known = [
+            Name(exif, "GPSLatitude"), Name(exif, "GPSNewTag"), Name(exif, "DateTimeOriginal"), Name(exif, "UserComment"),
+            Name(tiff, "Make"), Name(tiff, "Model"), Name(exifEX, "BodySerialNumber"), Name(exifEX, "LensModel"),
+            Name("http://ns.adobe.com/exif/1.0/aux/", "SerialNumber"), Name("http://ns.adobe.com/xap/1.0/mm/", "DocumentID"),
+            Name(MetadataPlan.xmpNamespace, "MetadataDate"), Name(MetadataPlan.dublinCoreNamespace, "title"),
+            Name(MetadataPlan.photoshopNamespace, "City"), Name("http://ns.adobe.com/xap/1.0/rights/", "Owner"),
+            Name("http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/", "Location"),
+            Name("http://iptc.org/std/Iptc4xmpExt/2008-02-29/", "PersonInImage"),
+            Name("", "exif:GPSLongitude"), Name("", "tiff:Model"), Name("", "xmpMM:InstanceID"), Name("", "aux:OwnerName"),
+        ]
+        let unknown = [
+            Name(exif, "PixelXDimension"), Name(tiff, "Orientation"), Name(exifEX, "Gamma"), Name("http://example.com/", "GPSLatitude"),
+            Name("", "new:GPSLatitude"), Name("", "exif:PixelYDimension"), Name("", "NoPrefix"),
+        ]
+        let list = Self.plan(.kept).allowlist(for: .heif, signed: false)
+        for name in known {
+            #expect(MetadataVerifier.isKnownXMPProperty(name), "\(name)")
+            #expect(!MetadataVerifier.isUnrecognized(.unexpectedXMPProperty(name), allowlist: list), "\(name)")
+        }
+        for name in unknown {
+            #expect(!MetadataVerifier.isKnownXMPProperty(name), "\(name)")
+            #expect(MetadataVerifier.isUnrecognized(.unexpectedXMPProperty(name), allowlist: list), "\(name)")
+        }
+        // The names are the tags' own: one with a switch, one that no switch turns on.
+        #expect(MetadataVerifier.blockedXMPNames.contains("LensModel") && MetadataVerifier.blockedXMPNames.contains("ImageUniqueID"))
+    }
+
     @Test func theDetailsMarkWhatIsNotRecognized() {
         let plan = Self.plan(.kept)
         let list = plan.allowlist(for: .raw, signed: false)
