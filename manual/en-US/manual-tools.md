@@ -17,7 +17,7 @@ only what this lens supports.
 
 ## Where it is {#where}
 
-With Manual Controls on, tap **{ui:Manual Tools}**, the last button of the readouts.
+With Manual Controls on, tap **{ui:Manual Tools}**, at the end of the controls.
 Tap **{ui:Done}** to close it.
 
 ## Set All Controls to Auto {#auto}

@@ -144,6 +144,8 @@ AC: no pill duplicates what the strip or the Manual Controls button shows; the L
 
 ### 3.4 Manual Controls button, readouts and dials
 
+**Changed in 1.3.0** ([manual-controls-1.3.md](manual-controls-1.3.md); issue #442): the controls are one sliding row in the order ISO, shutter, aperture, exposure compensation, focus, white balance, the dial is one line, and the meter scale is above the row. That page replaces the text below on `ManualReadoutRow`, `ControlReadout`, `ControlDial` and the "A" and "M" letters; the Manual Controls button, the list at accessibility sizes and what hides the row are unchanged.
+
 **Changed in 1.1.0** ([release-1.1-final.md](release-1.1-final.md), sections 2A, 2B and 16): each readout is as wide as its control's widest value, so the row doesn't move as values change; the row's last button opens Manual Tools (formerly Pro Tools, `ManualToolsSheet.swift`) in one tap, with the sliders symbol and the identifier `manualRowManualTools`; All Auto is Set All Controls to Auto, the first row of Manual Tools; Done is in the sheet's top bar. The 1.0.0 text below names the parts as they were.
 
 Figures: `camera-manual`, `manual-iso`, `manual-shutter`, `manual-wb`, `manual-focus`, `manual-aperture`, `manual-more`, `manual-night`, `manual-pro-tools`, `camera-exposure`.

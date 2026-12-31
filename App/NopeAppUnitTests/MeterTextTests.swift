@@ -32,8 +32,7 @@ struct MeterTextTests {
         #expect(MeterText.number(0.2) == "+0.2")
     }
 
-    @Test func theScaleLabelsRunFromMinusThreeToPlusThree() {
-        #expect(MeterLine.labeledStops == [-3, -2, -1, 0, 1, 2, 3])
+    @Test func theScalesEndsHaveTheirSigns() {
         #expect(MeterText.stop(-3) == "-3")
         #expect(MeterText.stop(0) == "0")
         #expect(MeterText.stop(3) == "+3")
@@ -149,6 +148,8 @@ struct MeterTextTests {
     @Test func theViewsDraw() {
         for offset in [-4.7, -1, 0, 1.3, 4.7] {
             #expect(ImageRenderer(content: MeterScale(offset: offset).frame(width: 360)).uiImage != nil)
+            let scale = MeterScale(offset: offset).frame(width: 360).fixedSize(horizontal: false, vertical: true)
+            #expect(ImageRenderer(content: scale).uiImage?.size.height == MeterScale.height)
             #expect(ImageRenderer(content: MeterRow(offset: offset).frame(width: 360)).uiImage != nil)
         }
         #expect(

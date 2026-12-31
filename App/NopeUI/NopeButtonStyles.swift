@@ -882,8 +882,8 @@ public struct NopeButtonGallery: View {
                             .disabled(true)
                     }
                     flow(sideBySide: true) {
-                        readout(mode: "A", value: "ISO 100", isOpen: false)
-                        readout(mode: "M", value: "1/250", isOpen: true)
+                        readout(.automatic, label: "ISO", value: "100", isOpen: false)
+                        readout(.set, label: nil, value: "1/250", isOpen: true)
                     }
                 }
                 section("Pill") {
@@ -1039,15 +1039,18 @@ public struct NopeButtonGallery: View {
         }
     }
 
-    /// A manual readout: the mode letter over the value.
+    /// A manual control of the row.
     ///
     /// - Parameters:
-    ///   - mode: "A" or "M".
+    ///   - look: How the control looks.
+    ///   - label: The small name before the value, or `nil`.
     ///   - value: The value.
     ///   - isOpen: Whether its dial is open.
-    private func readout(mode: String, value: String, isOpen: Bool) -> some View {
-        Button {} label: { GalleryReadoutLabel(mode: mode, value: value) }
-            .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
+    private func readout(_ look: ManualControlLook, label: String?, value: String, isOpen: Bool) -> some View {
+        Button {} label: {
+            ManualControlValue(look: look, label: label, text: ReadoutText(value: value), widest: ReadoutText(value: value))
+        }
+        .buttonStyle(ManualControlStyle(look: look, isOpen: isOpen, isDimmed: false))
     }
 }
 
@@ -1134,33 +1137,6 @@ struct DisabledIncreasedContrastSample: View {
         .buttonStyle(NopeRowButtonStyle())
         .disabled(true)
         .accessibilityIdentifier("disabledIncreasedContrast.\(kind.rawValue)")
-    }
-}
-
-/// A sample manual readout's content in the gallery: the mode letter over the value.
-struct GalleryReadoutLabel: View {
-    /// "A" or "M".
-    let mode: String
-
-    /// The value.
-    let value: String
-
-    /// Creates the readout's content.
-    ///
-    /// - Parameters:
-    ///   - mode: "A" or "M".
-    ///   - value: The value.
-    init(mode: String, value: String) {
-        self.mode = mode
-        self.value = value
-    }
-
-    /// The mode letter over the value.
-    var body: some View {
-        VStack(spacing: NopeSpace.xxs) {
-            Text(verbatim: mode).font(NopeFont.readoutMode)
-            Text(verbatim: value).font(NopeFont.tileName)
-        }
     }
 }
 #endif

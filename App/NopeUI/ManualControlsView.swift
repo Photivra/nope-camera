@@ -1,21 +1,22 @@
 import NopeCore
 import SwiftUI
 
-/// The manual controls' readout row on the picture's lower edge, shown only while manual
-/// controls are on (docs/design/BUILD-SPEC.md, 3.4): six readouts in a fixed order
-/// (`ManualControl`), each with A or M over the value in use, then the Manual Tools button
-/// (``ManualToolsButton``; docs/design/release-1.1-final.md, sections 2B and 16).
+/// The manual controls' row on the picture's lower edge, shown only while manual controls are on
+/// (issue #442; docs/design/manual-controls-1.3.md): one line of at most six controls in a fixed order
+/// (``ManualControlRow/order``), each showing the value in use, then the Manual Tools button
+/// (``ManualToolsButton``).
 ///
-/// Each readout is as wide as its control's widest value (``SlotValue/widestText(for:in:)``;
-/// design 2A), so the row holds still while values change: in changing light with every control
-/// on A, when a control moves between A and manual, and when the lens changes.
+/// Each control is as wide as its widest value (``SlotValue/widestText(for:in:)``), so the row holds
+/// still while values change, when a control moves between Auto and by hand, and when the lens changes.
+/// Where all of them fit they share the width; otherwise the row slides sideways, and Manual Tools
+/// stays in place.
 ///
-/// Pressing a readout opens its dial (``ControlDial``) above the row and fills the readout white;
-/// pressing it again closes the dial. A control the lens can't set stays in its place. The camera
-/// hides the row while a series runs, and at accessibility text sizes ``ManualControlsList``
-/// replaces it. Every value and rule comes from `ManualControlsModel`.
+/// Pressing a control opens its dial (``ControlDial``) above the row and draws a ring around it;
+/// pressing it again closes the dial. The camera hides the row while a series runs, and at
+/// accessibility text sizes ``ManualControlsList`` replaces it. Every value and rule comes from
+/// `ManualControlsModel`.
 ///
-/// VoiceOver reads the row as the container "Manual Controls"; each readout is adjustable
+/// VoiceOver reads the row as the container "Manual Controls"; each control is adjustable
 /// (docs/design/ACCESSIBILITY.md, row 8).
 struct ManualReadoutRow: View {
     /// The camera model.
@@ -27,7 +28,7 @@ struct ManualReadoutRow: View {
     /// Whether Manual Tools is shown; the camera screen presents it.
     @Binding var showsManualTools: Bool
 
-    /// Creates the readout row.
+    /// Creates the row.
     ///
     /// - Parameters:
     ///   - model: The camera model.
@@ -39,281 +40,167 @@ struct ManualReadoutRow: View {
         _showsManualTools = showsManualTools
     }
 
-    /// The row, or two rows when even the readouts' compact forms don't fit side by side (narrow
-    /// screens, larger text). Values never break inside a number.
-    ///
-    /// With the shutter or ISO set by hand, the meter scale shows under the readouts
-    /// (``MeterScale``; release-1.1.md, 36.2).
+    /// The row. With the shutter or ISO set by hand, the meter scale (``MeterScale``) shows over it, so
+    /// the controls keep their places when it appears.
     var body: some View {
-        VStack(spacing: NopeSpace.xxs) {
-            ReadoutRowLayout(spacing: NopeSpace.xxs) {
-                readouts(ManualControl.allCases)
-                ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools)
-            }
+        VStack(spacing: NopeSpace.xs) {
             if model.manual.showsMeterScale, let reading = model.manual.reading {
                 MeterScale(offset: reading.exposureOffset)
             }
+            HStack(spacing: NopeSpace.xs) {
+                SlidingControls(model: model, controls: ManualControlRow.order, openControl: $openControl)
+                ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools)
+                    .frame(width: NopeSize.minTarget)
+            }
         }
+        .frame(maxWidth: ManualControlRow.maxWidth)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Manual Controls", bundle: .module, comment: "Switch that shows manual exposure controls on the camera screen."))
     }
+}
 
-    /// The readouts of some controls.
+/// The controls themselves: side by side where they fit, otherwise a row that slides, with a fade at
+/// the end where more follow. Opening a control that is out of sight, or under the fade, slides the
+/// row to it.
+struct SlidingControls: View {
+    /// The camera model.
+    let model: CameraModel
+
+    /// The controls shown, in order.
+    let controls: [ManualControl]
+
+    /// The control whose dial is open, or `nil`.
+    @Binding var openControl: ManualControl?
+
+    /// The width the controls have, in points; 0 before it is measured.
+    @State private var available: CGFloat = 0
+
+    /// Where the controls are now.
+    @State private var places = ControlPlaces()
+
+    /// Whether Reduce Motion is on.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Creates the controls.
     ///
-    /// - Parameter controls: The controls, in order.
-    private func readouts(_ controls: [ManualControl]) -> some View {
-        ForEach(controls, id: \.self) { control in
-            ControlReadout(model: model, control: control, isOpen: openControl == control) {
-                openControl = openControl == control ? nil : control
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - controls: The controls shown, in order.
+    ///   - openControl: The control whose dial is open.
+    init(model: CameraModel, controls: [ManualControl], openControl: Binding<ManualControl?>) {
+        self.model = model
+        self.controls = controls
+        _openControl = openControl
+    }
+
+    /// The controls' places in the visible part of the row, kept by reference, because they change with
+    /// every point the row slides and nothing is drawn from them.
+    final class ControlPlaces {
+        /// Each control's extent along the row, in points from the visible part's start.
+        var extents: [ManualControl: ClosedRange<CGFloat>] = [:]
+
+        /// Creates an empty record.
+        init() {}
+    }
+
+    /// The row. It is laid out a little larger than it takes up, so that the ring around an open control
+    /// isn't cut at its edges.
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView(.horizontal) {
+                ManualControlRowLayout(spacing: NopeSpace.xs, available: available) {
+                    ForEach(controls, id: \.self) { control in
+                        ControlReadout(
+                            model: model, control: control, isOpen: openControl == control,
+                            isDimmed: openControl != nil && openControl != control
+                        ) {
+                            openControl = openControl == control ? nil : control
+                        }
+                        .id(control)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .scrollView(axis: .horizontal)) } action: { frame in
+                            let start = frame.minX - ManualControlRow.ringRoom
+                            places.extents[control] = start...(start + frame.width)
+                        }
+                    }
+                }
+                .padding(ManualControlRow.ringRoom)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .fixedSize(horizontal: false, vertical: true)
+            .edgeFade(axis: .horizontal, length: ManualControlRow.fade)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                available = max($0 - 2 * ManualControlRow.ringRoom, 0)
+            }
+            .padding(-ManualControlRow.ringRoom)
+            .onChange(of: openControl) { _, opened in
+                guard let opened, let extent = places.extents[opened] else { return }
+                let shown = controls.compactMap { places.extents[$0] }
+                guard !ManualControlRow.isInSight(extent, among: shown, visible: available) else { return }
+                withAnimation(NopeMotion.select(reduceMotion: reduceMotion)) {
+                    reader.scrollTo(opened, anchor: .center)
+                }
             }
         }
     }
 }
 
-/// The readout row's arrangement: the readouts side by side, then the Manual Tools button at
-/// ``NopeSize/minTarget``, filling the width offered.
+/// The controls side by side at the widths ``ManualControlRow/widths(needs:available:spacing:)`` gives.
 ///
-/// Every size it reads is a readout's size with its control's widest value
-/// (``SlotValue/widestText(for:in:)``), not with the value in use: ``ReadoutValueLayout`` answers
-/// the widest value's ideal and narrowest widths, and ``ReportsNarrowestWidth`` reports the
-/// widest value's narrowest form. So the arrangement is chosen once for the row's width and text
-/// size and is kept for every value (docs/design/release-1.1-final.md, section 2A; decision 111),
-/// and the widths are worked out again only when the width, the text size or the device's lenses
-/// change.
-///
-/// The readouts share the width equally; a readout whose widest value needs more than its share
-/// (its ideal width plus ``NopeSpace/xxs``) gets what it needs and the others share the rest
-/// equally, as the design's flexible row does (docs/design/screens/drive-astro). A readout's
-/// ideal width keeps its widest value 8 points from the tile's sides; where the row has less
-/// room, the readouts give up first that inset, gradually and together at equal widths (down to
-/// 4 points), then their values are scaled to 85% (``ReadoutValueLayout``; docs/design/release-1.1.md,
-/// 25.2). Only when even the narrowest forms
-/// don't fit together do the readouts take two rows of four equal cells: the first four
-/// readouts, then the rest and the Manual Tools button.
-///
-/// It is a layout rather than `ViewThatFits` over an `HStack` and a `Grid`, so the readouts get
-/// exactly equal widths whenever they fit, the button keeps its own width, and one row is chosen
-/// whenever the values fit (docs/design/screens/camera-manual, a 402-point iPhone).
-struct ReadoutRowLayout: Layout {
-    /// The space between views, in points.
+/// A control's need is its ideal width, which it measures with its widest value
+/// (``ManualControlValue``), not with the value in use, so no value moves the row.
+struct ManualControlRowLayout: Layout {
+    /// The space between two controls, in points.
     let spacing: CGFloat
 
-    /// How many cells each of the two rows has.
-    static let cellsPerRow = 4
+    /// The width the controls have, in points; 0 before it is measured.
+    let available: CGFloat
 
     /// Creates the layout.
     ///
-    /// - Parameter spacing: The space between views, in points.
-    init(spacing: CGFloat) {
+    /// - Parameters:
+    ///   - spacing: The space between two controls, in points.
+    ///   - available: The width the controls have, in points.
+    init(spacing: CGFloat, available: CGFloat) {
         self.spacing = spacing
+        self.available = available
     }
 
-    /// How the views are arranged at one width.
-    struct Arrangement: Equatable {
-        /// Whether everything is in one row.
-        let isOneRow: Bool
-        /// The width of a readout, in points: the equal share of the readouts that need no more
-        /// than it, or the width of every cell in two rows.
-        let cellWidth: CGFloat
-        /// Each readout's width in one row, in points, in order; empty in two rows.
-        let cellWidths: [CGFloat]
-        /// The height of a row, in points.
-        let rowHeight: CGFloat
-        /// The whole size.
-        let size: CGSize
-
-        /// Creates an arrangement.
-        ///
-        /// - Parameters:
-        ///   - isOneRow: Whether everything is in one row.
-        ///   - cellWidth: The width of a readout, in points.
-        ///   - cellWidths: Each readout's width in one row, in points; empty in two rows.
-        ///   - rowHeight: The height of a row, in points.
-        ///   - size: The whole size, in points.
-        init(isOneRow: Bool, cellWidth: CGFloat, cellWidths: [CGFloat] = [], rowHeight: CGFloat, size: CGSize) {
-            self.isOneRow = isOneRow
-            self.cellWidth = cellWidth
-            self.cellWidths = cellWidths
-            self.rowHeight = rowHeight
-            self.size = size
-        }
-    }
-
-    /// The arrangement for some ideal sizes in a width.
+    /// The controls' widths.
     ///
-    /// One row is tried with each readout's ideal width first (its value with 8 points on each
-    /// side, docs/design/release-1.1.md, 25.2); then, if `minimums` are given, with every value
-    /// whole at the largest common inset from 8 down to 4 points that equal shares hold (or at 4,
-    /// the longest value growing past its share); then with each readout's narrowest form (the
-    /// value scaled to 85%, at 4 points: ``ReadoutValueLayout``). Only when none of
-    /// these fit do the readouts take two rows.
+    /// - Parameter subviews: The controls.
+    private func widths(_ subviews: Subviews) -> [CGFloat] {
+        ManualControlRow.widths(
+            needs: subviews.map { $0.sizeThatFits(.unspecified).width }, available: available, spacing: spacing)
+    }
+
+    /// The row's size: all the controls with the gaps between them.
     ///
     /// - Parameters:
-    ///   - ideals: The views' ideal sizes; the last is the Manual Tools button.
-    ///   - minimums: The readouts' narrowest sizes, in the same order (the button's is not used), or
-    ///     `nil` to try the ideal widths only.
-    ///   - width: The width offered, or `nil` for the ideal width.
-    ///   - spacing: The space between views, in points.
-    static func arrangement(ideals: [CGSize], minimums: [CGSize]? = nil, width: CGFloat?, spacing: CGFloat) -> Arrangement {
-        let readoutCount = max(ideals.count - 1, 0)
-        let needs = ideals.dropLast().map { $0.width + NopeSpace.xxs }
-        let widest = needs.max() ?? NopeSpace.xxs
-        let rowHeight = ideals.map(\.height).max() ?? 0
-        let fixedWidth = NopeSize.minTarget + spacing * CGFloat(readoutCount)
-        let oneRowWidth = widest * CGFloat(readoutCount) + fixedWidth
-        let available = width.flatMap { $0.isFinite ? $0 : nil } ?? oneRowWidth
-        let total = available - fixedWidth
-        for tier in tiers(needs: needs, ideals: ideals, minimums: minimums, total: total) where tier.reduce(0, +) <= total {
-            let (share, widths) = sharedWidths(needs: tier, total: total)
-            return Arrangement(
-                isOneRow: true, cellWidth: share, cellWidths: widths, rowHeight: rowHeight,
-                size: CGSize(width: available, height: rowHeight))
-        }
-        let narrowest = minimums.map { Array($0.prefix(readoutCount)).map(\.width).max() ?? 0 } ?? widest
-        let columns = CGFloat(cellsPerRow)
-        let cell = max((available - spacing * (columns - 1)) / columns, narrowest)
-        let totalWidth = cell * columns + spacing * (columns - 1)
-        return Arrangement(
-            isOneRow: false, cellWidth: cell, rowHeight: rowHeight,
-            size: CGSize(width: totalWidth, height: rowHeight * 2 + spacing))
-    }
-
-    /// The readouts' needs to try for one row, roomiest first: the ideal widths with a margin;
-    /// then, with `minimums`, every value whole in equal shares at the largest common inset from 8
-    /// down to 4 points that an equal share holds (the insets give way gradually and the widths
-    /// stay equal: design 25.2, BUILD-SPEC.md 3.4), or, where no equal share holds a value at 4
-    /// points, every value whole at 4 points, the longest growing past the share as the flexible
-    /// row allows; then each readout's narrowest form.
-    ///
-    /// - Parameters:
-    ///   - needs: The ideal widths with their margin, in points.
-    ///   - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side;
-    ///     the last is the Manual Tools button.
-    ///   - minimums: The readouts' narrowest sizes, or `nil`.
-    ///   - total: The width the readouts share, in points.
-    /// - Returns: The needs of each try.
-    static func tiers(
-        needs: [CGFloat], ideals: [CGSize], minimums: [CGSize]?, total: CGFloat
-    ) -> [[CGFloat]] {
-        guard let minimums, minimums.count >= needs.count else { return [needs] }
-        let narrowest = needs.indices.map { minimums[$0].width }
-        let whole = { (inset: CGFloat) in wholeValues(ideals: ideals, narrowest: narrowest, inset: inset) }
-        let share = total / CGFloat(max(needs.count, 1))
-        return [needs, whole(largestInset(share: share, needs: whole))] + [narrowest]
-    }
-
-    /// Each readout's width with its value whole and `inset` points on each side, and at least its
-    /// narrowest width.
-    ///
-    /// - Parameters:
-    ///   - ideals: The views' ideal sizes, with ``ReadoutValueLayout/preferredInset`` on each side.
-    ///   - narrowest: The readouts' narrowest widths, in points.
-    ///   - inset: The inset, in points, from 4 to 8.
-    static func wholeValues(ideals: [CGSize], narrowest: [CGFloat], inset: CGFloat) -> [CGFloat] {
-        let given = 2 * (ReadoutValueLayout.preferredInset - inset)
-        return narrowest.indices.map { max(ideals[$0].width - given, narrowest[$0]) }
-    }
-
-    /// The largest inset from ``ReadoutValueLayout/preferredInset`` down to
-    /// ``ReadoutValueLayout/minimumInset`` at which every need fits `share`, to a hundredth of a
-    /// point; the smallest inset when none does.
-    ///
-    /// - Parameters:
-    ///   - share: An equal share of the row, in points.
-    ///   - needs: The readouts' needs at an inset.
-    static func largestInset(share: CGFloat, needs: (CGFloat) -> [CGFloat]) -> CGFloat {
-        func fits(_ inset: CGFloat) -> Bool { (needs(inset).max() ?? 0) <= share }
-        var low = ReadoutValueLayout.minimumInset, high = ReadoutValueLayout.preferredInset
-        if fits(high) { return high }
-        guard fits(low) else { return low }
-        // The needs grow with the inset, so the largest that fits is found by halving.
-        while high - low > 0.01 {
-            let middle = (low + high) / 2
-            if fits(middle) { low = middle } else { high = middle }
-        }
-        return low
-    }
-
-    /// The readouts' widths in one row: an equal share of the total, except that a readout that
-    /// needs more than the share gets what it needs and the others share the rest, repeated
-    /// until every readout has at least what it needs.
-    ///
-    /// - Parameters:
-    ///   - needs: Each readout's ideal width plus ``NopeSpace/xxs``, in points; their sum is at
-    ///     most `total`.
-    ///   - total: The width the readouts share, in points.
-    /// - Returns: The share of the readouts that need no more than it, and every readout's width.
-    static func sharedWidths(needs: [CGFloat], total: CGFloat) -> (share: CGFloat, widths: [CGFloat]) {
-        var fixed = Set<Int>()
-        var share = total / CGFloat(max(needs.count, 1))
-        while true {
-            let grown = needs.indices.filter { !fixed.contains($0) && needs[$0] > share }
-            guard !grown.isEmpty else { break }
-            fixed.formUnion(grown)
-            let left = needs.count - fixed.count
-            guard left > 0 else { break }
-            share = (total - fixed.map { needs[$0] }.reduce(0, +)) / CGFloat(left)
-        }
-        let widths = needs.indices.map { fixed.contains($0) ? needs[$0] : share }
-        return (share, widths)
-    }
-
-    /// The row's size for the width offered.
-    ///
-    /// - Parameters:
-    ///   - proposal: The offered size.
-    ///   - subviews: The readouts, then the Manual Tools button.
+    ///   - proposal: Unused; the width comes from ``available``.
+    ///   - subviews: The controls.
     ///   - cache: Unused.
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard !subviews.isEmpty else { return .zero }
-        let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
-        return Self.arrangement(
-            ideals: ideals, minimums: Self.minimums(subviews), width: proposal.width, spacing: spacing).size
+        let widths = widths(subviews)
+        return CGSize(
+            width: widths.reduce(0, +) + spacing * CGFloat(max(widths.count - 1, 0)),
+            height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
     }
 
-    /// The views' narrowest sizes: the narrowest width a readout reports
-    /// (``ReadoutNarrowestWidth``, its narrowest form, ``ReadoutValueLayout``) and at least what it
-    /// answers when offered no width (``NopeSize/minTarget``).
-    ///
-    /// - Parameter subviews: The readouts, then the Manual Tools button.
-    static func minimums(_ subviews: Subviews) -> [CGSize] {
-        subviews.map { subview in
-            let offeredNone = subview.sizeThatFits(ProposedViewSize(width: 0, height: nil))
-            return CGSize(width: max(subview[ReadoutNarrowestWidth.self], offeredNone.width), height: offeredNone.height)
-        }
-    }
-
-    /// Places the readouts and the Manual Tools button.
+    /// Places the controls from the leading end.
     ///
     /// - Parameters:
     ///   - bounds: The row's rectangle.
-    ///   - proposal: The offered size.
-    ///   - subviews: The readouts, then the Manual Tools button.
+    ///   - proposal: Unused.
+    ///   - subviews: The controls.
     ///   - cache: Unused.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard !subviews.isEmpty else { return }
-        let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
-        let arrangement = Self.arrangement(
-            ideals: ideals, minimums: Self.minimums(subviews), width: bounds.width, spacing: spacing)
-        var oneRowX = bounds.minX
-        for (index, subview) in subviews.enumerated() {
-            let isButton = index == subviews.count - 1
-            let column = arrangement.isOneRow ? index : index % Self.cellsPerRow
-            let row = arrangement.isOneRow ? 0 : index / Self.cellsPerRow
-            let width: CGFloat
-            let x: CGFloat
-            if arrangement.isOneRow {
-                width = isButton ? NopeSize.minTarget : arrangement.cellWidths[index]
-                x = oneRowX
-                oneRowX += width + spacing
-            } else {
-                width = arrangement.cellWidth
-                x = bounds.minX + CGFloat(column) * (arrangement.cellWidth + spacing)
-            }
-            let origin = CGPoint(x: x, y: bounds.minY + CGFloat(row) * (arrangement.rowHeight + spacing))
+        var x = bounds.minX
+        for (subview, width) in zip(subviews, widths(subviews)) {
             subview.place(
-                at: origin, anchor: .topLeading,
-                proposal: ProposedViewSize(width: width, height: arrangement.rowHeight))
+                at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading,
+                proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width + spacing
         }
     }
 }
@@ -321,7 +208,7 @@ struct ReadoutRowLayout: Layout {
 /// The last button of the readout row: opens Manual Tools in one tap (exposure mode, metering,
 /// the Light Meter, the locks and the live aids; docs/design/release-1.1-final.md, sections 2B
 /// and 16). It shows the sliders symbol, because it opens one thing and a menu's ellipsis would
-/// promise more (decision 115). In the row it is a 44-point tile with the symbol only; in the
+/// promise more (decision 115). In the row, at whose end it stays while the controls slide, it is a 44-point tile with the symbol only; in the
 /// list of the largest text sizes (``CameraLayout/scrolling``) it is a full-width row with its
 /// name.
 ///
@@ -384,16 +271,15 @@ struct ManualToolsButton: View {
     }
 }
 
-/// One readout of the manual controls row: A or M over the value in use, in a tile
-/// (``NopeTileStyle``) that is filled white while its dial is open.
+/// One control of the row: its value in a tile that shows who sets it (``ManualControlLook``).
 ///
 /// For VoiceOver it is one adjustable element: swipe up or down steps the value without opening
 /// the dial, double-tap opens its dial, and actions switch it between Auto and Manual or set
 /// every control to Auto, as Manual Tools' first button does (AGENTS.md, "Manual controls are
-/// adjustable elements"; docs/design/release-1.1-final.md, section 2B).
+/// adjustable elements"). Touching and holding a control set by hand puts it back on Auto; Auto on the
+/// dial and the VoiceOver action do the same, so nothing needs the hold.
 ///
-/// The tile is measured with its control's widest value (``SlotValue/widestText(for:in:)``), so
-/// its width doesn't follow the value in use (design 2A).
+/// A fixed aperture is shown in its place but isn't a button: there is nothing to set.
 struct ControlReadout: View {
     /// The camera model.
     let model: CameraModel
@@ -404,20 +290,32 @@ struct ControlReadout: View {
     /// Whether the control's dial is open.
     let isOpen: Bool
 
+    /// Whether another control's dial is open.
+    let isDimmed: Bool
+
     /// Opens or closes the dial.
     let toggle: () -> Void
 
-    /// Creates a readout.
+    /// Counts the holds that put the control back on Auto, for the haptic.
+    @State private var holds = 0
+
+    /// Whether the touch under way has put the control back on Auto, so that lifting the finger doesn't
+    /// open the dial as well.
+    @State private var wasHeld = false
+
+    /// Creates a control.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - control: The control.
     ///   - isOpen: Whether its dial is open.
+    ///   - isDimmed: Whether another control's dial is open. Defaults to `false`.
     ///   - toggle: Opens or closes the dial.
-    init(model: CameraModel, control: ManualControl, isOpen: Bool, toggle: @escaping () -> Void) {
+    init(model: CameraModel, control: ManualControl, isOpen: Bool, isDimmed: Bool = false, toggle: @escaping () -> Void) {
         self.model = model
         self.control = control
         self.isOpen = isOpen
+        self.isDimmed = isDimmed
         self.toggle = toggle
     }
 
@@ -430,17 +328,50 @@ struct ControlReadout: View {
     /// Whether the camera holds a value left on automatic.
     private var isHeld: Bool { SlotValue.isHeld(control, in: model) }
 
-    /// The button.
+    /// How the control looks.
+    private var look: ManualControlLook {
+        ManualControlLook(availability: manual.availability(of: control), isManual: isManual, isHeld: isHeld)
+    }
+
+    /// The control: a button, or the fixed value.
     var body: some View {
-        Button(action: toggle) {
-            ReadoutLabel(
-                isManual: isManual, isHeld: isHeld, value: visibleValue, widest: widest,
-                besideMode: shortAngle)
+        if look.opensDial {
+            button
+        } else {
+            value
+                .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: isDimmed))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: ControlText.name(control)))
+                .accessibilityValue(Text(verbatim: spokenValue))
+                .accessibilityAddTraits(.isStaticText)
         }
-        .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
+    }
+
+    /// The value, in the control's look.
+    private var value: some View {
+        ManualControlValue(
+            look: look, label: SlotValue.label(for: control, look: look),
+            text: ReadoutText(value: SlotValue.visible(for: control, in: manual), angle: shortAngle), widest: widest)
+    }
+
+    /// What VoiceOver says as the control's value.
+    private var spokenValue: String {
+        SlotValue.spoken(for: control, in: manual, angle: SlotValue.spokenAngle(for: control, in: model), isHeld: isHeld)
+    }
+
+    /// The button.
+    private var button: some View {
+        Button {
+            if wasHeld { wasHeld = false } else { toggle() }
+        } label: {
+            value
+        }
+        .buttonStyle(ManualControlStyle(look: look, isOpen: isOpen, isDimmed: isDimmed))
+        .simultaneousGesture(holdForAuto)
+        .sensoryFeedback(NopeHaptic.controlToAuto, trigger: holds)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-        .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.spokenAngle(for: control, in: model), isHeld: isHeld)))
+        .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAdjustableAction { direction in
             let steps = direction == .increment ? 1 : -1
@@ -459,35 +390,37 @@ struct ControlReadout: View {
             }
         }
         .accessibilityInputLabels([Text(verbatim: ControlText.shortName(control)), Text(verbatim: ControlText.name(control))])
-        // The readouts keep their size so six fit across the picture; the viewer shows them large.
+        // The row stops growing before the accessibility text sizes; the viewer shows a value large.
         .accessibilityShowsLargeContentViewer {
             Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: manual), angle: SlotValue.angle(for: control, in: model)))
         }
-        // The row reads how narrow the tile can be with its widest value whole (ReadoutRowLayout).
-        .modifier(
-            ReportsNarrowestWidth(
-                value: ReadoutValue(
-                    isManual: isManual, isHeld: isHeld, value: visibleValue, widest: widest,
-                    besideMode: shortAngle)))
     }
 
-    /// The shutter's angle beside the mode letter in Video, such as "180°", or `nil`.
+    /// Touch and hold: a control set by hand goes back to Auto, with a haptic. Nothing on any other.
+    private var holdForAuto: some Gesture {
+        LongPressGesture(minimumDuration: ManualControlRow.holdSeconds)
+            // A touch that ended elsewhere, as when the row slid under the finger, never reached the
+            // button; the next touch starts afresh.
+            .onChanged { _ in wasHeld = false }
+            .onEnded { _ in
+                guard isManual else { return }
+                wasHeld = true
+                holds += 1
+                Task { await model.send(.manual(.setAuto(control))) }
+            }
+    }
+
+    /// The shutter's angle after its value in Video, such as "180°", or `nil`.
     private var shortAngle: String? {
         SlotValue.angle(for: control, in: model).map(ControlText.shortAngle)
     }
 
-    /// The widest text this tile can show on this device, which sets its width (design 2A).
+    /// The widest text this control can show on this device, which sets its width.
     private var widest: ReadoutText {
         let lenses = SlotValue.measuredLenses(selected: manual.lens, all: model.capabilities?.lenses ?? [])
         return ReadoutText(
             value: SlotValue.widestText(for: control, in: lenses),
-            besideMode: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
-    }
-
-    /// The readout's text: the value alone, as on every readout; VoiceOver and Voice Control have the
-    /// control's name.
-    private var visibleValue: String {
-        SlotValue.visible(for: control, in: manual)
+            angle: shortAngle.map { _ in ControlText.shortAngle(SlotValue.widestAngle) })
     }
 
     /// "Switch to Auto" or "Switch to Manual".
@@ -498,77 +431,211 @@ struct ControlReadout: View {
     }
 }
 
-/// A readout's content: the mode letter over the value. "M" is drawn in a filled badge and "A"
-/// plain, so the mode never depends on color alone; the letters are the same in every language,
-/// as on a camera's readout.
-struct ReadoutLabel: View {
-    /// Whether the control is set manually.
-    let isManual: Bool
-
-    /// Whether the camera holds a value left on automatic.
-    let isHeld: Bool
-
-    /// The value, such as "400" or "1/60".
+/// A control's text: its value and the shutter's angle.
+struct ReadoutText: Equatable {
+    /// The whole value, such as "12,800" or "1/16000".
     let value: String
 
-    /// The widest text the tile can show, which sets its width and form, or `nil` to measure the
-    /// value itself.
-    let widest: ReadoutText?
+    /// The shutter's angle in Video ("360°"), or `nil`.
+    let angle: String?
 
-    /// What stands beside the mode letter, the shutter's angle in Video ("180°"), or `nil`.
-    let besideMode: String?
+    /// Creates the text.
+    ///
+    /// - Parameters:
+    ///   - value: The whole value.
+    ///   - angle: The shutter's angle, or `nil`.
+    init(value: String, angle: String? = nil) {
+        self.value = value
+        self.angle = angle
+    }
+}
+
+/// What a control shows on its one line: a lock where the person can't change the value, a small name
+/// where the number could be mistaken for another, the value, and the shutter's angle in small type.
+///
+/// It is as wide as the control's widest value in bold, with ``NopeSpace/xs`` on each side, and never
+/// follows the value in use. The value is never cut, rounded or scaled down.
+struct ManualControlValue: View {
+    /// How the control looks.
+    let look: ManualControlLook
+
+    /// The small name before the value, or `nil`.
+    let label: String?
+
+    /// The text shown.
+    let text: ReadoutText
+
+    /// The widest text the control can show, which sets its width.
+    let widest: ReadoutText
 
     /// Creates the content.
     ///
     /// - Parameters:
-    ///   - isManual: Whether the control is set manually.
-    ///   - isHeld: Whether the camera holds a value left on automatic. Defaults to `false`.
-    ///   - value: The value.
-    ///   - widest: The widest text the tile can show, or `nil`.
-    ///   - besideMode: What stands beside the mode letter, or `nil`.
-    init(
-        isManual: Bool, isHeld: Bool = false, value: String, widest: ReadoutText? = nil, besideMode: String? = nil
-    ) {
-        self.isManual = isManual
-        self.isHeld = isHeld
-        self.value = value
+    ///   - look: How the control looks.
+    ///   - label: The small name before the value, or `nil`.
+    ///   - text: The text shown.
+    ///   - widest: The widest text the control can show.
+    init(look: ManualControlLook, label: String?, text: ReadoutText, widest: ReadoutText) {
+        self.look = look
+        self.label = label
+        self.text = text
         self.widest = widest
-        self.besideMode = besideMode
     }
 
-    /// The letter over the value, in the form that fits the tile (``ReadoutValueLayout``): the
-    /// text keeps 8 points from the tile's sides where the row has room and never less than 4,
-    /// and is scaled to 85% at most rather than being cut.
+    /// The line over the hidden ones that set its width: the widest value in bold, and the same value
+    /// with a lock, which may come closer to the tile's sides.
     var body: some View {
-        ReadoutValue(
-            isManual: isManual, isHeld: isHeld, value: value, widest: widest, besideMode: besideMode)
-            // The tile style pads its content by 8 points on each side; the layout keeps the
-            // text's own inset from the tile's sides (8, and never less than 4) instead, so the
-            // style's padding is taken back here.
-            .padding(.horizontal, -NopeSpace.xs)
+        ZStack {
+            line(widest, isBold: true, hasLock: false)
+                .padding(.horizontal, NopeSpace.xs)
+                .hidden()
+            line(widest, isBold: false, hasLock: true)
+                .hidden()
+            line(text, isBold: look == .set, hasLock: look.hasLock)
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    /// One line of the content.
+    ///
+    /// - Parameters:
+    ///   - text: The text.
+    ///   - isBold: Whether the value is bold.
+    ///   - hasLock: Whether a lock stands before it.
+    private func line(_ text: ReadoutText, isBold: Bool, hasLock: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+            if hasLock {
+                Image(systemName: "lock.fill")
+                    .font(NopeFont.readoutMode)
+            }
+            if let label {
+                Text(verbatim: label)
+                    .font(NopeFont.readoutMode)
+            }
+            Text(verbatim: text.value)
+                .font(isBold ? NopeFont.readoutValueSet : NopeFont.readoutValue)
+            if let angle = text.angle {
+                Text(verbatim: angle)
+                    .font(NopeFont.readoutMode.monospacedDigit())
+            }
+        }
     }
 }
 
-/// "M" in a badge of the label's color, with the letter cut out of it, so the tile's own fill
-/// shows through: white on a dark tile, dark on the open (white) tile, and black on red in night
-/// mode.
-struct ManualBadge: View {
-    /// Creates the badge. It holds no state.
-    init() {}
+/// A manual control as a button (``ManualControlTile``).
+struct ManualControlStyle: ButtonStyle {
+    /// How the control looks.
+    let look: ManualControlLook
 
-    /// The badge.
-    var body: some View {
-        Text(verbatim: "M")
-            .font(NopeFont.readoutMode)
-            .padding(.horizontal, NopeSpace.xxs)
-            .hidden()
-            .background(Capsule().fill(.foreground))
+    /// Whether its dial is open.
+    let isOpen: Bool
+
+    /// Whether another control's dial is open.
+    let isDimmed: Bool
+
+    /// Creates the style.
+    ///
+    /// - Parameters:
+    ///   - look: How the control looks.
+    ///   - isOpen: Whether its dial is open.
+    ///   - isDimmed: Whether another control's dial is open.
+    init(look: ManualControlLook, isOpen: Bool, isDimmed: Bool) {
+        self.look = look
+        self.isOpen = isOpen
+        self.isDimmed = isDimmed
+    }
+
+    /// The styled control.
+    ///
+    /// - Parameter configuration: The button's label and press state.
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .modifier(ManualControlTile(look: look, isOpen: isOpen, isDimmed: isDimmed))
+            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: NopeRadius.small))
+            .hoverEffect(.highlight)
+            .modifier(NopePressEffect(isPressed: configuration.isPressed))
+    }
+}
+
+/// A manual control's tile (docs/design/manual-controls-1.3.md, "States"): plain on Auto, the theme's
+/// filled look for a value set by hand, and a ring around it while its dial is open. While another
+/// control's dial is open it steps back: its text takes the secondary color, or its fill goes toward
+/// the panel's color. It still works then, so it doesn't look disabled. In Night Mode nothing steps
+/// back, because a darker red falls under 4.5:1; the ring tells which dial is open.
+struct ManualControlTile: ViewModifier {
+    /// How the control looks.
+    let look: ManualControlLook
+
+    /// Whether its dial is open.
+    let isOpen: Bool
+
+    /// Whether another control's dial is open.
+    let isDimmed: Bool
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Creates the tile.
+    ///
+    /// - Parameters:
+    ///   - look: How the control looks.
+    ///   - isOpen: Whether its dial is open.
+    ///   - isDimmed: Whether another control's dial is open.
+    init(look: ManualControlLook, isOpen: Bool, isDimmed: Bool) {
+        self.look = look
+        self.isOpen = isOpen
+        self.isDimmed = isDimmed
+    }
+
+    /// The tile's fill, text color and outline.
+    ///
+    /// - Parameters:
+    ///   - look: How the control looks.
+    ///   - isDimmed: Whether another control's dial is open.
+    ///   - isNightMode: Whether night mode is on.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    static func appearance(
+        look: ManualControlLook, isDimmed: Bool, isNightMode: Bool, increaseContrast: Bool
+    ) -> NopeControlAppearance {
+        let base = NopeControlAppearance.resolve(
+            isSelected: look == .set, idleFill: .tile, isNightMode: isNightMode, increaseContrast: increaseContrast)
+        guard !isNightMode else { return base }
+        if look.isSecondary(isDimmed: isDimmed) {
+            return NopeControlAppearance(
+                fill: base.fill, label: NopeColor.labelSecondary, secondaryLabel: NopeColor.labelSecondary, outline: base.outline)
+        }
+        guard look == .set, isDimmed else { return base }
+        return NopeControlAppearance(
+            fill: .color(NopeColor.selectedFill.mix(with: NopeColor.panel, by: ManualControlRow.dimmedFillShare, in: .device)),
+            label: NopeColor.selectedLabel, secondaryLabel: NopeColor.selectedLabel, outline: base.outline)
+    }
+
+    /// The content in its tile.
+    ///
+    /// - Parameter content: The control's value.
+    func body(content: Content) -> some View {
+        let appearance = Self.appearance(
+            look: look, isDimmed: isDimmed, isNightMode: isNightMode, increaseContrast: contrast == .increased)
+        let shape = RoundedRectangle(cornerRadius: NopeRadius.small)
+        content
+            .foregroundStyle(appearance.label)
+            .frame(minWidth: NopeSize.minTarget, maxWidth: .infinity, minHeight: NopeSize.readout)
+            .modifier(NopeControlBackground(appearance: appearance, shape: shape))
+            .nopeHitTarget()
             .overlay {
-                Text(verbatim: "M")
-                    .font(NopeFont.readoutMode)
-                    .blendMode(.destinationOut)
+                if isOpen {
+                    // The gap has the panel's color, so the ring shows on a white control over a white
+                    // scene as well.
+                    shape.inset(by: -ManualControlRow.ringGap)
+                        .strokeBorder(NopeColor.panel, lineWidth: ManualControlRow.ringGap)
+                    shape.inset(by: -ManualControlRow.ringGap - ManualControlRow.ringWidth)
+                        .strokeBorder(NopeColor.label, lineWidth: ManualControlRow.ringWidth)
+                }
             }
-            .compositingGroup()
     }
 }
 
@@ -645,7 +712,7 @@ enum SlotValue {
         return [value, ControlText.angle(angle)].formatted(.list(type: .and, width: .narrow))
     }
 
-    /// The VoiceOver value: "Manual, 200", "Auto, 1/500", "Fixed, f/1.78" or "Not available"; in
+    /// The VoiceOver value: "Manual, 200", "Auto, 1/500", "f/1.78, fixed on this lens" or "Not available"; in
     /// Video the shutter's angle follows, as in "Manual, 1/60, 180°". A white balance measured from
     /// a gray card says so: "Measured, 5,300 K" (issue #418).
     ///
@@ -663,7 +730,7 @@ enum SlotValue {
             return String(localized: "Not available", bundle: .module, comment: "VoiceOver value of a control this lens can't set.")
         case .fixed(let value):
             let text = ControlText.value(value, of: control)
-            return String(localized: "Fixed, \(text)", bundle: .module, comment: "VoiceOver value of a control the lens can't change, such as a fixed aperture. The value is for example f/1.78.")
+            return String(localized: "\(text), fixed on this lens", bundle: .module, comment: "Value of a control the lens can't change, such as a fixed aperture, for VoiceOver and in the list at the largest text sizes. The value is for example f/1.78.")
         case .adjustable, .blockedByManualExposure:
             let isMeasured = control == .whiteBalance && manual.settings.whiteBalance?.isMeasured == true
             let mode =
@@ -677,18 +744,47 @@ enum SlotValue {
         }
     }
 
-    /// The text drawn on a readout: ``text(for:in:)``, except that focus shows its number without its
-    /// word ("82" for "Far 82"), so that every readout is a value alone: they all match, by the
-    /// maintainer's decision of 2026-12-29.
+    /// The small name drawn before a value that could be mistaken for another: "ISO" and "Focus" (issue
+    /// #442). A sign, "1/", "f/" and "K" tell the others apart. A control the lens can't set shows its
+    /// short name with "n/a", which reads the same on every control.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - look: How it looks.
+    /// - Returns: The name, or `nil` for none.
+    static func label(for control: ManualControl, look: ManualControlLook) -> String? {
+        switch control {
+        case .iso, .focus: ControlText.name(control)
+        case .shutter, .aperture, .exposureCompensation, .whiteBalance:
+            look == .unavailable ? ControlText.shortName(control) : nil
+        }
+    }
+
+    /// The text drawn on a control: ``text(for:in:)``, except that focus shows its number without its
+    /// word ("82" for "Far 82"), after the small "Focus", and exposure compensation always has a sign.
     ///
     /// - Parameters:
     ///   - control: The control.
     ///   - manual: The manual controls model.
     static func visible(for control: ManualControl, in manual: ManualControlsModel) -> String {
-        guard control == .focus, manual.availability(of: .focus) != .unavailable, let position = manual.value(of: .focus) else {
+        guard manual.availability(of: control) != .unavailable, let value = manual.value(of: control) else {
             return text(for: control, in: manual)
         }
-        return ControlText.focusNumber(position).formatted()
+        return drawn(value, of: control)
+    }
+
+    /// A value as a control draws it: "50" for a focus of "Middle 50", "±0.0" for no exposure
+    /// compensation, and otherwise as ``ControlText`` writes it.
+    ///
+    /// - Parameters:
+    ///   - value: The value, in the control's unit.
+    ///   - control: The control.
+    static func drawn(_ value: Double, of control: ManualControl) -> String {
+        switch control {
+        case .focus: ControlText.focusNumber(value).formatted()
+        case .exposureCompensation: ControlText.signedCompensation(value)
+        case .iso, .shutter, .aperture, .whiteBalance: ControlText.value(value, of: control)
+        }
     }
 
     // MARK: - The widest text (docs/design/release-1.1-final.md, section 2A)
@@ -714,7 +810,7 @@ enum SlotValue {
     }
 
     /// The widest text a readout can show on these lenses, as it is drawn: "12,800",
-    /// "1/16000", "10,000 K", "−3.0", "f/1.78", "100", "n/a" or the dash.
+    /// "1/16000", "10,000 K", "−3.0", "±0.0", "f/1.78", "100", "n/a" or the dash.
     ///
     /// It is the widest of ``widthCandidates(for:in:)``, by ``estimatedWidth(_:)``. The readout
     /// row measures each tile with it rather than with the value in use, so no tile changes width
@@ -743,7 +839,7 @@ enum SlotValue {
     /// shutter speed as a fraction ("1/16000"), the warmest white balance, the largest
     /// compensation. Two cases add a value that isn't an end: a long shutter speed in seconds with
     /// one decimal ("29.5 s" is wider than "30 s"), and every aperture stop. Focus shows
-    /// a number whose widest is "100".
+    /// a number whose widest is "100", and no compensation is "±0.0".
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -753,10 +849,12 @@ enum SlotValue {
         let notAvailable = String(localized: "n/a", bundle: .module, comment: "Short for not available: this lens can't set this control. Shown in a small grid slot.")
         var candidates = [notAvailable, "–"]
         for lens in lenses {
-            candidates += lensCandidates(for: control, on: lens).map { ControlText.value($0, of: control) }
+            candidates += lensCandidates(for: control, on: lens).map { drawn($0, of: control) }
         }
-        if control == .focus {
-            candidates.append(ControlText.focusNumber(1).formatted())
+        switch control {
+        case .focus: candidates.append(drawn(1, of: .focus))
+        case .exposureCompensation: candidates.append(drawn(0, of: .exposureCompensation))
+        case .iso, .shutter, .aperture, .whiteBalance: break
         }
         return candidates
     }

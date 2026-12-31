@@ -1,7 +1,7 @@
 import XCTest
 
-/// The manual readout row holds still (docs/design/release-1.1-final.md, section 2A; issue 229):
-/// with every control on A and the simulated light stepping through short and long values
+/// The manual controls' row holds still (docs/design/manual-controls-1.3.md; issues #229 and #442):
+/// with every control on Auto and the simulated light stepping through short and long values
 /// (`-NopeSimulatedLightSteps`), no readout's frame changes; nor when a control moves to manual
 /// and back, nor when the lens changes; upright, sideways or in landscape, on iPhone and iPad, and
 /// in Night Mode. Each state is audited for clipped text and contrast. At the largest text size
@@ -11,7 +11,7 @@ extension NopeAppUITests {
     private static let steppingLight = ["-NopeSettings.showsManualControls", "YES", "-NopeSimulatedLightSteps"]
 
     /// The readouts' VoiceOver names, in the row's order.
-    private static let widthReadoutNames = ["Exposure Compensation", "ISO", "Shutter", "Aperture", "Focus", "White Balance"]
+    private static let widthReadoutNames = ["ISO", "Shutter", "Aperture", "Exposure Compensation", "Focus", "White Balance"]
 
     /// How far a frame may move and still be the same: half a point of rounding.
     private static let frameTolerance: CGFloat = 0.5
@@ -20,16 +20,18 @@ extension NopeAppUITests {
     /// a second each.
     private static let watchedSteps = 8
 
-    /// The frames of the six readouts and the Manual Tools button, in order.
+    /// The frames of the six controls and the Manual Tools button, in order. A fixed aperture is a text
+    /// rather than a button.
     @MainActor
     private func readoutRowFrames(_ app: XCUIApplication) -> [CGRect] {
-        Self.widthReadoutNames.map { app.buttons[$0].firstMatch.frame } + [manualToolsButton(app).frame]
+        Self.widthReadoutNames.map { name in
+            let button = app.buttons[name].firstMatch
+            return button.exists ? button.frame : app.staticTexts[name].firstMatch.frame
+        } + [manualToolsButton(app).frame]
     }
 
     /// Fails when two sets of row frames differ by more than ``frameTolerance``: each tile's
     /// position along the row, its width and height, and its height above the row's first tile.
-    /// The row as a whole may rise: the meter scale shows under it while ISO or the shutter is
-    /// set by hand (release-1.1.md, 36.2), which design 2A leaves as it is.
     @MainActor
     private func assertSameFrames(
         _ first: [CGRect], _ second: [CGRect], _ context: String, file: StaticString = #filePath, line: UInt = #line
@@ -90,7 +92,7 @@ extension NopeAppUITests {
         XCTAssertGreaterThan(values.count, 1, "\(context): the light didn't step (ISO read \(values))", file: file, line: line)
     }
 
-    /// Every control on A in changing light: no frame changes, upright on iPhone and in the
+    /// Every control on Auto in changing light: no frame changes, upright on iPhone and in the
     /// iPad's window as it launches.
     @MainActor
     func testReadoutWidthsHoldInChangingLight() throws {
@@ -122,7 +124,7 @@ extension NopeAppUITests {
         let ultraWide = app.buttons["Ultra Wide"]
         XCTAssertTrue(ultraWide.exists)
         ultraWide.tap()
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { (app.buttons["Aperture"].firstMatch.value as? String)?.hasPrefix("Fixed") ?? false })
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { app.staticTexts["Aperture"].firstMatch.exists })
         assertSameFrames(first, readoutRowFrames(app), "after changing to the ultra wide lens")
         watchRowThroughLightSteps(app, "ultra wide, every control on A")
         try audit(app)
@@ -147,7 +149,7 @@ extension NopeAppUITests {
             try app.performCompleteAccessibilityAudit { issue in
                 guard issue.element != nil else { return issue.auditType == .textClipped || issue.auditType == .contrast }
                 guard let element = issue.currentElement, issue.auditType == .contrast else { return false }
-                return element.frame.height > element.frame.width || ["A", "M"].contains(element.label)
+                return element.frame.height > element.frame.width
             }
             return
         }

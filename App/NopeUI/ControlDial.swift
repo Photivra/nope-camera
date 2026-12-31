@@ -1,18 +1,18 @@
 import NopeCore
 import SwiftUI
 
-/// The dial of one control, directly above the readout row (docs/design/BUILD-SPEC.md, 3.4):
-/// the control's name, its value with the meter beside it, and Auto; then − and + around a
-/// native slider over the lens's real steps; then the lens's range. Nothing needs a gesture:
-/// every step has a button.
+/// The dial of one control, directly above the row of controls (docs/design/manual-controls-1.3.md;
+/// issue #442): one line with Auto, −, a native slider over the lens's real steps with the lens's
+/// range in small type at its ends, and +. Nothing needs a gesture: every step has a button.
+///
+/// The value is on the control itself, which has a ring while its dial is open. While the slider is
+/// held the value also shows large over the knob, because the finger is on the dial then.
 ///
 /// In Auto the value is the camera's; a step or the slider switches the control to Manual, and
 /// Auto hands it back. The aperture uses a segmented picker of the recommended stops while they
-/// are few, and white balance adds a tint slider and presets. In Video the shutter's dial has 180°
-/// beside the range, under Auto (``MatchingShutterButton``): the header has no room for a second
-/// button at larger text sizes. A control the lens can't change says so in words
-/// instead of showing a slider. While the camera reports readings, the meter shows how the
-/// exposure compares with its reading.
+/// are few. White balance adds a second line with the tint slider, Measure and the presets, and in
+/// Video the shutter one with 180° (``MatchingShutterButton``). A control the lens can't change says so
+/// in words instead of showing a slider.
 struct ControlDial: View {
     /// The camera model.
     let model: CameraModel
@@ -42,67 +42,23 @@ struct ControlDial: View {
         return false
     }
 
-    /// The dial. Its small text (the range line, notes, the angle and the meter) is in the text
-    /// color too, which keeps 7:1 over the live picture in every provided theme
-    /// (docs/design/tokens.md, "Materials").
+    /// The dial. Its small text (the range and notes) is in the text color too, which keeps 7:1 over
+    /// the live picture in every provided theme (docs/design/tokens.md, "Materials").
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
-            header
             content
-            if isAdjustable, let scale = manual.scale(for: control) {
-                HStack(spacing: NopeSpace.xs) {
-                    Text(
-                        "This lens: \(ControlText.range(scale, of: control))", bundle: .module,
-                        comment: "The range of a control on the selected lens, for example This lens: 54 – 12,096.")
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if MatchingShutterButton.isOffered(for: control, in: manual) {
-                        Spacer(minLength: 0)
-                        MatchingShutterButton(model: model)
-                    }
-                }
-            }
-        }
-        .foregroundStyle(NopeColor.label)
-        .padding(NopeSpace.s)
-        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("controlDial")
-    }
-
-    /// The name, the value with the shutter's angle in Video and the meter, and Auto: the value
-    /// centered between the name and Auto, or at the trailing end when the lens can't change the
-    /// control.
-    private var header: some View {
-        HStack(alignment: .center, spacing: NopeSpace.xs) {
-            Text(verbatim: ControlText.name(control))
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
-                Text(verbatim: SlotValue.text(for: control, in: manual))
-                    .font(NopeFont.dialValue)
-                    .accessibilityHidden(true)
-                if let angle = SlotValue.angle(for: control, in: model) {
-                    // The slider says it with its value.
-                    Text(verbatim: ControlText.angle(angle))
-                        .font(.footnote.monospacedDigit())
-                        .accessibilityHidden(true)
-                }
-                if isAdjustable, ControlDial.showsMeter(for: control), let reading = manual.reading {
-                    Text(ControlText.meter(reading.exposureOffset))
-                        .font(.footnote.monospacedDigit())
-                        .accessibilityLabel(Text("Meter", bundle: .module, comment: "VoiceOver name of the exposure meter: how the exposure compares with the camera's reading."))
-                        .accessibilityValue(Text(ControlText.meter(reading.exposureOffset)))
-                }
-            }
-            .fixedSize()
-            if isAdjustable {
-                autoButton
+            if isAdjustable, MatchingShutterButton.isOffered(for: control, in: manual) {
+                MatchingShutterButton(model: model)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
+        .foregroundStyle(NopeColor.label)
+        .padding(NopeSpace.xs)
+        .frame(maxWidth: ManualControlRow.maxWidth, minHeight: NopeSize.minTarget + 2 * NopeSpace.xs)
+        .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: ControlText.name(control)))
+        .accessibilityIdentifier("controlDial")
     }
 
     /// Whether exposure compensation can't be set because a recording holds the ISO or the shutter,
@@ -113,22 +69,12 @@ struct ControlDial: View {
         manual.holdsAutomatic(.iso) || manual.holdsAutomatic(.shutter)
     }
 
-    /// Whether the dial shows the meter beside the value: for the controls that change the
-    /// exposure, not for focus or white balance.
-    ///
-    /// - Parameter control: The control.
-    static func showsMeter(for control: ManualControl) -> Bool {
-        switch control {
-        case .exposureCompensation, .iso, .shutter, .aperture: true
-        case .focus, .whiteBalance: false
-        }
-    }
-
-    /// The steppers and slider, or why the control can't be set.
+    /// Auto, the steppers and the slider, or why the control can't be set.
     @ViewBuilder private var content: some View {
         switch manual.availability(of: control) {
         case .adjustable:
             HStack(spacing: NopeSpace.xs) {
+                autoButton
                 stepButton(by: -1)
                 if control == .aperture, let scale = manual.scale(for: control), AperturePicker.fits(scale.values.count) {
                     AperturePicker(model: model, stops: scale.values)
@@ -181,7 +127,8 @@ struct ControlDial: View {
         } label: {
             Text(verbatim: ControlText.mode(isManual: false))
         }
-        .buttonStyle(NopeCapsuleStyle(isSelected: !isManual, isCompact: true, idleFill: .tile))
+        .buttonStyle(NopeCapsuleStyle(isSelected: !isManual, size: NopeSize.capsuleLarge, isCompact: true, idleFill: .tile, labelPadding: NopeSpace.xs))
+        .fixedSize()
         .accessibilityAddTraits(isManual ? [] : .isSelected)
         .accessibilityHint(Text(verbatim: isManual ? switchToAuto : switchToManual))
     }
@@ -203,16 +150,28 @@ struct ControlDial: View {
         text
             .font(.footnote)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: NopeSize.minTarget, alignment: .leading)
+            .padding(.horizontal, NopeSpace.xxs)
     }
 }
 
-/// A native slider over a control's steps; moving it sets the control manually.
+/// A native slider over a control's steps, with the lens's range in small type at its ends; moving it
+/// sets the control manually. While it is held, the value shows large over the knob (``DialBubble``).
 struct ScaleSlider: View {
     /// The camera model.
     let model: CameraModel
 
     /// The control.
     let control: ManualControl
+
+    /// Whether the slider is held.
+    @State private var isHeld = false
+
+    /// The height of the range's small type, which grows with the text size.
+    @ScaledMetric(relativeTo: .caption2) private var rangeHeight: CGFloat = 13
+
+    /// 3 points: from the slider's middle to its range, so that the type clears the track.
+    private static let trackClearance: CGFloat = 3
 
     /// Creates the slider.
     ///
@@ -227,19 +186,117 @@ struct ScaleSlider: View {
     /// The slider, or nothing when the lens has no scale, or only one value, for the control.
     var body: some View {
         if let scale = model.manual.scale(for: control), scale.values.count > 1 {
+            let last = Double(scale.values.count - 1)
             let index = Binding<Double>(
                 get: { Double(scale.nearestIndex(to: model.manual.value(of: control) ?? scale.values[0])) },
                 set: { position in
                     let value = scale.values[Int(position.rounded())]
                     Task { await model.send(.manual(.setValue(control, value))) }
                 })
-            Slider(value: index, in: 0...Double(scale.values.count - 1), step: 1) {
+            Slider(value: index, in: 0...last, step: 1) {
                 Text(verbatim: ControlText.name(control))
+            } onEditingChanged: { isEditing in
+                isHeld = isEditing
             }
             .accessibilityValue(
                 Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: model.manual), angle: SlotValue.spokenAngle(for: control, in: model))))
             .dialSliderTint()
+            // The slider stays in the line's middle, level with − and +, and the range has room under it
+            // at every text size.
+            .frame(minHeight: max(NopeSize.minTarget, 2 * (rangeHeight + Self.trackClearance)))
+            .overlay(alignment: .bottom) { range(of: scale) }
+            .overlay {
+                if isHeld {
+                    DialBubble(
+                        text: SlotValue.visible(for: control, in: model.manual),
+                        angle: SlotValue.angle(for: control, in: model).map(ControlText.shortAngle),
+                        fraction: index.wrappedValue / last)
+                }
+            }
         }
+    }
+
+    /// The lens's lowest and highest value under the slider's ends. VoiceOver reads them as one:
+    /// "This lens: 54 – 12,096".
+    ///
+    /// - Parameter scale: The lens's scale for the control.
+    private func range(of scale: ControlScale) -> some View {
+        HStack(spacing: NopeSpace.xs) {
+            Text(verbatim: ControlText.value(scale.range.lowerBound, of: control))
+            Spacer(minLength: 0)
+            Text(verbatim: ControlText.value(scale.range.upperBound, of: control))
+        }
+        .font(.caption2.monospacedDigit())
+        .lineLimit(1)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            Text(
+                "This lens: \(ControlText.range(scale, of: control))", bundle: .module,
+                comment: "The range of a control on the selected lens, for example This lens: 54 – 12,096."))
+        .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+/// The value over the knob of a held slider, large and on a backing of its own, above the dial.
+/// VoiceOver doesn't read it: the slider says the value.
+struct DialBubble: View {
+    /// The value.
+    let text: String
+
+    /// The shutter's angle in Video, or `nil`.
+    let angle: String?
+
+    /// Where the knob is on the slider, from 0 to 1.
+    let fraction: Double
+
+    /// The bubble's width, in points.
+    @State private var width: CGFloat = 0
+
+    /// 60 points: how far the value may reach past the slider on each side, over − and + and the gaps
+    /// beside them.
+    private static let overhang: CGFloat = 60
+
+    /// Creates the value.
+    ///
+    /// - Parameters:
+    ///   - text: The value.
+    ///   - angle: The shutter's angle, or `nil`.
+    ///   - fraction: Where the knob is on the slider, from 0 to 1.
+    init(text: String, angle: String?, fraction: Double) {
+        self.text = text
+        self.angle = angle
+        self.fraction = fraction
+    }
+
+    /// The value over the knob, its lower edge above the dial's upper one. It is placed with leading
+    /// padding, which follows the layout direction as the slider does.
+    var body: some View {
+        GeometryReader { proxy in
+            HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+                Text(verbatim: text)
+                    .font(NopeFont.dialBubble)
+                if let angle {
+                    Text(verbatim: angle)
+                        .font(.footnote.monospacedDigit())
+                }
+            }
+            .foregroundStyle(NopeColor.label)
+            .padding(.horizontal, NopeSpace.s)
+            .padding(.vertical, NopeSpace.xxs)
+            .fixedSize()
+            .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .alignmentGuide(.top) { $0.height }
+            .padding(
+                .leading,
+                ManualControlRow.bubbleCenter(
+                    fraction: fraction, slider: proxy.size.width, bubble: width, overhang: Self.overhang) - width / 2)
+            .frame(width: proxy.size.width, height: 0, alignment: .topLeading)
+            .offset(y: -2 * NopeSpace.xs)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

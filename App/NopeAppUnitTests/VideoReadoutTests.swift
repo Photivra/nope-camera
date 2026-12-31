@@ -134,9 +134,6 @@ struct VideoReadoutTests {
         let spoken = SlotValue.spoken(for: .whiteBalance, in: model.manual, isHeld: true)
         #expect(spoken.contains(ControlText.held))
         #expect(!SlotValue.spoken(for: .whiteBalance, in: model.manual).contains(ControlText.held))
-        for isHeld in [false, true] {
-            #expect(ImageRenderer(content: ReadoutModeLetter(isManual: false, isHeld: isHeld)).uiImage != nil)
-        }
     }
 
     /// A recording that locks exposure and white balance says "Held" on the readouts and in the live
@@ -264,43 +261,20 @@ struct VideoReadoutTests {
         }
     }
 
-    /// The design's rule: the angle doesn't make the readout wider, so the row keeps its form.
-    @Test func theAngleKeepsTheReadoutsWidth() throws {
-        let value = SlotValue.widestText(for: .shutter, in: [ReadoutWidthTests.wide])
-        let widestAngle = ControlText.shortAngle(SlotValue.widestAngle)
-        func width(_ besideMode: String?, widest: String?) throws -> CGFloat {
-            let readout = ReadoutValue(
-                isManual: true, value: "1/60", widest: ReadoutText(value: value, besideMode: widest), besideMode: besideMode)
-            return try #require(ImageRenderer(content: readout.fixedSize()).uiImage).size.width
-        }
-        let plain = try width(nil, widest: nil)
+    /// The angle is part of the control's width, the widest of it, so the row holds still while the angle
+    /// changes and between Auto and a value set by hand.
+    @Test func theAngleKeepsTheControlsWidth() throws {
+        let widest = ReadoutText(
+            value: SlotValue.widestText(for: .shutter, in: [ReadoutWidthTests.wide]),
+            angle: ControlText.shortAngle(SlotValue.widestAngle))
+        var widths: Set<CGFloat> = []
         for angle in [0.7, 90, 172.8, 360] {
-            #expect(try width(ControlText.shortAngle(angle), widest: widestAngle) == plain)
-        }
-    }
-
-    /// The angle beside the mode letter is whole at every width the row can give the tile, on Auto,
-    /// held and by hand: a cut angle ("3…" or "34…") is the same drawing whatever its last digit
-    /// or its sign is.
-    @Test(arguments: [2, 3] as [CGFloat])
-    func theAngleIsWholeAtEveryWidth(scale: CGFloat) throws {
-        for lens in [ReadoutWidthTests.wide, ReadoutWidthTests.front] {
-            let widest = ReadoutText(
-                value: SlotValue.widestText(for: .shutter, in: [lens]), besideMode: ControlText.shortAngle(SlotValue.widestAngle))
-            for (angle, others) in [("34°", ["35°", "34'"]), ("180°", ["188°", "180'"]), ("360°", ["366°", "360'"])] {
-                for (isManual, isHeld) in [(true, false), (false, false), (false, true)] {
-                    let value = { (angle: String) in
-                        ReadoutValue(isManual: isManual, isHeld: isHeld, value: "1/320", widest: widest, besideMode: angle)
-                    }
-                    for width in ReadoutValueDrawingTests.sweep(value(angle), scale: scale) {
-                        let drawn = try #require(ReadoutValueDrawingTests.draw(value(angle), width: width, scale: scale))
-                        for other in others {
-                            let changed = try #require(ReadoutValueDrawingTests.draw(value(other), width: width, scale: scale))
-                            #expect(drawn != changed, "\(angle) is cut at \(width) points, manual \(isManual)")
-                        }
-                    }
-                }
+            for look in [ManualControlLook.automatic, .set, .held] {
+                let value = ManualControlValue(
+                    look: look, label: nil, text: ReadoutText(value: "1/60", angle: ControlText.shortAngle(angle)), widest: widest)
+                widths.insert(try #require(ImageRenderer(content: value).uiImage).size.width)
             }
         }
+        #expect(widths.count == 1)
     }
 }
