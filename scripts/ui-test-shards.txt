@@ -872,6 +872,7 @@
 2 2 NopeAppUITests/testMatchYourMeterIsKeptAndShownOnTheLightMeter 126e 137e
 1 7 NopeAppUITests/testCalibrationsSignsAreSeenInNightModeAndInATheme 90e 90e
 8 1 NopeAppUITests/testTakesSignsAreSeenInNightMode 30e 30e
+8 5 NopeAppUITests/testTheSavingSpinnerIsInTheMiddleOfTheShutter 120e 120e
 6 7 NopeAppUITests/testPictureStylesPageAtTheLargestTextSizeAndRightToLeft 141e 120e
 2 6 NopeAppUITests/testPictureStylesPageWithNoStyles 58e 60e
 8 2 NopeAppUITests/testSidewaysSwipeWithNoStylesShowsTheHint 29e 30e
