@@ -3196,7 +3196,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Format (format sheet) | lens without RAW, processing note | default | right to left | dark | iPhone | all but Dynamic Type (default size); contrast in a second audit | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
 | Format (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
 | Format (format sheet) | lens without RAW, processing note | largest | left to right | dark | iPhone | all (contrast in a second audit) | `NopeAppUITests/testProcessedMarkerAtTheLargestTextSizeRightToLeftAndNightMode` |
-| Format (format sheet) | lens without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNote` |
+| Format (format sheet) | lens without RAW, scrolled to Choose Formats | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerAndNote` |
 | Format (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
 | Format (format sheet) | processed HEIF lens (no RAW), Front, scrolled to the lens processing note | default | left to right | dark | iPhone | all but Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOpensTheLensProcessingNote` |
 | Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | default | left to right | Night Mode | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteInNightMode` |
@@ -3208,11 +3208,11 @@ used); the device `iPhone`, `iPad`, `both` or
 | Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
 | Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the lens processing note | largest | left to right | dark | iPhone | all | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
 | Format (format sheet) | processed HEIF lens (no RAW), Wide, scrolled to the note's last line | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |
-| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
-| Format (format sheet) | telephoto without RAW, scrolled to Formats for Other Lenses | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | largest | left to right | dark | iPad | all but contrast, text clipped (after a scroll), Dynamic Type (iPad) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
+| Format (format sheet) | telephoto without RAW, scrolled to Choose Formats | largest | left to right | dark | iPhone | all but contrast, text clipped (after a scroll) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | Night Mode | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | left to right | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
 | Format (format sheet) | telephoto without RAW, scrolled to its file and the footer | default | right to left | dark | both | all but contrast, text clipped (after a scroll), Dynamic Type (default size) | `NopeAppUITests/testProcessedMarkerOnALensWithoutRAW` |
@@ -3852,8 +3852,8 @@ used); the device `iPhone`, `iPad`, `both` or
 | Settings › Format | default | largest | left to right | Night Mode | iPhone | all | `NopeAppUITests/testNightModeSettingsScreensAtTheLargestTextSize` |
 | Settings › Format | default | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
 | Settings › Format | default | largest | left to right | dark | iPhone | all | `NopeAppUITests/testSettingsAtTheLargestTextSize` |
-| Settings › Format | opened from Formats for Other Lenses on a lens without RAW | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
-| Settings › Format | opened from Formats for Other Lenses on a lens without RAW | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Settings › Format | opened from Choose Formats on a lens without RAW | default | left to right | dark | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testFormatSheetOpensSettings` |
+| Settings › Format | opened from Choose Formats on a lens without RAW | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testFormatSheetOpensSettings` |
 | Settings › Format › Paired with RAW | the choices, None chosen | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testPairedWithRAWRowAlignsAndOpensItsPage` |
 | Settings › HEIF and JPEG Copies | all three formats, sRGB chosen, scrolled to the end | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFileOptionsChangeAndRestore` |
 | Settings › HEIF and JPEG Copies | default | default | left to right | Night Mode | iPad | all but Dynamic Type (test choice), contrast (iPad) | `NopeAppUITests/testSettingsRedesignInNightMode` |
@@ -8641,7 +8641,7 @@ assumptions. A video whose sound has a name or a box that isn't on `MovieAllowli
    first video right after the camera opens, too, when a LUT is in use.
 5. **The sound is whole.** Ten minutes with a clap at each end: no gaps or clicks, and in step with the
    picture. The file opens and plays with sound in Photos, QuickTime Player and DaVinci Resolve.
-6. **The rest works with it:** a signed video, a video of a drive, a timecode, a photo while recording,
+6. **The rest works with it:** a signed video, a video of a drive, a timecode,
    the Lock Screen camera, and that no more frames are dropped than with the switch off.
 
 ## Saving a video while the device locks (issue #22)
@@ -8880,8 +8880,8 @@ sideways both ways round:
 2. With a 16:9 video, the meter and the line are in the bar below the picture, and don't cover it at the
    default text size.
 3. With Record Sound off, the line is beside "No sound".
-4. The longest case: record to a drive with a frame guide and Stabilization at its highest level, and take
-   a photo while recording. The line wraps beside the meter, no value is cut, and the row grows upwards.
+4. The longest case: record to a drive with a frame guide and Stabilization at its highest
+   level. The line wraps beside the meter, no value is cut, and the row grows upwards.
    The same at the largest text size below the accessibility sizes, also on a small iPhone.
 5. A tap on the line before a recording opens Format. While recording, a tap there focuses. VoiceOver
    reads the whole line.
@@ -8917,7 +8917,7 @@ too, not on a device. On an iPhone, in Video with a 16:9 format:
 4. Every control takes its tap; a tap between two controls focuses.
 5. Held sideways both ways round, the picture keeps its place and size, the texts turn upright, and
    nothing lies outside the picture except the shutter row.
-6. Start a recording: the clock joins the format; nothing moves. Take a photo while recording.
+6. Start a recording: the clock joins the format; nothing moves.
 7. Q opens over the lens row and doesn't cover the shutter; closed, the lens row is back.
 8. Clean view leaves only what stays there, and the picture keeps its size.
 9. Change to open gate: the picture stays as wide as the screen and gets shorter, ending above the lens
@@ -9243,8 +9243,7 @@ Stabilization on, hand-held, with the flash off:
    later with the switch on, and the speed of a burst and of Continuous shooting on and off.
 6. **The file.** A RAW photo taken with the switch on passes the single-frame check, opens, and the
    on-device tag check finds the same tags as with the switch off.
-7. **Where it isn't used.** With Flash on, the flash fires and the photo is taken as before. A photo
-   taken in Video, and a photo during a recording, are taken as before.
+7. **Where it isn't used.** With Flash on, the flash fires and the photo is taken as before.
 8. **Brackets.** An exposure bracket and a focus bracket with the switch on save every frame; read
    the status of each frame as in step 2.
 9. **The hint.** "Hold it steady or use a tripod." appears at a slower shutter with the switch on
@@ -9590,8 +9589,10 @@ plan). Use an iPhone with the app in Video.
 
 ### A photo while recording on a device (issue #22, to be run)
 
-Not run yet: every line is an open question or an assumption until it is (spike VS11 of the 1.3.0
-plan). Use an iPhone with the app in Video.
+Photivra Nope Camera offers no photo during a recording for now (the maintainer's decision of
+2026-12-31): the package takes one for an app that offers it. Run this before the app offers it again
+(issue #448). Not run yet: every line is an open question or an assumption until it is (spike VS11 of the
+1.3.0 plan). Use an iPhone with the app in Video.
 
 1. **Which format.** For each lens, video format, size and frame rate: whether the button is there while
    recording, and whether it says RAW or HEIF. Apple documents no list.
@@ -9675,7 +9676,7 @@ documentation: it applies to flash captures, "only when needed", and with a RAW 
 only to the processed one. On an iPhone:
 
 1. **Nothing is refused.** With the flash on Auto and On, take a photo on every lens, RAW and processed,
-   a bracket, a burst, a photo in Video and a photo during a recording: each is saved.
+   a bracket, and a burst: each is saved.
 2. **The value.** With a debugger attached, the resolved settings of a flash photo on a lens without
    Bayer RAW report `isRedEyeReductionEnabled` as `false`. Read the photo output's
    `isAutoRedEyeReductionSupported` on each lens and record it.
@@ -9770,8 +9771,7 @@ with the Open nope. control on the Lock Screen, locked.
    and Stabilization. Video Only and Photo Only apply. Change the mode there: the app keeps its own.
 5. **Memory.** A 4K recording of five minutes in each format, signed: the system doesn't end the
    extension.
-6. **A photo while recording** works as in the app.
-7. **What is left out:** no Save To, no LUT, no imported table and no Finish Saving While Locked in its
+6. **What is left out:** no Save To, no LUT, no imported table and no Finish Saving While Locked in its
    Settings, and Normal Contrast shows Log video when it was chosen in the app.
 8. **Opening the app** from the Lock Screen camera during a recording ends it, and it is saved.
 

@@ -1793,13 +1793,13 @@
       "comment" : "VoiceOver and Voice Control name of the chip at the top of the camera that says what the next photo will be. Tapping it explains the format and lists the formats. Honesty wording: a fluent speaker must review every translation before release.",
       "extractionState" : "manual"
     },
-    "Photo Format sheet: choices are for the other lenses" : {
-      "comment" : "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+    "Photo Format sheet: one processed file" : {
+      "comment" : "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This lens saves one processed file. The formats you choose in Settings are for the other lenses."
+            "value" : "This lens saves one processed file. It's HEIF, or JPEG if you chose JPEG without HEIF."
           }
         }
       }
@@ -2040,10 +2040,6 @@
     },
     "Shown under Exposure" : {
       "comment" : "In the photo details, the value of the Exposure Settings detail: its values are listed in the Exposure group. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
-      "extractionState" : "manual"
-    },
-    "Shows a photo button while you record. Without RAW, the photo is saved as HEIF." : {
-      "comment" : "Explains Photo While Recording on the Video page in Settings (issue #22). RAW When Available is a choice on the same row; the camera gives no RAW during some recordings. Processing wording: must not claim more than the English. Approved by the maintainer, 2026-12-28.",
       "extractionState" : "manual"
     },
     "Shows a series' progress on the Lock Screen, and in the Dynamic Island on iPhones that have one, when you leave Photivra Nope Camera. Counts only; the app sends nothing." : {

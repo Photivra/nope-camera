@@ -1337,7 +1337,7 @@
       "extractionState" : "manual"
     },
     "Other ways to record" : {
-      "comment" : "Heading on the Video page in Settings, over time-lapse, photos while recording and slow motion (issue #22, string VT85).",
+      "comment" : "Heading on the Video page in Settings, over time-lapse and slow motion (issue #22, string VT85).",
       "extractionState" : "manual"
     },
     "Peaking Color" : {
@@ -1455,22 +1455,6 @@
     "Photo Only" : {
       "comment" : "Choice of Camera Modes in Settings › Camera: the camera only takes photos (issue #22, string VT94).",
       "extractionState" : "manual"
-    },
-    "Photo While Recording" : {
-      "comment" : "Row on the Video page in Settings: what a photo taken during a recording is saved as, or that none can be taken (issue #22). Its choices are RAW When Available, HEIF and Off.",
-      "extractionState" : "manual"
-    },
-    "Photo While Recording: Off" : {
-      "comment" : "Choice of Photo While Recording on the Video page in Settings: no photo can be taken during a recording (issue #22).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        }
-      }
     },
     "Photos Couldn't Be Opened" : {
       "comment" : "Title of the banner on the camera when the Photos app did not open after Open Photos or Open in Photos was tapped (issue #221, design string 411). Photos is the name of the iOS app.",
@@ -1590,10 +1574,6 @@
     },
     "RAW editors list it as “LUT”. To show its own name there, turn on LUT Name in Details in Each File." : {
       "comment" : "Under the LUT in RAW Files switch while it is on and the LUT Name switch is off. “LUT” in quotation marks is the fixed English name a RAW editor shows: don't translate it. LUT Name is a switch on the Details in Each File page in Settings.",
-      "extractionState" : "manual"
-    },
-    "RAW When Available" : {
-      "comment" : "Choice of Photo While Recording on the Video page in Settings: RAW where the camera gives it during a recording, otherwise HEIF (issue #22). RAW is a file format name.",
       "extractionState" : "manual"
     },
     "REC" : {
@@ -2252,18 +2232,6 @@
         }
       }
     },
-    "Search keywords: Photo While Recording" : {
-      "comment" : "Settings search keywords for Photo While Recording, separated by commas. Not shown on screen: include other spellings (issue #22). RAW and HEIF are names.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "video, still, snapshot, picture, frame, RAW, HEIF"
-          }
-        }
-      }
-    },
     "Search keywords: Pro Video Storage" : {
       "comment" : "Settings search keywords for Pro Video Storage, separated by commas. Not shown on screen (issue #22). ProRes is a name.",
       "extractionState" : "manual",
@@ -2852,16 +2820,8 @@
       "comment" : "Shown in the White Balance dial, and spoken by VoiceOver, after a gray card measurement whose value is beyond what the camera can set (issue #418). The camera is set to the closest value it allows.",
       "extractionState" : "manual"
     },
-    "The camera is set to Video Only." : {
-      "comment" : "Under Photo While Recording on the Video page in Settings, whose row is dimmed: Camera Modes in Settings is Video Only, which takes no photos (issue #22, string VT93).",
-      "extractionState" : "manual"
-    },
     "The camera is set to Video Only. Change Camera Modes in Settings." : {
       "comment" : "Settings search, over results that are photo settings, while the camera is set to record only video (issue #22, string VT65). Video Only, Camera Modes and Settings are names in the app: use their translations.",
-      "extractionState" : "manual"
-    },
-    "The camera takes no photos while it records Apple Log 2." : {
-      "comment" : "Under Photo While Recording on the Video page in Settings, while the format is Apple Log 2 (issue #22). Apple Log 2 is a name.",
       "extractionState" : "manual"
     },
     "The exposure is locked until the recording stops." : {
@@ -3260,18 +3220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length"
-          }
-        }
-      }
-    },
-    "Video line photos: %@" : {
-      "comment" : "A value on the camera's video format line while recording: the format of a photo taken now, such as \"Photos HEIF\" (issue #22). The value is RAW or HEIF, which are names. Keep it short.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photos %@"
           }
         }
       }
@@ -3716,13 +3664,13 @@
       "comment" : "What VoiceOver says when a page of the Quick Start guide shows: the page's number, of how many, then the page's title, such as \"Page 2 of 9: Photos as the camera took them\".",
       "extractionState" : "manual"
     },
-    "Photo Format sheet: Formats for Other Lenses" : {
-      "comment" : "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the formats of the other lenses are chosen.",
+    "Photo Format sheet: Choose Formats" : {
+      "comment" : "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Formats for Other Lenses"
+            "value" : "Choose Formats"
           }
         }
       }

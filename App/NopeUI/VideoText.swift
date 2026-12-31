@@ -404,7 +404,6 @@ enum VideoText {
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
     ///   - keepsLensData: Whether the file keeps the lens's correction data.
-    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
     ///   - style: The name of the LUT the recording gets, or `nil` to show none, as where
     ///     ``VideoFormatStatus`` names it.
     ///   - guide: The frame guide drawn on the picture.
@@ -412,11 +411,11 @@ enum VideoText {
     /// - Returns: The line.
     static func formatLine(
         _ plan: VideoPlan, namesFormat: Bool = true, place: RecordingPlace = .device, isRecording: Bool = false,
-        keepsLensData: Bool = false, photo: CaptureFormat? = nil, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
+        keepsLensData: Bool = false, style: String? = nil, guide: VideoSettings.FrameGuide = .off, secondsLeft: Double? = nil
     ) -> String {
         FactLine.joined(
             lineValues(
-                plan, namesFormat: namesFormat, place: place, isRecording: isRecording, keepsLensData: keepsLensData, photo: photo,
+                plan, namesFormat: namesFormat, place: place, isRecording: isRecording, keepsLensData: keepsLensData,
                 style: style, guide: guide, secondsLeft: secondsLeft))
     }
 
@@ -428,18 +427,17 @@ enum VideoText {
     ///   - place: Where the recording goes.
     ///   - isRecording: Whether it is being recorded.
     ///   - keepsLensData: Whether the file keeps the lens's correction data.
-    ///   - photo: The format of a photo taken now, during the recording, or `nil` to leave it out.
     ///   - style: The name of the LUT the recording gets, or `nil` to show none.
     ///   - guide: The frame guide drawn on the picture.
     ///   - secondsLeft: About how long a recording can go on, or `nil` to leave it out.
     /// - Returns: The values.
     private static func lineValues(
-        _ plan: VideoPlan, namesFormat: Bool, place: RecordingPlace, isRecording: Bool, keepsLensData: Bool, photo: CaptureFormat?,
+        _ plan: VideoPlan, namesFormat: Bool, place: RecordingPlace, isRecording: Bool, keepsLensData: Bool,
         style: String?, guide: VideoSettings.FrameGuide, secondsLeft: Double?
     ) -> [String] {
         let before = [ExternalDriveText.indicator(for: place, isRecording: isRecording)].compactMap { $0 }
         let after = [
-            keepsLensData ? lensDataKept : nil, photo.map(photosAre), style, FrameGuideText.lineValue(guide),
+            keepsLensData ? lensDataKept : nil, style, FrameGuideText.lineValue(guide),
             secondsLeft.map { timeLeft($0) },
         ].compactMap { $0 }
         return before + formatValues(plan, namesFormat: namesFormat) + after
@@ -460,36 +458,6 @@ enum VideoText {
         let format = name(of: plan.format)
         guard let style else { return [format] }
         return [FactLine.joined([format, style]), format]
-    }
-
-    /// What a photo taken during the recording is, on the format line: "Photos RAW" or "Photos HEIF".
-    ///
-    /// - Parameter format: The format.
-    /// - Returns: The value; its space doesn't break.
-    static func photosAre(_ format: CaptureFormat) -> String {
-        let name = photoFormatName(format)
-        return String(localized: "Video line photos: %@", defaultValue: "Photos \(name)", bundle: .module, comment: "A value on the camera's video format line while recording: the format of a photo taken now, such as \"Photos HEIF\" (issue #22). The value is RAW or HEIF, which are names. Keep it short.")
-            .replacing(" ", with: "\u{00A0}")
-    }
-
-    /// The short name of a photo's format, the same in every language.
-    ///
-    /// - Parameter format: The format.
-    /// - Returns: "RAW", "HEIF" or "JPEG"; for a format an app adds to the package
-    ///   (`AddedPhotoFormat`), the kind of its file, with "DNG" for a DNG: "RAW" is said only of
-    ///   single-frame Bayer RAW.
-    static func photoFormatName(_ format: CaptureFormat) -> String {
-        switch format {
-        case .bayerRAW: "RAW"
-        case .processedFallback(.heif): "HEIF"
-        case .processedFallback(.jpeg): "JPEG"
-        case .added(let added):
-            switch added.container {
-            case .raw: "DNG"
-            case .heif: "HEIF"
-            case .jpeg: "JPEG"
-            }
-        }
     }
 
     /// "Lens data kept", on the format line of ProRes RAW (string VT10a).

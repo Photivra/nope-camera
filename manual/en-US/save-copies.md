@@ -38,4 +38,4 @@ sharpening and local tone mapping turned off.
 - With VoiceOver, and in the live readout, the camera names the files of the next photo, such as
   **{ui:HEIF and JPEG from one RAW frame}**.
 - On a lens that can't save RAW, the Format sheet says:
-  {ui:Photo Format sheet: choices are for the other lenses}
+  {ui:Photo Format sheet: one processed file}

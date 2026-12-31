@@ -7195,6 +7195,44 @@ Side effects: may store that night mode is no longer the helper's.
 
 - Parameter settings: The person's settings, where the record is stored.
 
+## `CameraModel/formatChoiceRestartsCamera`
+
+internal, declared in `Sources/NopeCore/CameraModel+ProcessedFormat.swift`
+
+```swift
+@MainActor var formatChoiceRestartsCamera: Bool
+```
+
+Whether the selected formats ask the running camera for another file than it was started for:
+only in Photo, with a selected lens whose next photo is processed.
+
+## `CameraModel/formatChoiceWait`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var formatChoiceWait: Task<Void, Never>?
+```
+
+The wait that applies the selected formats once ``canChangePhotoSize`` is true, or `nil`.
+
+## `CameraModel/formatsDidChange()`
+
+internal, declared in `Sources/NopeCore/CameraModel+ProcessedFormat.swift`
+
+```swift
+@MainActor func formatsDidChange()
+```
+
+Uses the selected formats for the next photo's request, and restarts the camera where they
+change what it is asked for: the photo output is prepared for one file format.
+
+While ``canChangePhotoSize`` is false or the app is in the background, one wait applies the
+newest choice when the camera is free, as ``setPhotoSizes(_:)`` does; so a photo already asked
+for is taken in the format it was asked in. A choice that restarts nothing is used at once.
+
+Side effects: may start a task on the main actor that restarts the camera.
+
 ## `CameraModel/handle(_:)`
 
 internal, declared in `Sources/NopeCore/CameraModel+Astro.swift`
@@ -8331,6 +8369,17 @@ public, declared in `Sources/NopeCore/CameraModel+FocusBracket.swift`
 
 Whether the drive strip offers Bracket: the lens can take either type, or a bracket is on.
 
+## `CameraModel/offersPhotoWhileRecording`
+
+internal, declared in `Sources/NopeCore/CameraModel+Video.swift`
+
+```swift
+@MainActor var offersPhotoWhileRecording: Bool
+```
+
+Whether the camera is made ready for photos during a recording: the app offers them, and the
+camera isn't set to Video Only, which takes no photo (decision V29).
+
 ## `CameraModel/offersRecordingPause`
 
 public, declared in `Sources/NopeCore/CameraModel+Video.swift`
@@ -8932,6 +8981,18 @@ public, declared in `Sources/NopeCore/CameraModel+Drive.swift`
 
 The camera's Timer, Burst and Interval choices, which the app stores whenever they change
 (``NopeSettings/storeRememberedDrive(_:changedFrom:)``, issues #265 and #274).
+
+## `CameraModel/requestedFormats`
+
+internal, declared in `Sources/NopeCore/CameraModel.swift`
+
+```swift
+@MainActor var requestedFormats: Set<PhotoFormat> { get set }
+```
+
+The selected formats the next photo is asked with, for a lens without Bayer RAW
+(``Lens/choosing(_:)``): always the ones the camera was last started with where they matter
+(``formatsDidChange()``).
 
 ## `CameraModel/reservedStorageFill`
 
@@ -31163,6 +31224,20 @@ The four-character code of the lens's single-frame Bayer RAW pixel format, such 
 When it's `nil`, the lens can only give ``processedFallback``, which has some device
 processing, and the interface must say so (issue #1, "No-RAW fallback").
 
+## `Lens/choosing(_:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+ProcessedFormat.swift`
+
+```swift
+func choosing(_ formats: Set<PhotoFormat>) -> Lens
+```
+
+The lens with the processed format of the person's choice, for a photo's request.
+
+- Parameter formats: The selected formats.
+- Returns: The lens itself where the choice changes nothing, or a copy that differs only in
+  ``processedFallback``.
+
 ## `Lens/defaultFront(in:display:)`
 
 public, declared in `Sources/NopeCore/Lens.swift`
@@ -31544,6 +31619,22 @@ let processedFallback: ProcessedFallback
 ```
 
 The least-processed format the lens can give when it has no Bayer RAW.
+
+## `Lens/processedFormat(choosing:)`
+
+internal, declared in `Sources/NopeCore/CameraModel+ProcessedFormat.swift`
+
+```swift
+func processedFormat(choosing formats: Set<PhotoFormat>) -> ProcessedFallback
+```
+
+The file a photo of this lens has when the lens gives no Bayer RAW: the processed format the
+person chose where they chose only one of the two, and the lens's own otherwise
+(``processedFallback``; the maintainer's decision of 2026-12-31, "give the user what they
+choose"). The lens saves one file, so HEIF and JPEG together are one file too.
+
+- Parameter formats: The selected formats (``SaveSettings/formats``).
+- Returns: JPEG when it is selected and HEIF isn't; otherwise ``processedFallback``.
 
 ## `Lens/reportsFlicker`
 
@@ -59382,7 +59473,7 @@ static func bytes(for lens: Lens, settings: SaveSettings) -> Int64
 The most bytes one photo with this lens and these settings saves.
 
 - Parameters:
-  - lens: The lens. A lens without Bayer RAW saves only its processed fallback.
+  - lens: The lens. A lens without Bayer RAW saves only its one processed file.
   - settings: The formats chosen.
 - Returns: The estimate, in bytes.
 
@@ -66358,7 +66449,8 @@ Stability: stable since 1.2.
 
 ``CameraModel/saveSettings`` holds the current value. The format rule from issue #1,
 "Formats", lives here: RAW only by default (issue #80), any combination of RAW, HEIF and JPEG, and
-never none. A lens without Bayer RAW always saves its labeled processed fallback instead.
+never none. A lens without Bayer RAW saves one labeled processed file instead: a JPEG when JPEG is
+chosen and HEIF isn't, otherwise its processed fallback.
 
 ## `SaveSettings/alsoSaveUnmodified`
 
@@ -66401,7 +66493,8 @@ public, declared in `Sources/NopeCore/SaveSettings.swift`
 var formats: Set<PhotoFormat> { get }
 ```
 
-The formats saved for a photo taken with a Bayer RAW lens. Never empty.
+The formats saved for a photo taken with a Bayer RAW lens. Never empty. A lens without Bayer RAW
+saves one file, a JPEG when these hold JPEG and not HEIF.
 
 ## `SaveSettings/init()`
 
@@ -81058,15 +81151,15 @@ let hevcDataRate: HEVCDataRate
 
 How much data HEVC video may use.
 
-## `VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:recordsLargestSize:)`
+## `VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:recordsLargestSize:offersPhotoWhileRecording:)`
 
 public, declared in `Sources/NopeCore/VideoPlan.swift`
 
 ```swift
-init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false)
+init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false, offersPhotoWhileRecording: Bool = true)
 ```
 
-Creates options. Every argument but the last two is required: the package chooses none.
+Creates options. Every argument but the last three is required: the package chooses none.
 
 - Parameters:
   - offeredFormats: The formats the app offers.
@@ -81077,6 +81170,8 @@ Creates options. Every argument but the last two is required: the package choose
     aperture. `true` by default.
   - recordsLargestSize: Whether the size is always the largest, with no choice. `false` by
     default: the person chooses the size.
+  - offersPhotoWhileRecording: Whether a photo can be taken during a recording. `true` by
+    default: the person's setting decides.
 
 ## `VideoOptions/keepsExposurePerMode`
 
@@ -81099,6 +81194,18 @@ let offeredFormats: Set<VideoFormat>
 ```
 
 The formats the app offers.
+
+## `VideoOptions/offersPhotoWhileRecording`
+
+public, declared in `Sources/NopeCore/VideoPlan.swift`
+
+```swift
+let offersPhotoWhileRecording: Bool
+```
+
+Whether the app lets the person take a photo during a recording. `false` leaves
+``VideoSettings/photoWhileRecording`` unread, so the camera isn't set up for a photo in Video
+whatever is stored, and ``CameraModel/canTakePhotoWhileRecording`` stays `false`.
 
 ## `VideoOptions/preferredFormats`
 

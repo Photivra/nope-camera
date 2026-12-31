@@ -59,10 +59,6 @@ struct DesignTokensTests {
         #expect(NopeSize.shutterDisc + 2 * NopeSize.shutterRing <= NopeSize.shutter)
         #expect(NopeSize.shutterDiscHeld == 50)
         #expect(NopeSize.shutterDiscHeld < NopeSize.shutterDisc)
-        // The photo button while recording has the shutter's proportions, to half a point.
-        let scale = NopeSize.photoWhileRecording / NopeSize.shutter
-        #expect(abs(NopeSize.smallShutterRing - NopeSize.shutterRing * scale) < 0.5)
-        #expect(abs(NopeSize.smallShutterDisc - NopeSize.shutterDisc * scale) < 0.5)
         #expect(NopeSize.capsuleLarge == 44)
         #expect(NopeSize.lensItemMinWidth == 40)
         let names = Set(NopeSize.all.map(\.name))

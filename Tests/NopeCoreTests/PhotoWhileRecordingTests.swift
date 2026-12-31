@@ -105,6 +105,25 @@ struct PhotoWhileRecordingTests {
         #expect(await backend.videoStarts.last?.photos == .off && model.video.photoFormat == nil)
     }
 
+    /// An app that offers no photo during a recording gets none, whatever setting is stored.
+    @Test func anAppThatOffersNoneGetsNone() async {
+        #expect(VideoFixture.app.offersPhotoWhileRecording, "offered unless the app says no")
+        let backend = ScriptedVideoBackend(photoFormat: Self.heif)
+        let model = VideoModelTests.model(backend)
+        model.video.options = VideoOptions(
+            offeredFormats: Set(VideoFormat.allCases), preferredFormats: [], hevcDataRate: .high, clipNames: VideoFixture.clipNames,
+            offersPhotoWhileRecording: false)
+        await model.send(.start)
+        await model.send(.video(.setMode(.video)))
+        var settings = VideoSettings()
+        settings.photoWhileRecording = .heif
+        await model.send(.video(.setSettings(settings)))
+        await model.send(.video(.startRecording))
+        #expect(await backend.videoStarts.last?.photos == .off && !model.canTakePhotoWhileRecording)
+        await model.send(.video(.takePhoto))
+        #expect(model.captureStatus == .idle, "nothing takes one")
+    }
+
     /// The photo output is inactive while a camera records Apple Log 2.
     @Test func appleLog2TakesNoPhoto() throws {
         for format in VideoFormat.allCases {

@@ -546,10 +546,10 @@ struct FormatStatusStyle: ButtonStyle {
 ///
 /// For a lens without RAW the formats are read-only (owner decision of 2026-11-18): the sheet
 /// shows the processing note (``ProcessingNote``, issue #80), the one processed file that lens
-/// saves, that the format choices are for the other lenses, the Show Processed Marker switch, and
+/// saves and which one that is, the Show Processed Marker switch, and
 /// a row that opens Settings at Format to change them. Nothing on it changes the formats.
 ///
-/// Look, All Photo Settings and Formats for Other Lenses close the sheet and then open Settings
+/// Look, All Photo Settings and Choose Formats close the sheet and then open Settings
 /// through `openSettingsAt`. Settings opens only once the sheet has gone, since the camera can't
 /// show both at once.
 struct FormatDetailsSheet: View {
@@ -682,10 +682,10 @@ struct FormatDetailsSheet: View {
                     comment: "Section header on the Photo Format sheet of a lens that can't save RAW, above the one file format that lens saves (for example HEIF). The list can't be changed there."))
             } footer: {
                 Text(String(
-                    localized: "Photo Format sheet: choices are for the other lenses",
-                    defaultValue: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.",
+                    localized: "Photo Format sheet: one processed file",
+                    defaultValue: "This lens saves one processed file. It's HEIF, or JPEG if you chose JPEG without HEIF.",
                     table: "Honesty", bundle: .module,
-                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
             }
             Section {
                 ExplainedToggle(
@@ -699,9 +699,9 @@ struct FormatDetailsSheet: View {
                 Section {
                     settingsLink(.formats) {
                         Text(String(
-                            localized: "Photo Format sheet: Formats for Other Lenses", defaultValue: "Formats for Other Lenses",
+                            localized: "Photo Format sheet: Choose Formats", defaultValue: "Choose Formats",
                             bundle: .module,
-                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the formats of the other lenses are chosen."))
+                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen."))
                     }
                 }
             }

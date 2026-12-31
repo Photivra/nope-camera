@@ -10,7 +10,7 @@ screens: settings.video, settings.video.format
 claims: C34
 needs: offersVideo
 since: 1.3.0
-related: video-formats, video-size, video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-while-recording, photo-and-video, video-sound, uncompressed-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
+related: video-formats, video-size, video-stabilization, smooth-autofocus, lock-exposure-white-balance, luts-photos-video, finish-saving-while-locked, normal-contrast-lut, frame-guides-false-color, time-lapse-slow-motion, photo-and-video, video-sound, uncompressed-sound, record-to-a-drive, timecode-clip-names, watch-haptics, shooting-modes, presets
 tests: VideoSettingsRowsTests, VideoChoicesTests, VideoControlsTests, VideoUITests
 ---
 
@@ -37,7 +37,6 @@ rate and about how much time is left. Tap either to choose another format.
 - A lens without your format uses another; the camera says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).
 - [Lock exposure and white balance](topic:lock-exposure-white-balance).
-- [Photo while recording](topic:photo-while-recording).
 - **{ui:What Video Formats Still Process}** is a section of [Honesty](topic:honesty-screen).
 
 ## Stabilization {#stabilization}

@@ -29,7 +29,7 @@ extension CameraModel {
     func addedFormatChangeRestartsCamera(_ choice: AddedFormatChoice?) -> Bool {
         guard let lens = selectedLens else { return false }
         let next = CaptureRequest(
-            lens: lens, photoSize: lens.photoSize(for: photoSizes[lens.id]), preference: backend.capturePreference,
+            lens: lens.choosing(requestedFormats), photoSize: lens.photoSize(for: photoSizes[lens.id]), preference: backend.capturePreference,
             addedFormat: choice)
         let current = captureRequest(for: lens)
         return next.format != current.format || next.photoSize != current.photoSize

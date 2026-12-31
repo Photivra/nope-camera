@@ -6965,9 +6965,10 @@ NopeCore	VideoOptions	: SendableMetatype
 NopeCore	VideoOptions	struct VideoOptions
 NopeCore	VideoOptions/clipNames	let clipNames: ClipNamePattern
 NopeCore	VideoOptions/hevcDataRate	let hevcDataRate: HEVCDataRate
-NopeCore	VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:recordsLargestSize:)	init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false)
+NopeCore	VideoOptions/init(offeredFormats:preferredFormats:hevcDataRate:clipNames:keepsExposurePerMode:recordsLargestSize:offersPhotoWhileRecording:)	init(offeredFormats: Set<VideoFormat>, preferredFormats: [VideoFormat], hevcDataRate: HEVCDataRate, clipNames: ClipNamePattern, keepsExposurePerMode: Bool = true, recordsLargestSize: Bool = false, offersPhotoWhileRecording: Bool = true)
 NopeCore	VideoOptions/keepsExposurePerMode	let keepsExposurePerMode: Bool
 NopeCore	VideoOptions/offeredFormats	let offeredFormats: Set<VideoFormat>
+NopeCore	VideoOptions/offersPhotoWhileRecording	let offersPhotoWhileRecording: Bool
 NopeCore	VideoOptions/preferredFormats	let preferredFormats: [VideoFormat]
 NopeCore	VideoOptions/recordsLargestSize	let recordsLargestSize: Bool
 NopeCore	VideoPlan	: Equatable
