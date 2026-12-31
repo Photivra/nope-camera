@@ -17,6 +17,16 @@ struct PreviewRotationRule: Equatable {
 
         /// The angle, in degrees.
         let angle: CGFloat
+
+        /// Creates a known angle.
+        ///
+        /// - Parameters:
+        ///   - deviceID: The camera's `AVCaptureDevice.uniqueID`.
+        ///   - angle: The angle, in degrees.
+        init(deviceID: String, angle: CGFloat) {
+            self.deviceID = deviceID
+            self.angle = angle
+        }
     }
 
     /// The camera the coordinator was made for, or `nil` without a coordinator.
@@ -24,6 +34,16 @@ struct PreviewRotationRule: Equatable {
 
     /// The layer the coordinator was made for, or `nil` for none.
     var layer: ObjectIdentifier?
+
+    /// Creates the rule for a new coordinator.
+    ///
+    /// - Parameters:
+    ///   - deviceID: The camera it was made for. Defaults to none.
+    ///   - layer: The layer it was made for. Defaults to none.
+    init(deviceID: String? = nil, layer: ObjectIdentifier? = nil) {
+        self.deviceID = deviceID
+        self.layer = layer
+    }
 
     /// Whether the coordinator goes on: it follows this camera and this layer already. It holds the
     /// camera weakly, so one whose camera is gone is made anew.

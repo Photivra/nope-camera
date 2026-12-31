@@ -7705,6 +7705,25 @@ The angle, in degrees, that makes a rear camera's video upright, whichever camer
 `nil` before one is known or without a rear camera: how the device is held, for the sound's left
 and right (``SoundSessionRules/stereoOrientation(rearAngle:)``). Safe to read from any thread.
 
+## `PreviewRotation/turnNewConnection(in:for:)`
+
+internal, declared in `Sources/NopeCapture/PreviewRotation.swift`
+
+```swift
+nonisolated func turnNewConnection(in session: AVCaptureSession, for deviceID: String)
+```
+
+Turns the preview's new connection inside the session change that makes it, so that nothing has to
+be set, and the camera set up again, after it. Call it on the capture queue, before the change is
+committed and after the camera is added.
+
+The phone may be turned meanwhile: ``use(deviceID:)`` follows every change on the main queue and
+sets the angle where it differs by then.
+
+- Parameters:
+  - session: The session, inside its change.
+  - deviceID: The camera being attached.
+
 ## `PreviewRotation/use(deviceID:)`
 
 internal, declared in `Sources/NopeCapture/PreviewRotation.swift`
@@ -7717,6 +7736,155 @@ Follows a newly configured camera. Call it after the camera's input is in the se
 so the preview layer's connection exists.
 
 - Parameter deviceID: The camera's `AVCaptureDevice.uniqueID`.
+
+## `PreviewRotationRule`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+struct PreviewRotationRule
+```
+
+When the preview's rotation is set, apart from AVFoundation so it can be tested
+(``PreviewRotation``).
+
+Setting a connection's angle while the session runs can make iOS set the camera up again. On an
+iPhone 16 Pro Max in ProRes (iOS 27, 2026-12-30) the main thread was held for up to 2 seconds after
+each change of the video format, while the app set the angle again. That the angle is the cause is
+an **assumption** until the device check in docs/TESTING.md, "The preview's rotation after a change".
+So the angle is set only where it differs, and inside the session's own change where it is known.
+
+## `PreviewRotationRule/KnownAngle`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+struct KnownAngle
+```
+
+A preview angle and the camera it is for: each camera may need another (a front camera on the
+landscape edge of an iPad).
+
+## `PreviewRotationRule/KnownAngle/angle`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+let angle: CGFloat
+```
+
+The angle, in degrees.
+
+## `PreviewRotationRule/KnownAngle/deviceID`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+let deviceID: String
+```
+
+The camera's `AVCaptureDevice.uniqueID`.
+
+## `PreviewRotationRule/KnownAngle/init(deviceID:angle:)`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+init(deviceID: String, angle: CGFloat)
+```
+
+Creates a known angle.
+
+- Parameters:
+  - deviceID: The camera's `AVCaptureDevice.uniqueID`.
+  - angle: The angle, in degrees.
+
+## `PreviewRotationRule/angle(for:known:)`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+static func angle(for deviceID: String, known: KnownAngle?) -> CGFloat?
+```
+
+The angle to give a new connection inside the change that makes it.
+
+- Parameters:
+  - deviceID: The camera being attached.
+  - known: The latest preview angle, and its camera.
+- Returns: The angle, or `nil` when none is known for this camera: it is then set after the change.
+
+## `PreviewRotationRule/deviceID`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+var deviceID: String?
+```
+
+The camera the coordinator was made for, or `nil` without a coordinator.
+
+## `PreviewRotationRule/init(deviceID:layer:)`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+init(deviceID: String? = nil, layer: ObjectIdentifier? = nil)
+```
+
+Creates the rule for a new coordinator.
+
+- Parameters:
+  - deviceID: The camera it was made for. Defaults to none.
+  - layer: The layer it was made for. Defaults to none.
+
+## `PreviewRotationRule/keepsCoordinator(for:layer:hasDevice:)`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+func keepsCoordinator(for deviceID: String, layer: ObjectIdentifier?, hasDevice: Bool) -> Bool
+```
+
+Whether the coordinator goes on: it follows this camera and this layer already. It holds the
+camera weakly, so one whose camera is gone is made anew.
+
+- Parameters:
+  - deviceID: The camera in use.
+  - layer: The app's preview layer.
+  - hasDevice: Whether the coordinator still has its camera.
+- Returns: Whether to keep it.
+
+## `PreviewRotationRule/layer`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+var layer: ObjectIdentifier?
+```
+
+The layer the coordinator was made for, or `nil` for none.
+
+## `PreviewRotationRule/sets(_:over:isSupported:)`
+
+internal, declared in `Sources/NopeCapture/PreviewRotationRule.swift`
+
+```swift
+static func sets(_ wanted: CGFloat, over current: CGFloat, isSupported: Bool) -> Bool
+```
+
+Whether a connection's angle has to be set. A connection made by a session change starts at iOS's
+own angle, so it is the connection's angle that is compared, never the one set last.
+
+- Parameters:
+  - wanted: The angle for a level picture, in degrees.
+  - current: The connection's angle.
+  - isSupported: Whether the connection supports the angle. Setting another raises an exception.
+- Returns: Whether to set it.
 
 ## `ProcessingSwitches`
 
