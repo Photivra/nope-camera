@@ -44033,7 +44033,7 @@ numbers, an owner's name, a firmware name and an image number
 
 ## `MetadataVerifier/blockedXMPNames`
 
-internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
 
 ```swift
 static let blockedXMPNames: Set<String>
@@ -44045,7 +44045,7 @@ entry the package has never heard of.
 
 ## `MetadataVerifier/blockedXMPNamespaces`
 
-internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
 
 ```swift
 static let blockedXMPNamespaces: [String : String]
@@ -44085,7 +44085,7 @@ never kept. Only an entry no list names passes, and the photo's details mark it.
 
 ## `MetadataVerifier/exifXMPNamespaces`
 
-internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
 
 ```swift
 static let exifXMPNamespaces: [String : String]
@@ -44097,7 +44097,7 @@ there is known when its tag is: ``blockedXMPNames`` and every name that starts w
 
 ## `MetadataVerifier/isKnownXMPProperty(_:)`
 
-internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
 
 ```swift
 static func isKnownXMPProperty(_ name: MetadataAllowlist.XMPName) -> Bool
