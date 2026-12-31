@@ -1463,9 +1463,9 @@ device has room for two copies and `RecordingFiles.reservedBytes` beside them; o
 one after the other. Signing, a question to the person and adding to Photos keep their order either way. The encoder doesn't keep up with two 4K files above 30 fps (about 86 frames a second on
 an iPhone 16 Pro Max, where two at 60 need 120), so `VideoPlan` records them at up to
 `VideoPlan.fastestRateOfTwoFiles`, and `VideoChoices.frameRatesTooFastForTwoFiles` are dimmed. Open gate has
-almost half again as many pixels and lost about 8% of its frames at 30 fps there, so two open gate files
-record at up to `VideoPlan.fastestRateOfTwoOpenGateFiles` (25 fps: worked out from the pixels, not measured
-yet) and faster rates in 4K (`VideoPlan.sizesOfTwoFiles(_:at:)`). How slower
+almost half again as many pixels and lost 8 to 11% of its frames at 30 fps there, so two open gate files
+record at up to `VideoPlan.fastestRateOfTwoOpenGateFiles` (25 fps, where three takes of 30 seconds lost
+none) and faster rates in 4K (`VideoPlan.sizesOfTwoFiles(_:at:)`). How slower
 devices keep up is not measured. A time-lapse with a LUT has each due frame drawn before `TimeLapseWriter` writes it.
 
 Which outputs the session needs depends on the files, so `VideoRequest.lookUse` is part of what the

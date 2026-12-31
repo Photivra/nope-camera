@@ -81542,11 +81542,9 @@ static let fastestRateOfTwoOpenGateFiles: VideoFrameRate
 The fastest rate two files of a video larger than 4K, which is open gate, are recorded at together, in
 frames per second (``fastestRateOfTwoFiles`` is 4K's).
 
-At 30 fps an iPhone 16 Pro Max, iOS 27.2, lost about 8% of the frames of both files in six takes of
-six (4032 × 3024, HEVC, 2026-12-31).
-
-**Assumption:** 25 fps loses none. By the pixels, 86 frames of 4K a second are about 58 of open gate,
-and two files at 25 fps need 50; not measured yet.
+Measured on an iPhone 16 Pro Max, iOS 27.2, in HEVC at 4032 × 3024, in takes of 30 seconds
+(2026-12-31): two files at 30 fps lost 8 to 11% of their frames in seven takes of seven; at 24 and at
+25 fps none was lost, in three takes each. Other devices are not measured.
 
 ## `VideoPlan/fastestUsualFrameRate`
 
