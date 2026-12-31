@@ -287,6 +287,7 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.captureControlItems` | List of `exposureCompensation`, `iso`, `shutter`, `aperture`, `lens` | The settings the capture button (the Camera Control) shows after a light press | Yes |
 | `NopeSettings.offersControlsLock` | Boolean | Whether locking the controls is offered. The lock itself is never stored | Yes |
 | `NopeSettings.hiddenDriveModes` | List of `timer`, `burst`, `bracket`, `interval` | Shooting modes left out | No |
+| `NopeSettings.hiddenManualControls` | List of `exposureCompensation`, `iso`, `shutter`, `aperture`, `focus`, `whiteBalance`, never all of them | Manual controls left out of the row (`ManualControl`) | No |
 | `NopeSettings.timerDelay` | Whole number, 3 or 10 | The self-timer's seconds | Yes |
 | `NopeSettings.burstSpeed` | `fast`, `slow` | Burst speed | Yes |
 | `NopeSettings.startsOnTimer` | Boolean | The camera opens on the timer | Yes |

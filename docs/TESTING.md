@@ -3033,6 +3033,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | manual controls, ISO dial open, ISO set manually | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, Shutter dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls, Ultra Wide, fixed aperture | default | left to right | dark | both | all | `NopeAppUITests/testManualFixedAperture` |
+| Camera | manual controls, only ISO, shutter and white balance shown | default | left to right | dark | both | all | `NopeAppUITests/testTheRowWithThreeManualControls` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls sideways, White Balance presets open | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testWhiteBalancePresetsReadUprightSideways` |
@@ -3594,6 +3595,9 @@ used); the device `iPhone`, `iPad`, `both` or
 | Settings | subject too close, Too Close Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheTooCloseHintSwitch` |
 | Settings | Overlay Opacity, at the default and at 40% | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPage` |
 | Settings | Overlay Opacity at 40% | largest | right to left | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testOverlayOpacityPageAtTheLargestTextSize` |
+| Settings | Manual Controls, ISO just hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testHidingAManualControlTakesItOutOfTheRow` |
+| Settings | Manual Controls with one control left | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheLastManualControlStaysOn` |
+| Settings | Manual Controls with one control left | largest | right to left | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheLastManualControlStaysOn` |
 | Settings | subject too close, Lens Buttons in mm row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheLensButtonsInMillimetersSwitch` |
 | Settings › All Photo Settings | dim light, Show Steady Hint row in view | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testShowSteadyHintSwitch` |
 | Settings › All Photo Settings | Fast Shutter set to Freeze Fast Motion, manual controls off | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testFastShutterRowSaysWhereItIsUsed` |

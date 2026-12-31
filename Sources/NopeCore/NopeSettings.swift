@@ -201,6 +201,17 @@ public final class NopeSettings {
     /// empties it. A stored mode this device doesn't offer is kept and has no effect.
     public private(set) var hiddenDriveModes: Set<ShootingMode>
 
+    /// The manual controls left out of the camera's row (issue #441), one choice for Photo and Video.
+    /// Empty, every control shown, where neither the person nor the app's factory settings chose. It
+    /// never holds all of them (``ManualControlVisibility``).
+    ///
+    /// The app gives it to ``ManualControlsModel/hiddenControls``. It is in the Lock Screen camera's
+    /// copy, and in no preset, so applying one never changes which controls exist
+    /// (``Key/presetExcludedKeys``).
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var hiddenManualControls: Set<ManualControl>
+
     /// The self-timer's delay, remembered between launches (issue #265;
     /// docs/design/release-1.1-final.md, section 37). ``SelfTimerDelay/threeSeconds`` by default,
     /// for new installs and for people who update from 1.0.0, which stored no value: a missing or
@@ -488,6 +499,8 @@ public final class NopeSettings {
         // later version's mode) is dropped, and Single is never hidden.
         hiddenDriveModes = DriveModeVisibility.storable(
             Set((reader.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
+        hiddenManualControls = ManualControlVisibility.storable(
+            Set((reader.stringArray(forKey: Key.hiddenManualControls) ?? []).compactMap(ManualControl.init(rawValue:))))
         // A missing value (a fresh install, the settings of 1.0.0, a preset from before 1.1.0) or an
         // unknown one is the default: 3 seconds, Fast, and not on Timer (issue #265).
         timerDelay = SelfTimerDelay(rawValue: reader.integer(forKey: Key.timerDelay)) ?? .threeSeconds
@@ -1018,6 +1031,7 @@ public final class NopeSettings {
             update(\.offersControlsLock, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
+            update(\.hiddenManualControls, from: stored),
             update(\.timerDelay, from: stored),
             update(\.burstSpeed, from: stored),
             update(\.startsOnTimer, from: stored),
@@ -1205,6 +1219,34 @@ public final class NopeSettings {
         hiddenDriveModes = DriveModeVisibility.storable(hidden)
         // Sorted, so the same choice is always stored the same way.
         store.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+    }
+
+    /// Shows or hides one control in the row of manual controls, and saves the change. The last one
+    /// shown can't be hidden: hiding it does nothing (``ManualControlVisibility/canHide(_:hidden:)``).
+    ///
+    /// It doesn't change the camera by itself: the interface that hides a control also sends
+    /// ``CameraModel/leaveHiddenManualControl(_:)``.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - isShown: Whether the row shows it.
+    public func setManualControl(_ control: ManualControl, isShown: Bool) {
+        var hidden = hiddenManualControls
+        if isShown {
+            hidden.remove(control)
+        } else if ManualControlVisibility.canHide(control, hidden: hidden) {
+            hidden.insert(control)
+        }
+        setHiddenManualControls(hidden)
+    }
+
+    /// Replaces the hidden manual controls, and saves the change.
+    ///
+    /// - Parameter hidden: The controls to leave out of the row.
+    func setHiddenManualControls(_ hidden: Set<ManualControl>) {
+        hiddenManualControls = ManualControlVisibility.storable(hidden)
+        // Sorted, so the same choice is always stored the same way.
+        store.set(hiddenManualControls.map(\.rawValue).sorted(), forKey: Key.hiddenManualControls)
     }
 
     /// The Timer, Burst and Interval choices as stored (issues #265 and #274).
@@ -1500,11 +1542,14 @@ public final class NopeSettings {
     ///     which holds none: Off, for Factory Defaults.
     ///   - overlayOpacity: The overlay opacity to keep, or `nil` to keep the preset's, which holds
     ///     none: the app's first value, for Factory Defaults.
+    ///   - hiddenManualControls: The hidden manual controls to keep, or `nil` to keep the preset's,
+    ///     which holds none: the app's first value, for Factory Defaults.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
         lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil,
-        meterMatch: MeterMatch? = nil, overlayOpacity: OverlayOpacity? = nil
+        meterMatch: MeterMatch? = nil, overlayOpacity: OverlayOpacity? = nil,
+        hiddenManualControls: Set<ManualControl>? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1532,6 +1577,9 @@ public final class NopeSettings {
         }
         if let overlayOpacity {
             setOverlayOpacity(overlayOpacity)
+        }
+        if let hiddenManualControls {
+            setHiddenManualControls(hiddenManualControls)
         }
         if let look {
             storeCustomColors(look.colors)
@@ -1637,6 +1685,9 @@ public final class NopeSettings {
         /// Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
         /// it; presets leave it out (``presetExcludedKeys``).
         static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
+        /// The manual controls left out of the row, a sorted list of ``ManualControl`` raw values
+        /// (issue #441); presets leave it out (``presetExcludedKeys``).
+        static let hiddenManualControls = "NopeSettings.hiddenManualControls"
         /// The self-timer's delay, a ``SelfTimerDelay`` raw value in seconds (issue #265). In the
         /// snapshot and in presets.
         static let timerDelay = "NopeSettings.timerDelay"
@@ -1713,11 +1764,12 @@ public final class NopeSettings {
         /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
         /// Opens, which is how the camera screen behaves, not how a photo is taken
         /// (docs/design/release-1.1-final.md, 35.1); Calibration, which is about the
-        /// device and the person's meter (issue #391); and the overlay opacity, which is about the
-        /// person's eyes and the light they stand in, not how a photo is taken (issue #446).
+        /// device and the person's meter (issue #391); the overlay opacity, which is about the
+        /// person's eyes and the light they stand in, not how a photo is taken (issue #446); and the
+        /// hidden manual controls, for the reason of Shooting Modes (issue #441).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
-            overlayOpacity,
+            overlayOpacity, hiddenManualControls,
         ])
     }
 }

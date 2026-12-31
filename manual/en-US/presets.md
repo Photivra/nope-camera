@@ -44,9 +44,10 @@ Open [Presets](settings:settings.presets) in Settings, or tap **Q**, then **{ui:
 - {ui:The camera is taking photos. Try again when it's done.} It shows when you apply a preset
   during a countdown, burst or series.
 - Presets save the timer's delay and burst speed.
-- Presets don't hold seven settings: [Assistant Access](topic:assistant-access),
+- Presets don't hold eight settings: [Assistant Access](topic:assistant-access),
   [Shutter Sound](topic:shutter-sound), **{ui:When Sharing}**, **{ui:Neutral File Names}**,
-  [Shooting Modes](topic:shooting-modes), [Overlay Opacity](topic:overlay-opacity) and
+  [Shooting Modes](topic:shooting-modes), [Overlay Opacity](topic:overlay-opacity),
+  [which manual controls show](topic:manual-controls-shown) and
   [Last Photo Opens](topic:last-photo#choose).
   In the app, **{ui:Factory Defaults}** resets all but Neutral File Names, and turns Shutter
   Sound on.

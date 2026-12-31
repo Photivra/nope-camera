@@ -139,6 +139,8 @@ struct LockedCameraView: View {
         }
         // Shutter Sound from the settings copy; off without one (issue #128).
         .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
+        // Manual Controls in Settings (issue #441): which controls the row shows.
+        .onChange(of: settings.hiddenManualControls, initial: true) { _, hidden in model.manual.hiddenControls = hidden }
         .task(id: settings.showsManualControls) {
             await model.send(.manual(.setEnabled(settings.showsManualControls)))
         }

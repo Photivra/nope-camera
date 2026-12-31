@@ -69,6 +69,7 @@
       "subtitle": "ISO, shutter, focus, white balance",
       "topics": [
         "manual-controls",
+        "manual-controls-shown",
         "manual-exposure",
         "manual-focus-wb",
         "gray-card-white-balance",

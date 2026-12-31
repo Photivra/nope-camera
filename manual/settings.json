@@ -107,6 +107,10 @@
     "title": "Camera Control",
     "place": "Camera"
   },
+  "settings.manualControls": {
+    "title": "Manual Controls",
+    "place": "Camera"
+  },
   "settings.lockControls": {
     "title": "Lock Controls",
     "place": "Camera"

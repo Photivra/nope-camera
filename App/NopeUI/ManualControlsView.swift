@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The manual controls' row on the picture's lower edge, shown only while manual controls are on
 /// (issue #442; docs/design/manual-controls-1.3.md): one line of at most six controls in a fixed order
-/// (``ManualControlRow/order``), each showing the value in use, then the Manual Tools button
+/// (``ManualControlRow/order``), those the person chose to see (issue #441), each showing the value in use, then the Manual Tools button
 /// (``ManualToolsButton``).
 ///
 /// Each control is as wide as its widest value (``SlotValue/widestText(for:in:)``), so the row holds
@@ -48,7 +48,10 @@ struct ManualReadoutRow: View {
                 MeterScale(offset: reading.exposureOffset)
             }
             HStack(spacing: NopeSpace.xs) {
-                SlidingControls(model: model, controls: ManualControlRow.order, openControl: $openControl)
+                SlidingControls(
+                    model: model,
+                    controls: ManualControlRow.shown(openControl: openControl, isShown: model.manual.isShown),
+                    openControl: $openControl)
                 ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools)
                     .frame(width: NopeSize.minTarget)
             }

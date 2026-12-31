@@ -56,7 +56,7 @@ struct SettingsRootRowsTests {
             .formats, .savePhotosTo, .allPhotoSettings,
             .videoFormat, .videoRecordTo, .video,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection,
+            .focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection,
             .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode,
             .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter,
             .matchYourMeter,
@@ -202,7 +202,7 @@ struct SettingsRootRowsTests {
     @Test("The Camera group has only the rows photos and videos both use; the rows only photos use are on All Photo Settings")
     func theCameraGroupsRows() {
         let rows = SettingsRootRows.rows(in: .camera, availability: Self.everything)
-        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection])
+        #expect(rows == [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection])
         // Search treats no row of the group as a photo setting in Video Only, and every row of
         // All Photo Settings as one.
         for row in rows {

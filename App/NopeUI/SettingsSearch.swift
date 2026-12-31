@@ -244,7 +244,10 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Camera Control row and page, after Pinch, on an iPhone whose Camera Control can show
     /// settings.
     case cameraControl = "settings.cameraControl"
-    /// The Lock Controls switch, after Camera Control: whether Q has the tile that locks the controls.
+    /// The Manual Controls row and page, after Camera Control: which controls the camera's row shows
+    /// (issue #441).
+    case manualControls = "settings.manualControls"
+    /// The Lock Controls switch, after Manual Controls: whether Q has the tile that locks the controls.
     case lockControls = "settings.lockControls"
     /// The Distortion Correction switch, for photos and videos, last in the group.
     case distortionCorrection = "settings.distortionCorrection"
@@ -380,7 +383,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var page: SettingsPage? {
         switch self {
         case .photos, .privacy, .camera, .screen, .more, .presets, .formats, .savePhotosTo, .pictureStyles, .allPhotoSettings,
-            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl,
+            .videoFormat, .videoRecordTo, .distortionCorrection, .details, .signEachPhoto, .whenSharing, .assistantAccess, .focusOnFaces, .cameraModes, .video, .pinch, .cameraControl, .manualControls,
             .lockControls, .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
             .redViewfinder, .keepScreenOn, .dimAfter, .lightMeter, .matchYourMeter, .howToUse, .help,
             .accessibility, .honesty, .about:
@@ -440,7 +443,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
             .detailsAlwaysSaved,
             .detailsPictureStyleName, .signEachPhoto, .whenSharing, .assistantAccess, .assistantAccessSwitch, .assistantAsk:
             .privacy
-        case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .lockControls, .distortionCorrection:
+        case .camera, .focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection:
             .camera
         case .screen, .startInCleanView, .lastPhotoOpens, .overlays, .overlaysGrid, .overlaysGridStyle, .overlaysLevel,
             .overlaysFocusPeaking, .overlaysPeakingColor, .overlaysPeakingStrength, .overlaysHistogram, .overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope,
@@ -516,6 +519,8 @@ enum SettingsPage: String, Hashable, CaseIterable {
     case shootingModes = "settings.shootingModes"
     /// Camera Control.
     case cameraControl = "settings.cameraControl"
+    /// Manual Controls (issue #441).
+    case manualControls = "settings.manualControls"
     /// Video (issue #22).
     case video = "settings.video"
     /// Format, above Video.
@@ -898,6 +903,8 @@ enum SettingsText {
     static let focusOnFaces = LocalizedStringResource("Focus on Faces", bundle: bundle, comment: "Settings switch and its Voice Control name: whether faces the camera finds steer the app's autofocus and auto exposure. Replaces Face Detection. The same name as the Shortcuts action Set Focus on Faces; use the same translation.")
     /// "Camera Control".
     static let cameraControl = LocalizedStringResource("Camera Control", bundle: bundle, comment: "Row in Settings › Camera, its page's title and its Voice Control name: chooses what a light press on the iPhone's Camera Control changes. Camera Control is Apple's name for the button on the side of some iPhones; use Apple's translation.")
+    /// "Manual Controls": the row and page in Settings.
+    static let manualControls = LocalizedStringResource("Manual Controls", bundle: bundle, comment: "Switch that shows manual exposure controls on the camera screen.")
     /// "Lock Controls": the switch, and the tile it adds to Q.
     static let lockControls = LocalizedStringResource("Lock Controls", bundle: bundle, comment: "Switch in Settings › Camera, its Voice Control name, and the tile in the Quick Menu that it adds. The tile stops touches on the camera's controls from doing anything, so that nothing changes by accident; the shutter still works. Approved by the maintainer, 2026-12-28.")
     /// "Pinch".
@@ -1195,6 +1202,7 @@ enum SettingsText {
         case .videoWatchHaptics: videoWatchHaptics
         case .pinch: pinch
         case .cameraControl: cameraControl
+        case .manualControls: manualControls
         case .lockControls: lockControls
         case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
@@ -1295,6 +1303,8 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Focus on Faces", defaultValue: "face detection, people, portrait", bundle: bundle, comment: "Settings search keywords for Focus on Faces: other words people may type to find it, separated by commas. Never shown on screen. List the words people use in your language; they need not translate the English one for one.")
         case .cameraControl:
             LocalizedStringResource("Search keywords: Camera Control", defaultValue: "button, light press, half press, slide, swipe, overlay, exposure, ISO, shutter, aperture, lens", bundle: bundle, comment: "Settings search keywords for the Camera Control page, separated by commas. Not shown on screen: list the words people in your language would type to find what the button on the side of the iPhone changes when it is pressed lightly.")
+        case .manualControls:
+            LocalizedStringResource("Search keywords: Manual Controls page", defaultValue: "controls shown, hide, show, fewer, choose, ISO, shutter speed, aperture, exposure compensation, focus, white balance", bundle: bundle, comment: "Settings search keywords for the Manual Controls page, separated by commas. Not shown on screen: list the words people in your language would type to find where they choose which manual controls the camera shows (issue #441).")
         case .lockControls:
             LocalizedStringResource("Search keywords: Lock Controls", defaultValue: "touch lock, screen lock, unlock, hold, accidental, touches, Q", bundle: bundle, comment: "Settings search keywords for Lock Controls, separated by commas. Not shown on screen: list the words people in your language would type to find how to stop touches by accident on the camera. Q is the name of the camera's quick menu button; keep it.")
         case .pinch:

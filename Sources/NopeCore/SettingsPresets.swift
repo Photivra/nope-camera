@@ -433,7 +433,8 @@ public final class SettingsPresets {
     /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
     /// (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
     /// about the device and the person's meter; Factory Defaults turns it off (issue #391). The
-    /// overlay opacity is never stored either; Factory Defaults returns it to the app's first value (issue #446). The
+    /// overlay opacity is never stored either; Factory Defaults returns it to the app's first value (issue #446), and
+    /// so with the hidden manual controls (``NopeSettings/hiddenManualControls``, issue #441). The
     /// copyright line (``NopeSettings/setCopyrightNotice(_:)``) is never stored either: a preset
     /// only turns its switch on or off, and Factory Defaults applied in the app removes the line. A
     /// preset saved by 1.0.0 may hold a burst count,
@@ -617,6 +618,7 @@ public final class SettingsPresets {
         let lastPhotoOpens = settings.lastPhotoOpens
         let meterMatch = settings.meterMatch
         let overlayOpacity = settings.overlayOpacity
+        let hiddenManualControls = settings.hiddenManualControls
         let look = (appearance: settings.appearance, colors: settings.customColors)
         let overlayPlaces = settings.overlays.places
         let video = (settings: settings.video, mode: settings.cameraMode, offer: settings.cameraModeOffer)
@@ -635,7 +637,8 @@ public final class SettingsPresets {
             shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
             neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
             lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil,
-            meterMatch: keepsShutterSound ? meterMatch : nil, overlayOpacity: keepsShutterSound ? overlayOpacity : nil)
+            meterMatch: keepsShutterSound ? meterMatch : nil, overlayOpacity: keepsShutterSound ? overlayOpacity : nil,
+            hiddenManualControls: keepsShutterSound ? hiddenManualControls : nil)
         if keepsShutterSound { settings.setCopyrightNotice(metadata.copyrightNotice) }
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its

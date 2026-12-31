@@ -63,6 +63,9 @@ enum FactorySettingsConfig {
             offersControlsLock: false,
             pinch: .switchLenses,
             hiddenDriveModes: [],
+            // Every manual control shows until the person hides one (the maintainer's decision of
+            // 2026-12-29, issue #441).
+            hiddenManualControls: [],
             timerDelay: .threeSeconds,
             burstSpeed: .fast,
             startsOnTimer: false,

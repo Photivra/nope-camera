@@ -224,6 +224,13 @@ public final class CameraModel {
     /// The wait that applies video changes once the camera is free, or `nil`.
     @ObservationIgnored var videoChangeWait: Task<Void, Never>?
 
+    /// The controls hidden during a recording, which go on Auto when it ends
+    /// (``leaveHiddenManualControl(_:)``).
+    @ObservationIgnored var manualControlsToLeave: Set<ManualControl> = []
+
+    /// The wait for that recording to end, or `nil`.
+    @ObservationIgnored var manualControlsWait: Task<Void, Never>?
+
     /// The restart for a picture style that changes which files a recording makes, or `nil`.
     @ObservationIgnored var videoLookChange: Task<Void, Never>?
 

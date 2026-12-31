@@ -15,6 +15,29 @@ enum ManualControlRow {
     /// is a judgment: the app collects no use data.
     static let order: [ManualControl] = [.iso, .shutter, .aperture, .exposureCompensation, .focus, .whiteBalance]
 
+    /// The controls the row and the list show: those the person chose, a hidden one while something else
+    /// has set it by hand (`ManualControlsModel.isShown(_:)`), and the one whose dial is open, so that a
+    /// dial moved through 0 or put on Auto doesn't lose its control before it is closed.
+    ///
+    /// - Parameters:
+    ///   - openControl: The control whose dial is open, or `nil`.
+    ///   - isShown: Whether a control shows.
+    /// - Returns: The controls, in ``order``.
+    static func shown(openControl: ManualControl? = nil, isShown: (ManualControl) -> Bool) -> [ManualControl] {
+        order.filter { $0 == openControl || isShown($0) }
+    }
+
+    /// Whether the dial closes because the person has just hidden its control in Settings, which can be
+    /// open beside the camera on iPad.
+    ///
+    /// - Parameters:
+    ///   - openControl: The control whose dial is open, or `nil`.
+    ///   - old: The controls hidden before.
+    ///   - new: The controls hidden now.
+    static func closesDial(of openControl: ManualControl?, hidden old: Set<ManualControl>, now new: Set<ManualControl>) -> Bool {
+        openControl.map { new.subtracting(old).contains($0) } ?? false
+    }
+
     /// 600 points: the widest the controls, their dial and the meter scale get, centered on a wider
     /// picture.
     static let maxWidth: CGFloat = 600

@@ -7,7 +7,7 @@ keywords: manual, manual mode, pro mode, m mode, readouts, lock, dial, touch and
 index: Manual Controls = camera.manualControls; Manual mode (see); Pro mode (see); All Auto (see); Readouts, Manual Controls > #readouts; Lock, on a manual control > #readouts; Dial, of a manual control > #dial; Auto, every control back to > #auto
 controls: camera.manualControls
 since: 1.0.0
-related: manual-exposure, manual-focus-wb, manual-tools
+related: manual-controls-shown, manual-exposure, manual-focus-wb, manual-tools
 tests: ManualControlsUITests, ReadoutWidthUITests, ManualControlsModelTests, ManualControlsTests, ReadoutWidthTests
 ---
 

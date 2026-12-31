@@ -62,6 +62,22 @@ One line of 20 points above the controls, shown while ISO or the shutter is set 
 with the marker, +3, and the offset as a number. It was under the readouts with a number at each stop;
 above them, the controls don't move when it appears.
 
+## Choosing the controls (issue #441)
+
+- Settings › Camera › Manual Controls: a switch for each control in the row's order, all on by default. The
+  row's value is "All" or "3 of 6". Controls Shown in Manual Tools opens the same page.
+- The last one that is on can't be turned off, and the page says why.
+- Hiding a control puts it on Auto (exposure compensation at 0) in Photo and in Video, at once, or when a
+  recording in progress ends. Shown again, it starts on Auto.
+- A hidden control shows while a preset, Astro, the Light Meter or a shortcut has set it by hand, and hides
+  again on Auto. If its dial is open, it stays until the dial is closed, so that a slider moved through 0
+  doesn't lose its control.
+- Before iOS 27 there is no shutter or ISO priority: setting one sets the other too, so a hidden one shows then.
+- Exposure Mode lists only modes whose controls show, and the mode in use. Where that leaves Program alone, the
+  row isn't there.
+- The rules are the package's (`ManualControlVisibility`); the row's order and the dial's rule are
+  `ManualControlRow`'s. No preset holds the choice.
+
 ## Not measured yet
 
 Heights and widths here are the design's. The unit tests print where each control ends

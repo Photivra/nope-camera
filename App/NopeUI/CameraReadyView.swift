@@ -791,6 +791,10 @@ struct CameraReadyView: View {
         .onChange(of: model.manual.availability(of: .aperture)) { _, availability in
             if case .fixed = availability, openControl == .aperture { openControl = nil }
         }
+        // So does the dial of a control the person hides in Settings, beside the camera on iPad.
+        .onChange(of: model.manual.hiddenControls) { old, new in
+            if ManualControlRow.closesDial(of: openControl, hidden: old, now: new) { openControl = nil }
+        }
         // The gray card box goes with the White Balance dial, which holds its Set and Cancel (issue
         // #418): without them the box would stay on the picture with nothing to end it.
         .onChange(of: openControl) { _, control in

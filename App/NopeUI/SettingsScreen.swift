@@ -462,6 +462,8 @@ public struct SettingsScreen: View {
             ShootingModesSettingsView(settings: settings, offered: offeredShootingModes, camera: camera)
         case .cameraControl:
             CameraControlSettingsView(settings: settings, offered: CameraControlOffer.items(on: lenses))
+        case .manualControls:
+            ManualControlsSettingsView(settings: settings, camera: camera)
         case .video:
             if let camera {
                 VideoSettingsView(settings: settings, camera: camera, availability: availability)
@@ -762,6 +764,10 @@ public struct SettingsScreen: View {
                 .cameraControl,
                 value: CameraControlText.summary(settings.captureControlItems, offered: CameraControlOffer.items(on: lenses)),
                 note: CameraControlText.rowExplanation)
+        case .manualControls:
+            pageRow(
+                .manualControls, value: ManualControlsSettingsText.summary(hidden: settings.hiddenManualControls),
+                note: ManualControlsSettingsText.rowExplanation)
         case .lockControls:
             ExplainedToggle(
                 isOn: Binding(get: { settings.offersControlsLock }, set: { settings.setOffersControlsLock($0) }),

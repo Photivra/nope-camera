@@ -134,6 +134,7 @@ struct AppConfigurationTests {
         #expect(!values.offersControlsLock)
         #expect(values.pinch == .switchLenses)
         #expect(values.hiddenDriveModes.isEmpty)
+        #expect(values.hiddenManualControls.isEmpty)
         #expect(values.timerDelay == .threeSeconds)
         #expect(values.burstSpeed == .fast)
         #expect(!values.startsOnTimer)
