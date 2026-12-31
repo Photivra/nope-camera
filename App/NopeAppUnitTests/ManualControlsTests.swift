@@ -137,7 +137,7 @@ struct ManualControlsTests {
         }
         #expect(
             ManualControlRow.order.map { SlotValue.label(for: $0, look: .unavailable) }
-                == ManualControlRow.order.map(ControlText.shortName))
+                == ManualControlRow.order.map { $0 == .aperture ? nil : ControlText.shortName($0) })
     }
 
     @Test func exposureCompensationAlwaysHasASign() {

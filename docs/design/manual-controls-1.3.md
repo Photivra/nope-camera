@@ -37,7 +37,7 @@ Code: `ManualControlRow` and `ManualControlLook` (`App/NopeUI/Logic/ManualContro
 | Set by hand | The theme's filled look, bold | "Manual, 200" |
 | Held (a locked recording, ProRes RAW's white balance, the aperture with ISO and shutter set) | Plain, with a lock | "Held, 5,200 K" |
 | Fixed aperture | Gray, with a lock; in its place, not a button | "f/1.78, fixed on this lens" |
-| Can't be set on this lens | The control's short name and "n/a" | "Not available" |
+| Can't be set on this lens | The control's short name and "n/a"; the aperture "n/a" alone, as its name would push the exposure triangle off a 375-point iPhone | "Not available" |
 | Its dial is open | A ring of 2.5 points around it, 2 points away | Selected |
 | Another dial is open | Steps back: secondary text, or the fill 23% toward the panel | Unchanged |
 

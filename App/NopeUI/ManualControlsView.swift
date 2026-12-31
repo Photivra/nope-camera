@@ -764,7 +764,10 @@ enum SlotValue {
 
     /// The small name drawn before a value that could be mistaken for another: "ISO" and "Focus" (issue
     /// #442). A sign, "1/", "f/" and "K" tell the others apart. A control the lens can't set shows its
-    /// short name with "n/a", which reads the same on every control.
+    /// short name with "n/a", which reads the same on every control, except the aperture: "Aperture n/a"
+    /// is wider than any f-number at every text size, and with that width the exposure triangle, which
+    /// comes first, isn't whole on a 375-point iPhone. A lens that reports no aperture is rare, and
+    /// VoiceOver names the control and says that it isn't available.
     ///
     /// - Parameters:
     ///   - control: The control.
@@ -773,15 +776,17 @@ enum SlotValue {
     static func label(for control: ManualControl, look: ManualControlLook) -> String? {
         switch control {
         case .iso, .focus: ControlText.name(control)
-        case .shutter, .aperture, .exposureCompensation, .whiteBalance:
+        case .shutter, .exposureCompensation, .whiteBalance:
             look == .unavailable ? ControlText.shortName(control) : nil
+        case .aperture: nil
         }
     }
 
     /// The small name a control has only while the lens can't set it.
     ///
     /// - Parameter control: The control.
-    /// - Returns: The name, or `nil` for ISO and focus, which always have theirs.
+    /// - Returns: The name, or `nil` for ISO and focus, which always have theirs, and for the aperture,
+    ///   which has none.
     static func nameWhenUnavailable(_ control: ManualControl) -> String? {
         label(for: control, look: .automatic) == nil ? label(for: control, look: .unavailable) : nil
     }
