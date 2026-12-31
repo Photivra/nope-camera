@@ -26,7 +26,7 @@ extension NopeAppUITests {
         if visible.isNull || visible.isEmpty {
             row.tap()
         } else {
-            app.coordinate(withNormalizedOffset: .zero)
+            app.asHeld.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: visible.midX, dy: visible.minY + min(24, visible.height / 2))).tap()
         }
         XCTAssertTrue(

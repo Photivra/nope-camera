@@ -576,7 +576,10 @@ extension NopeAppUITests {
     /// - Returns: One edge per line, top to bottom, and the pixels per point.
     @MainActor
     func lineLeadingEdges(_ row: XCUIElement, mirrored: Bool = false, within visible: CGRect? = nil) -> (edges: [Int], scale: CGFloat)? {
-        guard let image = row.screenshot().image.cgImage, let ink = RowInk(image) else { return nil }
+        guard let taken = row.screenshot().image.cgImage else { return nil }
+        // The open iPhone Duo held like a book gives a row's picture turned a quarter to the left.
+        let isTurned = XCUIScreen.screens.count > 1 && (row.frame.width > row.frame.height) != (taken.width > taken.height)
+        guard let image = isTurned ? turnedToTheRight(taken) : taken, let ink = RowInk(image) else { return nil }
         let scale = CGFloat(ink.width) / max(row.frame.width, 1)
         let half = ink.width / 2
         let columns = mirrored ? half..<ink.width : 0..<half
@@ -609,6 +612,19 @@ extension NopeAppUITests {
         let tallest = runs.map(\.height).max() ?? 0
         let edges = runs.filter { $0.height * 5 >= tallest * 2 }.map(\.edge)
         return (edges, scale)
+    }
+
+    /// A picture turned a quarter to the right.
+    private func turnedToTheRight(_ image: CGImage) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: image.height, height: image.width, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.translateBy(x: 0, y: CGFloat(image.width))
+        context.rotate(by: -.pi / 2)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     /// Checks that no line of a row is indented from its title: a value stacked under the title

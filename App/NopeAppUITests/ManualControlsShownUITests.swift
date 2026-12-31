@@ -120,7 +120,7 @@ extension NopeAppUITests {
             for start in Self.manualControlsNotes {
                 let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
                 // The list makes a row only as it scrolls near.
-                for _ in 0..<12 where !note.exists { app.swipeUp(velocity: .slow) }
+                for _ in 0..<12 where !note.exists { app.asHeld.swipeUp(velocity: .slow) }
                 XCTAssertTrue(note.exists, "\(start) at \(category)")
                 guard note.exists else { continue }
                 let frame = note.frame
@@ -132,7 +132,10 @@ extension NopeAppUITests {
                     in: frame, of: note.label, style: .footnote, at: category, margins: CGSize(width: 40, height: 28))
                 XCTAssertTrue(isWhole, "\(start) is cut off at \(category)")
                 TextSizeRun.record(start, at: category, frame.size)
-                lineHeights[start, default: []].append(line)
+                // The row itself where its width is the same at every size, as on every iPhone: a row of one
+                // line is 6 points higher than its line and the 28, so there a line's height misleads
+                // (the open iPhone Duo, whose first note takes one line up to XL).
+                lineHeights[start, default: []].append(isPad ? line : frame.height)
             }
         }
         for start in Self.manualControlsNotes {

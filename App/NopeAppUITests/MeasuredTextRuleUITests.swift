@@ -29,7 +29,7 @@ extension NopeAppUITests {
                 XCTAssertTrue(text.appears(timeout: 5), "\(name) at \(size)")
                 // Clear of the status bar and the home indicator, which are drawn over the texts.
                 let window = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 70)
-                for _ in 0..<20 where text.frame.maxY > window.maxY { app.swipeUp(velocity: .slow) }
+                for _ in 0..<20 where text.frame.maxY > window.maxY { app.asHeld.swipeUp(velocity: .slow) }
                 settle()
                 let element = try text.snapshot()
                 let shot = XCTAttachment(screenshot: app.screenshot())

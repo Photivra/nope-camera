@@ -157,7 +157,7 @@ extension NopeAppUITests {
         }
         if largest { assertNoWordWiderThanItsElement(app, file: file, line: line) }
         let before = app.windows.firstMatch.screenshot().pngRepresentation
-        for _ in 0..<12 { app.swipeUp(velocity: .fast) }
+        for _ in 0..<12 { app.asHeld.swipeUp(velocity: .fast) }
         settle()
         guard app.windows.firstMatch.screenshot().pngRepresentation != before else { return }
         assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
