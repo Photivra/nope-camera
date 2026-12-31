@@ -127,14 +127,15 @@ import Foundation
     ///   - violation: The violation.
     ///   - allowlist: The file's allowlist.
     /// - Returns: `true` for a tag, a block, an XMP property or an ImageIO property no list names.
-    ///   A tag of the GPS directory, a known tag, block or dictionary, a value that isn't the
+    ///   A tag of the GPS directory, a known tag, block, dictionary or XMP property
+    ///   (``isKnownXMPProperty(_:)``), a value that isn't the
     ///   app's, a missing tag, a preview, changed RAW data and a part that can't be read are never
     ///   unrecognized.
     static func isUnrecognized(_ violation: MetadataViolation, allowlist: MetadataAllowlist) -> Bool {
         switch violation {
         case .unexpectedTag(let id): id.directory != .gps && !allowlist.knownTags.contains(id)
         case .unexpectedBlock(let block): !blockedBlocks.contains(block)
-        case .unexpectedXMPProperty(let name): !knownXMPProperties.contains(name)
+        case .unexpectedXMPProperty(let name): !isKnownXMPProperty(name)
         case .unexpectedImageIOKey(let key):
             !allowlist.knownImageIOKeys.contains(key) && key.dictionary.map(blockedImageIODictionaries.contains) != true
         case .unreadable, .missingTag, .unexpectedValue, .unexpectedXMPValue, .rawImageDataChanged, .rawImageDataMissing,
@@ -149,6 +150,66 @@ import Foundation
         MetadataPlan.xmpMirrors.map(\.name)
             + ["DateCreated"].map { MetadataAllowlist.XMPName(MetadataPlan.photoshopNamespace, $0) }
             + ["CreateDate", "ModifyDate"].map { MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, $0) })
+
+    /// The XMP namespaces whose every property is known and blocked unless allowed, by the prefix
+    /// they are usually written with: each holds what a blocked tag or dictionary holds in another
+    /// form. Adobe's auxiliary Exif namespace (serial numbers, an owner's name, a firmware name, an
+    /// image number), media management (document and instance identifiers and a file's history),
+    /// the basic namespace (dates, a program's name, a rating and a label), rights, Dublin Core and
+    /// Photoshop (a title, a description, keywords, a place and credits, as IPTC holds them), and
+    /// the two IPTC namespaces (XMP specification, parts 1 and 2; IPTC Photo Metadata Standard).
+    ///
+    /// **Assumption:** the list holds what the specifications name. ImageIO wrote none of them
+    /// outside the allowlist in any file checked up to 1.3.0, where every such property stopped
+    /// the save.
+    static let blockedXMPNamespaces: [String: String] = [
+        "aux": "http://ns.adobe.com/exif/1.0/aux/",
+        "xmpMM": "http://ns.adobe.com/xap/1.0/mm/",
+        "xmp": MetadataPlan.xmpNamespace,
+        "xmpRights": "http://ns.adobe.com/xap/1.0/rights/",
+        "dc": MetadataPlan.dublinCoreNamespace,
+        "photoshop": MetadataPlan.photoshopNamespace,
+        "Iptc4xmpCore": "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+        "Iptc4xmpExt": "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
+    ]
+
+    /// The XMP namespaces that hold Exif and TIFF tags under the tags' own names, by prefix (XMP
+    /// specification, part 2, "Exif schemas"; CIPA DC-010, Exif 2.3 metadata for XMP). A property
+    /// there is known when its tag is: ``blockedXMPNames`` and every name that starts with `GPS`.
+    static let exifXMPNamespaces: [String: String] = [
+        "exif": "http://ns.adobe.com/exif/1.0/",
+        "tiff": "http://ns.adobe.com/tiff/1.0/",
+        "exifEX": "http://cipa.jp/exif/1.0/",
+    ]
+
+    /// The names of the tags a switch controls and of the tags no switch turns on
+    /// (``MetadataField/knownIdentifierNames``): the same detail written as an XMP property is no
+    /// entry the package has never heard of.
+    static let blockedXMPNames: Set<String> = Set(
+        MetadataField.catalog.filter { if case .optional = $0.group { true } else { false } }.map(\.name)
+    ).union(MetadataField.knownIdentifierNames.values)
+
+    /// Whether an XMP property is one the package knows: its own mirrors and dates, a property of
+    /// a blocked namespace, or an Exif or TIFF tag the package knows, written as XMP.
+    ///
+    /// Privacy rule (AGENTS.md, "Metadata"): what the policy knows and the person turned off is
+    /// never kept, in whichever form a file holds it.
+    ///
+    /// - Parameter name: The property. One written as an attribute has no namespace and its
+    ///   prefix in the name (``XMPReader``); the usual prefix then stands for the namespace.
+    /// - Returns: `true` for a known property, which is blocked unless the allowlist holds it.
+    static func isKnownXMPProperty(_ name: MetadataAllowlist.XMPName) -> Bool {
+        if knownXMPProperties.contains(name) { return true }
+        var namespace = name.namespace
+        var local = name.name
+        if namespace.isEmpty, let colon = local.firstIndex(of: ":") {
+            let prefix = String(local[..<colon])
+            namespace = blockedXMPNamespaces[prefix] ?? exifXMPNamespaces[prefix] ?? ""
+            local = String(local[local.index(after: colon)...])
+        }
+        if blockedXMPNamespaces.values.contains(namespace) { return true }
+        return exifXMPNamespaces.values.contains(namespace) && (local.hasPrefix("GPS") || blockedXMPNames.contains(local))
+    }
 
     /// Every way a file's embedded pictures differ from the one preview a DNG may hold
     /// (issue #131). The RAW itself is checked apart: its image data must be the camera's, byte
