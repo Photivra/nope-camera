@@ -685,7 +685,7 @@ struct FormatDetailsSheet: View {
                     localized: "Photo Format sheet: one processed file",
                     defaultValue: "This lens saves one processed file. It's HEIF, or JPEG if you chose JPEG without HEIF.",
                     table: "Honesty", bundle: .module,
-                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-31."))
             }
             Section {
                 ExplainedToggle(
@@ -701,7 +701,7 @@ struct FormatDetailsSheet: View {
                         Text(String(
                             localized: "Photo Format sheet: Choose Formats", defaultValue: "Choose Formats",
                             bundle: .module,
-                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen."))
+                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen. Approved by the maintainer, 2026-12-31."))
                     }
                 }
             }

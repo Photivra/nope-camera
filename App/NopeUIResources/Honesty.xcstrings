@@ -1794,7 +1794,7 @@
       "extractionState" : "manual"
     },
     "Photo Format sheet: one processed file" : {
-      "comment" : "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.",
+      "comment" : "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-31.",
       "localizations" : {
         "en" : {
           "stringUnit" : {

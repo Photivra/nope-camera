@@ -3665,7 +3665,7 @@
       "extractionState" : "manual"
     },
     "Photo Format sheet: Choose Formats" : {
-      "comment" : "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen.",
+      "comment" : "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen. Approved by the maintainer, 2026-12-31.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
