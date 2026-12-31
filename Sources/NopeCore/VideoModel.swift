@@ -155,6 +155,10 @@ public final class VideoModel {
     /// about again; `nil` before an answer.
     @ObservationIgnored private var keepsHeldRecording: Bool?
 
+    /// What the person was shown before they answered, for the recording being saved. Privacy: a
+    /// "keep" covers these details and no others.
+    @ObservationIgnored private var answeredDetails: Set<HeldDetail> = []
+
     /// What is being done with the recording while ``state`` is ``RecordingState/saving``.
     public internal(set) var saveStep: RecordingSaveStep = .saving
 
@@ -457,6 +461,7 @@ public final class VideoModel {
         let (steps, progress) = AsyncStream.makeStream(of: RecordingSaveStep.self, bufferingPolicy: .bufferingNewest(1))
         let following = Task { for await step in steps { saveStep = step } }
         keepsHeldRecording = nil
+        answeredDetails = []
         save = Task {
             let result: RecordingState
             do throws(RecordingError) {
@@ -492,12 +497,17 @@ public final class VideoModel {
     }
 
     /// Asks the person whether to keep a recording that holds what its plan leaves out, and waits
-    /// for ``answerHeldRecording(keep:)``. The second file of one recording takes the first answer.
+    /// for ``answerHeldRecording(keep:)``. The second file of one recording takes the first answer
+    /// when that was "no", or when it holds nothing the person wasn't shown.
+    ///
+    /// Privacy rule (AGENTS.md, "Fail closed"): a recording that holds what its plan leaves out is
+    /// kept only when the person, shown what it holds, says so. A second file with another detail
+    /// is asked about with its own details.
     ///
     /// - Parameter details: What the recording holds.
     /// - Returns: Whether to keep it.
     func askToKeep(_ details: [HeldDetail]) async -> Bool {
-        if let keepsHeldRecording { return keepsHeldRecording }
+        if let keepsHeldRecording, !keepsHeldRecording || answeredDetails.isSuperset(of: details) { return keepsHeldRecording }
         heldDetails = details
         return await withCheckedContinuation { heldAnswer = $0 }
     }
@@ -508,6 +518,7 @@ public final class VideoModel {
     func answerHeldRecording(keep: Bool) {
         guard let heldAnswer else { return }
         self.heldAnswer = nil
+        answeredDetails.formUnion(heldDetails ?? [])
         heldDetails = nil
         keepsHeldRecording = keep
         heldAnswer.resume(returning: keep)
