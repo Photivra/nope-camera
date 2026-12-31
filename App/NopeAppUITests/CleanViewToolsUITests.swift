@@ -95,4 +95,41 @@ extension NopeAppUITests {
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
         try audit(app, checksContrast: !isPad)
     }
+
+    /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and
+    /// a line of each is larger at each size than at the one before. The measurement behind the audit's
+    /// "Dynamic Type font sizes are unsupported" on Keep Guides and Exposure Aids at the default size (iPad
+    /// Air 11-inch (M4) Simulator, iOS 27.2). Nothing is set aside here.
+    @MainActor
+    func testTheKeepSwitchNamesGrowAtEveryTextSize() throws {
+        continueAfterFailure = true
+        let names = ["Keep Scopes and Readout", "Keep Guides and Exposure Aids"]
+        var lineHeights: [String: [CGFloat]] = [:]
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.allPhotoSettings", row: "settings.cleanViewScopes", title: Self.allPhotoSettingsTitle,
+                extraArguments: size)
+        } measure: { app, category in
+            for name in names {
+                let text = app.cells.staticTexts[name].firstMatch
+                scrollSettings(app, to: text)
+                XCTAssertTrue(text.exists, "\(name) at \(category)")
+                guard text.exists else { continue }
+                assertHoldsItsWholeText(
+                    text, name, style: .body,
+                    category: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category), in: app)
+                let (line, isWhole) = Self.lineHeight(in: text.frame, of: name, style: .body, at: category, margins: .zero)
+                XCTAssertTrue(isWhole, "\(name) is cut off at \(category)")
+                TextSizeRun.record(name, at: category, text.frame.size)
+                lineHeights[name, default: []].append(line)
+            }
+        }
+        for name in names {
+            let grown = lineHeights[name] ?? []
+            XCTAssertEqual(grown.count, Self.textSizeCategories.count, name)
+            if let index = Self.firstSizeNotLarger(grown) {
+                XCTFail("\(name) isn't larger at \(Self.textSizeCategories[index]) than at the size before (\(grown))")
+            }
+        }
+    }
 }
