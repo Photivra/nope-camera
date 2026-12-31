@@ -67,9 +67,10 @@ struct RecordingSaverTogetherTests {
     /// - Parameters:
     ///   - free: The free space, or `nil` when the system doesn't say.
     ///   - hasStyled: Whether the file with the picture style is there.
+    ///   - readsFreeSpace: Whether the saver is given something that reads the free space.
     static func save(
         _ rewriter: Rewriter, free: Int64? = enough, hasStyled: Bool = true, signer: RecordingSaverTests.FakeSigner? = nil,
-        keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil
+        readsFreeSpace: Bool = true, keeps: (@Sendable ([HeldDetail]) async -> Bool)? = nil
     ) async throws -> Outcome {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -86,8 +87,8 @@ struct RecordingSaverTogetherTests {
         settings.metadata.signsPhotos = signer != nil
         settings.pictureStyle = try PhotoSaverStyleTests.style()
         let library = RecordingSaverTests.FakeMovieLibrary()
-        var saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer)
-        saver.freeBytes = { _ in free }
+        let saver = RecordingSaver(
+            library: library, rewriter: rewriter, signer: signer, freeBytes: readsFreeSpace ? { @Sendable _ in free } : nil)
         let result: Result<SavedRecording, RecordingError>
         do throws(RecordingError) {
             result = .success(
@@ -137,11 +138,11 @@ struct RecordingSaverTogetherTests {
         #expect(outcome.result == .failure(.metadataNotAllowed) && outcome.added.isEmpty && !outcome.isLeft)
     }
 
-    /// With a byte too little for both copies, or no word on the free space, they are made one after the other.
-    @Test(arguments: [enough - 1, nil])
-    func withoutRoomForBothTheyAreCopiedInTurn(free: Int64?) async throws {
+    /// With a byte too little for both copies, no word on the free space or nothing that reads it, they are made one after the other.
+    @Test(arguments: [(enough - 1, true), (nil, true), (enough, false)] as [(Int64?, Bool)])
+    func withoutRoomForBothTheyAreCopiedInTurn(free: Int64?, readsFreeSpace: Bool) async throws {
         let rewriter = Rewriter(waits: false)
-        let outcome = try await Self.save(rewriter, free: free)
+        let outcome = try await Self.save(rewriter, free: free, readsFreeSpace: readsFreeSpace)
         #expect(try outcome.result.get().unmodified == .saved(.off))
         #expect(await rewriter.mostAtOnce == 1)
         #expect(await rewriter.sources == Name.allCases.map(\.rawValue))
@@ -193,14 +194,5 @@ struct RecordingSaverTogetherTests {
         let storage = SimulatedExternalStorage(drives: [ExternalDriveTests.drive], allowsRenaming: true)
         defer { try? FileManager.default.removeItem(at: storage.root) }
         #expect(!RecordingFiles(drive: (ExternalDriveTests.drive.id, storage)).haveRoomForCopies(of: [folder]) { _ in .max })
-    }
-
-    /// The system says how much is free where a file is, and nothing for a folder that isn't there.
-    @Test func theFreeSpaceIsRead() throws {
-        let folder = FileManager.default.temporaryDirectory
-        #expect(try #require(RecordingFiles.freeBytes(at: folder.appendingPathComponent("a.mov"))) > 0)
-        #expect(RecordingFiles.freeBytes(at: folder.appendingPathComponent(UUID().uuidString).appendingPathComponent("a.mov")) == nil)
-        let saver = RecordingSaver(library: RecordingSaverTests.FakeMovieLibrary(), rewriter: nil, signer: nil)
-        #expect(saver.freeBytes(folder.appendingPathComponent("a.mov")) != nil)
     }
 }

@@ -101,7 +101,7 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
             url, timeLapse: timeLapse, cameraFrameRate: configuration.frameRate,
             settings: render == nil
                 ? settings : MovieFrameDrawer.videoSettings(settings, codec: configuration.format.codec, bitsPerSecond: nil),
-            rotation: rotation, metadata: metadata, render: render, freeBytes: { Self.freeBytes(at: url) })
+            rotation: rotation, metadata: metadata, render: render, freeBytes: { SystemFreeSpace.bytes(at: url) })
     }
 
     /// The encoder's settings the system recommends for the camera's frames. Call only on the session
@@ -148,7 +148,7 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
             return LookMovieWriter(
                 url, render: render, settings: settings,
                 soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
-                freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : Self.freeBytes(at: url) },
+                freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : SystemFreeSpace.bytes(at: url) },
                 prepare: { writer in
                     let took = inStorage && Self.useReservedStorage(writer)
                     isInStorage.withLock { $0 = took }
@@ -257,14 +257,5 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
                 ended(result)
             }
         }
-    }
-
-    /// The free space where a file is written.
-    ///
-    /// - Parameter url: The file.
-    /// - Returns: The bytes the system says are free, or `nil` when it can't say.
-    private static func freeBytes(at url: URL) -> Int64? {
-        let folder = url.deletingLastPathComponent()
-        return (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity.map { Int64($0) }
     }
 }

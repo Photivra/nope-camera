@@ -64705,19 +64705,6 @@ let drive: (id: String, storage: any ExternalStorage)?
 
 The drive's identifier and the storage it is reached through, or `nil` on the device.
 
-## `RecordingFiles/freeBytes(at:)`
-
-internal, declared in `Sources/NopeCore/RecordingSaver.swift`
-
-```swift
-static func freeBytes(at url: URL) -> Int64?
-```
-
-The free space where a file is.
-
-- Parameter url: The file.
-- Returns: The bytes the system says are free, or `nil` when it can't say.
-
 ## `RecordingFiles/haveRoomForCopies(of:freeBytes:)`
 
 internal, declared in `Sources/NopeCore/RecordingSaver.swift`
@@ -65074,22 +65061,12 @@ model.video.saver = RecordingSaver(
     library: PhotoKitMovieLibrary(brand: .app), rewriter: SystemMovieRewriter(brand: .app), signer: signer)
 ```
 
-## `RecordingSaver/freeBytes`
-
-internal, declared in `Sources/NopeCore/RecordingSaver.swift`
-
-```swift
-var freeBytes: @Sendable (URL) -> Int64?
-```
-
-Reads the free space where a file is; a test gives its own.
-
-## `RecordingSaver/init(library:rewriter:signer:storage:pictures:)`
+## `RecordingSaver/init(library:rewriter:signer:storage:pictures:freeBytes:)`
 
 public, declared in `Sources/NopeCore/RecordingSaver.swift`
 
 ```swift
-init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil)
+init(library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?, storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, freeBytes: (@Sendable (URL) -> Int64?)? = nil)
 ```
 
 Creates a saver.
@@ -65102,6 +65079,9 @@ Creates a saver.
     and says so.
   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
+  - freeBytes: Reads the free space where a file is, in bytes, or `nil` when it can't be read
+    (`SystemFreeSpace` in NopeCapture). With `nil`, the default, the two files of a recording are
+    made ready one after the other.
 
 ## `RecordingSaver/isSignedCopy(_:of:)`
 

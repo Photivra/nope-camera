@@ -11053,6 +11053,39 @@ session queue.
     does, where the writer supports it. Defaults to `false`.
 - Returns: `nil` when AVFoundation refuses it.
 
+## `SystemFreeSpace`
+
+public, declared in `Sources/NopeCapture/SystemFreeSpace.swift`
+
+```swift
+enum SystemFreeSpace
+```
+
+Reads how much space is free where a file is, for the checks before something large is written.
+
+Stability: stable since 1.3.
+
+It stands here and not in NopeCore because an app that links it declares the reason in its privacy
+manifest (`NSPrivacyAccessedAPICategoryDiskSpace`), and NopeCore is also part of the controls
+extension and the Watch app, which write nothing large and declare nothing.
+
+```swift
+let saver = RecordingSaver(library: library, rewriter: rewriter, signer: signer, freeBytes: SystemFreeSpace.bytes(at:))
+```
+
+## `SystemFreeSpace/bytes(at:)`
+
+public, declared in `Sources/NopeCapture/SystemFreeSpace.swift`
+
+```swift
+@Sendable static func bytes(at url: URL) -> Int64?
+```
+
+The free space where a file is or will be.
+
+- Parameter url: The file; its folder has to exist.
+- Returns: The bytes the system says are free, or `nil` when it can't say.
+
 ## `SystemLiveView`
 
 internal, declared in `Sources/NopeCapture/SystemLiveView.swift`

@@ -76,15 +76,6 @@ struct RecordingFiles: Sendable {
         return free >= needed
     }
 
-    /// The free space where a file is.
-    ///
-    /// - Parameter url: The file.
-    /// - Returns: The bytes the system says are free, or `nil` when it can't say.
-    static func freeBytes(at url: URL) -> Int64? {
-        let values = try? url.deletingLastPathComponent().resourceValues(forKeys: [.volumeAvailableCapacityKey])
-        return values?.volumeAvailableCapacity.map { Int64($0) }
-    }
-
     /// Deletes a file, if it is still there.
     ///
     /// - Parameter url: The file.
@@ -133,8 +124,9 @@ public struct RecordingSaver: RecordingSaving {
     /// Makes the pictures Last Photo shows, or `nil` in an app that shows none.
     private let pictures: MoviePictures?
 
-    /// Reads the free space where a file is; a test gives its own.
-    var freeBytes: @Sendable (URL) -> Int64? = { RecordingFiles.freeBytes(at: $0) }
+    /// Reads the free space where a file is, or `nil` in an app that doesn't. NopeCore doesn't read it
+    /// itself: that needs a reason in the privacy manifest of every target it is linked into.
+    private let freeBytes: (@Sendable (URL) -> Int64?)?
 
     /// Creates a saver.
     ///
@@ -146,10 +138,14 @@ public struct RecordingSaver: RecordingSaving {
     ///     and says so.
     ///   - storage: The external drives, the same as ``VideoModel/storage``, or `nil`.
     ///   - pictures: Makes the first frame's pictures, or `nil`, the default, for none.
+    ///   - freeBytes: Reads the free space where a file is, in bytes, or `nil` when it can't be read
+    ///     (`SystemFreeSpace` in NopeCapture). With `nil`, the default, the two files of a recording are
+    ///     made ready one after the other.
     public init(
         library: any MovieLibrary, rewriter: (any MovieRewriting)?, signer: (any RecordingSigning)?,
-        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil
+        storage: (any ExternalStorage)? = nil, pictures: MoviePictures? = nil, freeBytes: (@Sendable (URL) -> Int64?)? = nil
     ) {
+        self.freeBytes = freeBytes
         self.library = library
         self.storage = storage
         self.pictures = pictures
@@ -264,10 +260,10 @@ public struct RecordingSaver: RecordingSaving {
     /// - Parameters:
     ///   - movie: The recording.
     ///   - job: The save.
-    /// - Returns: What came of it; `nil` with no such file, on a drive, or without room for copies of
-    ///   both files, when it is made ready after the first one.
+    /// - Returns: What came of it; `nil` with no such file, on a drive, without room for copies of
+    ///   both files or with nothing that reads the free space, when it is made ready after the first one.
     private func readyBeside(_ movie: RecordedMovie, of job: Job) async -> MoviePreparer.Attempt? {
-        guard case .recorded(let url, let selection) = movie.unmodified,
+        guard let freeBytes, case .recorded(let url, let selection) = movie.unmodified,
             job.files.haveRoomForCopies(of: [movie.url, url], freeBytes: freeBytes)
         else { return nil }
         return await preparer.attempt(url, plan: job.details, selection: selection, files: job.files)
