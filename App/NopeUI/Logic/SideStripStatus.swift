@@ -1,4 +1,4 @@
-import CoreGraphics
+import Foundation
 
 /// The height the system's clock takes at the top of a side strip, kept while the clock is hidden, so that
 /// the shutter stays where it is when the controls or the clock come back.
