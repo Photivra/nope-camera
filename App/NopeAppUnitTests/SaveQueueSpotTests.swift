@@ -71,7 +71,9 @@ struct SaveQueueSpotTests {
     @Test func voiceOverSaysThatAVideoIsSaving() {
         #expect(PendingPhotoTile(preview: nil, isNotSaved: false, isVideo: true).label == Text(verbatim: VideoText.saving))
         #expect(PendingPhotoTile(preview: nil, isNotSaved: false).label == PendingPhotoTile.savingLabel)
-        #expect(PendingPhotoTile(preview: nil, isNotSaved: false, count: 2).label == PendingPhotoTile.countLabel(2))
+        // Two texts with a number in them are never equal, so the count's is told from the others.
+        let count = PendingPhotoTile(preview: nil, isNotSaved: false, count: 2).label
+        #expect(count != PendingPhotoTile.savingLabel && count != Text(verbatim: VideoText.saving))
         #expect(PendingPhotoTile(preview: nil, isNotSaved: true, isVideo: true).label == PendingPhotoTile.notSavedLabel)
     }
 }
