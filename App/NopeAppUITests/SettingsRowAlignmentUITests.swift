@@ -76,15 +76,22 @@ extension NopeAppUITests {
             (0..<height).filter { y in columns.contains { isInk(x: $0, y: y) } }
         }
 
+        /// Whether a column has ink across the row that is more than one pixel high. The end of the separator
+        /// under the row is one pixel high, and in dark, where it is clearer than in light, it was read as the
+        /// mark's edge, 2.5 points past the chevron (iPad Air 11-inch Simulator, iOS 27.2).
+        private func hasMarkInk(column x: Int) -> Bool {
+            (1..<height).contains { isInk(x: x, y: $0, acrossOnly: true) && isInk(x: x, y: $0 - 1, acrossOnly: true) }
+        }
+
         /// The rightmost column with ink across the row (not the separator), or `nil`.
         var rightmostInk: Int? {
-            (0..<width).reversed().first { x in (0..<height).contains { isInk(x: x, y: $0, acrossOnly: true) } }
+            (0..<width).reversed().first { hasMarkInk(column: $0) }
         }
 
         /// The leftmost column with ink across the row (not the separator), or `nil`: the mark's
         /// outer edge in a right-to-left layout.
         var leftmostInk: Int? {
-            (0..<width).first { x in (0..<height).contains { isInk(x: x, y: $0, acrossOnly: true) } }
+            (0..<width).first { hasMarkInk(column: $0) }
         }
 
         /// The first run of ink rows in a range of columns: the title's first line when the
