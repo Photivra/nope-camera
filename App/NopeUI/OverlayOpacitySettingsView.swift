@@ -190,7 +190,9 @@ struct OverlayOpacitySample: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Self.scenes.indices, id: \.self) { index in
+                // One picture with one name: the tile's own words are drawing, not text to read.
                 control
+                    .accessibilityHidden(true)
                     .padding(NopeSpace.s)
                     .frame(maxWidth: .infinity)
                     .background(Self.scenes[index].color)
