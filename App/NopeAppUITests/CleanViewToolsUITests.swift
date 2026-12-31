@@ -85,7 +85,8 @@ extension NopeAppUITests {
         flipSwitch(guides)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewGuides")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.cleanViewScopes")), "0")
-        try audit(app, checksContrast: !isPad)
+        try audit(
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
         leaveAllPhotoSettings(app)
         settingsElement(app, "settings.video").tap()
         let scopes = settingsElement(app, "settings.video.cleanViewScopes")
@@ -93,13 +94,14 @@ extension NopeAppUITests {
         flipSwitch(scopes)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewScopes")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
-        try audit(app, checksContrast: !isPad)
+        try audit(
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.measuredHiddenControlsTexts) })
     }
 
     /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and
     /// a line of each is larger at each size than at the one before. The measurement behind the audit's
     /// "Dynamic Type font sizes are unsupported" on Keep Guides and Exposure Aids at the default size (iPad
-    /// Air 11-inch (M4) Simulator, iOS 27.2). Nothing is set aside here.
+    /// Air 11-inch (M4) Simulator, iOS 27.2), which `testTheKeepSwitchesInSettings` sets aside. Nothing is set aside here.
     @MainActor
     func testTheKeepSwitchNamesGrowAtEveryTextSize() throws {
         continueAfterFailure = true

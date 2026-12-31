@@ -70,7 +70,10 @@ extension NopeAppUITests {
     /// maintainer's decision of 2026-12-23. Also the Assistant Access page's sentence on what
     /// assistants can see: the audit reported it in all three rounds of one run (iPhone 18 Pro,
     /// iOS 27.2, frame (16, 545, 370, 138.3)), while a picture of the page at that frame shows
-    /// all five lines whole.
+    /// all five lines whole. Also the heading "When controls are hidden" on All Photo Settings, by the
+    /// maintainer's decision of 2026-12-31: the audit reported it in all three rounds (iPhone 18 Pro,
+    /// iOS 27.2), while `testTheHiddenControlsHeadingIsWholeAtEveryTextSize` measures it whole at every
+    /// text size.
     ///
     /// On iOS 27, on iPad: the Accessibility page's Shutter Sound row again. Build run 52073323885
     /// (iPad Air 11-inch (M4), iOS 27.2) reported it in all three rounds; the recording shows it whole
@@ -81,7 +84,12 @@ extension NopeAppUITests {
     /// - Returns: The texts measured instead, by page title.
     static func measuredDefaultTexts(onPad: Bool) -> [String: [String]] {
         guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 27 else {
-            return onPad ? ["Accessibility": ["Shutter Sound"]] : ["About and Licenses": ["Send Feedback"], "Assistant Access": [assistantAccessPresetNames]]
+            return onPad
+                ? ["Accessibility": ["Shutter Sound"]]
+                : [
+                    "About and Licenses": ["Send Feedback"], "Assistant Access": [assistantAccessPresetNames],
+                    allPhotoSettingsTitle: ["When controls are hidden"],
+                ]
         }
         return onPad ? ["Accessibility": ["Shutter Sound"]] : ["Assistant Access": [assistantAccessScope]]
     }

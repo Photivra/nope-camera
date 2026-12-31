@@ -1444,7 +1444,11 @@ extension NopeAppUITests {
             shot.name = "Video at \(row ?? "the top")"
             shot.lifetime = .keepAlways
             add(shot)
-            try audit(app, alsoIgnoring: Self.isMeasuredVideoSwitchFinding)
+            let onPad = isPad
+            try audit(app, alsoIgnoring: { issue in
+                Self.isMeasuredVideoSwitchFinding(issue)
+                    || Self.isUnnamedVideoPageTextSizeFinding(issue.auditType, namesElement: issue.element != nil, onPad: onPad)
+            })
             app.terminate()
         }
     }

@@ -896,6 +896,8 @@
 3 7 NopeAppUITests/testVideoWithNoSoundPassesTheAudit 120e 120e
 7 4 NopeAppUITests/testRecordRunGoesOnFromTheLastVideo 120e 120e
 8 1 VideoNoteAuditRuleTests/testATextSizeFindingOnTheNoteIsSetAside 1e 1e
+8 1 MeasuredTextSizeFindingsTests/testOnlyTheTextSizeFindingOnAMeasuredTextIsSetAside 1e 1e
+1 2 MeasuredTextSizeFindingsTests/testOnlyTheUnnamedTextSizeFindingOnIPadIsSetAside 1e 1e
 1 2 VideoNoteAuditRuleTests/testATextSizeFindingElsewhereStillFails 1e 1e
 2 3 VideoNoteAuditRuleTests/testOtherChecksOnTheNoteStillFail 1e 1e
 5 4 VideoNoteAuditRuleTests/testTextClippedOnTheTimecodeIsSetAside 1e 1e

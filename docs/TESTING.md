@@ -5441,6 +5441,28 @@ points, on that Simulator:
 
 If that test fails, the exception is withdrawn.
 
+#### The hidden controls switches, the Manual Controls notes and the Video page on iPad
+
+By the maintainer's decision of 2026-12-31 the Dynamic Type check alone is set aside on these texts, in
+these tests; every other check on them stays (iOS 27.2 Simulators on GitHub's
+runners). The cause of the findings wasn't found.
+
+By a second decision of the same day "Text clipped" is set aside on the heading "When controls are
+hidden" alone, on iPhone, in `testSettingsPagesHaveNoClippedTextAtTheDefaultSize`
+(`measuredDefaultTexts(onPad:)`): the audit reported it there at the default size in all three rounds.
+`testTheHiddenControlsHeadingIsWholeAtEveryTextSize` measures it.
+
+| Text | Reported on | Set aside in | Measured at all nine text sizes by |
+| --- | --- | --- | --- |
+| "When controls are hidden" | iPad, default size | `testTheKeepSwitchesInSettings` | `testTheHiddenControlsHeadingIsWholeAtEveryTextSize` |
+| "Keep Guides and Exposure Aids" | iPad, default size | `testTheKeepSwitchesInSettings` | `testTheKeepSwitchNamesGrowAtEveryTextSize` |
+| the two notes on the Manual Controls page | iPhone, default size | `testHidingAManualControlTakesItOutOfTheRow`, `testTheLastManualControlStaysOn` | `testManualControlsNotesGrowAtEveryTextSize` |
+| Settings › Video, a finding that names no element | iPad, largest size | `testVideoSettingsAtTheLargestTextSize`, on iPad | `testVideoSettingsTextsGrowAtEveryTextSize`, `testVideoSwitchTextsGrowAtEveryTextSize` |
+
+The first three are matched by the text the finding names. The last names none, so on that page on an
+iPad a text size fault the audit reports without an element would be missed; one on a named text still
+fails. `MeasuredTextSizeFindingsTests` tests the rules. If a measuring test fails, its exception is withdrawn.
+
 #### The switch rows in Video settings
 
 At the largest text size the audit reported the name and the explanation of four switch rows as
