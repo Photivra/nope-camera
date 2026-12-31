@@ -90,7 +90,8 @@ extension NopeAppUITests {
             let last = controlSwitch(app, "shutter")
             XCTAssertEqual(switchValue(last), "1")
             XCTAssertFalse(last.isEnabled)
-            XCTAssertTrue(element(app, containing: "At least one control stays on").exists)
+            // Scrolled to: at the largest size on the closed iPhone Duo the note is below the screen.
+            XCTAssertTrue(scrollSettings(app, to: element(app, containing: "At least one control stays on")).exists)
             try audit(app, checksContrast: !isPad)
         }
     }

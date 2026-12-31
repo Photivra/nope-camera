@@ -44,9 +44,10 @@ extension NopeAppUITests {
     /// Closes Settings, back to the camera.
     @MainActor
     func closeSettingsToCamera(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        while app.navigationBars.buttons.count > 0, !app.navigationBars["Settings"].exists {
-            app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        }
+        // The back button may lie outside the navigation bar: on the closed iPhone Duo iOS puts the
+        // bar's buttons in the strip beside the page.
+        let back = app.buttons["BackButton"].firstMatch
+        while !app.navigationBars["Settings"].exists, back.exists { back.tap() }
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), file: file, line: line)
     }
