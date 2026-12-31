@@ -80430,7 +80430,7 @@ so the drive lets the app rename it.
 internal, declared in `Sources/NopeCore/VideoModel.swift`
 
 ```swift
-@MainActor var hasChosenPictureStyle: Bool
+@MainActor var hasChosenPictureStyle: Bool { get set }
 ```
 
 Whether a picture style is chosen and usable, set by the camera's model. Observed, because it changes
