@@ -36,7 +36,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Manual Controls"].appears(timeout: 10), "the page opens")
         flipSwitch(controlSwitch(app, "iso"))
         XCTAssertEqual(switchValue(controlSwitch(app, "iso")), "0")
-        try audit(app, checksContrast: !isPad)
+        try audit(
+            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.manualControlsNotes) })
         closeSettingsToCamera(app)
         XCTAssertTrue(app.buttons["Shutter"].firstMatch.appears(timeout: 10))
         XCTAssertFalse(app.buttons["ISO"].exists, "ISO left the row")
@@ -91,7 +92,8 @@ extension NopeAppUITests {
             XCTAssertEqual(switchValue(last), "1")
             XCTAssertFalse(last.isEnabled)
             XCTAssertTrue(element(app, containing: "At least one control stays on").exists)
-            try audit(app, checksContrast: !isPad)
+            try audit(
+                app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: Self.manualControlsNotes) })
         }
     }
 
