@@ -43520,8 +43520,9 @@ public, declared in `Sources/NopeCore/MetadataPolicy.swift`
 var unrecognizedEntries: UnrecognizedEntries
 ```
 
-What happens to a photo that holds an entry the policy doesn't name. It decides nothing
-about a copy shared without details, which is always refused.
+What happens to a photo that holds an entry the policy doesn't name. A copy shared without
+details follows it too: the copy is built from the plan, so such an entry can only be one
+the system added while writing it.
 
 ## `MetadataReadBack`
 
@@ -44030,6 +44031,38 @@ location, Apple's maker note, IPTC and the auxiliary Exif dictionary, which hold
 numbers, an owner's name, a firmware name and an image number
 (`kCGImagePropertyExifAuxDictionary`).
 
+## `MetadataVerifier/blockedXMPNames`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let blockedXMPNames: Set<String>
+```
+
+The names of the tags a switch controls and of the tags no switch turns on
+(``MetadataField/knownIdentifierNames``): the same detail written as an XMP property is no
+entry the package has never heard of.
+
+## `MetadataVerifier/blockedXMPNamespaces`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let blockedXMPNamespaces: [String : String]
+```
+
+The XMP namespaces whose every property is known and blocked unless allowed, by the prefix
+they are usually written with: each holds what a blocked tag or dictionary holds in another
+form. Adobe's auxiliary Exif namespace (serial numbers, an owner's name, a firmware name, an
+image number), media management (document and instance identifiers and a file's history),
+the basic namespace (dates, a program's name, a rating and a label), rights, Dublin Core and
+Photoshop (a title, a description, keywords, a place and credits, as IPTC holds them), and
+the two IPTC namespaces (XMP specification, parts 1 and 2; IPTC Photo Metadata Standard).
+
+**Assumption:** the list holds what the specifications name. ImageIO wrote none of them
+outside the allowlist in any file checked up to 1.3.0, where every such property stopped
+the save.
+
 ## `MetadataVerifier/blocking(in:allowlist:expectedRawImageData:)`
 
 public (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
@@ -44050,6 +44083,36 @@ never kept. Only an entry no list names passes, and the photo's details mark it.
   - expectedRawImageData: For a DNG, the RAW image data the camera returned.
 - Returns: The violations that stop the save; empty means the file is saved.
 
+## `MetadataVerifier/exifXMPNamespaces`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static let exifXMPNamespaces: [String : String]
+```
+
+The XMP namespaces that hold Exif and TIFF tags under the tags' own names, by prefix (XMP
+specification, part 2, "Exif schemas"; CIPA DC-010, Exif 2.3 metadata for XMP). A property
+there is known when its tag is: ``blockedXMPNames`` and every name that starts with `GPS`.
+
+## `MetadataVerifier/isKnownXMPProperty(_:)`
+
+internal, declared in `Sources/NopeCore/MetadataVerifier.swift`
+
+```swift
+static func isKnownXMPProperty(_ name: MetadataAllowlist.XMPName) -> Bool
+```
+
+Whether an XMP property is one the package knows: its own mirrors and dates, a property of
+a blocked namespace, or an Exif or TIFF tag the package knows, written as XMP.
+
+Privacy rule (AGENTS.md, "Metadata"): what the policy knows and the person turned off is
+never kept, in whichever form a file holds it.
+
+- Parameter name: The property. One written as an attribute has no namespace and its
+  prefix in the name (``XMPReader``); the usual prefix then stands for the namespace.
+- Returns: `true` for a known property, which is blocked unless the allowlist holds it.
+
 ## `MetadataVerifier/isUnrecognized(_:allowlist:)`
 
 internal (SPI, not promised), declared in `Sources/NopeCore/MetadataVerifier.swift`
@@ -44064,7 +44127,8 @@ Whether a violation is an entry the allowlist doesn't know, and not one it knows
   - violation: The violation.
   - allowlist: The file's allowlist.
 - Returns: `true` for a tag, a block, an XMP property or an ImageIO property no list names.
-  A tag of the GPS directory, a known tag, block or dictionary, a value that isn't the
+  A tag of the GPS directory, a known tag, block, dictionary or XMP property
+  (``isKnownXMPProperty(_:)``), a value that isn't the
   app's, a missing tag, a preview, changed RAW data and a part that can't be read are never
   unrecognized.
 
@@ -80423,7 +80487,12 @@ internal, declared in `Sources/NopeCore/VideoModel.swift`
 ```
 
 Asks the person whether to keep a recording that holds what its plan leaves out, and waits
-for ``answerHeldRecording(keep:)``. The second file of one recording takes the first answer.
+for ``answerHeldRecording(keep:)``. The second file of one recording takes the first answer
+when that was "no", or when it holds nothing the person wasn't shown.
+
+Privacy rule (AGENTS.md, "Fail closed"): a recording that holds what its plan leaves out is
+kept only when the person, shown what it holds, says so. A second file with another detail
+is asked about with its own details.
 
 - Parameter details: What the recording holds.
 - Returns: Whether to keep it.

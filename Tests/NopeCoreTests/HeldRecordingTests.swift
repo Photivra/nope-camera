@@ -114,6 +114,9 @@ struct HeldRecordingTests {
 
     /// A saver that asks about every recording, as the package's does for one that holds a detail.
     struct AskingSaver: RecordingSaving {
+        /// What the second file holds.
+        var second: [HeldDetail] = [.setting(.location)]
+
         func save(
             _ movie: RecordedMovie, plan: VideoPlan, end: RecordingEnd, settings: SaveSettings, details: MovieMetadataPlan,
             to destination: RecordingDestination, progress: @escaping @Sendable (RecordingSaveStep) -> Void
@@ -127,17 +130,19 @@ struct HeldRecordingTests {
             progress: @escaping @Sendable (RecordingSaveStep) -> Void
         ) async throws(RecordingError) -> SavedRecording {
             // Twice, as for a recording with an unmodified file beside it.
-            guard let keeps, await keeps([.setting(.location)]), await keeps([.entry("second")]) else { throw .metadataNotAllowed }
+            guard let keeps, await keeps([.setting(.location)]), await keeps(second) else { throw .metadataNotAllowed }
             return SavedRecording(duration: 1, byteCount: 1, plan: plan, end: end, signature: .off, place: .photos)
         }
     }
 
     /// Records with a model whose policy asks or refuses, up to the point where the save waits or ends.
-    static func record(_ blocked: BlockedEntries) async throws -> (model: CameraModel, events: Task<Void, Never>) {
+    static func record(
+        _ blocked: BlockedEntries, second: [HeldDetail] = [.setting(.location)]
+    ) async throws -> (model: CameraModel, events: Task<Void, Never>) {
         var policy = MovieMetadataPolicy.documented
         policy.blockedEntries = blocked
         let backend = ScriptedVideoBackend()
-        let (model, events) = await VideoModelTests.recordingModel(backend, saver: AskingSaver()) { model in
+        let (model, events) = await VideoModelTests.recordingModel(backend, saver: AskingSaver(second: second)) { model in
             model.video.metadataOptions = MovieMetadataOptions(
                 policy: policy, softwareName: "Example", appVersion: "1.3.0", systemVersion: "27.2", timecodeWithoutDate: .fromZero)
         }
@@ -167,6 +172,32 @@ struct HeldRecordingTests {
             #expect(model.video.state == .idle)
         }
         // The second file took the first answer.
+        #expect(model.video.heldDetails == nil)
+    }
+
+    /// Privacy: "keep" covers what the person was shown. A second file that holds another detail is
+    /// asked about with its own details; after a "no" nothing more is asked.
+    @Test(arguments: [true, false])
+    func aSecondFileWithAnotherDetailIsAskedAbout(keepFirst: Bool) async throws {
+        let second: [HeldDetail] = [.setting(.location), .entry("second")]
+        let (model, events) = try await Self.record(.asked, second: second)
+        defer { events.cancel() }
+        await waitUntil { model.video.heldDetails != nil }
+        #expect(model.video.heldDetails == [.setting(.location)])
+        await model.send(.video(.answerHeldRecording(keep: keepFirst)))
+        guard keepFirst else {
+            await waitUntil { model.video.state != .saving }
+            #expect(model.video.heldDetails == nil && model.video.state == .idle)
+            return
+        }
+        await waitUntil { model.video.heldDetails != nil }
+        #expect(model.video.heldDetails == second && model.video.state == .saving)
+        await model.send(.video(.answerHeldRecording(keep: true)))
+        await waitUntil { model.video.state != .saving }
+        guard case .saved = model.video.state else {
+            Issue.record("a recording kept twice is saved")
+            return
+        }
         #expect(model.video.heldDetails == nil)
     }
 

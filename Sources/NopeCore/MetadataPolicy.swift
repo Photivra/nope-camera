@@ -33,8 +33,9 @@ public struct MetadataPolicy: Equatable, Sendable {
     /// tags no field covers (``MetadataField/knownIdentifiers``). A tag of ``fields`` whose switch
     /// is off is blocked too, without being listed here, and so is every tag of the GPS directory.
     public var blockedTags: Set<MetadataAllowlist.TagID>
-    /// What happens to a photo that holds an entry the policy doesn't name. It decides nothing
-    /// about a copy shared without details, which is always refused.
+    /// What happens to a photo that holds an entry the policy doesn't name. A copy shared without
+    /// details follows it too: the copy is built from the plan, so such an entry can only be one
+    /// the system added while writing it.
     public var unrecognizedEntries: UnrecognizedEntries
 
     /// Creates a policy.

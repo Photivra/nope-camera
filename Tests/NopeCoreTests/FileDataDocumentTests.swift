@@ -94,6 +94,9 @@ struct FileDataDocumentTests {
                     "directories": ["gps"],
                     "blocks": MetadataVerifier.blockedBlocks.sorted(),
                     "imageIODictionaries": MetadataVerifier.blockedImageIODictionaries.sorted(),
+                    "xmpNamespaces": MetadataVerifier.blockedXMPNamespaces.values.sorted(),
+                    "xmpTagNamespaces": MetadataVerifier.exifXMPNamespaces.values.sorted(),
+                    "xmpTagNames": ["GPS*"] + MetadataVerifier.blockedXMPNames.sorted(),
                 ],
             ],
             "videos": [
