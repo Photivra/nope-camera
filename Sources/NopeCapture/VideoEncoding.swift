@@ -20,6 +20,21 @@ enum VideoEncoding {
         return [AVVideoAverageBitRateKey: bitsPerSecond]
     }
 
+    /// The settings of an encoder for the camera's own frames, written by the app as the movie output writes
+    /// them: the system's, with a higher data rate where one is asked for.
+    ///
+    /// - Parameters:
+    ///   - recommended: The system's settings for the camera's format and the codec.
+    ///   - bitsPerSecond: The rate asked for, or `nil` to leave it to iOS.
+    /// - Returns: The writer's settings.
+    static func settings(_ recommended: [String: Any], bitsPerSecond: Int?) -> [String: Any] {
+        guard let raised = compression(bitsPerSecond: bitsPerSecond, system: recommended) else { return recommended }
+        var settings = recommended
+        settings[AVVideoCompressionPropertiesKey] =
+            (settings[AVVideoCompressionPropertiesKey] as? [String: Any] ?? [:]).merging(raised) { $1 }
+        return settings
+    }
+
     /// The settings of an HEVC encoder for frames the app writes itself.
     ///
     /// Where the system has none for the camera's format, the

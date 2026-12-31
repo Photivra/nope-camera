@@ -69,7 +69,7 @@ final class TimeLapseWriter: FrameWriting, @unchecked Sendable {
         self.writer = writer
         self.input = input
         self.freeBytes = freeBytes
-        drawer = render.map(MovieFrameDrawer.init(render:))
+        drawer = render.map { MovieFrameDrawer(render: $0) }
         playbackRate = timeLapse.playbackRate
         schedule = TimeLapseSchedule(timeLapse, cameraFrameRate: cameraFrameRate)
     }

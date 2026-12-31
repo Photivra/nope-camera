@@ -598,8 +598,8 @@ final class SystemVideo: @unchecked Sendable {
                     render: render)
             }
         }
-        // A video the app writes itself always has a look: the unmodified one is the movie output's.
-        guard let render, let codec = frameCodec(for: configuration.format) else { return nil }
+        // Without a look, this is the unmodified file beside the look's; alone it is the movie output's.
+        guard render != nil || configuration.writesUnmodifiedFrames, let codec = frameCodec(for: configuration.format) else { return nil }
         var settings: [[String: Any]] = []
         if configuration.soundChannels != nil {
             settings = sound.writerSettings(uncompressed: configuration.recordsUncompressedSound)
@@ -612,8 +612,8 @@ final class SystemVideo: @unchecked Sendable {
             render: render, usesReservedStorage: usesReservedStorage)
     }
 
-    /// Records the unmodified picture: the frames of a time-lapse, or everything through the movie
-    /// output.
+    /// Records the unmodified picture: the frames of a time-lapse or beside a look at a high frame rate
+    /// (``VideoSessionConfiguration/writesUnmodifiedFrames``), or everything through the movie output.
     /// Call only on `queue`.
     ///
     /// - Parameters:
@@ -629,7 +629,10 @@ final class SystemVideo: @unchecked Sendable {
         ended: @escaping @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     ) {
         guard configuration.usesMovieOutput else {
-            let writer = frameWriter(url, configuration: configuration, metadata: metadata, render: nil)
+            let inStorage = isOnDevice && Self.reservedStorage()?.isUsed(for: configuration.format.codec) == true
+            let writer = frameWriter(
+                url, configuration: configuration, metadata: metadata, render: nil,
+                usesReservedStorage: configuration.writesUnmodifiedFrames && inStorage)
             frames.start(url, writer: writer, started: started, ended: ended)
             return
         }

@@ -26,7 +26,7 @@ struct LookMovieWriterTests {
         freeBytes: @escaping () -> Int64? = { nil }, prepare: (AVAssetWriter) -> Void = { _ in }
     ) -> LookMovieWriter? {
         LookMovieWriter(
-            url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : [], frameRate: rate, rotation: rotation,
+            url, drawer: MovieFrameDrawer(render: render), settings: settings, soundSettings: hasSound ? soundSettings : [], frameRate: rate, rotation: rotation,
             metadata: metadata, freeBytes: freeBytes, prepare: prepare)
     }
 
@@ -36,7 +36,11 @@ struct LookMovieWriterTests {
 
     /// Appends a frame, again while the encoder isn't ready for it.
     static func append(_ seconds: Double, clock: CMTimeScale = 600, to writer: LookMovieWriter) async throws -> FrameStep {
-        let frame = try TimeLapseWriterTests.frame(at: seconds, clock: clock)
+        try await append(try TimeLapseWriterTests.frame(at: seconds, clock: clock), to: writer)
+    }
+
+    /// Appends a frame made elsewhere, in the same way.
+    static func append(_ frame: CMSampleBuffer, to writer: LookMovieWriter) async throws -> FrameStep {
         for _ in 0..<1000 {
             let step = writer.append(frame)
             if step != .skipped { return step }
@@ -111,10 +115,77 @@ struct LookMovieWriterTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let writer = try #require(
             LookMovieWriter(
-                url, render: Self.drawNothing, settings: Self.videoSettings, soundSettings: [], frameRate: 30, rotation: 0, metadata: [],
+                url, drawer: MovieFrameDrawer(render: Self.drawNothing), settings: Self.videoSettings, soundSettings: [], frameRate: 30, rotation: 0, metadata: [],
                 freeBytes: { nil }))
         try await Self.record(3, from: 0, to: writer)
         #expect(try await Self.finish(writer).get().byteCount > 0)
+    }
+
+    /// The unmodified file, written from copies of the frames or from the camera's own buffers: the same
+    /// boxes, tags, times and pixels either way, only entries every video may hold, and the frames' own 8
+    /// bits.
+    @Test func theUnmodifiedFileIsTheSameFromCopiesAndFromTheCamerasBuffers() async throws {
+        let format = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        var inventories: [MovieInventory] = [], pictures: [[Int]] = [], times: [[Double]] = [], colors: [[String]] = []
+        for drawer in [MovieFrameDrawer.copying(), nil] {
+            let url = Movies.newFile()
+            defer { try? FileManager.default.removeItem(at: url) }
+            let writer = try #require(
+                LookMovieWriter(
+                    url, drawer: drawer, settings: TimeLapseWriterTests.settings, soundSettings: [Self.soundSettings], frameRate: 60,
+                    rotation: 90, metadata: [], timescale: 600, freeBytes: { nil }))
+            for index in 0..<30 {
+                let plain = try TimeLapseWriterTests.frame(at: 100 + Double(index) / 60, format: format)
+                let buffer = try #require(plain.imageBuffer)
+                Self.fill(buffer, UInt8(40 + index * 5))
+                // Described anew: the camera's description holds the frame's color.
+                let frame = try CMSampleBuffer(
+                    imageBuffer: buffer, formatDescription: CMVideoFormatDescription(imageBuffer: buffer),
+                    sampleTiming: plain.sampleTimingInfo(at: 0))
+                #expect(try await Self.append(frame, to: writer) == .written)
+                if index.isMultiple(of: 6) { try Self.appendSound(from: 100 + Double(index) / 60, to: 100.1 + Double(index) / 60, to: writer) }
+            }
+            #expect(abs(try await Self.finish(writer).get().duration - 0.5) < 0.001)
+            let frames = try await Movies.frames(url)
+            pictures.append(frames.map(\.luma))
+            times.append(frames.map(\.time))
+            inventories.append(MovieInventory(reading: try MovieFile(url: url)))
+            #expect(try await Movies.hevcProfile(url) == 1, "8 bits stay 8 bits")
+            let track = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: .video).first)
+            #expect(try await track.load(.naturalTimeScale) == 600)
+            let description = try #require(try await track.load(.formatDescriptions).first)
+            colors.append(
+                [kCMFormatDescriptionExtension_ColorPrimaries, kCMFormatDescriptionExtension_TransferFunction, kCMFormatDescriptionExtension_YCbCrMatrix]
+                    .compactMap { CMFormatDescriptionGetExtension(description, extensionKey: $0) as? String })
+        }
+        #expect(inventories[0] == inventories[1])
+        #expect(pictures[0] == pictures[1])
+        #expect(times[0] == times[1])
+        #expect(colors[0] == colors[1])
+        #expect(times[0].enumerated().allSatisfy { abs($1 - Double($0) / 60) < 0.0001 } && times[0].count == 30)
+        #expect(colors[0].count == 3 && Set(colors[0]) == [kCVImageBufferColorPrimaries_ITU_R_709_2 as String], "\(colors)")
+        // As the camera gave them, in 10 bits here: each frame is brighter than the one before.
+        #expect(zip(pictures[0], pictures[0].dropFirst()).allSatisfy { $0 < $1 }, "\(pictures[0])")
+        let list = MovieAllowlist.playable(.hevc), inventory = inventories[0]
+        #expect(inventory.problems.isEmpty && inventory.tracks.map(\.handler) == ["vide", "soun"])
+        #expect(Set(inventory.boxes).isSubset(of: list.boxes), "\(Set(inventory.boxes).subtracting(list.boxes))")
+        #expect(Set(inventory.tracks.flatMap(\.entries).flatMap(\.extensions)).isSubset(of: list.entryExtensions))
+        Movies.expectListedNames(in: inventory)
+    }
+
+    /// Fills a frame with one gray in Rec. 709.
+    private static func fill(_ buffer: CVPixelBuffer, _ luma: UInt8) {
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        for plane in 0..<2 {
+            let size = CVPixelBufferGetBytesPerRowOfPlane(buffer, plane) * CVPixelBufferGetHeightOfPlane(buffer, plane)
+            memset(CVPixelBufferGetBaseAddressOfPlane(buffer, plane), plane == 0 ? Int32(luma) : 128, size)
+        }
+        for (key, value) in [
+            (kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_709_2),
+            (kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_ITU_R_709_2),
+            (kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2),
+        ] { CVBufferSetAttachment(buffer, key, value, .shouldPropagate) }
     }
 
     /// The sound starts and ends with the picture; what was heard before the first frame or after the

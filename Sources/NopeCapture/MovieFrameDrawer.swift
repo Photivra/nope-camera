@@ -19,14 +19,51 @@ public typealias MovieFrameRenderer = @Sendable (_ frame: CVPixelBuffer, _ targe
 final class MovieFrameDrawer {
     /// Draws a frame through the look.
     private let render: MovieFrameRenderer
+    /// The pixel format of the new buffers, or `nil` for the frames' own.
+    private let pixelFormat: OSType?
     /// The buffers frames are drawn into, made with the first frame's size.
     private var pool: CVPixelBufferPool?
 
     /// Creates a drawer.
     ///
-    /// - Parameter render: Draws a frame through the look.
-    init(render: @escaping MovieFrameRenderer) {
+    /// - Parameters:
+    ///   - render: Draws a frame through the look.
+    ///   - pixelFormat: The pixel format of the new buffers, or `nil` for the frames' own. Defaults to 10
+    ///     bits a channel.
+    init(render: @escaping MovieFrameRenderer, pixelFormat: OSType? = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange) {
         self.render = render
+        self.pixelFormat = pixelFormat
+    }
+
+    /// Creates a drawer that changes nothing: each frame is copied, byte for byte, into a buffer of its own
+    /// pixel format.
+    ///
+    /// - Returns: The drawer.
+    static func copying() -> MovieFrameDrawer { MovieFrameDrawer(render: copy, pixelFormat: nil) }
+
+    /// Copies the pixels of a frame, plane by plane. The two buffers' rows may be padded differently.
+    ///
+    /// - Parameters:
+    ///   - frame: The frame.
+    ///   - target: A buffer of the same size and pixel format.
+    /// - Throws: `kCVReturnInvalidPixelFormat` for a buffer without planes or whose pixels can't be read: the
+    ///   camera's frames for a video always have planes.
+    static func copy(_ frame: CVPixelBuffer, _ target: CVPixelBuffer) throws {
+        // A buffer that can't be locked has no address below.
+        CVPixelBufferLockBaseAddress(frame, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(frame, .readOnly) }
+        CVPixelBufferLockBaseAddress(target, [])
+        defer { CVPixelBufferUnlockBaseAddress(target, []) }
+        let planes = 0..<CVPixelBufferGetPlaneCount(frame)
+        _ = try required(planes.first, kCVReturnInvalidPixelFormat)
+        for plane in planes {
+            let source = try required(CVPixelBufferGetBaseAddressOfPlane(frame, plane), kCVReturnInvalidPixelFormat)
+            let place = try required(CVPixelBufferGetBaseAddressOfPlane(target, plane), kCVReturnInvalidPixelFormat)
+            let (from, to) = (CVPixelBufferGetBytesPerRowOfPlane(frame, plane), CVPixelBufferGetBytesPerRowOfPlane(target, plane))
+            for row in 0..<CVPixelBufferGetHeightOfPlane(frame, plane) {
+                memcpy(place + row * to, source + row * from, min(from, to))
+            }
+        }
     }
 
     /// Draws a frame into a new buffer.
@@ -36,7 +73,7 @@ final class MovieFrameDrawer {
     /// - Throws: Core Video's or Core Media's error, or the renderer's: there is no frame then.
     func drawn(_ sample: CMSampleBuffer) throws -> CMSampleBuffer {
         let frame = try Self.required(sample.imageBuffer, kCMSampleBufferError_RequiredParameterMissing)
-        let pool = try pool ?? Self.makePool(for: frame)
+        let pool = try pool ?? Self.makePool(for: frame, pixelFormat: pixelFormat)
         self.pool = pool
         var target: CVPixelBuffer?
         let status = CVPixelBufferPoolCreatePixelBuffer(nil, pool, &target)
@@ -51,12 +88,14 @@ final class MovieFrameDrawer {
 
     /// Makes the pool of buffers of a frame's size.
     ///
-    /// - Parameter frame: The first frame.
+    /// - Parameters:
+    ///   - frame: The first frame.
+    ///   - pixelFormat: The buffers' pixel format, or `nil` for the frame's.
     /// - Returns: The pool.
     /// - Throws: Core Video's error.
-    private static func makePool(for frame: CVPixelBuffer) throws -> CVPixelBufferPool {
+    private static func makePool(for frame: CVPixelBuffer, pixelFormat: OSType?) throws -> CVPixelBufferPool {
         let attributes: [CFString: Any] = [
-            kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+            kCVPixelBufferPixelFormatTypeKey: pixelFormat ?? CVPixelBufferGetPixelFormatType(frame),
             kCVPixelBufferWidthKey: CVPixelBufferGetWidth(frame), kCVPixelBufferHeightKey: CVPixelBufferGetHeight(frame),
             // Shared with the GPU and the encoder without a copy.
             kCVPixelBufferIOSurfacePropertiesKey: [:] as [CFString: Any],

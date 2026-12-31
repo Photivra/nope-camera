@@ -32,8 +32,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     private let picture: AVAssetWriterInput
     /// Encodes the sound, or `nil` for a video without sound.
     private let sound: AVAssetWriterInput?
-    /// Draws the frames, or `nil` to write them as they are.
-    private let drawer: MovieFrameDrawer
+    /// Draws or copies the frames, or `nil` to write the camera's own buffers.
+    private let drawer: MovieFrameDrawer?
     /// The frames the camera gives each second.
     private let frameRate: VideoFrameRate
     /// Reads the free space, in bytes; `nil` when unknown.
@@ -63,7 +63,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - url: Where to write it; no file may be there.
-    ///   - render: Draws a frame through the look.
+    ///   - drawer: Draws each frame through the look, or copies it (``MovieFrameDrawer/copying()``), or `nil`
+    ///     to write the camera's own buffers, which the encoder then keeps until it is done with them.
     ///   - settings: The picture's encoder settings
     ///     (``MovieFrameDrawer/videoSettings(_:codec:bitsPerSecond:)``).
     ///   - soundSettings: The sound's settings to try, in order: the first AVFoundation takes is used.
@@ -71,13 +72,16 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - frameRate: The frames the camera gives each second.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
+    ///   - timescale: The parts a second of the picture's times is divided into, or `nil` for the ones that
+    ///     hold the frame rate exactly. Defaults to `nil`.
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
     ///   - prepare: Called once with the writer, set up and not yet started, to set what only the
     ///     device knows: whether the file goes to Pro Video Storage. Defaults to nothing.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
-        _ url: URL, render: @escaping MovieFrameRenderer, settings: [String: Any], soundSettings: [[String: Any]],
-        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?,
+        _ url: URL, drawer: MovieFrameDrawer?, settings: [String: Any], soundSettings: [[String: Any]],
+        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], timescale: CMTimeScale? = nil,
+        freeBytes: @escaping () -> Int64?,
         prepare: (AVAssetWriter) -> Void = { _ in }
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
@@ -87,8 +91,9 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         // (docs/plans/1.3.0.md, 3.2): the frames are drawn as the camera gave them.
         picture.transform = CGAffineTransform(rotationAngle: rotation * .pi / 180)
         // Exact for every frame rate the camera has. A broadcast rate's own units are fine enough.
-        picture.mediaTimeScale = CMTimeScale(
-            frameRate.isBroadcast ? frameRate.unitsPerSecond : frameRate.countedFrames * Self.timescalePerFrame)
+        picture.mediaTimeScale =
+            timescale
+            ?? CMTimeScale(frameRate.isBroadcast ? frameRate.unitsPerSecond : frameRate.countedFrames * Self.timescalePerFrame)
         writer.add(picture)
         var sound: AVAssetWriterInput?
         if !soundSettings.isEmpty {
@@ -106,7 +111,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         self.sound = sound
         self.frameRate = frameRate
         self.freeBytes = freeBytes
-        drawer = MovieFrameDrawer(render: render)
+        self.drawer = drawer
     }
 
     /// Makes an input for the camera or the microphone.
@@ -145,7 +150,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         let length = CMTime(frameAt: frameRate)
         let earlier = joins ? frame.presentationTimeStamp - end : shift
         // One pool per frame: a 4K frame is about 25 MB.
-        let result = autoreleasepool { try? drawer.drawn(frame).lasting(length, earlierBy: earlier) }
+        let result = autoreleasepool { try? (drawer?.drawn(frame) ?? frame).lasting(length, earlierBy: earlier) }
         guard let drawn = result else {
             failures += 1
             return failures < frameRate.countedFrames ? .skipped : .full(.cameraStopped)

@@ -43,6 +43,57 @@ struct MovieFrameDrawerTests {
         #expect(throws: NSError.self) { try drawer.drawn(try SystemMovieRewriterTests.sound()) }
     }
 
+    /// A copy has the frame's format and pixels in a buffer of its own, however its rows are padded.
+    @Test(arguments: [
+        kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+        kCVPixelFormatType_422YpCbCr10BiPlanarVideoRange,
+    ]) func aCopyIsTheFrameInANewBuffer(format: OSType) throws {
+        let sample = try TimeLapseWriterTests.frame(at: 2, width: 18, height: 6, format: format)
+        let frame = try #require(sample.imageBuffer)
+        Self.eachRow(of: frame) { plane, row, bytes in for index in bytes.indices { bytes[index] = UInt8((plane * 90 + row * 20 + index) % 251) } }
+        let copy = try MovieFrameDrawer.copying().drawn(sample)
+        let pixels = try #require(copy.imageBuffer)
+        #expect(pixels !== frame && copy.presentationTimeStamp.seconds == 2 && CVPixelBufferGetPixelFormatType(pixels) == format)
+        #expect(Self.rows(of: pixels) == Self.rows(of: frame))
+        var padded: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 18, 6, format, [kCVPixelBufferBytesPerRowAlignmentKey: 256] as CFDictionary, &padded)
+        let wide = try #require(padded)
+        #expect(CVPixelBufferGetBytesPerRowOfPlane(wide, 0) != CVPixelBufferGetBytesPerRowOfPlane(frame, 0))
+        try MovieFrameDrawer.copy(frame, wide)
+        #expect(Self.rows(of: wide) == Self.rows(of: frame))
+    }
+
+    /// Pixels that can't be read are an error, never an empty picture.
+    @Test func aFrameWithoutPlanesIsNotCopied() throws {
+        let packed = try #require(try TimeLapseWriterTests.frame(at: 0).imageBuffer)
+        let planar = try #require(try Self.sample(at: 0).imageBuffer)
+        #expect(throws: NSError(domain: NSOSStatusErrorDomain, code: Int(kCVReturnInvalidPixelFormat))) {
+            try MovieFrameDrawer.copy(packed, packed)
+        }
+        #expect(throws: NSError.self) { try MovieFrameDrawer.copy(planar, packed) }
+    }
+
+    /// Calls with the bytes of each row that hold pixels, without the padding.
+    private static func eachRow(of buffer: CVPixelBuffer, _ body: (_ plane: Int, _ row: Int, UnsafeMutableRawBufferPointer) -> Void) {
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        let bytesPerSample = CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ? 1 : 2
+        for plane in 0..<CVPixelBufferGetPlaneCount(buffer) {
+            guard let base = CVPixelBufferGetBaseAddressOfPlane(buffer, plane) else { continue }
+            let count = CVPixelBufferGetWidthOfPlane(buffer, plane) * bytesPerSample * (plane == 0 ? 1 : 2)
+            for row in 0..<CVPixelBufferGetHeightOfPlane(buffer, plane) {
+                body(plane, row, UnsafeMutableRawBufferPointer(start: base + row * CVPixelBufferGetBytesPerRowOfPlane(buffer, plane), count: count))
+            }
+        }
+    }
+
+    /// The pixels, row by row.
+    private static func rows(of buffer: CVPixelBuffer) -> [[UInt8]] {
+        var rows: [[UInt8]] = []
+        eachRow(of: buffer) { _, _, bytes in rows.append(Array(bytes)) }
+        return rows
+    }
+
     /// A system call that made nothing is an error with its result.
     @Test func whatTheSystemDidNotMakeIsAnError() throws {
         #expect(try MovieFrameDrawer.required(7, 0) == 7)

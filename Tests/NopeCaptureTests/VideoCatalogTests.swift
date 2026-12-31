@@ -619,6 +619,24 @@ struct VideoBackendTests {
         }
     }
 
+    /// Above 30 frames a second the app writes the unmodified file beside the look's itself, and only then.
+    @Test func theAppWritesTheUnmodifiedFileOfAFastVideo() throws {
+        let formats = [videoFormat(pixels: "x420", curves: [])]
+        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: nil)
+        for rate in [30, 60] as [VideoFrameRate] {
+            for use in RecordingLookUse.allCases {
+                var settings = VideoSettings.neutral
+                settings.frameRate = rate
+                let request = Self.request(lens, plan: try videoPlan(formats, settings: settings), lookUse: use)
+                let video = try #require(VideoSessionConfiguration(request, formats: formats))
+                try #require(video.frameRate == rate)
+                #expect(video.writesUnmodifiedFrames == (rate == 60 && use == .besideUnmodified))
+                #expect(video.usesMovieOutput == (use == .off || (use == .besideUnmodified && rate == 30)))
+                #expect(video.usesFrames == (use != .off))
+            }
+        }
+    }
+
     /// Without a look the movie output writes every format itself; a time-lapse is written from frames.
     @Test(arguments: [VideoFormat.appleLogProRes, .appleLogProResProxy, .standardProResLT, .standard])
     func everyFormatIsWrittenByTheMovieOutput(format: VideoFormat) throws {

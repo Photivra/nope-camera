@@ -18,6 +18,19 @@ struct VideoEncodingTests {
         #expect(VideoEncoding.compression(bitsPerSecond: rate, system: Self.system) == nil)
     }
 
+    /// The unmodified frames are encoded as the system recommends, with nothing but the rate changed.
+    @Test func theUnmodifiedFramesHaveTheSystemsSettings() throws {
+        var system = Self.system
+        system[AVVideoWidthKey] = 3840
+        for (rate, expected) in [(Int?.none, 50), (20, 50), (100, 100)] {
+            let settings = VideoEncoding.settings(system, bitsPerSecond: rate)
+            let compression = try #require(settings[AVVideoCompressionPropertiesKey] as? [String: Any])
+            #expect(settings.count == 2 && settings[AVVideoWidthKey] as? Int == 3840)
+            #expect(compression.count == 1 && compression[AVVideoAverageBitRateKey] as? Int == expected)
+        }
+        #expect(VideoEncoding.settings([:], bitsPerSecond: 9).count == 1)
+    }
+
     /// The system's settings are used where there are any; else the app names the codec, size and rate.
     @Test func hevcHasSettingsWithoutTheSystems() throws {
         let size = PhotoDimensions(width: 3840, height: 2160)

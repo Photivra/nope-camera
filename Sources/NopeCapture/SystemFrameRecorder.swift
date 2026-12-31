@@ -30,11 +30,11 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
         let ended: @Sendable (Result<RecordedMovie, RecordingError>) -> Void
     }
 
-    /// The microphone's sound on its way to ``queue``.
+    /// The microphone's sound on its way to ``queue``, or a frame on its way to the writers.
     ///
-    /// `@unchecked Sendable`: nothing changes the buffer after the microphone's output gave it.
-    private struct Sound: @unchecked Sendable {
-        /// The sound.
+    /// `@unchecked Sendable`: nothing changes the buffer after the output gave it.
+    private struct Sample: @unchecked Sendable {
+        /// The sound or the frame.
         let buffer: CMSampleBuffer
     }
 
@@ -131,23 +131,30 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     ///   - soundSettings: The sound's settings to try, in order; none for a video without sound.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
-    ///   - render: Draws a frame through the look.
+    ///   - render: Draws a frame through the look, or `nil` for the unmodified frames: they are copied, so
+    ///     that the camera has its buffers back at once, and encoded as the system recommends.
     ///   - usesReservedStorage: Whether the file goes to Pro Video Storage, as the movie output's ProRes
     ///     does, where the writer supports it. Defaults to `false`.
     /// - Returns: `nil` when AVFoundation refuses it.
     func videoWriter(
         _ url: URL, configuration: VideoSessionConfiguration, codec: AVVideoCodecType, soundSettings: [[String: Any]],
-        rotation: Double, metadata: [MovieMetadataItem], render: @escaping MovieFrameRenderer, usesReservedStorage: Bool = false
+        rotation: Double, metadata: [MovieMetadataItem], render: MovieFrameRenderer?, usesReservedStorage: Bool = false
     ) -> (any FrameWriting)? {
         guard let recommended = recommendedSettings(codec, configuration: configuration) else { return nil }
-        let settings = MovieFrameDrawer.videoSettings(
-            recommended, codec: configuration.format.codec, bitsPerSecond: configuration.bitsPerSecond)
+        let settings =
+            render == nil
+            ? VideoEncoding.settings(recommended, bitsPerSecond: configuration.bitsPerSecond)
+            : MovieFrameDrawer.videoSettings(
+                recommended, codec: configuration.format.codec, bitsPerSecond: configuration.bitsPerSecond)
+        // The system's own for the unmodified file, as the movie output's.
+        let timescale = render == nil ? output.recommendedMediaTimeScaleForAssetWriter : nil
         let writer = { (inStorage: Bool) in
             // Whether the writer took the space: the room left is read where the file really goes.
             let isInStorage = OSAllocatedUnfairLock(initialState: false)
             return LookMovieWriter(
-                url, render: render, settings: settings,
+                url, drawer: render.map { MovieFrameDrawer(render: $0) } ?? .copying(), settings: settings,
                 soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
+                timescale: timescale,
                 freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : Self.freeBytes(at: url) },
                 prepare: { writer in
                     let took = inStorage && Self.useReservedStorage(writer)
@@ -222,14 +229,15 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
     ///
     /// - Parameter sound: The sound.
     func append(sound: CMSampleBuffer) {
-        let sound = Sound(buffer: sound)
+        let sound = Sample(buffer: sound)
         queue.async { for recording in self.recordings { recording.writer.append(sound: sound.buffer) } }
     }
 
     /// Hands a frame to every file in progress.
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        let steps = Self.append(sampleBuffer, to: recordings.map(\.writer))
         for (index, recording) in recordings.enumerated().reversed() {
-            switch recording.writer.append(sampleBuffer) {
+            switch steps[index] {
             case .skipped: break
             case .written:
                 recordings[index].started = nil
@@ -237,6 +245,24 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
             case .full(let end): finish(recording.url, end: end)
             }
         }
+    }
+
+    /// Hands a frame to every writer at the same time, and waits for all: one after the other, a drawing
+    /// and a copy could take longer than a frame lasts at 60 a second.
+    ///
+    /// - Parameters:
+    ///   - frame: The frame.
+    ///   - writers: The writers. Each is used by one thread only while this runs.
+    /// - Returns: What became of the frame, in the writers' order.
+    private static func append(_ frame: CMSampleBuffer, to writers: [any FrameWriting]) -> [FrameStep] {
+        guard writers.count > 1 else { return writers.map { $0.append(frame) } }
+        let picture = Sample(buffer: frame)
+        let steps = OSAllocatedUnfairLock(initialState: [FrameStep](repeating: .skipped, count: writers.count))
+        DispatchQueue.concurrentPerform(iterations: writers.count) { index in
+            let step = writers[index].append(picture.buffer)
+            steps.withLock { $0[index] = step }
+        }
+        return steps.withLock { $0 }
     }
 
     /// Completes a file and reports its end once, or, when no frame was written, that it didn't start.

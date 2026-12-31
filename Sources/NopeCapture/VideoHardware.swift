@@ -46,8 +46,19 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// What a photo taken during a recording is to be, or `off` for no photo output.
     let photos: VideoSettings.PhotoWhileRecording
 
-    /// Whether the movie output records: every video but a time-lapse and one with a look alone.
-    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone }
+    /// The highest frame rate at which the movie output records the unmodified file beside the look's.
+    /// Above it, at 4K, the two together keep more of the camera's buffers than it has, and the camera
+    /// leaves out about every third frame of both files (iPhone17,2, iOS 27.3.1).
+    static let highestSharedRate = 30
+
+    /// Whether the app writes the unmodified file itself, beside the one with the look.
+    var writesUnmodifiedFrames: Bool {
+        timeLapse == nil && lookUse == .besideUnmodified && frameRate.countedFrames > Self.highestSharedRate
+    }
+
+    /// Whether the movie output records: every video but a time-lapse, one with a look alone, and one
+    /// whose unmodified file the app writes itself.
+    var usesMovieOutput: Bool { timeLapse == nil && lookUse != .alone && !writesUnmodifiedFrames }
 
     /// Whether the app gets the camera's frames and writes them itself.
     var usesFrames: Bool { timeLapse != nil || lookUse != .off }
