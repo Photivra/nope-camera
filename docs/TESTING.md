@@ -554,7 +554,7 @@ The only files excluded are hardware adapters listed in `scripts/coverage-exclus
 | `Sources/NopeCapture/SystemFrameRecorder.swift` | The video output of a time-lapse and of a video with a LUT needs a running camera | On-device checks ("Slow motion and time-lapse on a device", "A LUT in a video on a device") |
 | `Sources/NopeCapture/SystemSound.swift` | The audio session, the level meter's audio output and the headphones need a microphone and an audio route | On-device check ("Sound for video on a device") |
 | `Sources/NopeCapture/SystemExternalStorage.swift` | External drives need a device with a drive connected, and access shows a system prompt | On-device check ("External drives") |
-| `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check |
+| `Sources/NopeCapture/PreviewRotation.swift` | `AVCaptureDevice.RotationCoordinator` needs a camera device | On-device check ("The preview's rotation after a change"); when it is set is tested in `PreviewRotationRuleTests` |
 | `Sources/NopeSigning/SecureEnclaveSigningKey.swift` | The Simulator has no Secure Enclave (the key, its signing and `SecureEnclaveKeyProvider`) | On-device check |
 | `Sources/NopeCapture/PhotoKitLibrary.swift` | Asking for add-only access shows a system prompt, and adding changes the person's library | On-device check |
 | `Sources/NopeCapture/PhotoKitMovieLibrary.swift` | As `PhotoKitLibrary.swift`, for videos | On-device check |
@@ -6746,6 +6746,22 @@ and one on 27, the oldest and newest supported versions (issue #78):
   start again, leave for longer than the time: back in the app the series ends at once without
   another photo, and the Live Activity said "Paused: n photos taken · m:ss left" and counted down
   while away.
+
+
+### The preview's rotation after a change
+
+On an iPhone 16 Pro Max (iOS 27, 2026-12-30) the main thread was held for up to 2 seconds after each
+change of the video format in ProRes, while the app set the preview's rotation again. That the rotation is the
+cause is an assumption until this check. In Video, on an iPhone that records ProRes and on an iPhone
+Duo open and closed:
+
+1. Change between HEVC and ProRes, and tap a control right after the picture is back. Measure how long
+   the main thread is held after the change, with this build and with one before it.
+2. Turn the phone while the camera is being set up, in both directions. The picture is upright when it is
+   back, and so is a recording made then.
+3. Switch between the lenses and the front camera, held upright and sideways, on an iPad too: the picture
+   is upright at once.
+4. Open the Lock Screen camera, Settings and the iPhone Duo during a change: each new viewfinder is upright.
 
 ### Open device checks named by the third code review of 1.0.0
 

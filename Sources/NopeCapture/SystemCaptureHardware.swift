@@ -584,6 +584,7 @@ final class SystemCaptureHardware: CaptureHardware, @unchecked Sendable {
         }
         session.addInput(input)
         currentInput = input
+        preview.rotation.turnNewConnection(in: session, for: device.uniqueID)
         observeReadings()
         live.cameraDidChange(device)
         if !session.outputs.contains(photoOutput) {

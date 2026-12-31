@@ -40,14 +40,17 @@ final class PreviewRotation {
     /// The latest capture angle, in degrees, for the capture queue.
     private nonisolated let captureAngleStore = OSAllocatedUnfairLock<CGFloat?>(initialState: nil)
 
-    /// The latest preview angle, in degrees, for the live analysis queue.
-    private nonisolated let previewAngleStore = OSAllocatedUnfairLock<CGFloat?>(initialState: nil)
+    /// The latest preview angle and its camera, for the live analysis queue and the capture queue.
+    private nonisolated let previewAngleStore = OSAllocatedUnfairLock<PreviewRotationRule.KnownAngle?>(initialState: nil)
+
+    /// The camera and the layer ``coordinator`` was made for.
+    private var rule = PreviewRotationRule()
 
     /// The angle, in degrees, the viewfinder turns the video by, or `nil` before one is known.
     /// The live frame analysis turns its frames the same way (``SystemLiveView``). Safe to read
     /// from any thread.
     nonisolated var previewAngle: CGFloat? {
-        previewAngleStore.withLock { $0 }
+        previewAngleStore.withLock { $0?.angle }
     }
 
     /// The coordinator of a rear camera while a front camera is in use. Whichever camera records, its
@@ -78,7 +81,7 @@ final class PreviewRotation {
     /// - Parameter previewLayer: The app's preview layer.
     func connect(_ previewLayer: AVCaptureVideoPreviewLayer) {
         self.previewLayer = previewLayer
-        rebuild()
+        follow()
     }
 
     /// Follows a newly configured camera. Call it after the camera's input is in the session,
@@ -87,6 +90,33 @@ final class PreviewRotation {
     /// - Parameter deviceID: The camera's `AVCaptureDevice.uniqueID`.
     func use(deviceID: String) {
         self.deviceID = deviceID
+        follow()
+    }
+
+    /// Turns the preview's new connection inside the session change that makes it, so that nothing has to
+    /// be set, and the camera set up again, after it. Call it on the capture queue, before the change is
+    /// committed and after the camera is added.
+    ///
+    /// The phone may be turned meanwhile: ``use(deviceID:)`` follows every change on the main queue and
+    /// sets the angle where it differs by then.
+    ///
+    /// - Parameters:
+    ///   - session: The session, inside its change.
+    ///   - deviceID: The camera being attached.
+    nonisolated func turnNewConnection(in session: AVCaptureSession, for deviceID: String) {
+        guard let angle = PreviewRotationRule.angle(for: deviceID, known: previewAngleStore.withLock { $0 }) else { return }
+        for connection in session.connections where connection.videoPreviewLayer != nil { Self.turn(connection, to: angle) }
+    }
+
+    /// Follows the current camera and layer: with the coordinator there is, or a new one. The connection
+    /// may be new either way, so the angle is checked.
+    private func follow() {
+        if let deviceID, let coordinator,
+            rule.keepsCoordinator(for: deviceID, layer: previewLayer.map(ObjectIdentifier.init), hasDevice: coordinator.device != nil)
+        {
+            applyPreviewAngle(coordinator.videoRotationAngleForHorizonLevelPreview)
+            return
+        }
         rebuild()
     }
 
@@ -101,6 +131,7 @@ final class PreviewRotation {
         guard let deviceID, let device = AVCaptureDevice(uniqueID: deviceID) else { return }
         let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
         self.coordinator = coordinator
+        rule = PreviewRotationRule(deviceID: deviceID, layer: previewLayer.map(ObjectIdentifier.init))
         let captureAngleStore = captureAngleStore
         observations = [
             coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) {
@@ -129,13 +160,27 @@ final class PreviewRotation {
             })
     }
 
-    /// Rotates the preview layer's video, if its connection supports the angle (only 0, 90,
-    /// 180 and 270 degrees are supported, `AVCaptureSession.h`).
+    /// Rotates the preview layer's video, where its angle differs.
     ///
     /// - Parameter angle: The coordinator's preview angle, in degrees.
     private func applyPreviewAngle(_ angle: CGFloat) {
-        previewAngleStore.withLock { $0 = angle }
-        guard let connection = previewLayer?.connection, connection.isVideoRotationAngleSupported(angle) else { return }
+        previewAngleStore.withLock { [deviceID] store in
+            store = deviceID.map { PreviewRotationRule.KnownAngle(deviceID: $0, angle: angle) }
+        }
+        guard let connection = previewLayer?.connection else { return }
+        Self.turn(connection, to: angle)
+    }
+
+    /// Sets a connection's angle, if it differs and the connection supports it (only 0, 90, 180 and 270
+    /// degrees are supported, `AVCaptureSession.h`).
+    ///
+    /// - Parameters:
+    ///   - connection: The preview layer's connection.
+    ///   - angle: The angle, in degrees.
+    private nonisolated static func turn(_ connection: AVCaptureConnection, to angle: CGFloat) {
+        guard PreviewRotationRule.sets(
+            angle, over: connection.videoRotationAngle, isSupported: connection.isVideoRotationAngleSupported(angle))
+        else { return }
         connection.videoRotationAngle = angle
     }
 }

@@ -947,6 +947,12 @@ the photo output's connection before each photo, follows gravity. The photo outp
 angle as the Exif orientation and doesn't rotate pixels (`AVCaptureSession.h`,
 `videoRotationAngle`), so it becomes the Orientation tag, a locked metadata item.
 
+The preview's angle is set only where it differs from the connection's (`PreviewRotationRule`). A
+session change that attaches a camera makes a new connection, which gets the angle last known for
+that camera inside the change; after the change the main queue compares once more, so a phone turned
+meanwhile, another camera and a new preview layer get theirs. The coordinator is kept for the same
+camera and the same layer.
+
 ### Viewfinder overlays
 
 Guides and live aids drawn over the picture (issues #40, #47, #51, #52 and #207), each off by default
