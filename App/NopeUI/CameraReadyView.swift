@@ -615,6 +615,13 @@ struct CameraReadyView: View {
     /// 2026-12-29; docs/TESTING.md, "The main thread's stack").
     var body: some View {
         OwnBody { arrangedControls }
+        // The width offered, also where the controls are wider than it: ``size`` decides the picture's height,
+        // and with it its width. Measured on the controls themselves, a picture still as wide as an iPad
+        // window was before it was made smaller kept that width, and the controls ran past the window's
+        // sides (450 points in a window of 375; iPad Pro 11-inch Simulator, iOS 27.2, 2026-12-31). The height
+        // stays the controls' own: with the height offered, the live readout left an iPad on its side for the
+        // White Balance dial and the Timer card at the largest text size below the accessibility sizes.
+        .frame(minWidth: 0, maxWidth: .infinity)
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
