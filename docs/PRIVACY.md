@@ -15,12 +15,13 @@ for any user-facing claim comes from
   no collected data types. It declares four required-reason API categories: `UserDefaults`
   (`CA92.1` and `1C8F.1`), for the settings below; system boot time (`35F9.1`), because
   `ProcessInfo.systemUptime` throttles the exposure readings; disk space (`E174.1` and
-  `85F4.1`), for the low storage warning and the number of photos that fit (issue #44); and file
+  `85F4.1`), for the low storage warning and the number of photos that fit (issue #44), and for the room
+  the two files of a video with a LUT need while they are saved; and file
   timestamps (`C617.1`, files inside the app's container), because the C2PA library's Rust
   standard library imports `stat` and `fstat`; the only files the library can reach in the app
   are its own temporary files (issue #314). The Lock Screen camera's manifest declares `UserDefaults` with `CA92.1`,
   system boot time, file timestamps, and disk space with `E174.1` alone: a time-lapse stops before the
-  storage is full (issue #22); the controls
+  storage is full (issue #22), and the two files of a video need room while they are saved; the controls
   extension's declares `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
   `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6). `scripts/check-archive.sh` fails a release
   archive whose binaries use a category their manifest doesn't declare, or the reverse.
