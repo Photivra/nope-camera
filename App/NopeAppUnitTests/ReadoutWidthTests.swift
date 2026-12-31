@@ -217,7 +217,8 @@ struct ReadoutWidthTests {
     static func cell(_ control: ManualControl, value: String, look: ManualControlLook, in lenses: [Lens]) -> some View {
         ManualControlValue(
             look: look, label: SlotValue.label(for: control, look: look), text: ReadoutText(value: value),
-            widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses))
+            widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses)),
+            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control)
         )
         .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: false))
     }
@@ -248,9 +249,33 @@ struct ReadoutWidthTests {
             }
         }
         #expect(sizes.count == 1, "\(control): the control follows its value: \(sizes)")
-        // A lens that can't set it shows its name and "n/a" in the same width.
-        let unavailable = Self.cell(control, value: "n/a", look: .unavailable, in: lenses)
-        #expect(try Self.size(unavailable).width <= (sizes.first ?? 0) + 1, "\(control)")
+    }
+
+    /// A lens that can't set a control shows its name and "n/a" in the width it always has, and whole, at
+    /// every text size the row is used at. The listing says which of the two sets the width.
+    @Test(arguments: ManualControl.allCases)
+    func aControlTheLensCannotSetKeepsItsWidth(control: ManualControl) throws {
+        let lenses = [Self.ultraWide, Self.wide, Self.telephoto]
+        var listing: [String] = []
+        for size in DynamicTypeSize.allCases where !size.isAccessibilitySize {
+            let look: (ManualControlLook, String) throws -> CGFloat = { look, value in
+                try Self.size(Self.cell(control, value: value, look: look, in: lenses).environment(\.dynamicTypeSize, size)).width
+            }
+            let width = try look(.automatic, Self.sampleValues(for: control, on: Self.wide)[1])
+            #expect(try look(.unavailable, SlotValue.notAvailable) == width, "\(control) at \(size)")
+            // The name and "n/a" alone, with nothing else to set the width, and the value alone.
+            let alone = ReadoutText(value: SlotValue.notAvailable)
+            let name = ManualControlValue(
+                look: .unavailable, label: nil, text: alone, widest: ReadoutText(value: ""),
+                nameWhenUnavailable: SlotValue.label(for: control, look: .unavailable))
+            let value = ManualControlValue(
+                look: .automatic, label: SlotValue.label(for: control, look: .automatic), text: alone,
+                widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses)))
+            let widths = try [Self.size(name.environment(\.dynamicTypeSize, size)).width, Self.size(value.environment(\.dynamicTypeSize, size)).width]
+            #expect(widths[0] <= width, "\(control) at \(size): the name and n/a are cut")
+            listing.append("\(size) n/a \(widths[0]) value \(widths[1])")
+        }
+        print("Control widths \(control): \(listing.joined(separator: ", "))")
     }
 
     /// The row's length with the three-lens device's widest values, and what shows at rest on each

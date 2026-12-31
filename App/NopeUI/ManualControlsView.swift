@@ -351,7 +351,8 @@ struct ControlReadout: View {
     private var value: some View {
         ManualControlValue(
             look: look, label: SlotValue.label(for: control, look: look),
-            text: ReadoutText(value: SlotValue.visible(for: control, in: manual), angle: shortAngle), widest: widest)
+            text: ReadoutText(value: SlotValue.visible(for: control, in: manual), angle: shortAngle), widest: widest,
+            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control))
     }
 
     /// What VoiceOver says as the control's value.
@@ -468,6 +469,10 @@ struct ManualControlValue: View {
     /// The widest text the control can show, which sets its width.
     let widest: ReadoutText
 
+    /// The small name the control has only while the lens can't set it, or `nil` where it always has its
+    /// name.
+    let nameWhenUnavailable: String?
+
     /// Creates the content.
     ///
     /// - Parameters:
@@ -475,35 +480,45 @@ struct ManualControlValue: View {
     ///   - label: The small name before the value, or `nil`.
     ///   - text: The text shown.
     ///   - widest: The widest text the control can show.
-    init(look: ManualControlLook, label: String?, text: ReadoutText, widest: ReadoutText) {
+    ///   - nameWhenUnavailable: The small name it has only while the lens can't set it. Defaults to none.
+    init(look: ManualControlLook, label: String?, text: ReadoutText, widest: ReadoutText, nameWhenUnavailable: String? = nil) {
         self.look = look
         self.label = label
         self.text = text
         self.widest = widest
+        self.nameWhenUnavailable = nameWhenUnavailable
     }
 
-    /// The line over the hidden ones that set its width: the widest value in bold, and the same value
-    /// with a lock, which may come closer to the tile's sides.
+    /// The line over the hidden ones that set its width, the same in every look: the widest value in bold,
+    /// and, which may come closer to the tile's sides, the same value with a lock and the name with "n/a".
     var body: some View {
         ZStack {
-            line(widest, isBold: true, hasLock: false)
+            line(widest, label: labelWithValue, isBold: true, hasLock: false)
                 .padding(.horizontal, NopeSpace.xs)
                 .hidden()
-            line(widest, isBold: false, hasLock: true)
+            line(widest, label: labelWithValue, isBold: false, hasLock: true)
                 .hidden()
-            line(text, isBold: look == .set, hasLock: look.hasLock)
+            if let nameWhenUnavailable {
+                line(ReadoutText(value: SlotValue.notAvailable), label: nameWhenUnavailable, isBold: false, hasLock: false)
+                    .hidden()
+            }
+            line(text, label: label, isBold: look == .set, hasLock: look.hasLock)
         }
         .lineLimit(1)
         .fixedSize()
     }
 
+    /// The small name beside a value: none where the control has it only without one.
+    private var labelWithValue: String? { nameWhenUnavailable == nil ? label : nil }
+
     /// One line of the content.
     ///
     /// - Parameters:
     ///   - text: The text.
+    ///   - label: The small name before it, or `nil`.
     ///   - isBold: Whether the value is bold.
     ///   - hasLock: Whether a lock stands before it.
-    private func line(_ text: ReadoutText, isBold: Bool, hasLock: Bool) -> some View {
+    private func line(_ text: ReadoutText, label: String?, isBold: Bool, hasLock: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
             if hasLock {
                 Image(systemName: "lock.fill")
@@ -650,7 +665,7 @@ enum SlotValue {
     static func text(for control: ManualControl, in manual: ManualControlsModel) -> String {
         switch manual.availability(of: control) {
         case .unavailable:
-            return String(localized: "n/a", bundle: .module, comment: "Short for not available: this lens can't set this control. Shown in a small grid slot.")
+            return notAvailable
         case .fixed(let value):
             return ControlText.value(value, of: control)
         case .adjustable, .blockedByManualExposure:
@@ -760,6 +775,19 @@ enum SlotValue {
         }
     }
 
+    /// The small name a control has only while the lens can't set it.
+    ///
+    /// - Parameter control: The control.
+    /// - Returns: The name, or `nil` for ISO and focus, which always have theirs.
+    static func nameWhenUnavailable(_ control: ManualControl) -> String? {
+        label(for: control, look: .automatic) == nil ? label(for: control, look: .unavailable) : nil
+    }
+
+    /// What a control the lens can't set shows.
+    static var notAvailable: String {
+        String(localized: "n/a", bundle: .module, comment: "Short for not available: this lens can't set this control. Shown in a small grid slot.")
+    }
+
     /// The text drawn on a control: ``text(for:in:)``, except that focus shows its number without its
     /// word ("82" for "Far 82"), after the small "Focus", and exposure compensation always has a sign.
     ///
@@ -846,7 +874,6 @@ enum SlotValue {
     ///   - lenses: The lenses whose ranges count.
     /// - Returns: The candidates, never empty.
     static func widthCandidates(for control: ManualControl, in lenses: [Lens]) -> [String] {
-        let notAvailable = String(localized: "n/a", bundle: .module, comment: "Short for not available: this lens can't set this control. Shown in a small grid slot.")
         var candidates = [notAvailable, "–"]
         for lens in lenses {
             candidates += lensCandidates(for: control, on: lens).map { drawn($0, of: control) }
