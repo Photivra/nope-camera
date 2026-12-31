@@ -39,6 +39,9 @@ struct SideStripStatus: Equatable {
     /// The display the height was measured on (``Report/isOpenBook``), or `nil` before the first measurement.
     private var measuredOnOpenBook: Bool?
 
+    /// Creates the status with the closed iPhone Duo's height, before iOS reports anything.
+    init() {}
+
     /// Takes a report.
     ///
     /// - Parameters:
