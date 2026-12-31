@@ -155,6 +155,15 @@ use none of them.
 that SwiftPM downloads as a release asset and checks against the checksum its own `Package.swift`
 pins. Its `docs/BUILDING.md` shows how to build the same file yourself.
 
+**Your app's privacy manifest names what the package reads.** The package's modules are linked into
+your app, so your `PrivacyInfo.xcprivacy` declares the required-reason API categories they use:
+`UserDefaults` for the settings (NopeCore), system boot time for the exposure readings' timing
+(NopeCore), disk space for the room a recording needs (NopeCapture: `SystemFreeSpace`, a
+time-lapse and a video with a LUT), and file timestamps for the C2PA library (NopeSigning). The
+example app's manifest, `Examples/ExampleCamera/ExampleCamera/PrivacyInfo.xcprivacy`, declares
+these four with the reasons Photivra Nope Camera uses; read Apple's list of reasons and choose the
+ones that fit your app. An extension or a Watch app declares only what the modules it links use.
+
 ## Give your app its names and configuration
 
 The package has no default name and no default configuration. Your app passes both, so forgetting
