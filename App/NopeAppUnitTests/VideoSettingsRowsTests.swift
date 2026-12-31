@@ -339,7 +339,8 @@ struct VideoSettingsRowsTests {
                 VideoSettingsRows.rows(in: .focusAndExposure, availability: video) == (isShown ? [.videoSmoothFocus] : []) + others)
             #expect(SettingsSearch.settings(matching: "autofocus", availability: video).contains(.videoSmoothFocus) == isShown)
         }
-        #expect(SettingsSearch.settings(matching: "focus speed", availability: SettingsSearch.Availability()).isEmpty)
+        // Manual Controls has both words, for the focus and the shutter speed (issue #441).
+        #expect(SettingsSearch.settings(matching: "focus speed", availability: SettingsSearch.Availability()) == [.manualControls])
         let groups = VideoSettingsRows.Group.allCases
         #expect(groups.firstIndex(of: .focusAndExposure) == groups.firstIndex(of: .whatIsRecorded).map { $0 + 1 })
     }

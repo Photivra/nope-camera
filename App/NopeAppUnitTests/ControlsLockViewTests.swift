@@ -12,14 +12,15 @@ import Testing
 struct ControlsLockViewTests {
     // MARK: - The setting
 
-    @Test func theRowIsInTheCameraGroupAfterCameraControl() throws {
+    @Test func theRowIsInTheCameraGroupAfterManualControls() throws {
         #expect(SettingsID.lockControls.rawValue == "settings.lockControls")
         #expect(SettingsID.lockControls.group == .camera)
         #expect(SettingsID.lockControls.page == nil)
         #expect(String(localized: SettingsText.title(of: .lockControls)) == "Lock Controls")
         let camera = SettingsRootRows.rows(in: .camera, availability: .init(offersCameraControl: true))
         let row = try #require(camera.firstIndex(of: .lockControls))
-        #expect(camera[row - 1] == .cameraControl)
+        #expect(camera[row - 1] == .manualControls)
+        #expect(camera[row - 2] == .cameraControl)
     }
 
     @Test(arguments: ["Lock Controls", "touch lock", "unlock", "accidental"])

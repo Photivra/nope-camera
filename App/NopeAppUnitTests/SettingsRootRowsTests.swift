@@ -79,7 +79,7 @@ struct SettingsRootRowsTests {
         #expect(Self.rows(Self.nothing) == [
             .formats, .allPhotoSettings,
             .details, .signEachPhoto, .whenSharing, .assistantAccess,
-            .focusOnFaces, .lockControls,
+            .focusOnFaces, .manualControls, .lockControls,
             .startInCleanView, .overlays, .overlayOpacity, .nightMode, .redViewfinder,
             .howToUse, .accessibility, .honesty, .about,
         ])
@@ -281,17 +281,15 @@ struct SettingsRootRowsTests {
         }
     }
 
-    @Test("Only rows of the list itself: nothing from a page, and no Manual Controls switch")
+    @Test("Only rows of the list itself: nothing from a page")
     func onlyTheListsOwnRows() {
         let rows = Self.rows(Self.everything)
         #expect(Set(rows).count == rows.count)
         for row in rows {
             #expect(row.page == nil, "\(row) belongs to a page")
         }
-        // The master switch is only on Details in Each File; Manual Controls left Settings
-        // (issue #77) and has no identifier there.
+        // The master switch is only on Details in Each File.
         #expect(!rows.contains(.detailsRemoveAll))
-        #expect(!SettingsID.allCases.contains { $0.rawValue.localizedCaseInsensitiveContains("manualControls") })
     }
 
     @Test("Every row search places on the Settings list is a row of the list")
