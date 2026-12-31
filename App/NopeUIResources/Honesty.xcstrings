@@ -3549,7 +3549,7 @@
       "extractionState" : "manual"
     },
     "With a LUT in use, also saves the video without the LUT, as a separate video. 4K then records at up to 30 fps." : {
-      "comment" : "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A 4K video is then recorded at 30 frames per second at most, because the device can't encode two faster ones at once. A LUT is the person's own .cube color look. Must not claim more than the English.",
+      "comment" : "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A 4K video is then recorded at 30 frames per second at most, because the device can't encode two faster ones at once. A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     }
   },

@@ -83,7 +83,7 @@ enum VideoSettingsText {
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
         "With a LUT in use, also saves the video without the LUT, as a separate video. 4K then records at up to 30 fps.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A 4K video is then recorded at 30 frames per second at most, because the device can't encode two faster ones at once. A LUT is the person's own .cube color look. Must not claim more than the English.")
+        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A 4K video is then recorded at 30 frames per second at most, because the device can't encode two faster ones at once. A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-31.")
 
     /// The line under Pro Video Storage. The 10 GB are `ReservedVideoStorage.isUsed(for:)`'s.
     static let reservedStorageExplanation = Text(
@@ -182,7 +182,7 @@ enum VideoSettingsText {
     /// The line under Frame Rate while the rates above `VideoPlan.fastestRateOfTwoFiles` are dimmed.
     static let twoFilesLimit = LocalizedStringResource(
         "With a LUT and Also Save Unmodified on, 4K records at up to 30 fps.", bundle: SettingsText.bundle,
-        comment: "Under Frame Rate on the Format page of the video settings, while faster rates are dimmed (issue #22): why. Also Save Unmodified is the switch's name. The device can't encode two 4K videos at once at a faster rate.")
+        comment: "Under Frame Rate on the Format page of the video settings, while faster rates are dimmed (issue #22): why. Also Save Unmodified is the switch's name. The device can't encode two 4K videos at once at a faster rate. Approved by the maintainer, 2026-12-31.")
 
     /// The lines under Frame Rate: why rates are dimmed, and what the fast rates are for or where to find them.
     ///
