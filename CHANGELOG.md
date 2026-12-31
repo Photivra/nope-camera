@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0: when a LUT and Also Save Unmodified make two files of a recording, Keep This Video? asks again for the second file when it holds a detail the first question didn't name; the first answer covered both. A detail that Photivra Nope Camera leaves out is also recognized when a photo holds it written as XMP, and is not taken for an entry the app doesn't recognize; `docs/file-data.json` lists those names.
 - Fixed, in development for 1.3.0: in Night Mode the controls beside the picture of a closed iPhone Duo stand where they stand outside it; the shutter was 26 points higher.
 - Fixed, in development for 1.3.0: with Start in Clean View on, the shutter of an iPhone Duo open like a book stands where it stands with the controls shown; it was 25 points lower until they first showed.
 - Fixed, in development for 1.3.0: on the closed iPhone Duo held upright, Q's panel opens under the warnings and messages on the picture, such as Battery Low, and no longer lies on them. Without one, the panel opens where it did.
