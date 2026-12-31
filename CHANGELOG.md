@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0: on the closed iPhone Duo held upright, Q's panel opens under the warnings and messages on the picture, such as Battery Low, and no longer lies on them. Without one, the panel opens where it did.
 - Fixed, in development for 1.3.0: a slow swipe that starts on a manual control set by hand no longer puts it on Auto where the row doesn't slide, as on an iPad (#442). In Settings › Camera › Manual Controls at the largest text sizes, the switch goes under "Exposure Compensation" where the word doesn't fit beside it, instead of breaking the word (#441). The sample on the Overlay Opacity page is drawn as one picture (#446).
 - With a LUT and Also Save Unmodified both on, the two files of a take are checked and copied at the same time, in development for 1.3.0, so saving should take less time (it took 17.7 seconds for a 3-minute take on an iPad, one after the other; the gain on a device is not measured). Only on the device's own storage, and only with room for both copies and 200 MB beside them; otherwise, and on an external drive, one after the other as before. Checks, signatures, questions and the order in Photos stay as they were.
 - Package: `RecordingSaver` takes `freeBytes`, and `SystemFreeSpace.bytes(at:)` reads it: with both, the two files of a take are made ready at the same time; without it, the default, one after the other. An app that uses `SystemFreeSpace` declares disk space in its privacy manifest.

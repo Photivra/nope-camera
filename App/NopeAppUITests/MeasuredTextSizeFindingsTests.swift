@@ -1,16 +1,17 @@
 import XCTest
 
 /// Tests of ``NopeAppUITests/isUnnamedVideoPageTextSizeFinding(_:namesElement:onPad:)`` and of the texts set
-/// aside with it (docs/TESTING.md, "The Manual Controls notes and the Video page on iPad").
+/// aside with it (docs/TESTING.md, "The hidden controls switches, the Manual Controls notes and the Video
+/// page on iPad").
 ///
 /// Launches no app: the rules belong to the audit helper of this UI test target and take
 /// XCUIAccessibilityAuditType, so a unit test target can't reach them (issue #336).
 final class MeasuredTextSizeFindingsTests: XCTestCase {
     /// The Dynamic Type finding on each measured text is set aside; any other finding on it still fails.
     func testOnlyTheTextSizeFindingOnAMeasuredTextIsSetAside() {
-        for text in NopeAppUITests.manualControlsNotes {
+        for text in NopeAppUITests.measuredHiddenControlsTexts + NopeAppUITests.manualControlsNotes {
             XCTAssertTrue(NopeAppUITests.isMeasuredVideoNote(.dynamicType, label: text, note: text), text)
-            XCTAssertFalse(NopeAppUITests.isMeasuredVideoNote(.dynamicType, label: "Controls Shown", note: text), text)
+            XCTAssertFalse(NopeAppUITests.isMeasuredVideoNote(.dynamicType, label: "Keep Scopes and Readout", note: text), text)
             for type: XCUIAccessibilityAuditType in [.contrast, .textClipped, .hitRegion, .elementDetection, .trait] {
                 XCTAssertFalse(NopeAppUITests.isMeasuredVideoNote(type, label: text, note: text), "\(text) \(type.rawValue)")
             }

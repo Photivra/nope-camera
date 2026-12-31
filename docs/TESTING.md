@@ -5441,11 +5441,10 @@ points, on that Simulator:
 
 If that test fails, the exception is withdrawn.
 
-#### The Manual Controls notes and the Video page on iPad
+#### The hidden controls switches, the Manual Controls notes and the Video page on iPad
 
 By the maintainer's decision of 2026-12-31 the Dynamic Type check alone is set aside on these texts, in
-these tests; every other check on them stays (iOS 27.2 Simulators on GitHub's
-runners). The cause of the findings wasn't found.
+these tests; every other check on them stays (iOS 27.2 Simulators on GitHub's runners).
 
 By a second decision of the same day "Text clipped" is set aside on the heading "When controls are
 hidden" alone, on iPhone, in `testSettingsPagesHaveNoClippedTextAtTheDefaultSize`
@@ -5454,18 +5453,19 @@ hidden" alone, on iPhone, in `testSettingsPagesHaveNoClippedTextAtTheDefaultSize
 
 | Text | Reported on | Set aside in | Measured at all nine text sizes by |
 | --- | --- | --- | --- |
+| "When controls are hidden" | iPad, default size | `testTheKeepSwitchesInSettings` | `testTheHiddenControlsHeadingIsWholeAtEveryTextSize` |
+| "Keep Guides and Exposure Aids" | iPad, default size | `testTheKeepSwitchesInSettings` | `testTheKeepSwitchNamesGrowAtEveryTextSize` |
 | the two notes on the Manual Controls page | iPhone, default size | `testHidingAManualControlTakesItOutOfTheRow`, `testTheLastManualControlStaysOn` | `testManualControlsNotesGrowAtEveryTextSize` |
 | Settings › Video, a finding that names no element | iPad, largest size | `testVideoSettingsAtTheLargestTextSize`, on iPad | `testVideoSettingsTextsGrowAtEveryTextSize`, `testVideoSwitchTextsGrowAtEveryTextSize` |
 
-The notes are matched by the text the finding names. The Video page's finding names none, so on that page on an
-iPad a text size fault the audit reports without an element would be missed; one on a named text still
+The first three are matched by the text the finding names. The last names none, so on that page on an iPad a text size fault the audit reports without an element would be missed; one on a named text still
 fails. `MeasuredTextSizeFindingsTests` tests the rules. If a measuring test fails, its exception is withdrawn.
 
-The same decision covered "When controls are hidden" and "Keep Guides and Exposure Aids" on iPad. That
-exception isn't needed: the audit reported them, and Keep Scopes and Readout, only with the group in the
-lower part of the Settings popover, where the enlarged text is pushed past the popover's edge. With the
-group moved up first, `testTheKeepSwitchesInSettings` passed with none of the three reported (iPad Air
-11-inch (M4) Simulator, iOS 27.2), and nothing is set aside there.
+On iPad the likely cause for the switches is known: the audit's larger text turns the Settings popover
+into a sheet, as the largest text sizes do, and the list moves while the audit measures it. In the
+failing runs the audit found the rows in the popover and reported them in the sheet. Moving the group to
+the middle of the popover first didn't settle it: 4 of 7 audits then reported nothing, 3 reported it
+(iPad Air 11-inch (M4) Simulator, iOS 27.2, 2026-12-31).
 
 #### The switch rows in Video settings
 

@@ -345,6 +345,24 @@ struct QuickPanelTests {
         #expect(QuickPanelMetrics.columnStatusReach(pictureTop: -200, statusHeight: 78, isOnPicture: true) == 0)
     }
 
+    @Test func theColumnsPanelStartsUnderWarningsAlsoWhereItScrolls() {
+        // It fits under them: the closed iPhone Duo with "Battery Low".
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 120, areaHeight: 678, panelHeight: 424, holdsNotices: true) == 120)
+        // Too tall under them: it starts there and scrolls, while half the area is left.
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 300, areaHeight: 678, panelHeight: 424, holdsNotices: true) == 300)
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 339, areaHeight: 678, panelHeight: 424, holdsNotices: true) == 339)
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 340, areaHeight: 678, panelHeight: 424, holdsNotices: true) == 0)
+        // No warning: as before.
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 300, areaHeight: 678, panelHeight: 424) == 0)
+        #expect(QuickPanelMetrics.columnTopInset(statusHeight: 0, areaHeight: 678, panelHeight: 424, holdsNotices: true) == 0)
+    }
+
+    @Test func theLowestNoticeCounts() {
+        var reach = PictureNoticesReach.defaultValue
+        for edge: CGFloat in [28, 92, 60] { PictureNoticesReach.reduce(value: &reach) { edge } }
+        #expect(reach == 92)
+    }
+
     @Test func columnPanelThatFitsSitsOnQsLine() {
         let placement = QuickPanelMetrics.columnPlacement(areaHeight: 1180, quickLine: 504, panelHeight: 424.5)
         #expect(placement == QuickPanelColumnPlacement(top: 79.5, height: 424.5))
