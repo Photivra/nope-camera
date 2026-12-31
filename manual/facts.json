@@ -344,5 +344,9 @@
     "text": "Clipping, 95%, 90%, 80% or 70%",
     "compare": "The names of ZebraLevel.allCases in order (FalseColorText.name(of:), App/NopeUI/FalseColorLegend.swift), joined with commas and a final or",
     "gate": "exposure-aids"
+  },
+  "video.twoFilesRate": {
+    "text": "30 fps",
+    "compare": "VideoPlan.fastestRateOfTwoFiles (Sources/NopeCore/VideoPlan.swift)"
   }
 }

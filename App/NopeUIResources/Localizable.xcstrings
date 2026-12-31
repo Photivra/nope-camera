@@ -8540,6 +8540,10 @@
           }
         }
       }
+    },
+    "With a LUT and Also Save Unmodified on, 4K records at up to 30 fps." : {
+      "comment" : "Under Frame Rate on the Format page of the video settings, while faster rates are dimmed (issue #22): why. Also Save Unmodified is the switch's name. The device can't encode two 4K videos at once at a faster rate.",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"

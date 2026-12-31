@@ -224,6 +224,10 @@ public final class VideoModel {
     /// without styles: no recording then takes one. The app sets it once, before the camera starts.
     @ObservationIgnored public var pictureStyleOptions: PictureStyleRenderingOptions?
 
+    /// Whether a picture style is chosen and usable, set by the camera's model. Observed, because it changes
+    /// what a 4K video beside its unmodified copy can be recorded at (``choices(for:settings:)``).
+    var hasChosenPictureStyle = false
+
     /// Checks and saves each recording, or `nil` when this model can't save (previews). The app
     /// sets it once.
     @ObservationIgnored public var saver: (any RecordingSaving)?
@@ -334,7 +338,8 @@ public final class VideoModel {
         return VideoChoices(
             settings: settings, options: capabilities.options(for: lens.id), app: options,
             hasDrive: drives.place(for: settings).drive != nil, microphoneIsAllowed: microphoneAccess == .allowed,
-            recordsProResInside: reservedStorage?.allowsProRes ?? true)
+            recordsProResInside: reservedStorage?.allowsProRes ?? true,
+            usesPictureStyle: hasChosenPictureStyle && pictureStyleOptions != nil)
     }
 
     /// Records that the camera confirmed the start.

@@ -82,8 +82,8 @@ enum VideoSettingsText {
 
     /// What Also Save Unmodified does (decision V11).
     static let alsoSaveUnmodifiedExplanation = Text(
-        "With a LUT in use, also saves the video without the LUT, as a separate video.", tableName: "Honesty", bundle: .module,
-        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A LUT is the person's own .cube color look. Must not claim more than the English. Approved by the maintainer, 2026-12-24.")
+        "With a LUT in use, also saves the video without the LUT, as a separate video. 4K then records at up to 30 fps.", tableName: "Honesty", bundle: .module,
+        comment: "Explains the Also Save Unmodified switch on the Video page in Settings: when on and a LUT is in use, the video without the LUT is saved too, as its own video (issue #362). A 4K video is then recorded at 30 frames per second at most, because the device can't encode two faster ones at once. A LUT is the person's own .cube color look. Must not claim more than the English.")
 
     /// The line under Pro Video Storage. The 10 GB are `ReservedVideoStorage.isUsed(for:)`'s.
     static let reservedStorageExplanation = Text(
@@ -179,12 +179,27 @@ enum VideoSettingsText {
         }
     }
 
-    /// The lines under Frame Rate: what the fast rates are for, or where to find them.
+    /// The line under Frame Rate while the rates above `VideoPlan.fastestRateOfTwoFiles` are dimmed.
+    static let twoFilesLimit = LocalizedStringResource(
+        "With a LUT and Also Save Unmodified on, 4K records at up to 30 fps.", bundle: SettingsText.bundle,
+        comment: "Under Frame Rate on the Format page of the video settings, while faster rates are dimmed (issue #22): why. Also Save Unmodified is the switch's name. The device can't encode two 4K videos at once at a faster rate.")
+
+    /// The lines under Frame Rate: why rates are dimmed, and what the fast rates are for or where to find them.
     ///
-    /// - Parameter slowMotion: Where the lens has them, or `nil` when there is nothing to say.
+    /// - Parameters:
+    ///   - slowMotion: Where the lens has them, or `nil` when there is nothing to say.
+    ///   - isLimited: Whether rates are dimmed (``twoFilesLimit``).
     /// - Returns: The lines. None for `VideoChoices.SlowMotion.inResolution(_:)`, which this app, with no
     ///   size to choose, never gets.
-    static func frameRateHints(_ slowMotion: VideoChoices.SlowMotion?) -> [LocalizedStringResource] {
+    static func frameRateHints(_ slowMotion: VideoChoices.SlowMotion?, isLimited: Bool) -> [LocalizedStringResource] {
+        (isLimited ? [twoFilesLimit] : []) + slowMotionHints(slowMotion)
+    }
+
+    /// The lines under Frame Rate on slow motion.
+    ///
+    /// - Parameter slowMotion: Where the lens has its rates, or `nil` when there is nothing to say.
+    /// - Returns: The lines (``frameRateHints(_:isLimited:)``).
+    private static func slowMotionHints(_ slowMotion: VideoChoices.SlowMotion?) -> [LocalizedStringResource] {
         switch slowMotion {
         case .offered(let inSmallerSize):
             let purpose = LocalizedStringResource("Rates above 60 fps are for slow motion. Slow the video down in an editor.", bundle: SettingsText.bundle, comment: "Under Frame Rate on the Format page of the video settings, where the list holds a rate such as 120 fps (issue #22): what those rates are for. The file keeps every frame, and an editor slows it down. Approved by the maintainer, 2026-12-28.")
@@ -612,8 +627,11 @@ struct VideoFormatSettingsView: View {
                     selection: Binding(
                         get: { isTimeLapse ? settings.video.frameRate : plan.frameRate },
                         set: { rate in settings.changeVideo { $0.frameRate = rate } }),
-                    choices: [choices.frameRates],
-                    details: isTimeLapse ? [TimeLapseText.frameRateNote] : VideoSettingsText.frameRateHints(choices.slowMotion),
+                    choices: [choices.frameRates], dimmed: Set(choices.frameRatesTooFastForTwoFiles),
+                    details: isTimeLapse
+                        ? [TimeLapseText.frameRateNote]
+                        : VideoSettingsText.frameRateHints(
+                            choices.slowMotion, isLimited: !choices.frameRatesTooFastForTwoFiles.isEmpty),
                     menuName: { VideoText.frameRate($0) })
                 .disabled(isTimeLapse)
                 .settingsContainerRow(id)
