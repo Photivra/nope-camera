@@ -1612,6 +1612,14 @@
       "comment" : "Explains the Factory Defaults preset.",
       "extractionState" : "manual"
     },
+    "Sample over a dark picture" : {
+      "comment" : "VoiceOver label of the second of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a nearly black area (issue #446).",
+      "extractionState" : "manual"
+    },
+    "Sample over a light picture" : {
+      "comment" : "VoiceOver label of the first of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a light gray area (issue #446).",
+      "extractionState" : "manual"
+    },
     "Scopes and readout: histogram, waveform, vectorscope, Live Camera Readout, the sound meter and the format and time left line. Guides and exposure aids: grid, level, frame guides, focus peaking, zebras and false color. Each stays only while it is turned on. With a switch off, they hide together with the controls in Video." : {
       "comment" : "Note under Keep Scopes and Readout and Keep Guides and Exposure Aids on the Video page in Settings (issue #447): what each of the two switches keeps on the camera while the controls are hidden. The format and time left line says what is recorded and how much time the free space holds. Live Camera Readout and Video are names in the app; use their translations.",
       "extractionState" : "manual"
