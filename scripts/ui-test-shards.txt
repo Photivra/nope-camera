@@ -847,7 +847,6 @@
 6 5 NopeAppUITests/testOverlaysAreSolidInNightMode 28 22
 8 5 NopeAppUITests/testOverlaysAreSolidWithReduceTransparency 25 25
 4 2 NopeAppUITests/testOverlaysAtTheLargestTextSizeOverAWhiteScene 32 21
-1 6 NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine 80e 80e
 3 1 NopeAppUITests/testOneRearLensShowsNoLensGroup 60e 60e
 5 2 NopeAppUITests/testSwitchCameraKeepsItsLookOnTheFrontCameraDuringASeries 60e 60e
 6 5 NopeAppUITests/testOneRearLensInNightModeAndRightToLeft 60e 60e

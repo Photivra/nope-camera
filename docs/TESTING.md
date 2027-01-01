@@ -1897,7 +1897,7 @@ other finding fails the test:
     the one automated check of the row's text, the manual accessibility pass before a release
     reads the Live Activity row at the largest text size;
   - a contrast finding on a disabled control (the RAW row while it is the only format, the
-    button gallery's disabled states, a lens button's "No RAW" caption while the self-timer
+    button gallery's disabled states, a lens button while the self-timer
     counts down), only when the control, measured from a screenshot of its frame, is at or
     above the floor of a disabled control, 3:1 (issue #142, decision 51; "Contrast findings set
     aside by measurement" below). Until 1.1.0 every audit helper dropped these findings without
@@ -1988,9 +1988,7 @@ other finding fails the test:
   audit reports them although they grow at every text size, which
   `testChooseDetailsTextGrowsAtEveryTextSize` measures (see "Dynamic Type findings on the iPad
   runner");
-- open iPad findings, on the manual accessibility pass: the lens buttons' "No RAW" caption in the
-  iPad control column is reported as "Dynamic Type font sizes are partially unsupported",
-  although it is visibly enlarged at the largest size and passes on iPhone; and the Settings and
+- open iPad findings, on the manual accessibility pass: the Settings and
   format popovers' section headers are reported as low contrast against the popover's material,
   and some of their rows as clipped text with no element, so those audits skip the contrast check
   and element-less clipped-text findings on iPad (they run both on iPhone), the Viewfinder
@@ -2957,12 +2955,10 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | lens pinch label shown (Telephoto) | default | right to left | dark | iPhone | all | `NopeAppUITests/testPinchLabelPassesAccessibilityAudits` |
 | Camera | lens without RAW selected (lens rows) | largest | left to right | dark | iPad | all but contrast (iPad) | `NopeAppUITests/testLensWithoutRAWAtTheLargestTextSize` |
 | Camera | lens without RAW selected (lens rows) | largest | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestTextSize` |
-| Camera | lens without RAW selected (two-line lens item) | default | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
-| Camera | lens without RAW selected (two-line lens item) | XXXL | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
-| Camera | lens without RAW selected (two-line lens item), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
-| Camera | lens without RAW selected, Show No RAW on Lens Buttons off (one-line capsule) | default | left to right | dark | both | all | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
-| Camera | lens without RAW selected, Show No RAW on Lens Buttons off (one-line capsule), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
-| Camera | lens without RAW selected (two-line lens item), iPhone sideways | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
+| Camera | lens without RAW selected (lens buttons) | default | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
+| Camera | lens without RAW selected (lens buttons) | XXXL | left to right | dark | both | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
+| Camera | lens without RAW selected (lens buttons), iPhone sideways | default | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWUprightAndSideways` |
+| Camera | lens without RAW selected (lens buttons), iPhone sideways | XXXL | left to right | dark | iPhone | all | `NopeAppUITests/testLensWithoutRAWAtTheLargestButtonTextSize` |
 | Camera | lens row with the slide outline on its first lens (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheSlideOutlinePassesTheAudit` |
 | Camera | mode row with the slide outline on its third mode (simulated) | default | left to right | dark | both | all | `NopeAppUITests/testTheSlideOutlinePassesTheAudit` |
 | Camera | level on | default | left to right | dark | both | all | `OverlayUITests/testGridOnlyAndLevelOnly` |
@@ -3662,7 +3658,6 @@ used); the device `iPhone`, `iPad`, `both` or
 | Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | Night Mode | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteInNightMode` |
 | Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
 | Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | left to right | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerSwitchHidesOnlyTheMarker` |
-| Settings › All Photo Settings | scrolled to Show No RAW on Lens Buttons, on | default | left to right | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testNoRAWSwitchDrawsTheLensOnOneLine` |
 | Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | right to left | dark | iPad | all but Dynamic Type (default size), contrast (iPad) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings › All Photo Settings | scrolled to Show Processed Marker, on | default | right to left | dark | iPhone | all but Dynamic Type (default size), and contrast if the list scrolled to the switch (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteRightToLeft` |
 | Settings › All Photo Settings | scrolled to Show Processed Marker, on | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testProcessedMarkerAndNoteAtTheLargestTextSize` |

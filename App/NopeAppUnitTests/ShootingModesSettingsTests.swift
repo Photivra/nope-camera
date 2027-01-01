@@ -104,7 +104,7 @@ struct ShootingModesSettingsTests {
         #expect(String(localized: SettingsText.title(of: .showSteadyHint)) == "Show Steady Hint")
         let order = SettingsID.allCases
         let row = try #require(order.firstIndex(of: .showSteadyHint))
-        #expect(order[row - 1] == .showNoRAWOnLensButtons)
+        #expect(order[row - 1] == .showProcessedMarker)
         #expect(SettingsSearch.Availability().offers(.showSteadyHint))
     }
 

@@ -433,7 +433,7 @@ final class NopeAppUITests: XCTestCase {
         let marker = marker ?? app.buttons["Take Photo"]
         scrollToTop(app, watching: marker)
         let ignored = { (issue: XCUIAccessibilityAuditIssue) in
-            Self.isClippedContrastIssue(issue, in: app) || Self.isOpenIPadFinding(issue)
+            Self.isClippedContrastIssue(issue, in: app)
                 || (!checksContrast && issue.auditType == .contrast)
         }
         // A check whose findings are all ignored isn't run (see ``audit(_:afterScrolling:)``).
@@ -831,7 +831,6 @@ final class NopeAppUITests: XCTestCase {
                 // element-less Dynamic Type finding on the long Details in Each File list
                 // (docs/TESTING.md).
                 || (!checksContrast && issue.auditType == .dynamicType && issue.element == nil)
-                || Self.isOpenIPadFinding(issue)
                 || Self.isCompareBarTextFinding(issue, in: app)
                 || Self.isMeasuredCompareHeadingFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
@@ -1221,16 +1220,6 @@ final class NopeAppUITests: XCTestCase {
         // The same frame, within half a point: the audit and the query read it separately.
         return abs(mine.minX - reported.minX) < 0.5 && abs(mine.minY - reported.minY) < 0.5
             && abs(mine.width - reported.width) < 0.5 && abs(mine.height - reported.height) < 0.5
-    }
-
-    /// Whether an issue is the open iPad finding on the lens buttons' "No RAW" caption: the audit
-    /// reports it as "Dynamic Type font sizes are partially unsupported" in the iPad control
-    /// column, although it is visibly enlarged at the largest text size (43 × 13.5 points at the
-    /// default size, 143.5 × 48 at the largest) and passes on iPhone. Listed in docs/TESTING.md.
-    @MainActor
-    private static func isOpenIPadFinding(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && issue.auditType == .dynamicType
-            && issue.currentElement?.label == "No RAW"
     }
 
     /// Whether an issue is one the audit reports for text drawn turned a quarter turn on an
@@ -1740,7 +1729,7 @@ final class NopeAppUITests: XCTestCase {
         let window = app.windows.firstMatch.frame
         try app.performCompleteAccessibilityAudit { issue in
             if skipDynamicType, issue.auditType == .dynamicType { return true }
-            if Self.isOpenIPadFinding(issue) || alsoIgnoring?(issue) == true { return true }
+            if alsoIgnoring?(issue) == true { return true }
             // A contrast issue with no element comes from the row cut off at the bottom edge, which
             // the audit can't attach to an element; every whole element is still checked.
             guard issue.element != nil else { return issue.auditType == .contrast }
