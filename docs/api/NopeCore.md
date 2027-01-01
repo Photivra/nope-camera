@@ -48954,7 +48954,8 @@ settings it keeps, such as Assistant Access) stay in ``SettingsPresets``.
 // A factory snapshot, made with the public API only.
 let blank = NopeConfiguration(
     metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-    itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral,
+    itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], itemsOutsideRemoveAll: [],
+    development: .neutral,
     metadataText: MetadataTextOptions(genericCameraModel: "Example camera")!, dngPreview: .none,
     viewer: ViewerLimits(
         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,

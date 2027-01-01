@@ -19,7 +19,12 @@
 #    (Tools/PackageConsumer/Sources/PackageConsumer/QuickStart.swift);
 # 5. .spi.yml is larger than the Swift Package Index reads (1,500 bytes) or its documentation
 #    targets aren't the package's library products;
-# 6. docs/UPGRADING.md has no section for the version in Config/Base.xcconfig, from 1.3 on.
+# 6. docs/UPGRADING.md has no section for the version in Config/Base.xcconfig, from 1.3 on;
+# 7. a Swift sample in the guide, or in its short form in NopeCore's documentation, isn't a run of
+#    whole lines of one Swift file in Examples/ or Tools/PackageConsumer/, which CI compiles. The
+#    indentation may differ, and a line "// …" in a sample stands for lines left out;
+# 8. docs/PACKAGE.md's list of the stable tier's top-level declarations, or a module's count, isn't
+#    what scripts/package-api-baseline.txt records.
 set -euo pipefail
 
 root="${1:-.}"
@@ -151,6 +156,57 @@ elif (int(marketing.group(1)), int(marketing.group(2))) > (1, 2):
     name = f"{marketing.group(1)}.{marketing.group(2)}"
     if not re.search(rf"(?m)^## .* to {re.escape(name)}\s*$", read("docs/UPGRADING.md")):
         failures.append(f"docs/UPGRADING.md has no section '## … to {name}' for this version")
+
+# 7. Each Swift sample of the guide is copied from a file that CI compiles.
+def stripped(text):
+    return [line.strip() for line in text.splitlines()]
+
+
+sources = []
+for top in ("Examples", "Tools/PackageConsumer"):
+    for folder, names, files in os.walk(os.path.join(root, top)):
+        names[:] = [n for n in names if n not in skipped and not n.startswith("DerivedData")]
+        for name in files:
+            if name.endswith(".swift"):
+                sources.append(stripped(read(os.path.relpath(os.path.join(folder, name), root))))
+
+
+def is_copied(part):
+    return any(lines[start:start + len(part)] == part
+               for lines in sources for start in range(len(lines) - len(part) + 1))
+
+
+for path in (guide_path, "Sources/NopeCore/NopeCore.docc/BuildingYourOwnCamera.md"):
+    text = read(path)
+    for sample in re.finditer(r"(?ms)^```swift\n(.*?)^```$", text):
+        first = text.count("\n", 0, sample.start()) + 2
+        parts, part = [], []
+        for line in stripped(sample.group(1)) + ["// …"]:
+            if line == "// …":
+                parts.append(part)
+                part = []
+            else:
+                part.append(line)
+        if not all(is_copied(part) for part in parts if part):
+            failures.append(f"{path}:{first}: this sample isn't copied from a Swift file in Examples/ or Tools/PackageConsumer/")
+
+# 8. PACKAGE.md lists the stable tier's top-level declarations.
+stable = {}
+for line in read("scripts/package-api-baseline.txt").splitlines():
+    fields = line.split("\t")
+    if len(fields) == 3 and fields[0] != "Package.swift" and "/" not in fields[1] and not fields[2].startswith(":"):
+        stable.setdefault(fields[0], set()).add(fields[1])
+section = re.search(r"(?ms)^### The stable tier, by top-level declaration\n(.*?)(?=^##|\Z)", read("docs/PACKAGE.md"))
+listed = {}
+for module, count, names in re.findall(r"(?m)^- \*\*(\w+)\*\* \((\d+)\): (.*)$", section.group(1) if section else ""):
+    listed[module] = (int(count), set(re.findall(r"`([^`]+)`", names)))
+for module in sorted(stable.keys() | listed.keys()):
+    count, names = listed.get(module, (0, set()))
+    recorded = stable.get(module, set())
+    if names != recorded:
+        failures.append(f"docs/PACKAGE.md's stable tier of {module}: missing {sorted(recorded - names)}, not stable {sorted(names - recorded)}")
+    elif count != len(recorded):
+        failures.append(f"docs/PACKAGE.md says {module} has {count} stable top-level declarations; it has {len(recorded)}")
 
 for failure in failures:
     print(f"check-package-adoption: {failure}")

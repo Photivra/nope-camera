@@ -2,7 +2,7 @@
 
 This guide is for a developer who wants to build a camera app of their own on the Swift package in
 this repository, NopeKit. It goes in the order you need: what you get, a quick start, adding
-the package, giving your app its own names and configuration, wiring the camera, writing the
+the package, giving your app its own names and configuration, wiring the camera, adding video, writing the
 interface, the extension points, your app's own statements and how to check them, the parts that
 only an app can have, the tests, and what "stable" means for the package's versions.
 
@@ -183,9 +183,9 @@ static let brand = NopeBrand(
 
 **The configuration.** `NopeConfiguration` holds every other choice: the metadata policy, the
 factory settings and the factory camera, the details that come on when the person turns off
-Remove All Optional Details, how copies are developed, the generic camera model's text, the DNG's
-preview, the Last Photo viewer's limits, the capture options, the timings and warning thresholds,
-and the controls' lists and limits. Every argument is required. The example writes all of them out:
+Remove All Optional Details, the details with a switch of their own outside it, how copies are
+developed, the generic camera model's text, the DNG's preview, the Last Photo viewer's limits, the
+capture options, the timings and warning thresholds, and the controls' lists and limits. Every argument is required. The example writes all of them out:
 
 ```swift
 static func make(factorySettings: NopeSettingsSnapshot) -> NopeConfiguration {
@@ -193,10 +193,11 @@ static func make(factorySettings: NopeSettingsSnapshot) -> NopeConfiguration {
         metadataPolicy: .documented,
         factorySettings: factorySettings,
         factoryCamera: .factory,
-        itemsOnWhenCustomizing: [.dateAndTime],
+        itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
         development: DevelopmentOptions(
             luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false,
-            detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none),
+            detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0,
+            look: .none),
         metadataText: MetadataTextOptions(genericCameraModel: "Camera")!,
         dngPreview: .none,
         viewer: ViewerLimits(
@@ -322,7 +323,8 @@ static func makeSaver() -> PhotoSaver {
         reader: ImageIOReadBack(), library: FolderLibrary.standard,
         appVersion: ExampleConfiguration.version, softwareName: brand.softwareName,
         metadataPolicy: configuration.metadataPolicy, metadataText: configuration.metadataText,
-        dngPreview: configuration.dngPreview, viewer: configuration.viewer)
+        dngPreview: configuration.dngPreview, viewer: configuration.viewer,
+        pictureStyleOptions: ExampleConfiguration.lookRendering)
 }
 ```
 
@@ -337,6 +339,7 @@ is on and the camera is running:
 
 ```swift
 .onChange(of: settings.save, initial: true) { _, save in model.saveSettings = save }
+// …
 // Location runs only while its switch is on and the camera is running.
 .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
     if model.location !== location { model.location = location }
@@ -344,6 +347,89 @@ is on and the camera is running:
         isOn: settings.metadata.isOn(.location), cameraIsRunning: model.sessionStatus == .running)
 }
 ```
+
+## Add video
+
+Video is off until your app turns it on: an app that gives `CameraModel.video` no options shows no
+Video, records nothing and is never asked for the microphone. To turn it on, pass what the package
+can't choose for you. The outside-consumer project does this in
+[`ConsumerVideo.swift`](../Tools/PackageConsumer/Sources/PackageConsumer/ConsumerVideo.swift).
+
+**The formats and the clip names.** `VideoOptions` names the formats your app offers, the ones it
+starts with, in order, the HEVC data rate, and how a recording on a drive is named:
+
+```swift
+static let options = VideoOptions(
+    offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.standard], hevcDataRate: .high,
+    clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
+```
+
+**What a video says about itself.** `MovieMetadataOptions` holds the policy every recording is
+checked against, your app's name and version, and what the timecode does while the date is not kept:
+
+```swift
+static let metadata = MovieMetadataOptions(
+    policy: .documented, softwareName: ConsumerConfiguration.brand.softwareName, appVersion: "1.0",
+    timecodeWithoutDate: .fromZero)
+```
+
+**The camera backend.** A video recorded with a LUT needs a renderer, which your app passes because
+`NopeCapture` doesn't depend on `NopeDevelop`:
+
+```swift
+static func makeBackend() -> AVFoundationCaptureBackend {
+    AVFoundationCaptureBackend(
+        brand: ConsumerConfiguration.brand, capture: ConsumerConfiguration.configuration.capture
+    ) { look in
+        let renderer = MovieLookRenderer(look: look)
+        return { try renderer.render($0, into: $1) }
+    }
+}
+```
+
+**The saver of the recordings, and the drives.** The model takes them after it is made. Leave out
+the storage, and `savingToDrives(of:)`, in an app that saves to Photos only:
+
+```swift
+let model = CameraModel(
+    driveOptions: ConsumerConfiguration.drive, timingOptions: ConsumerConfiguration.timing,
+    backend: makeBackend(), saver: ConsumerPipeline.makeSaver().savingToDrives(of: storage))
+model.video.options = options
+model.video.metadataOptions = metadata
+model.video.pictureStyleOptions = PictureStyleRenderingOptions(tableSpace: .sRGB)
+model.video.storage = storage
+model.video.saver = RecordingSaver(
+    library: PhotoKitMovieLibrary(brand: brand), rewriter: SystemMovieRewriter(brand: brand),
+    signer: ContentCredentialsSigner(
+        keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: brand.signerName, version: "1.0"),
+        certificateName: brand.certificateName),
+    storage: storage,
+    pictures: MoviePictures(
+        reader: SystemMovieFrameReader(),
+        previewer: ImageIOPreviewer(
+            maximumPixelSize: configuration.viewer.previewMaximumPixelSize,
+            quality: configuration.viewer.previewQuality),
+        limits: configuration.viewer),
+    freeBytes: SystemFreeSpace.bytes(at:))
+```
+
+`storage` is a `SystemExternalStorage(brand:)`. To keep videos in a place of your own, pass any
+`MovieLibrary` in place of `PhotoKitMovieLibrary`.
+
+**What else your app has:**
+
+- `NSMicrophoneUsageDescription` in its `Info.plist`.
+- The person's choices, `NopeSettings.video`, sent with `.video(.setSettings(_:))` when the camera
+  appears and when they change. Your factory settings hold each one's first value
+  (`FactorySettings.video`); `VideoSettings.neutral` is the package's.
+- `CameraModel.observeSound()` and, with drives, `observeDrives()`, each in a task of the camera
+  screen.
+- An interface for it: [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md), "Video".
+
+**What the package fixes.** With a LUT and the unmodified file both recorded, two files at once, 4K
+stops at 30 frames a second (`VideoPlan.fastestRateOfTwoFiles`) and open gate at 25
+(`VideoPlan.fastestRateOfTwoOpenGateFiles`), because an iPhone 16 Pro Max lost frames in both files
+at 60 and at 30. `VideoChoices.frameRatesTooFastForTwoFiles` lists the rates to dim.
 
 ## Write the interface
 
@@ -388,6 +474,8 @@ static func text(for format: CaptureFormat) -> LocalizedStringResource {
     case .bayerRAW: "Format: RAW, one frame"
     case .processedFallback(.heif): "Format: HEIF, processed by the camera"
     case .processedFallback(.jpeg): "Format: JPEG, processed by the camera"
+    // A format the app adds itself (`AddedPhotoFormat`): say what its own capture step does.
+    case .added: "Format: added by the app"
     }
 }
 ```
@@ -437,6 +525,10 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
 | LUTs your app comes with, and where LUTs are kept | `PictureStyle.builtIn(…)` styles passed to `PictureStyles(store:capacity:builtIn:)`; any `PictureStyleStoring`, with `PictureStyles.reload()` after something else wrote it ([STORED-DATA.md](STORED-DATA.md)) | Warm Look below |
 | A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |
+| Video | `VideoOptions`, `MovieMetadataOptions` and a `RecordingSaving` on `CameraModel.video` ("Add video" above) | Not used |
+| Where videos go | Any `MovieLibrary`. The package has `PhotoKitMovieLibrary` | Not used |
+| External drives | Any `ExternalStorage`, on `CameraModel.video.storage` and with `PhotoSaver.savingToDrives(of:)`. The package has `SystemExternalStorage` | Not used |
+| Tables that preview Log video | `ViewfinderTables`, on any `PictureStyleStoring`, with `viewfinderColorTable(_:input:)` | Not used |
 | Development, signing, reading back | Any `PhotoDeveloping`, `PhotoSigning` (or a `SigningKeyProvider` for the package's signer) and `MetadataReading` | The package's own |
 
 **Settings store.** The example keeps the settings in memory for one launch when a launch argument
@@ -687,7 +779,7 @@ The outside-consumer project's build is in [PACKAGE.md](PACKAGE.md), "The checks
 The package's version is Photivra Nope Camera's version: the semantic-version tag of each release,
 such as `v1.2.0`. [PACKAGE.md](PACKAGE.md) has the full rules and the list. In short:
 
-- **Stable** declarations say "Stability: stable since 1.2." in their documentation and are listed
+- **Stable** declarations say "Stability: stable since" and a version, such as 1.2, in their documentation and are listed
   in `scripts/package-api-baseline.txt`. A change that breaks one is made only in a major version,
   after at least one minor release in which it is deprecated with its replacement named.
 - **Public, not promised** declarations are marked `@_spi(NopeInternals)`. They may change in any

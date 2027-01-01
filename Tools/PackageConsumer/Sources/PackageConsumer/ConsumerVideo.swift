@@ -59,7 +59,8 @@ enum ConsumerVideo {
                 previewer: ImageIOPreviewer(
                     maximumPixelSize: configuration.viewer.previewMaximumPixelSize,
                     quality: configuration.viewer.previewQuality),
-                limits: configuration.viewer))
+                limits: configuration.viewer),
+            freeBytes: SystemFreeSpace.bytes(at:))
         return model
     }
 
