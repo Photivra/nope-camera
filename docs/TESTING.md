@@ -6008,6 +6008,20 @@ stopped again with the whole row of Presets, Measure and Tint left out. So every
 Apple's check there, and `testTheWhiteBalanceDialKeepsItsContrast` measures every text and symbol of the
 dial, Presets too, from the picture.
 
+One committed test starts that audit on an open iPhone Duo: `testManualDialForEachControl`, which audits each
+dial. It fails there with "Audit failed to complete in time" when it comes to White Balance, and passes
+elsewhere. `testWhiteBalanceIsMeasuredFromAGrayCard` and `testManualControlsNightMode` also audit with this dial
+open and finished there (2027-01-01). The check stays in the test.
+
+XCTest gives up after 15 seconds, but the audit itself goes on in the Simulator's `testmanagerd`: a sample
+showed it counting the colors of a picture (`AXAuditContrastDetectionManager`). After several such audits that
+process used 12 or more processor cores for hours and slowed every test on the Mac. So in a pass on the iPhone
+Duo:
+
+- Run `testManualDialForEachControl` last in each pass with the iPhone open.
+- Shut the Simulator down after it and start it again before the next test
+  (`xcrun simctl shutdown <udid>`, `xcrun simctl boot <udid>`). Do the same after any other audit that timed out.
+
 #### Contrast findings set aside by measurement
 
 An owner decision of 2026-11-19, from a code review of 1.0.0. The contrast audit of the
