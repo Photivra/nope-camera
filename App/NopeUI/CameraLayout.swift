@@ -379,6 +379,36 @@ enum CameraLayout: Equatable {
         return max(half - columnShutterGap(columnHeight: columnHeight), 0)
     }
 
+    /// The height of the controls under the shutter in the column layout, in points: Last Photo, the
+    /// Photo and Video button and Switch Camera, 8 points (``NopeSpace/xs``) apart, and Pause above
+    /// them where Video has one: 156, or 208 with Pause.
+    ///
+    /// - Parameter hasPause: Whether Pause stands in the column (`CameraModel.hasRecordingPause`).
+    static func columnLowerControlsHeight(hasPause: Bool) -> CGFloat {
+        let buttons = NopeSize.thumbnail + 2 * (NopeSpace.xs + NopeSize.iconButton)
+        return hasPause ? buttons + NopeSpace.xs + NopeSize.iconButton : buttons
+    }
+
+    /// The least height of the column's part above the shutter, in points, where half the column is
+    /// too low for its controls, as in a low iPad window: in one of 834 × 619 points the lenses and
+    /// Manual Controls had 125.5 points of the 140 they need, and Manual Controls was cut off
+    /// (iPadOS 27.2 Simulator). What the controls under the shutter need stays theirs.
+    ///
+    /// - Parameters:
+    ///   - columnHeight: The column's height, in points.
+    ///   - lensesHeight: The height of the lenses and Manual Controls, in points; 0 before it is
+    ///     measured.
+    ///   - hasPause: Whether Pause stands in the column.
+    /// - Returns: The height, or `nil` where the two halves are equal: the controls fit, or the
+    ///   part under the shutter has nothing to give.
+    static func columnUpperHeight(columnHeight: CGFloat, lensesHeight: CGFloat, hasPause: Bool) -> CGFloat? {
+        let half = columnUpperRoom(columnHeight: columnHeight)
+        let needed = NopeSize.iconButton + lensesHeight + NopeSize.quick + 2 * NopeSpace.xs
+        let most = 2 * half - columnLowerControlsHeight(hasPause: hasPause)
+        let height = min(needed, most)
+        return lensesHeight > 0 && height > half ? height : nil
+    }
+
     /// The gap above and below the shutter in the column layout, in points (issue #116;
     /// docs/design/finish-1.0.md, 1.4): 16 (``NopeSpace/m``) when the column is at least
     /// ``roomyColumnMinHeight`` tall, otherwise 8 (``NopeSpace/xs``). The column sits beside the
