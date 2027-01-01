@@ -79,8 +79,8 @@ extension NopeAppUITests {
     ///     with the iPhone sideways) rather than along y.
     @MainActor
     func noRAWItem(_ app: XCUIApplication, in frame: CGRect, linesAlongX: Bool, _ name: String) -> NoRAWItem? {
-        let appFrame = app.frame
-        guard !frame.isEmpty, appFrame.width > 0, let whole = Self.upright(app.screenshot().image) else { return nil }
+        let appFrame = app.asHeld.frame
+        guard !frame.isEmpty, appFrame.width > 0, let whole = picture(of: app, appFrame) else { return nil }
         let scale = CGFloat(whole.width) / appFrame.width
         let cut = CGRect(
             x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
@@ -139,15 +139,12 @@ extension NopeAppUITests {
         return NoRAWItem(fill: points(fill), ink: points(ink), lines: lines)
     }
 
-    /// A screenshot turned the way its image says it is held: an open iPhone Duo's comes as the display is
-    /// built, a quarter turn from what it shows.
-    ///
-    /// - Parameter image: The screenshot.
-    private static func upright(_ image: UIImage) -> CGImage? {
-        guard image.imageOrientation != .up else { return image.cgImage }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.cgImage
+    /// The app's picture as it is held. On an iPhone Duo `XCUIApplication.screenshot()` gives the outer
+    /// display, which is dark while the iPhone is open, so the display that shows the window is read there.
+    @MainActor
+    private func picture(of app: XCUIApplication, _ frame: CGRect) -> CGImage? {
+        XCUIScreen.screens.count > 1
+            ? pictureOfTheDisplay(showing: frame.size, isUpsideDown: false) : app.screenshot().image.cgImage
     }
 
     /// Checks the selected lens without RAW: in a lens group at most 44 points thick, a row at every
