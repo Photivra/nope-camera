@@ -12,10 +12,10 @@
     "axe-core": "4.14.1",
     "chrome-launcher": "1.2.3",
     "highlight.js": "11.13.0",
-    "lighthouse": "13.6.0",
-    "puppeteer-core": "25.17.0",
+    "lighthouse": "13.9.0",
+    "puppeteer-core": "26.3.0",
     "tailwindcss": "4.3.5",
-    "vnu-jar": "26.11.17"
+    "vnu-jar": "26.12.17"
   },
   "overrides": {
     "@sentry/node": "$@sentry/node"
