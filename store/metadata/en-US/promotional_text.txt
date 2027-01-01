@@ -1,1 +1,1 @@
-Open source, no networking code. Unprocessed RAW: one frame, never a blend of many. Video, with processed formats marked. Optional signing that can't link your files.
+Open source, no networking code. Unprocessed RAW: one frame, never a blend of many. Video, with processed formats marked. Optional signing, with a new key for each file.

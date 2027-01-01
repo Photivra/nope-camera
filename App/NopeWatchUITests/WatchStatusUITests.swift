@@ -4,7 +4,7 @@ import XCTest
 /// every state of the table in 26.3 shows exactly one status and at most one result, the main
 /// button's label and whether it can be used, nothing cut by the bottom edge at the default text
 /// size, the last result's chip and its sheet, the largest text size, right to left and Always On.
-/// Run them on the 40 mm, 41 mm and 49 mm Simulators.
+/// Run them on the 40 mm, 41 mm, 42 mm, 44 mm and 49 mm Simulators.
 extension NopeWatchUITests {
     /// One row of the table in 26.3, as a simulated phone shows it.
     struct WatchState {
@@ -78,6 +78,19 @@ extension NopeWatchUITests {
         try check(
             WatchState(scenario: "taking", status: "Taking photo…", button: "WatchShutter", label: "Take Photo", isEnabled: false, figure: "watch-taking"),
             in: taking)
+    }
+
+    /// A warning that fits above the bottom bar keeps the normal spacing, also as the first thing
+    /// after launch: its main button is 56 points tall. Only the 40 mm watch draws it 44 points tall.
+    /// "No camera to use" fits on every other size; "Camera not available" wraps on 41 mm and 44 mm
+    /// and is too tall there.
+    @MainActor
+    func testAWarningThatFitsKeepsTheNormalSpacing() {
+        let app = launch("noCamera")
+        XCTAssertTrue(waitForLabel(status(in: app), "No camera to use"), status(in: app).label)
+        let isSmallestWatch = app.windows.firstMatch.frame.height <= Self.smallestWatchHeight
+        XCTAssertEqual(shutter(in: app).frame.height, isSmallestWatch ? 44 : 56, accuracy: 1)
+        XCTAssertTrue(columnFits(in: app))
     }
 
     /// The issue's case: after a photo, the camera stops on the phone. One warning, and the

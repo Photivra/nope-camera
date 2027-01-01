@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- While a burst started from an Apple Watch goes on and the watch loses the phone, the watch says "The phone ends the burst if this lasts.", in development for 1.3.0 (the maintainer's decision of 2027-01-01). The longer sentence before it didn't fit above the bottom bar on 41, 42 and 44 mm watches.
+- Fixed, in development for 1.3.0: on a 41, 42 or 44 mm Apple Watch a warning such as "Camera access needed" and its instruction stand above the bottom bar without scrolling. A warning that doesn't fit at the default text sizes takes the tighter spacing the 40 mm watch has; one that fits looks as before.
 - The store listing and the site's home page say earlier that the app is open source, in development for 1.3.0 (the maintainer's decision of 2027-01-01): the subtitle is "Unprocessed RAW. Open source.", the promotional text and the description open with it, and "Honest about the limits" is the description's second section and the home page's. No statement is new; the keywords are unchanged.
 - The row of manual controls may be wider than 600 points with text larger than the default, where the picture has room, so that an iPad on its side shows more controls without sliding (the maintainer's decision of 2026-12-31). Nothing changes at the default text size.
 - Fixed, in development for 1.3.0: in a low iPad window Manual Controls was cut off at its lower edge beside the picture, also in 1.2. The shutter stands a little lower there, so that every control shows. In a still lower one the controls stand closer together, and Q and the shutter are smaller.

@@ -21,6 +21,7 @@
 1 NopeWatchUITests/testAStoppedBurstSavingKeepsStartBurstUnavailable 10
 1 NopeWatchUITests/testAVideoNotSignedSaysWhy 25
 1 NopeWatchUITests/testAWarningAfterAPhotoKeepsTheResultAsTheChip 14
+1 NopeWatchUITests/testAWarningThatFitsKeepsTheNormalSpacing 16
 2 NopeWatchUITests/testAlwaysOnDrawsTheButtonAsAnOutline 14
 2 NopeWatchUITests/testAlwaysOnDuringABurstShowsNoCount 10
 1 NopeWatchUITests/testAlwaysOnWhileRecordingHasNoStop 12
