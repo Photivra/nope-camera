@@ -1,1 +1,1 @@
-Unprocessed RAW on every lens that supports it: one frame, never a blend of many. Video, with processed formats marked as such. No network connections. No analytics.
+Open source, no networking code. Unprocessed RAW: one frame, never a blend of many. Video, with processed formats marked. Optional signing that can't link your files.

@@ -24,7 +24,7 @@ the other submission answers:
 | Field | Limit | Notes |
 |---|---|---|
 | Name | 30 characters | "Photivra Nope Camera" (20) in every language; never translated |
-| Subtitle | 30 characters | "Unprocessed RAW. No tracking." (maintainer's choice, 29); translations keep the same meaning within 30 |
+| Subtitle | 30 characters | "Unprocessed RAW. Open source." (the maintainer's choice of 2027-01-01 for 1.3.0, 29; until 1.2.0 "Unprocessed RAW. No tracking."); translations keep the same meaning within 30 |
 | Promotional text | 170 characters | Can be changed without a new build |
 | Description | 4,000 characters | Plain text, no markup |
 | Keywords | 100 characters | Comma separated, no spaces needed; words in the name are already indexed, so "camera", "Photivra" and "nope" are left out; no other apps' names |
