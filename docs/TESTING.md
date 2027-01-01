@@ -9505,14 +9505,42 @@ Not run yet. In Video with Manual Controls on, open Shutter:
 
 ### Broadcast frame rates on a device (issue #22, to be run)
 
-**Untested until this is run.** That an iPhone's camera holds 24000/1001, 30000/1001 and 60000/1001 frames a
+**Untested on an iPhone until this is run.** That an iPhone's camera holds 24000/1001, 30000/1001 and 60000/1001 frames a
 second, and that the system's movie writer keeps drop-frame timecode, are assumptions. Use an iPhone, `ffprobe`
 and an editor that reads timecode, such as DaVinci Resolve.
+
+**Measured on an iPad (9th generation), iPadOS 27.3.1, 2027-01-01.** Its cameras don't hold these rates. A
+debug build set the 1080p format and the frame duration as the app does and read the frames' times for 6 to
+10 seconds in each case. No frame was dropped, and the frames came evenly.
+
+| Camera and rate | As the app sets it, automatic exposure | Automatic exposure, at most 90% of a frame | 180° shutter by hand |
+|---|---|---|---|
+| Front, 23.98 | 23.915 (23.005 in one run, at another exposure) | 24.005 | 23.978 |
+| Front, 29.97 | 29.867 | 30.000 | 29.974 |
+| Front, 59.94 | 59.471 | 59.999 | 59.965 |
+| Rear, 23.98 | 24.010 | 24.010 | 23.981 |
+| Rear, 29.97 | 29.986 | 29.986 | 29.986 |
+
+- At 30 and 60 fps the front camera gave 29.999 and 59.998, and the rear camera 29.986 at 30. The rear camera
+  has no 1080p at 59.94 there.
+- On the front camera the exposure was then 33.32 ms at 29.97 and 16.65 ms at 59.94, and every frame lasted
+  about 0.165 ms longer than that. At 30 and 60 fps iOS chose 33.17 and 16.50 ms, which fit.
+- A limit of 99% of a frame changed nothing at 29.97 and 59.94. At 90% automatic exposure went to the next
+  shorter time it uses: 24.99 ms at 29.97 and 8.32 ms at 59.94, which is 0.4 and 1 stop less light.
+- `AVCaptureDeviceInput.isLockedVideoFrameDurationSupported`, Apple's way to an exact rate
+  (`activeLockedVideoFrameDuration`), was false for both cameras.
+
+So the app sets no exposure limit for these rates: none gave the front camera the rate itself, and one that
+changed anything at 29.97 and 59.94 costs light. On the front camera an exposure set by hand came closest, at
+180° and also at 99% of a frame (29.975 and 59.966). Files
+keep the time the camera gave each frame, so the picture isn't sped up or slowed down.
 
 1. **What is offered.** For each lens and format, whether Frame Rate lists 23.98, 29.97 and 59.94 fps.
 2. **The rate.** Record two minutes at each in Apple Log ProRes 422 HQ, standard video in HEVC, and standard
    video with a LUT in HEVC and in ProRes 422 HQ. `ffprobe -show_streams` says `avg_frame_rate` 24000/1001, 30000/1001 or 60000/1001, or its
    frame times differ from that by less than one frame over the two minutes; the app reports no dropped frame.
+   Do it in dim light with automatic exposure, where the exposure lasts as long as a frame, and again with the
+   shutter at 180°.
 3. **Sound.** A clap at the start and at the end of ten minutes at 23.98 is in step with the picture.
 4. **Timecode.** With Time of Day at 29.97 and 59.94, the camera with Show Timecode, and the editor, show a
    semicolon before the frames and the same time, and after ten minutes the time is still within 0.2 s of a
