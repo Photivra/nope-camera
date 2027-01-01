@@ -3018,7 +3018,8 @@ struct CameraReadyView: View {
     }
 
     /// Warning chips and the failure banner. The chips wrap onto lines of their own when they
-    /// don't fit on one.
+    /// don't fit on one. With the controls hidden they stand where the format was, and like it beside
+    /// iPadOS's window buttons where those would cover them.
     @ViewBuilder private var warningsAndBanner: some View {
         let warnings =
             CameraWarnings.current(context, lastSignature: sessionPhotos?.first(where: { $0.video == nil && $0.signature != .signed })?.signature)
@@ -3027,15 +3028,19 @@ struct CameraReadyView: View {
             WrappingRowLayout(spacing: NopeSpace.xs) {
                 ForEach(warnings) { WarningChip(warning: $0) }
             }
+            .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
         }
         if let bannerError {
             FailureBanner(
                 error: bannerError, canCapture: model.canCapture,
                 tryAgain: { Task { await model.send(.capture) } },
-                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures)
+                dismiss: { self.bannerError = nil }, failedBracket: model.failedBracket, saveFailures: model.saveFailures
+            )
+            .clearOfWindowButtons(windowButtons, cameraWidth: size.width, isPill: false)
         }
-        RecordingBanner(model: model)
-        CameraPhotosNotOpenedBanner()  // Photos couldn't be opened (issue #148).
+        RecordingBanner(model: model).clearOfWindowButtons(windowButtons, cameraWidth: size.width, isPill: false)
+        // Photos couldn't be opened (issue #148).
+        CameraPhotosNotOpenedBanner().clearOfWindowButtons(windowButtons, cameraWidth: size.width, isPill: false)
     }
 
     /// The viewfinder with the focus square and the session's pause message over it.

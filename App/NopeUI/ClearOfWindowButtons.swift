@@ -7,8 +7,9 @@ extension View {
     /// - Parameters:
     ///   - buttons: The corners the buttons take.
     ///   - cameraWidth: The width of the camera's space, in points.
-    func clearOfWindowButtons(_ buttons: WindowButtons, cameraWidth: CGFloat) -> some View {
-        modifier(ClearOfWindowButtons(buttons: buttons, cameraWidth: cameraWidth))
+    ///   - isPill: Whether the line is drawn as a pill, lower than its target's upper edge.
+    func clearOfWindowButtons(_ buttons: WindowButtons, cameraWidth: CGFloat, isPill: Bool = true) -> some View {
+        modifier(ClearOfWindowButtons(buttons: buttons, cameraWidth: cameraWidth, isPill: isPill))
     }
 }
 
@@ -17,6 +18,7 @@ extension View {
 private struct ClearOfWindowButtons: ViewModifier {
     let buttons: WindowButtons
     let cameraWidth: CGFloat
+    let isPill: Bool
     @State private var insets = EdgeInsets()
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.keptBarInsets) private var barInsets
@@ -24,7 +26,7 @@ private struct ClearOfWindowButtons: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(insets)
-            .onGeometryChange(for: EdgeInsets.self) { [buttons, cameraWidth, barInsets, layoutDirection] proxy in
+            .onGeometryChange(for: EdgeInsets.self) { [buttons, cameraWidth, isPill, barInsets, layoutDirection] proxy in
                 let line = proxy.frame(in: NamedCoordinateSpace.camera)
                 let left = line.minX
                 let right = cameraWidth - line.maxX
@@ -33,7 +35,7 @@ private struct ClearOfWindowButtons: ViewModifier {
                     start: barInsets.leading + (isRightToLeft ? right : left),
                     end: barInsets.trailing + (isRightToLeft ? left : right),
                     // A pill is drawn 28 points tall in its target of 44.
-                    top: barInsets.top + line.minY + (NopeSize.minTarget - Self.pillHeight) / 2)
+                    top: barInsets.top + line.minY + (isPill ? (NopeSize.minTarget - Self.pillHeight) / 2 : 0))
             } action: {
                 insets = $0
             }
