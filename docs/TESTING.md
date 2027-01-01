@@ -2700,6 +2700,7 @@ used); the device `iPhone`, `iPad`, `both` or
 <!-- audit-coverage:start -->
 | Screen | State | Text size | Layout | Appearance | Device | Checks | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Appearance | Camera Body Look on | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testCameraBodyLookIsTurnedOnInAppearance` |
 | Appearance | after choosing each theme in turn | default | left to right | Gray | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen` |
 | Appearance | Custom picked after Green with the sheet open, scrolled to the color rows | default | left to right | Custom | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowACustomColorPickedInTheSheet` |
 | Appearance | Standard chosen after Green with the sheet open, scrolled to the color rows | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowAThemeChosenInTheSheet` |
@@ -2744,6 +2745,10 @@ used); the device `iPhone`, `iPad`, `both` or
 | Button Gallery | top | default | right to left | dark | both | contrast only | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | top | largest | left to right | dark | both | all but contrast (contrast-only audit follows) | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | top | largest | left to right | dark | both | contrast only | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
+| Camera | Camera Body Look | default | left to right | Blue | both | all | `NopeAppUITests/testCameraBodyLookInAColor` |
+| Camera | Camera Body Look | default | left to right | Dark Purple | both | all | `NopeAppUITests/testCameraBodyLookInADarkColor` |
+| Camera | Camera Body Look | default | left to right | White | both | all | `NopeAppUITests/testCameraBodyLookInWhite` |
+| Camera | Camera Body Look | default | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookInStandard` |
 | Camera | after a photo | default | left to right | dark | iPhone | all | `NopeAppUITests/testStackedLayoutRowOrder` |
 | Camera | after a photo, not signed (signing off) | default | left to right | dark | both | all | `NopeAppUITests/testNotSignedOnlyWhenSigningFailed` |
 | Camera | after a photo, saved, Last Photo shown | default | left to right | dark | both | all | `NopeAppUITests/testOpenPhotosBeforeTheFirstPhoto` |
