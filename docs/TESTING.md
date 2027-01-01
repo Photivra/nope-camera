@@ -2410,6 +2410,16 @@ unlabeled or cut text, and for the camera and Compare it is taken to be the audi
 two Simulators' scaled drawing causes it is still an assumption. Not checked: VoiceOver on an
 iPhone 12 mini or 13 mini.
 
+### Windows on iPad
+
+`WindowResizeUITests.swift` makes an iPad window shorter, taller, low and wide, upright and sideways, in
+Photo and in Video, and checks that every button and the format line stay inside the window and that
+nothing moves or changes its layout for three seconds afterwards. The Simulator shows apps in full screen,
+so the tests choose Windowed Apps in iPadOS's own Settings (Multitasking & Gestures) and Full Screen Apps
+again at the end. Without the fix of 2027-01-01 the upright test fails after quick drags from about 885 to
+720 points: the camera stood 16 points too high there and its shutter was cut off (iPad Pro 11-inch
+Simulator, iOS 27.2).
+
 ### The main thread's stack
 
 An iPhone's main thread has 1,008 KB of stack, and an app that needs more ends. SwiftUI's modifiers wrap

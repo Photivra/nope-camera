@@ -108,9 +108,9 @@ struct CameraReadyView: View {
     @State private var size = CGSize.zero
 
     /// The height the camera is offered, in points, for the one question whose answer changes how high the
-    /// controls are (``spacesColumnAsStrip``). ``size`` is the controls' own: in an iPad window of 535 points
-    /// the column was offered 517 and measured 532, what its controls need, so it counted as high enough until
-    /// the controls were hidden once (iPadOS 27.2 Simulator).
+    /// controls are (``spacesColumnAsStrip``). Measured around everything else. While ``size`` was the controls'
+    /// own height, the column was offered 517 points in an iPad window of 535 and measured 532, what its
+    /// controls need, so it counted as high enough until the controls were hidden once (iPadOS 27.2 Simulator).
     @State private var offeredHeight: CGFloat = 0
 
     /// The arrangements shown since the camera appeared, for the layout identifier
@@ -625,8 +625,10 @@ struct CameraReadyView: View {
         // and with it its width. Measured on the controls themselves, a picture still as wide as an iPad
         // window was before it was made smaller kept that width, and the controls ran past the window's
         // sides (450 points in a window of 375; iPad Pro 11-inch Simulator, iOS 27.2, 2026-12-31). The height
-        // stays the controls' own.
-        .frame(minWidth: 0, maxWidth: .infinity)
+        // offered for the same reason: the controls laid out for a window of 885 points were 753 high in the
+        // one of 703 it became, measured room enough for themselves and stayed, 25 points past its upper and
+        // its lower edge (2027-01-01). Controls that are higher than it start at its upper edge.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
         // The space the picture, Q's panel and the picture's free middle are measured in: not
         // the window's, which moves while a sheet is over the camera, so measuring them never
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
