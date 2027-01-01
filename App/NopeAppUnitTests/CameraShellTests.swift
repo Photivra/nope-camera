@@ -217,6 +217,23 @@ struct CameraShellTests {
         #expect(CameraLayout.columnUpperHeight(columnHeight: 400, lensesHeight: 140, hasPause: true) == nil)
     }
 
+    /// A lower column still stands its controls as a side strip's, with and without Pause, and a device
+    /// with one rear lens needs less. A full-size window never does.
+    @Test func aColumnTooLowForItsControlsIsSpacedAsAStrip() {
+        func holds(_ height: CGFloat, lenses: Int = 2, pause: Bool = false) -> Bool {
+            CameraLayout.columnHoldsControls(columnHeight: height, lensCount: lenses, hasPause: pause)
+        }
+        #expect(holds(532) && !holds(531))
+        #expect(holds(584, pause: true) && !holds(583, pause: true))
+        #expect(holds(436, lenses: 0) && !holds(435, lenses: 0))
+        #expect(holds(CameraLayout.roomyColumnMinHeight, lenses: 3, pause: true))
+        // The strip's spacing at the least height: every control of Photo fits a 437-point column.
+        let least = CameraLayout.sideStripShutter(hasPause: false, stripHeight: 437, upperHeight: 220, upperCount: 4)
+        #expect(least == CameraLayout.sideStripSmallestShutter)
+        let spaces = 6 * CameraLayout.sideStripLeastGap
+        #expect(220 + spaces + least + CameraLayout.sideStripLowerHeight(hasPause: false, gap: CameraLayout.sideStripLeastGap) <= 437)
+    }
+
     @Test func aPhoneWindowWiderThanTallHasNoTopBar() {
         func hasNoTopBar(_ size: KeptTopInset.Size, compact: Bool, phone: Bool, top: Double, side: Double) -> Bool {
             SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: compact, isPhone: phone, topInset: top, sideInset: side)

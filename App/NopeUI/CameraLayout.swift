@@ -409,6 +409,26 @@ enum CameraLayout: Equatable {
         return lensesHeight > 0 && height > half ? height : nil
     }
 
+    /// Whether the column holds every control at its usual size at the default text size: 532 points
+    /// with two lenses, and 584 with Pause. In a lower iPad window Manual Controls was cut off, by a
+    /// third at 590 points in Video and by half at 530 in Photo (iPadOS 27.2 Simulator), so the
+    /// controls there stand as in a side strip: closer together, with a smaller Q and shutter.
+    ///
+    /// It counts the lenses and doesn't measure them, because their measured height depends on the
+    /// answer.
+    ///
+    /// - Parameters:
+    ///   - columnHeight: The column's height, in points.
+    ///   - lensCount: How many lens buttons the column shows.
+    ///   - hasPause: Whether Pause stands in the column (`CameraModel.hasRecordingPause`).
+    static func columnHoldsControls(columnHeight: CGFloat, lensCount: Int, hasPause: Bool) -> Bool {
+        let lenses = lensCount > 0 ? CGFloat(lensCount) * NopeSize.minTarget + NopeSpace.xs : 0
+        let upper = NopeSize.iconButton + lenses + NopeSize.minTarget + NopeSize.quick + 2 * NopeSpace.xs
+        let shutter = NopeSize.shutter + 2 * columnShutterGap(columnHeight: columnHeight)
+        // A roomy column is taller than this in any case, so its wider gap never decides.
+        return columnHeight >= 2 * NopeSpace.m + upper + shutter + columnLowerControlsHeight(hasPause: hasPause)
+    }
+
     /// The gap above and below the shutter in the column layout, in points (issue #116;
     /// docs/design/finish-1.0.md, 1.4): 16 (``NopeSpace/m``) when the column is at least
     /// ``roomyColumnMinHeight`` tall, otherwise 8 (``NopeSpace/xs``). The column sits beside the

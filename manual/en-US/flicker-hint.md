@@ -28,7 +28,7 @@ may flicker in the video, and names shutter speeds to try that fit your frame ra
 
 - The camera reports the flicker; the app doesn't measure it. It needs iOS 27 or later and a camera
   that reports it.
-- The app can't tell 50 Hz from 60 Hz power, so there is no hint at 1/50 or 1/60. If you see bands at
-  1/60, try 1/50, and the other way around.
+- The app can't tell 50 Hz from 60 Hz power, so there is no hint at 1/50 s or 1/60 s. If you see bands at
+  1/60 s, try 1/50 s, and the other way around.
 - Some LED lights flicker at any shutter speed.
 - Nothing about it is saved in the video.

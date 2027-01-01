@@ -227,7 +227,7 @@ struct ManualControlsTests {
             }
         }
         for angle in [nil, "180°"] {
-            #expect(ImageRenderer(content: DialBubble(text: "1/48", angle: angle, fraction: 0.2).frame(width: 200, height: 44)).uiImage != nil)
+            #expect(ImageRenderer(content: DialBubble(text: "1/48 s", angle: angle, fraction: 0.2).frame(width: 200, height: 44)).uiImage != nil)
         }
     }
 

@@ -25,9 +25,9 @@ struct VideoReadoutTests {
         let values = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.value) })
         #expect(rows.map(\.id) == ["exposure", "bias", "focus", "whiteBalance", "gains", "lens", "format", "status"])
         // 1/120 s at 30 frames a second.
-        #expect(values["exposure"] == "1/120 · 90° · ISO 100 · f/1.8 · Auto")
+        #expect(values["exposure"] == "1/120 s · 90° · ISO 100 · f/1.8 · Auto")
         // Without Show Shutter Angle, the speed alone, as in Photo.
-        #expect(try Self.rows(showsShutterAngle: false).first?.value == "1/120 · ISO 100 · f/1.8 · Auto")
+        #expect(try Self.rows(showsShutterAngle: false).first?.value == "1/120 s · ISO 100 · f/1.8 · Auto")
         let plan = try #require(VideoControlsTests.plan(.appleLogProRes))
         #expect(!LiveReadoutText.Recording(plan: plan, isRecording: false, canStart: true, timecode: nil).showsShutterAngle, "off unless asked for")
         #expect(values["lens"] == "Wide · 1.0×")
@@ -203,9 +203,13 @@ struct VideoReadoutTests {
         for control in ManualControl.allCases where control != .shutter {
             #expect(SlotValue.angle(for: control, in: model) == nil)
         }
-        #expect(SlotValue.withAngle("1/60", angle: nil) == "1/60")
-        #expect(SlotValue.withAngle("1/60", angle: 180) == "1/60, 180°")
+        #expect(SlotValue.withAngle("1/60 s", angle: nil) == "1/60 s")
+        #expect(SlotValue.withAngle("1/60 s", angle: 180) == "1/60 s, 180°")
         #expect(SlotValue.spoken(for: .shutter, in: model.manual, angle: angle).hasSuffix(ControlText.angle(angle)))
+        // VoiceOver says the unit in full, and the readout shows its symbol.
+        #expect(SlotValue.visible(for: .shutter, in: model.manual) == "1/60 s")
+        #expect(SlotValue.spoken(for: .shutter, in: model.manual) == "Manual, 1/60 second")
+        #expect(SlotValue.spokenText(for: .iso, in: model.manual) == SlotValue.text(for: .iso, in: model.manual))
     }
 
     /// Show Shutter Angle is off in the app's factory settings: the shutter reads as a speed alone, on
@@ -271,7 +275,7 @@ struct VideoReadoutTests {
         for angle in [0.7, 90, 172.8, 360] {
             for look in [ManualControlLook.automatic, .set, .held] {
                 let value = ManualControlValue(
-                    look: look, label: nil, text: ReadoutText(value: "1/60", angle: ControlText.shortAngle(angle)), widest: widest)
+                    look: look, label: nil, text: ReadoutText(value: "1/60 s", angle: ControlText.shortAngle(angle)), widest: widest)
                 widths.insert(try #require(ImageRenderer(content: value).uiImage).size.width)
             }
         }

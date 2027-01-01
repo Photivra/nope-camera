@@ -825,7 +825,7 @@ struct LightMeterCalculatorMenu: View {
         default:
             Picker(selection: $calculator.choices.shutter) {
                 ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
-                    Text(verbatim: MeterText.shutter(seconds)).tag(seconds)
+                    Text(verbatim: ControlText.shutter(seconds)).tag(seconds)
                 }
             } label: {
                 Text(verbatim: ControlText.name(.shutter))
@@ -1122,7 +1122,7 @@ enum LightMeterText {
     ///
     /// - Parameter reading: The reading.
     static func now(_ reading: MeterReading) -> String {
-        let shutter = MeterText.shutter(reading.shutter)
+        let shutter = ControlText.shutter(reading.shutter)
         let iso = ControlText.value(reading.iso, of: .iso)
         let offset = MeterText.number(reading.offset)
         return String(localized: "\(shutter) · ISO \(iso) · \(offset)", bundle: .module, comment: "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.")
@@ -1180,8 +1180,7 @@ enum LightMeterText {
             return Result(value: control == .iso ? exactNumber : exact, exact: nil, number: exactNumber)
         }
         let number = ControlText.value(nearest, of: control)
-        let value = control == .iso ? number : MeterText.value(nearest, of: control)
-        return Result(value: value, exact: exact, number: number)
+        return Result(value: number, exact: exact, number: number)
     }
 
     /// The ISO result as VoiceOver reads it (string 568): "ISO, 400. Nearest third of a stop.
@@ -1204,11 +1203,11 @@ enum LightMeterText {
     ///   - suggestion: The suggestion.
     ///   - reading: The reading it comes from.
     static func suggestion(_ suggestion: MeterSuggestion, reading: MeterReading) -> String {
-        let shutter = MeterText.shutter(reading.shutter)
+        let shutter = ControlText.shutter(reading.shutter)
         let iso = ControlText.value(reading.iso, of: .iso)
         switch suggestion.control {
         case .shutter:
-            let value = MeterText.shutter(suggestion.value)
+            let value = ControlText.shutter(suggestion.value)
             return String(localized: "\(value) at ISO \(iso)", bundle: .module, comment: "Light Meter page, For This Photo: a suggested shutter time, with the ISO kept, such as 1/640 s at ISO 400.")
         case .iso:
             let value = ControlText.value(suggestion.value, of: .iso)

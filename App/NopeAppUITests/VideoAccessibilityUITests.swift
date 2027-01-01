@@ -448,7 +448,7 @@ extension NopeAppUITests {
         XCTAssertFalse(matching.isSelected, "the shutter starts on Auto")
         matching.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { matching.isSelected })
-        XCTAssertEqual(shutter.value as? String, "Manual, 1/60, 180°")
+        XCTAssertEqual(shutter.value as? String, "Manual, 1/60 second, 180°")
         try audit(app)
         app.buttons["Increase"].firstMatch.tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !matching.isSelected })

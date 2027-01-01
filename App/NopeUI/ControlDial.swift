@@ -199,7 +199,7 @@ struct ScaleSlider: View {
                 isHeld = isEditing
             }
             .accessibilityValue(
-                Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: model.manual), angle: SlotValue.spokenAngle(for: control, in: model))))
+                Text(verbatim: SlotValue.withAngle(SlotValue.spokenText(for: control, in: model.manual), angle: SlotValue.spokenAngle(for: control, in: model))))
             .dialSliderTint()
             // The slider stays in the line's middle, level with − and +, and the range has room under it
             // at every text size.
