@@ -8798,8 +8798,8 @@ Not run yet: every line is an open question or an assumption until it is (spikes
    shows, and the thresholds or the words must change for Log.
 5. **ProRes RAW's white balance.** Apple asks for a locked white balance while ProRes RAW is recorded
    (`WhiteBalanceHold`). The camera follows the light for one second and then holds it: note whether
-   one second is enough after opening Video, after a lens switch and in dim light, that the readout
-   shows "H", that Auto measures again, and that a recording started within the second is accepted.
+   one second is enough after opening Video, after a lens switch and in dim light, that the control
+   shows a lock, that Auto measures again, and that a recording started within the second is accepted.
    With Lens Correction Instructions on, list the file's tags: the name of the item that holds the
    lens data must be in `MovieAllowlist`, or the video is refused.
 6. **ProRes RAW's live frames.** Whether the live frames have a brightness plane. If they don't, the histogram shows
@@ -9128,7 +9128,7 @@ with iOS 27, on the main camera, with Manual Controls on. The rules are covered 
    camera adjusts ISO and the shutter as the light changes, and the meter stays near 0. Exposure
    compensation makes the picture brighter and darker.
 7. **ISO and the shutter set, the aperture on Auto:** the app asks iOS to hold the aperture where it is,
-   the readout shows "H", and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
+   the aperture shows a lock, and VoiceOver says "Held", in Photo and in Video. Whether the aperture moves with the light, and whether iOS would let auto exposure drive the aperture alone.
 
 ### The flicker hint on a device (issue #22, to be run)
 
@@ -9182,16 +9182,48 @@ Not run yet. In Video, record each of these and look at the file frame by frame:
    with it.
 2. **The first step** after that goes to the next marked value, and back to Auto works.
 3. **Finer focus.** Move the slider and tap Decrease and Increase from 0 to 100: the number changes by one
-   each time ("Near 32", "Middle 34" two steps later), and VoiceOver reads the word and the number. The
-   readouts keep their widths and are in one row on an iPhone 390 or 393 points wide. Each shows A or M
-   over its value alone: ISO without "ISO", and focus its number without the word. VoiceOver still
-   says "ISO"; how the narrower ISO and focus readouts change the row on each iPhone is not measured yet.
+   each time, and VoiceOver reads the word and the number ("Near 32", "Middle 34" two steps later). The
+   controls keep their widths, in one row that slides where not all fit. ISO and focus have their small
+   names, "ISO" and "Focus"; no control shows A or M. Set by hand, a control is filled and bold.
    Whether each of the 100 steps moves the lens is unknown; compare the position the camera reports.
 4. **A value for each mode.** In Photo set 1/1000 s and ISO 100. In Video the shutter and ISO start on Auto;
    set 1/50 s. Back in Photo the shutter is 1/1000 s and ISO 100; in Video again it is 1/50 s and ISO is on Auto.
    Focus, white balance and exposure compensation are the same in both. Set All Controls to Auto and
    turning Manual Controls off clear both.
 5. **A preset** saved then holds both, and one saved in 1.2 sets Photo's values and leaves Video on Auto.
+
+### The manual controls, Overlay Opacity and clean view on an iPhone (issues #441, #442, #446, #447, to be run)
+
+Not run yet. One sitting with an iPhone 16 Pro Max, outdoors in daylight, held upright. The rules are covered by
+`ManualControlVisibilityTests`, `OverlayOpacityTests` and `CleanViewToolsTests`, the screens by
+`ManualControlsShownUITests`, `OverlayContrastUITests` and `CleanViewToolsUITests`; whether the controls
+are easy to read and use in the hand, only a person can judge. Note the build and the iOS version.
+Start with Night Mode, Reduce Transparency and Increase Contrast off, Overlay Opacity at 90%, Manual
+Controls on, and all four switches under "When controls are hidden" off. Use HEVC for the videos.
+
+1. **The row, in Photo (#442).** Set ISO and the shutter by hand: both are filled and bold, and the rest
+   stay plain. The aperture has a lock. Every value can be read at arm's length. Slide the row to white
+   balance and back: Manual Tools stays at its end.
+2. **The dial (#442).** Open ISO and hold the slider: the value shows large above the finger. Then
+   touch and hold ISO in the row for half a second: a tap is felt, and ISO is on Auto.
+3. **While recording (#442).** In Video, record for about 30 seconds. Change ISO, the shutter and focus
+   with the dial, and put one back on Auto by touching and holding it. Each change shows in the picture,
+   and the recording goes on.
+4. **Readable outdoors (#446).** At 90%, point at a bright sky and then at deep shade, in Photo and while
+   recording: every value, button and line of text over the picture can be read. Then set Settings ›
+   Screen › Overlay Opacity to 40% and look again: more of the picture shows through. Note what is hard to
+   read. Set it back to 90%.
+5. **Hide a control (#441).** Set ISO by hand in Photo and in Video. In Settings › Camera › Manual Controls
+   turn ISO off: it is gone from the row in both modes, and the brightness follows the light again. Turn it
+   on: it is back, on Auto, in both modes.
+6. **Clean view (#447).** Turn on the grid, the level and the histogram. In Q choose Hide Controls, in Photo
+   and in Video: all three hide, and the shutter stays where it is. C brings the controls back.
+7. **Keep tools (#447).** In All Photo Settings turn on Keep Scopes and Readout: in clean view the histogram
+   stays in Photo, and still hides in Video. Then turn on Keep Guides and Exposure Aids in All Video
+   Settings: in Video the grid and the level stay, also while recording, and in Photo they hide.
+
+Afterward, turn the two switches off again. Steps 1 to 3 settle what #442 asks of a device, step 4 #446, and
+step 5 #441. #447 asks for no device check; steps 6 and 7 are there because the same sitting covers it.
 
 ### Security checks on an iPhone (1.3.0, to be run)
 
