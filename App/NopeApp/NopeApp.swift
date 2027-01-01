@@ -179,6 +179,9 @@ struct NopeApp: App {
             case .none where FrameRateTestScreen.isRequested:
                 // One device check only: the cameras' real frame rates (`-NopeFrameRateTest`).
                 FrameRateTestScreen()
+            case .none where SpeedTestScreen.isRequested:
+                // One device check only: drawing and encoding made frames (`-NopeSpeedTest`).
+                SpeedTestScreen()
             case .none where TextRuleGallery.isRequested:
                 // UI tests only: whole and broken texts (`-NopeTextRuleGallery`).
                 TextRuleGallery()
