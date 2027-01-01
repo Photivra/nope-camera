@@ -1276,10 +1276,6 @@
       "comment" : "Title in the Last Photo viewer when the photo shown has no preview, so only its small thumbnail is shown: in the camera opened from the Lock Screen, which makes no previews, or when the app couldn't make one. Honesty wording: must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.",
       "extractionState" : "manual"
     },
-    "No RAW" : {
-      "comment" : "Under a lens button: this lens can't save RAW. RAW is a file format name.",
-      "extractionState" : "manual"
-    },
     "No sound" : {
       "comment" : "On the camera in Video, in place of the sound level meter, with a struck-through microphone: videos are recorded without sound. Honesty wording: must be shown whenever no sound is recorded. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual"
@@ -3411,10 +3407,6 @@
           }
         }
       }
-    },
-    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW." : {
-      "comment" : "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21.",
-      "extractionState" : "manual"
     },
     "Taps on your Apple Watch when recording starts, stops or fails. The watch can only tap while Photivra Nope Camera is open on it and your wrist is raised." : {
       "comment" : "Explains the Watch Haptics switch in Settings (issue #22, string VT37). watchOS plays an app's haptics only while the app is active. Photivra Nope Camera is the app's full name: keep it. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",

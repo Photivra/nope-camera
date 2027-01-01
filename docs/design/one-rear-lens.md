@@ -41,7 +41,7 @@ Nothing changes place between the rear and the front camera.
 
 - No element is added. The static text "Wide, 1×" of 1.2.0 is removed with the label; VoiceOver reads the lens from the viewfinder.
 - Manual Controls and Switch Camera keep their 44-point targets and their names.
-- Show No RAW on Lens Buttons (issue 267) has nothing to change on the camera of such a device, except in the lens rows at the accessibility text sizes.
+- Show No RAW on Lens Buttons (issue 267) is gone in 1.3.0 with the label it hid (the maintainer's decision of 2026-12-31).
 
 ## 5. Tests and checks
 

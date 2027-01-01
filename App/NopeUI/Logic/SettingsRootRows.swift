@@ -62,7 +62,7 @@ enum SettingsRootRows {
             rows: [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection]),
         Group(
             header: .screen,
-            // What the screen shows for photos only (the Processed marker, "No RAW", the steady
+            // What the screen shows for photos only (the Processed marker, the steady
             // hint, the Live Activity of a photo series) is on All Photo Settings. Too Close Hint is
             // here because that hint shows in Photo and in Video, and so is Lens Buttons in mm: the lens buttons are the same
             // in both. Keep
@@ -85,12 +85,10 @@ enum SettingsRootRows {
     /// photo is saved as, how a photo is taken, and what the screen shows for photos. The second
     /// holds the rows that were in the Camera group and the third those that were in the Screen
     /// group, each of which changes nothing in a video (the maintainer's decision of 2026-12-28).
-    /// Show No RAW on Lens Buttons is beside Show Processed Marker: both are what the screen says
-    /// about a lens without RAW.
     static let allPhotoSettingsSections: [[SettingsID]] = [
         [.copies, .photoSize, .mirrorFrontCamera],
         [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
-        [.showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity],
+        [.showProcessedMarker, .showSteadyHint, .liveActivity],
         cleanView,
     ]
 

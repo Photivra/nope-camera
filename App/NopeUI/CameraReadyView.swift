@@ -650,10 +650,7 @@ struct CameraReadyView: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY + $0.safeAreaInsets.bottom } action: { swipeEdges.bottomEdge = $0 }
         // The lens controls follow the model's one rule for a lens change (issue #96).
         .tracksLensBusy(model.lensChangeBlocker)
-        // Whether the lens views say "No RAW" (issue #267), and read its reason: in Photo only.
-        .environment(
-            \.showsNoRAWOnLensButtons, LensNoRAWLabel.isOn(setting: settings.showsNoRAWOnLensButtons, inVideo: model.video.isOn)
-        )
+        // VoiceOver reads why a lens's photos aren't RAW in Photo only.
         .environment(\.lensesAreInVideo, model.video.isOn)
         // Whether the lens views name a lens by its focal length in millimeters, in Photo and in Video.
         .environment(\.showsLensFocalLengths, settings.showsFocalLengths)

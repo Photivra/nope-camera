@@ -13,7 +13,7 @@ import XCTest
 /// over. Whether the slide feels right at its distances is a device check (docs/TESTING.md).
 extension NopeAppUITests {
     /// The rear lenses of the `slowSaving` scenario, in the row's order, by their VoiceOver names:
-    /// 0.5×, 1× and 5× (the telephoto says "No RAW").
+    /// 0.5×, 1× and 5×.
     private static let slideLenses = ["Ultra Wide", "Wide", "Telephoto"]
 
     /// The lens or drive word of that name that is drawn lowest (the status line may name the

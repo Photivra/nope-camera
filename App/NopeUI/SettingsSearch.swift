@@ -75,9 +75,6 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     /// The Show Processed Marker switch, on All Photo Settings, the first of the rows on what the
     /// screen shows for photos, which were in the Screen group.
     case showProcessedMarker = "settings.showProcessedMarker"
-    /// The Show No RAW on Lens Buttons switch (issue #267), after Show Processed Marker, where a
-    /// lens can't save Bayer RAW.
-    case showNoRAWOnLensButtons = "settings.showNoRAWOnLensButtons"
     /// The Show Steady Hint switch (issue #178), on All Photo Settings.
     case showSteadyHint = "settings.showSteadyHint"
     /// Keep Scopes and Readout, for Photo (issue #447).
@@ -399,7 +396,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
         case .accessibilityShutterSound: .accessibility
         case .factoryDefaults, .saveCurrentSettings: .presets
         case .copies, .photoSize, .mirrorFrontCamera, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides:
+            .showProcessedMarker, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides:
             .allPhotoSettings
         case .pairedWithRAW: .formats
         // Under the formats, on their page (the maintainer's decision of 2026-12-28): the page the
@@ -438,7 +435,7 @@ public enum SettingsID: String, CaseIterable, Hashable, Sendable {
     var group: SettingsID? {
         switch self {
         case .photos, .formats, .pairedWithRAW, .savePhotosTo, .allPhotoSettings, .shootingModes, .shutterSound, .opticalStabilization, .fastShutter,
-            .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
+            .showProcessedMarker, .showSteadyHint, .liveActivity, .cleanViewScopes, .cleanViewGuides, .copies, .copiesDevelopment, .copiesLensCorrection, .colorSpace,
             .copiesRestoreDefaults, .photoSize,
             .mirrorFrontCamera:
             .photos
@@ -1008,8 +1005,6 @@ enum SettingsText {
     static let liveReadout = LocalizedStringResource("Live Camera Readout", bundle: bundle, comment: "Name of the optional overlay that lists the camera's live technical values (shutter, ISO, focus, white balance, and so on), and of its switch.")
     /// "Show Processed Marker".
     static let showProcessedMarker = LocalizedStringResource("Show Processed Marker", bundle: bundle, comment: "Switch and its Voice Control name: whether the camera shows the Processed marker before a photo on a lens that can't save RAW. \"Processed\" is the marker's word; use the same translation. RAW is a file format name.")
-    /// "Show No RAW on Lens Buttons" (issue #267, string 529).
-    static let showNoRAWOnLensButtons = LocalizedStringResource("Show No RAW on Lens Buttons", bundle: bundle, comment: "Switch on All Photo Settings, in Settings, and its Voice Control name: whether a lens button says \"No RAW\" under a lens that can't save RAW (issue #267). \"No RAW\" is the words under the lens button; use the same translation. RAW is a file format name.")
     /// Keep Scopes and Readout, for photos and for videos (issue #447).
     static let keepScopesAndReadout = LocalizedStringResource("Keep Scopes and Readout", bundle: bundle, comment: "Switch in Settings, under \"When controls are hidden\", on All Photo Settings for photos and on the Video page for videos: the histogram, waveform, vectorscope and Live Camera Readout stay on the camera while the controls are hidden; in Video the sound meter and the format line too (issue #447).")
     /// Keep Guides and Exposure Aids, for photos and for videos.
@@ -1211,7 +1206,6 @@ enum SettingsText {
         case .cameraControl: cameraControl
         case .manualControls: manualControls
         case .lockControls: lockControls
-        case .showNoRAWOnLensButtons: showNoRAWOnLensButtons
         case .shutterSound, .accessibilityShutterSound: shutterSound
         case .startInCleanView: startInCleanView
         case .lastPhotoOpens: lastPhotoOpens
@@ -1318,8 +1312,6 @@ enum SettingsText {
             LocalizedStringResource("Search keywords: Lock Controls", defaultValue: "touch lock, screen lock, unlock, hold, accidental, touches, Q", bundle: bundle, comment: "Settings search keywords for Lock Controls, separated by commas. Not shown on screen: list the words people in your language would type to find how to stop touches by accident on the camera. Q is the name of the camera's quick menu button; keep it.")
         case .pinch:
             LocalizedStringResource("Search keywords: Pinch", defaultValue: "zoom, lens, lenses, gesture, two fingers", bundle: bundle, comment: "Settings search keywords for the Pinch setting, separated by commas. Not shown on screen. Zoom is listed so people who look for it find the setting and read that the app has no zoom; keep a word for zoom.")
-        case .showNoRAWOnLensButtons:
-            LocalizedStringResource("Search keywords: Show No RAW on Lens Buttons", defaultValue: "no RAW, lens labels, lens buttons, processed", bundle: bundle, comment: "Settings search keywords for Show No RAW on Lens Buttons, separated by commas. Not shown on screen: list the words people in your language would type to find the switch that hides \"No RAW\" under the lens buttons (issue #267). RAW is a file format name.")
         case .shutterSound, .accessibilityShutterSound:
             LocalizedStringResource("Search keywords: Shutter Sound", defaultValue: "sound, shutter, silent, quiet, mute, click, noise", bundle: bundle, comment: "Settings search keywords for the Shutter Sound switch, separated by commas. Not shown on screen: list the words people in your language would type to make photos silent or to hear the shutter (issue #128).")
         case .honestyShutterSound:
@@ -1644,8 +1636,7 @@ enum SettingsSearch {
         var hasFrontCamera = true
         /// Whether the app can tag a location.
         var offersLocation = true
-        /// Whether a lens has no Bayer RAW, so the Processed marker and Show No RAW on Lens Buttons
-        /// (issue #267) apply.
+        /// Whether a lens has no Bayer RAW, so Show Processed Marker applies.
         var offersProcessedMarker = false
         /// Whether a lens without Bayer RAW lets apps turn its distortion correction off, so the
         /// Distortion Correction switch changes something (``offersDistortionCorrection(on:)``).
@@ -1898,7 +1889,7 @@ enum SettingsSearch {
             case .savePhotosTo: offersPhotoDrives
             case .mirrorFrontCamera: hasFrontCamera
             case .detailsLocation: offersLocation
-            case .showProcessedMarker, .showNoRAWOnLensButtons: offersProcessedMarker
+            case .showProcessedMarker: offersProcessedMarker
             case .distortionCorrection: offersDistortionCorrection
             case .liveActivity: offersLiveActivity
             case .keepNightModeAfterAstro: offersAstro

@@ -121,7 +121,7 @@ extension View {
     ///
     /// - Parameters:
     ///   - isSelected: Whether the control is the lens in use.
-    ///   - hint: The control's own VoiceOver hint, such as the reason for "No RAW", or `nil`.
+    ///   - hint: The control's own VoiceOver hint, such as why a lens's photos aren't RAW, or `nil`.
     /// - Returns: The view.
     func lensBusyControl(isSelected: Bool = false, hint: Text? = nil) -> some View {
         modifier(LensBusyControl(isSelected: isSelected, hint: hint))

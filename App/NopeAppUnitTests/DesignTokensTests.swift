@@ -75,25 +75,21 @@ struct DesignTokensTests {
         #expect(NopeSpace.rowTitleToValue == 16)
         #expect(NopeSpace.panelMargin == 64)
         #expect(NopeSpace.lensLines == 2)
-        #expect(NopeRadius.lensItemTwoLine == 10)
         #expect(NopeSize.guideOutline == 1.5)
         #expect(NopeSize.noticeLineMaxWidth == NopeSize.pictureStackMaxWidth)
         #expect(NopeFont.readoutValue == .body.monospacedDigit())
         #expect(NopeFont.readoutValueSet == .body.weight(.bold).monospacedDigit())
         #expect(NopeFont.dialBubble == .title.weight(.semibold).monospacedDigit())
         let tables: [(name: String, value: CGFloat)] = NopeSpace.all + NopeRadius.all + NopeSize.all
-        for token in NopeSpace.additional + NopeRadius.additional + NopeSize.additional {
+        for token in NopeSpace.additional + NopeSize.additional {
             #expect(!tables.contains { $0.name == token.name }, "\(token.name) is listed twice")
         }
         // The ones added in 1.1.0's final build are named under their tables. (Some older
         // additional sizes are, by their comments, not in tokens.md.)
-        let named = NopeSpace.additional + NopeRadius.additional + [(name: "noticeLineMaxWidth", value: NopeSize.noticeLineMaxWidth)]
+        let named = NopeSpace.additional + [(name: "noticeLineMaxWidth", value: NopeSize.noticeLineMaxWidth)]
         for token in named {
             #expect(text.contains("`\(token.name)`"), "\(token.name) isn't in tokens.md")
         }
-        // The two lens lines and the gap fill the 36-point item with 3 points above and below
-        // (release-1.1-final.md, section 2: lines of 15 and 13 points).
-        #expect(15 + NopeSpace.lensLines + 13 + 2 * 3 == NopeSize.lensItem)
     }
 
     @Test func spacingIsOnTheFourPointGrid() {

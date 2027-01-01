@@ -64,24 +64,15 @@ enum NopeSpace {
     /// accessibility text sizes (issue #220; release-1.1-final.md, section 4).
     static let panelMargin: CGFloat = 64
 
-    /// 2 points: between the two lines of a lens item that reads "1×" over "No RAW", and of the
-    /// pinch label (issue #219; release-1.1-final.md, section 2). Off the 4-point grid on
-    /// purpose: a 36-point item holds a 15-point and a 13-point line with 3 points above and
-    /// below.
+    /// 2 points: between the lines of the pinch label (issue #219; release-1.1-final.md, section 2).
+    /// Off the 4-point grid on purpose.
     static let lensLines: CGFloat = 2
-
-    /// 4 points: the least space between the "No RAW" text's frame, or the struck "RAW" that
-    /// stands for it, and the lens item's outline on each side (issue #266; docs/design/release-1.2.md,
-    /// section 2.1). Upright the two-line item grows from 36 to about 39 points to keep it, inside
-    /// the 44-point row.
-    static let noRAWInset: CGFloat = 4
 
     /// The spacings named for one use, each equal to or derived from the scale, that aren't rows
     /// of the scale's table in docs/design/tokens.md: they are listed under the table there.
     static var additional: [(name: String, value: CGFloat)] {
         [
             ("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines),
-            ("noRAWInset", noRAWInset),
         ]
     }
 }
@@ -101,16 +92,6 @@ enum NopeRadius {
     /// Every radius token with its name in docs/design/tokens.md, for the tests and the gallery.
     static var all: [(name: String, value: CGFloat)] {
         [("small", small), ("large", large)]
-    }
-
-    /// 10 points, continuous: the corners of a lens item with two lines, "1×" over "No RAW", so
-    /// the second line isn't inside a capsule's curve (issue #219; release-1.1-final.md, section 2).
-    static let lensItemTwoLine: CGFloat = 10
-
-    /// The radii named for one use that aren't rows of the table in docs/design/tokens.md: they
-    /// are listed under the table there.
-    static var additional: [(name: String, value: CGFloat)] {
-        [("lensItemTwoLine", lensItemTwoLine)]
     }
 }
 

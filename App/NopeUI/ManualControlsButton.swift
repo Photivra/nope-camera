@@ -152,9 +152,6 @@ struct CameraRowLabel: View {
     /// The row's value, such as "Off" or "1×", or `nil` for none.
     let value: Text?
 
-    /// A further line under the value, such as "No RAW", or `nil` for none.
-    let detail: Text?
-
     /// The SF Symbol before the name, or `nil` for none.
     let systemImage: String?
 
@@ -166,12 +163,10 @@ struct CameraRowLabel: View {
     /// - Parameters:
     ///   - name: The row's name.
     ///   - value: The row's value, or `nil` for none.
-    ///   - detail: A further line under the value, or `nil` for none.
     ///   - systemImage: The SF Symbol before the name, or `nil` for none.
-    init(name: Text, value: Text?, detail: Text? = nil, systemImage: String? = nil) {
+    init(name: Text, value: Text?, systemImage: String? = nil) {
         self.name = name
         self.value = value
-        self.detail = detail
         self.systemImage = systemImage
     }
 
@@ -186,12 +181,11 @@ struct CameraRowLabel: View {
                 name
             }
             .font(NopeFont.status)
-            Group {
-                if let value { value }
-                if let detail { detail }
+            if let value {
+                value
+                    .font(NopeFont.pill)
+                    .foregroundStyle(secondaryLabel)
             }
-            .font(NopeFont.pill)
-            .foregroundStyle(secondaryLabel)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -18,7 +18,7 @@ The tokens of the design, as a list for the build. [design-system.html](design-s
 
 Replacing 0.3.0 literals: 2 → 4, 6 → 8, 9 → 8, 10 → 12, 20 → 24. Values 0, 4, 8, 12, 16, 24 and 32 keep their value.
 
-Spacings named for one use, outside the scale's table (`NopeSpace.additional`; 1.1.0's final build, [release-1.1-final.md](release-1.1-final.md)): `rowLines` 4 (between a Settings row's title line, its stacked value, its explanation and its notes) and `rowTitleToValue` 16 (the least space between a Settings row's title and its value), both section 4; `panelMargin` 64 (the iPad Settings panel's side margin at accessibility text sizes, section 4); `lensLines` 2 (between "1×" and "No RAW" in a two-line lens item and in the pinch label, section 2; off the 4-point grid on purpose); and, from 1.2.0 (issue #266; the 1.2.0 design, section 2.1), `noRAWInset` 4 (the least space between the "No RAW" text, or its struck "RAW" short form, and the lens item's outline on each side).
+Spacings named for one use, outside the scale's table (`NopeSpace.additional`; 1.1.0's final build, [release-1.1-final.md](release-1.1-final.md)): `rowLines` 4 (between a Settings row's title line, its stacked value, its explanation and its notes) and `rowTitleToValue` 16 (the least space between a Settings row's title and its value), both section 4; `panelMargin` 64 (the iPad Settings panel's side margin at accessibility text sizes, section 4); `lensLines` 2 (between the lines of the pinch label, section 2; off the 4-point grid on purpose). 1.2.0's `noRAWInset` went with the "No RAW" label on lens buttons in 1.3.0 (the maintainer's decision of 2026-12-31).
 
 Notices (issue 221, [NOTICES.md](NOTICES.md)) use the scale: `m` (16) of padding, `xs` (8) between the mark and the text, `xxs` (4) between the title and the sentence, and `s` (12) between the text and the actions and between the two actions.
 
@@ -32,7 +32,7 @@ Notices (issue 221, [NOTICES.md](NOTICES.md)) use the scale: `m` (16) of padding
 
 Replacing 0.3.0 literals: 8 → 12, 10 → 12, 12 → 12, 20 → 24. System sheets, forms, menus and alerts keep the system radii.
 
-Radii named for one use, outside the table (`NopeRadius.additional`): `lensItemTwoLine` 10, continuous corners, the lens item that reads "1×" over "No RAW" ([release-1.1-final.md](release-1.1-final.md), section 2).
+Radii named for one use, outside the table: none. `lensItemTwoLine` 10, for the lens item that read "1×" over "No RAW", went with that label in 1.3.0 (the maintainer's decision of 2026-12-31).
 
 ## Sizes: `enum NopeSize` (`CGFloat`)
 
@@ -284,7 +284,7 @@ Each kind of control, disabled (`NopeControlAppearance.disabled`; with Increase 
 | A capsule, an icon button, a lens, a Q tile, a pill, not selected | `disabledFill` | `disabledLabel` | None; with Increase Contrast, 1 pt in the disabled color |
 | The same, selected or on | `disabledLabel` | The background color (`selectedLabel`): the same ratio, 3.94:1 in Standard | As above |
 | Words without a fill (a drive word that is not selected) | None | `disabledLabel` | None |
-| A caption under a control ("No RAW") | None | `disabledLabel` | None |
+| A caption under a control (none since "No RAW" left the lens buttons in 1.3.0) | None | `disabledLabel` | None |
 | The shutter | None | Ring and disc in `disabledLabel` | None |
 | A destructive button (Stop) that cannot be used | `disabledFill` | `disabledLabel`, not red | As the first row |
 | Night Mode's own switch (`NightModeSwitch`), and the switch a theme draws | Track in the disabled fill | Label, knob and track outline in the disabled color | The track's outline |

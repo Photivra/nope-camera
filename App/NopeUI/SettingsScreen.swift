@@ -25,8 +25,7 @@ extension EnvironmentValues {
 ///   are on All Photo Settings;
 /// - Screen: Start in Clean View, Last Photo Opens (issue #263; not in the Lock Screen camera),
 ///   Viewfinder Overlays, Night Mode, Keep Night Mode After Astro (where the device offers Astro), Red Viewfinder, Keep Screen On and
-///   Dim After (not in the Lock Screen camera); Show Processed Marker, Show No RAW on Lens
-///   Buttons (issue #267), Show Steady Hint (issue #178) and Live Activity, which are about photos only, are on All Photo
+///   Dim After (not in the Lock Screen camera); Show Processed Marker, Show Steady Hint (issue #178) and Live Activity, which are about photos only, are on All Photo
 ///   Settings;
 /// - Light Meter: Calibration (issue #391), where the camera reports exposure readings;
 /// - More: Quick Start (issues #117, #237), Help (`docs/design/manual-1.1.md`), Accessibility,
@@ -540,7 +539,7 @@ public struct SettingsScreen: View {
     /// decisions of 2026-12-28): HEIF and JPEG Copies, Photo Size and Mirror Front Camera, what a
     /// photo is saved as; then Shooting Modes, Shutter Sound, Optical Stabilization and Fast
     /// Shutter, how a photo is taken, which were in the Camera group; then Show
-    /// Processed Marker, Show No RAW on Lens Buttons and Live Activity, what the screen shows for
+    /// Processed Marker, Show Steady Hint and Live Activity, what the screen shows for
     /// photos, which were in the Screen group. The last section, with a heading, says what stays while
     /// the controls are hidden (issue #447).
     private var allPhotoSettingsPage: some View {
@@ -575,7 +574,7 @@ public struct SettingsScreen: View {
         switch id {
         case .shootingModes, .shutterSound, .opticalStabilization, .fastShutter:
             cameraRow(id)
-        case .showProcessedMarker, .showNoRAWOnLensButtons, .showSteadyHint, .liveActivity:
+        case .showProcessedMarker, .showSteadyHint, .liveActivity:
             screenRow(id)
         case .cleanViewScopes, .cleanViewGuides:
             CleanViewToolToggle(id, settings: settings)
@@ -817,7 +816,7 @@ public struct SettingsScreen: View {
     /// What the camera screen shows: clean view, what Last Photo opens, overlays, the hint
     /// that the subject may be too close, night mode, whether night mode stays on after Astro, Red Viewfinder, and Keep
     /// Screen On with Dim After. Red Viewfinder is always shown, so it can be set before going
-    /// out in the dark. The Processed marker, "No RAW" on the lens buttons and the Live Activity
+    /// out in the dark. The Processed marker, the steady hint and the Live Activity
     /// are drawn by ``screenRow(_:)`` on All Photo Settings.
     private var screenSection: some View {
         Section {
@@ -858,15 +857,6 @@ public struct SettingsScreen: View {
                     "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
                     comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             .settingsRow(.showProcessedMarker)
-        case .showNoRAWOnLensButtons:
-            ExplainedToggle(
-                isOn: Binding(get: { settings.showsNoRAWOnLensButtons }, set: { settings.setShowsNoRAWOnLensButtons($0) }),
-                title: Text(SettingsText.showNoRAWOnLensButtons),
-                explanation: Text(
-                    "Lens buttons say No RAW on lenses that can't save a RAW file. With this off, the format on the camera still says when a photo won't be RAW.",
-                    tableName: "Honesty", bundle: .module,
-                    comment: "Explains the Show No RAW on Lens Buttons switch (issue #267, string 530). \"No RAW\" is the words under a lens button; use the same translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21."))
-            .settingsRow(.showNoRAWOnLensButtons)
         case .showSteadyHint:
             ExplainedToggle(
                 isOn: Binding(get: { settings.showsSteadyHint }, set: { settings.setShowsSteadyHint($0) }),

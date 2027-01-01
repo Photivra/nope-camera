@@ -53,7 +53,7 @@ Why (issue 303): in low light on full auto a photo often lasts longer than 0.5 s
 
 | | Behavior |
 | --- | --- |
-| VoiceOver | Disabled controls read with the system's "dimmed": "Telephoto, 5×, dimmed, button". The lens in use reads as today: "Wide, 1×, selected, button". Focus stays on a control that becomes dimmed. Hint on dimmed lenses, Switch Camera and "Switch to Ultra Wide" during a countdown, burst, interval series or Astro run: the existing sentence "The camera is taking photos. Try again when it's done." (already used for presets, already translated). No hint for a single photo or a bracket. A "No RAW" lens keeps its own hint when not dimmed |
+| VoiceOver | Disabled controls read with the system's "dimmed": "Telephoto, 5×, dimmed, button". The lens in use reads as today: "Wide, 1×, selected, button". Focus stays on a control that becomes dimmed. Hint on dimmed lenses, Switch Camera and "Switch to Ultra Wide" during a countdown, burst, interval series or Astro run: the existing sentence "The camera is taking photos. Try again when it's done." (already used for presets, already translated). No hint for a single photo or a bracket. A lens without RAW keeps its own hint when not dimmed |
 | Large Content Viewer | Unchanged: a long press on a dimmed lens button still shows its label. Device check |
 | Voice Control | Names are unchanged. "Tap Telephoto" on a dimmed button does nothing, as for any disabled button |
 | Switch Control, Full Keyboard Access | Dimmed controls are skipped by the system; the lens in use stays in the group, so the group and the scanning order stay. Device check |

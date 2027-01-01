@@ -84,7 +84,6 @@ struct ManualFactsTests {
         "overlayOpacity.default": .compare { "\(FactorySettingsConfig.values.overlayOpacity.percent)%" },
         "overlayOpacity.lowest": .compare { "\(OverlayOpacity.percentRange.lowerBound)%" },
         "lensButtonsInMillimeters.default": .compare { FactWords.onOff(FactorySettingsConfig.values.showsFocalLengths) },
-        "noRAWOnLensButtons.default": .compare { FactWords.onOff(FactWords.newSettings().showsNoRAWOnLensButtons) },
         "distortionCorrection.default": .compare { FactWords.onOff(FactWords.newSettings().correctsDistortion) },
         "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },

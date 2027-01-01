@@ -106,7 +106,7 @@ What 1.2.0 adds to the common tasks:
 | #259 Moving the overlays | A drag, so it needs another way: the Move actions | VO-19, VC-9, SC-6, DS-8 |
 | #362 Picture styles | A swipe on the picture, so it needs another way: Next LUT and Previous LUT, and Settings | VO-20, DS-1 to DS-8 |
 | #297, #302 Front view and one-lens label | Task 3: a lens with nothing to choose is read as text | VO-8 |
-| #266, #267 No RAW on lens buttons | Task 3: the struck-through short form keeps its spoken name | VO-7, VC-10 |
+| A lens without RAW: its button shows only its number from 1.3.0 on, and the format line says Processed | Task 3: the button's hint still says why | VO-7, VC-10 |
 | #258, #327 Closing the steady hint; Last Photo empties | Task 2: focus after something disappears | VO-12, VO-21, VC-11 |
 | Remove All Optional Details turns nothing on; Fewest Details | Task 4 | VO-13 |
 | #256 Light Meter works out the ISO | None on the common tasks | VO-22 |
