@@ -77,7 +77,7 @@ struct LensButtons: View {
             }
         }
         // Each lens is 36 points high in its 44-point target, so the group is 44 points across
-        // with the selected lens inset 4 points (docs/design/tokens.md, "lensItem").
+        // with the selected lens inset 4 points on every side (docs/design/tokens.md, "lensItem").
         .modifier(NopeOnPictureFill(color: groupFill, shape: Capsule()))
         .overlay {
             if isNightMode || contrast == .increased {
@@ -185,6 +185,22 @@ struct LensButton: View {
         self.action = action
     }
 
+    /// The smallest size of a lens's shape, in points, as the person sees it: 44 along the lens group and
+    /// 36 across it, so that in the 44-point group, with 4 points at its ends, a selected lens has the same
+    /// border on every side (the maintainer's decision of 2026-12-31; it was 40 wide, 6 points from the
+    /// group's sides and 4 from its top and bottom). Sideways the button is turned upright, so its width
+    /// is across the group.
+    ///
+    /// - Parameter isSideways: Whether the iPhone is on its side.
+    static func leastShape(isSideways: Bool) -> CGSize {
+        isSideways
+            ? CGSize(width: NopeSize.lensItem, height: NopeSize.lensItemMinWidth)
+            : CGSize(width: NopeSize.lensItemMinWidth, height: NopeSize.lensItem)
+    }
+
+    /// The smallest size of this lens's shape (``leastShape(isSideways:)``).
+    private var shape: CGSize { Self.leastShape(isSideways: rotation.isSideways) }
+
     /// The button.
     var body: some View {
         styledButton
@@ -206,12 +222,12 @@ struct LensButton: View {
                 title
                     .font(NopeFont.lens)
                     .selectionSlideLabel(isSelected: isSelected)
-                    // At least 40 points wide with 4 points each side (docs/design/tokens.md,
+                    // At least 44 points wide with 4 points each side (docs/design/tokens.md,
                     // "lensItem"; the design's lenses). With the compact capsule's 12 points each
                     // side "0.5×" was 53 points wide; turned upright while the iPhone is sideways,
                     // that width became the lens group's height, past the 44-point row, and the
                     // group touched the picture's lower edge.
-                    .frame(minWidth: NopeSize.lensItemMinWidth - 2 * NopeSpace.xxs)
+                    .frame(minWidth: shape.width - 2 * NopeSpace.xxs)
                     // Sideways the capsule's width becomes the lens group's thickness. At the
                     // extra extra extra large text size "0.5×" made the group 49.7 points thick
                     // (LensNoRAWUITests, testLensWithoutRAWAtTheLargestButtonTextSize), so
@@ -223,11 +239,11 @@ struct LensButton: View {
                     // the slide's outline (issue #239) is drawn on the visible capsule and not on
                     // the 44-point target. The capsule is the same size as with the style's padding.
                     .padding(.horizontal, NopeSpace.xxs)
-                    .frame(minHeight: NopeSize.lensItem)
+                    .frame(minHeight: shape.height)
                     .selectionSlideOutline(in: Capsule())
             }
             .buttonStyle(
-                NopeCapsuleStyle(isSelected: isSelected, size: NopeSize.lensItem, isCompact: true, idleFill: .group, labelPadding: 0))
+                NopeCapsuleStyle(isSelected: isSelected, size: shape.height, isCompact: true, idleFill: .group, labelPadding: 0))
         } else {
             Button(action: action) {
                 LensTwoLineLabel(title: title, isSideways: rotation.isSideways)
@@ -266,7 +282,7 @@ struct LensButton: View {
 /// section 2; issue #219), and at least ``NopeSpace/noRAWInset`` (4 points) between the text and
 /// the item's outline on each side (issue #266; docs/design/release-1.2.md, section 2.1).
 ///
-/// Upright, the item is at least 40 points wide with ``NopeSpace/xs`` each side, set by
+/// Upright, the item is at least 44 points wide with ``NopeSpace/xs`` each side, set by
 /// ``LensTwoLineStyle``, and the label keeps 4 points above and below, so the item grows from 36
 /// to about 39 points, inside the 44-point row. Sideways, the button is turned upright, so its
 /// width becomes the lens group's thickness: the label is 36 points wide (``NopeSize/lensItem``)
@@ -388,8 +404,8 @@ struct NoRAWStrikeShape: Shape {
 /// The two-line lens item's look (docs/design/release-1.1-final.md, section 2; issue #219): the
 /// lens capsule's fills, label colors, outline, hit target and press effect
 /// (``NopeCapsuleStyle``), in a rounded rectangle with ``NopeRadius/lensItemTwoLine`` (10-point)
-/// continuous corners instead of a capsule. It is ``NopeSize/lensItem`` (36 points) high, as the
-/// capsule is, with ``NopeSpace/xs`` (8 points) each side upright and none sideways, where the
+/// continuous corners instead of a capsule. It is as large as the
+/// capsule at least (``LensButton/leastShape(isSideways:)``), with ``NopeSpace/xs`` (8 points) each side upright and none sideways, where the
 /// label sets the width.
 struct LensTwoLineStyle: ButtonStyle {
     /// Whether the lens is in use.
@@ -438,7 +454,7 @@ struct LensTwoLineStyle: ButtonStyle {
             .foregroundStyle(appearance.label)
             .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
             .padding(.horizontal, horizontalPadding)
-            .frame(minHeight: NopeSize.lensItem)
+            .frame(minHeight: LensButton.leastShape(isSideways: isSideways).height)
             .modifier(NopeControlBackground(appearance: appearance, shape: Self.shape))
             .selectionSlideOutline(in: Self.shape)
             .nopeHitTarget()
