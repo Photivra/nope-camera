@@ -58,6 +58,19 @@ struct NopeSkinSettingsTests {
         #expect(!settings.usesCameraBodyLook)
     }
 
+    /// The Lock Screen camera's copy has 4,096 bytes, and the package's own longest one is kept to 3,584
+    /// (`SharedSettingsTests`), which leaves 512 for the app's own settings.
+    @Test func bothSwitchesTakeLittleOfTheLockScreenCopy() throws {
+        let settings = Self.makeSettings()
+        settings.setNightMode(true)
+        let before = try LockScreenSettingsCopy(settings.makeLockScreenSnapshot()).encodedSize()
+        settings.setUsesCameraBodyLook(false)
+        settings.setUsesCameraBodyLook(true)
+        settings.setValue(false, of: .showsSkinMark)
+        let after = try LockScreenSettingsCopy(settings.makeLockScreenSnapshot()).encodedSize()
+        #expect(after - before <= 256)
+    }
+
     @Test func theLookAndTheLogoStartOn() {
         let settings = Self.makeSettings()
         #expect(settings.usesCameraBodyLook)
