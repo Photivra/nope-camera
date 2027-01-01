@@ -646,3 +646,15 @@ struct CenteredRowLayout: Layout {
         )
     }
 }
+
+extension View {
+    /// Reports the height this view is offered, also where its content is higher: `onGeometryChange` on
+    /// the content itself reports the content's own height there. The content stays centered, as it is
+    /// in a space too low for it.
+    ///
+    /// - Parameter action: Called with the height, in points, at first and at each change.
+    func onOfferedHeightChange(_ action: @escaping (CGFloat) -> Void) -> some View {
+        frame(minHeight: 0, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { action($0) }
+    }
+}

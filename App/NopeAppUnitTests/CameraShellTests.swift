@@ -234,6 +234,31 @@ struct CameraShellTests {
         #expect(220 + spaces + least + CameraLayout.sideStripLowerHeight(hasPause: false, gap: CameraLayout.sideStripLeastGap) <= 437)
     }
 
+    /// Controls 532 points high in a space of 517 report 517, the space, and not their own height, with which a
+    /// column of usual controls always counted as high enough for them.
+    @MainActor
+    @Test func theOfferedHeightIsNotTheControlsOwn() async {
+        final class Heights { var own: CGFloat = 0; var offered: CGFloat = 0 }
+        for space: CGFloat in [517, 600] {
+            let heights = Heights()
+            let controls = Color.clear.frame(width: 84, height: 532)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.own = $0 }
+                .onOfferedHeightChange { heights.offered = $0 }
+                .frame(width: 834, height: space)
+            let window = (NightModeViewfinderTests.FramedWindowMaker() as any NightModeViewfinderTests.FramedWindowMaking).makeWindow(
+                frame: CGRect(x: 0, y: 0, width: 834, height: 1210))
+            window.rootViewController = UIHostingController(rootView: controls)
+            window.makeKeyAndVisible()
+            for _ in 0..<5 {
+                window.layoutIfNeeded()
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(heights.own == 532 && heights.offered == space)
+            #expect(CameraLayout.columnHoldsControls(columnHeight: heights.offered, lensCount: 2, hasPause: false) == (space == 600))
+            window.isHidden = true
+        }
+    }
+
     @Test func aPhoneWindowWiderThanTallHasNoTopBar() {
         func hasNoTopBar(_ size: KeptTopInset.Size, compact: Bool, phone: Bool, top: Double, side: Double) -> Bool {
             SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: compact, isPhone: phone, topInset: top, sideInset: side)

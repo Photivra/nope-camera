@@ -107,6 +107,12 @@ struct CameraReadyView: View {
     /// The space the screen has.
     @State private var size = CGSize.zero
 
+    /// The height the camera is offered, in points, for the one question whose answer changes how high the
+    /// controls are (``spacesColumnAsStrip``). ``size`` is the controls' own: in an iPad window of 535 points
+    /// the column was offered 517 and measured 532, what its controls need, so it counted as high enough until
+    /// the controls were hidden once (iPadOS 27.2 Simulator).
+    @State private var offeredHeight: CGFloat = 0
+
     /// The arrangements shown since the camera appeared, for the layout identifier
     /// (``layoutIdentifier``).
     @State private var layoutHistory = LayoutHistory()
@@ -845,6 +851,8 @@ struct CameraReadyView: View {
         .driveFeedback(model.drive)
         .astroFeedback(model.astro, isNightModeOn: isNightMode)
         .announcesResourceWarnings(model)
+        // Around everything else, so it changes the size of nothing inside.
+        .onOfferedHeightChange { offeredHeight = $0 }
     }
 
     // MARK: - Arrangements
@@ -1688,7 +1696,7 @@ struct CameraReadyView: View {
     private var spacesColumnAsStrip: Bool {
         hasStripColumn
             || !CameraLayout.columnHoldsControls(
-                columnHeight: size.height, lensCount: LensButtons.isShown(shownLenses) ? shownLenses.count : 0,
+                columnHeight: offeredHeight, lensCount: LensButtons.isShown(shownLenses) ? shownLenses.count : 0,
                 hasPause: showsPauseButton)
     }
 
