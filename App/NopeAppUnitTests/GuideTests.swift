@@ -232,7 +232,7 @@ struct GuideTests {
         // String 211: the Q and Settings page names the Appearance tile of release 1.1.0.
         #expect(
             String(localized: GuidePage.quickMenu.text(lenses: lenses))
-                == "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings.")
+                == "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and can give the camera a metal body. Everything else is in Settings.")
     }
 
     @Test func theLensPageNamesOnlyWhatTheDeviceHas() {

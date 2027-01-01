@@ -36,6 +36,8 @@ NAME_ALLOWED_KEYS = {
         "Reason: nope. isn't allowed to add photos.",
         "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings.",
         "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
+        # The wordmark itself, not the app: Show Logo's note (issue #449), as the maintainer approved it.
+        "The nope. mark etched into the metal, where there is room.",
         # The guide is "Quick Start" (issue #237; docs/design/release-1.1-final.md, section 15):
         # its name no longer holds "nope.", so no string of it needs an exception here.
     },

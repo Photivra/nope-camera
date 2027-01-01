@@ -44,7 +44,8 @@ struct AppearanceSheet: View {
     }
 }
 
-/// The Appearance sheet's list: Themes, then Custom and its two colors with the footer.
+/// The Appearance sheet's list: Camera Body Look with Show Logo (issue #449), Themes, then Custom and
+/// its two colors with the footer.
 struct AppearanceScreen: View {
     /// The person's settings.
     let settings: NopeSettings
@@ -72,6 +73,19 @@ struct AppearanceScreen: View {
     /// The list.
     var body: some View {
         NopeList {
+            Section {
+                ExplainedToggle(
+                    isOn: Binding(get: { settings.usesCameraBodyLook }, set: { settings.setUsesCameraBodyLook($0) }),
+                    title: Text(AppearanceText.bodyLook), explanation: AppearanceText.bodyLookExplanation)
+                    .accessibilityIdentifier("appearance.bodyLook")
+                if settings.usesCameraBodyLook {
+                    ExplainedToggle(
+                        isOn: Binding(
+                            get: { settings.value(of: .showsSkinMark) }, set: { settings.setValue($0, of: .showsSkinMark) }),
+                        title: Text(AppearanceText.showLogo), explanation: AppearanceText.showLogoExplanation)
+                        .accessibilityIdentifier("appearance.showLogo")
+                }
+            }
             Section {
                 ForEach(ThemeRow.rows(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize), id: \.self) { row in
                     ThemeRowView(row: row, settings: settings)
@@ -288,7 +302,33 @@ enum AppearanceText {
                 comment: "VoiceOver hint of the Appearance tile in the Quick Menu. Appearance is the tile's and the sheet's name."))
     }
 
-    /// "Themes", the first heading (string 125).
+    /// "Camera Body Look", the sheet's first switch (issue #449).
+    static let bodyLook = LocalizedStringResource(
+        "Camera Body Look", bundle: bundle,
+        comment: "Switch at the top of the Appearance sheet and its Voice Control name: the camera screen looks like a camera's body, with brushed metal and a texture. Approved by the maintainer, 2027-01-01.")
+
+    /// What Camera Body Look does.
+    static var bodyLookExplanation: Text {
+        Text(
+            LocalizedStringResource(
+                "Brushed metal, a textured body and buttons set into it, in your theme's colors. It changes only how the camera screen looks.", bundle: bundle,
+                comment: "Explains the Camera Body Look switch in the Appearance sheet. The theme is the color theme chosen below it. Approved by the maintainer, 2027-01-01."))
+    }
+
+    /// "Show Logo", under Camera Body Look while it is on.
+    static let showLogo = LocalizedStringResource(
+        "Show Logo", bundle: bundle,
+        comment: "Switch in the Appearance sheet and its Voice Control name, shown only while Camera Body Look is on: the app's wordmark is etched into the metal. Approved by the maintainer, 2027-01-01.")
+
+    /// What Show Logo does.
+    static var showLogoExplanation: Text {
+        Text(
+            LocalizedStringResource(
+                "The nope. mark etched into the metal, where there is room.", bundle: bundle,
+                comment: "Explains the Show Logo switch in the Appearance sheet. nope. is the app's name: keep it unchanged, with its period. Approved by the maintainer, 2027-01-01."))
+    }
+
+    /// "Themes", the heading over the themes (string 125).
     static var themes: Text {
         Text(LocalizedStringResource("Themes", bundle: bundle, comment: "Heading in the Appearance sheet, above the rows of color themes to choose from."))
     }

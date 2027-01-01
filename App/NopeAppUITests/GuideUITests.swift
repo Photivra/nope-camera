@@ -31,7 +31,7 @@ extension NopeAppUITests {
     static let lastPage = 8
 
     /// The last page's text (string 211).
-    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings."
+    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and can give the camera a metal body. Everything else is in Settings."
 
     /// The index of Hide the Controls in ``guideTitles`` (issue #174): page 5.
     static let hideControlsPage = 4

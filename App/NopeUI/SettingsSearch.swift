@@ -1497,6 +1497,8 @@ struct CameraPointer: Identifiable, Equatable {
         case inIntervalShooting
         /// A tile of Q.
         case inQ
+        /// The Appearance sheet, opened from the last tile of Q.
+        case inAppearance
 
         /// The place, as one whole sentence.
         var text: LocalizedStringResource {
@@ -1509,6 +1511,8 @@ struct CameraPointer: Identifiable, Equatable {
                 LocalizedStringResource("On the camera, in Interval Shooting above the shutter", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is. Astro is a switch at the head of Interval Shooting, the sheet the Interval word in the row above the shutter opens.")
             case .inQ:
                 LocalizedStringResource("In Q", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is, for a control that is a tile in the Quick Menu, for example Flash. Q is the letter on the Quick Menu button beside the shutter: keep \"Q\" unchanged.")
+            case .inAppearance:
+                LocalizedStringResource("In Q, under Appearance", bundle: SettingsText.bundle, comment: "Settings search: where a camera control is, for Camera Body Look, a switch in the Appearance sheet, which the last tile of the Quick Menu opens. Q is the letter on the Quick Menu button beside the shutter: keep \"Q\" unchanged. Appearance is the tile's name: use the same translation.")
             }
         }
     }
@@ -1613,6 +1617,10 @@ struct CameraPointer: Identifiable, Equatable {
                 title: LocalizedStringResource("Compare", bundle: bundle, comment: "Title of the compare view, and the camera switch and its Voice Control name that turns the comparison shot on: the app's photo next to the phone-processed version, which isn't saved."),
                 keywords: LocalizedStringResource("Search keywords: Compare", defaultValue: "comparison, side by side, phone processing", bundle: bundle, comment: "Settings search keywords for the camera's Compare switch, separated by commas. Not shown on screen."),
                 place: .inQ),
+            CameraPointer(
+                id: "bodyLook", title: AppearanceText.bodyLook,
+                keywords: LocalizedStringResource("Search keywords: Camera Body Look", defaultValue: "skin, metal, steel, brushed, texture, leather, retro, logo, theme, appearance", bundle: bundle, comment: "Settings search keywords for the Camera Body Look switch in the Appearance sheet, separated by commas. Not shown on screen."),
+                place: .inAppearance),
         ]
     }()
 }

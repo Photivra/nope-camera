@@ -8,7 +8,7 @@ index: Appearance = q.appearance; Themes > #theme; Custom colors > #custom; Back
 controls: q.appearance
 screens: sheet.appearance
 since: 1.1.0
-related: quick-menu, night-mode, presets
+related: camera-body-look, quick-menu, night-mode, presets
 tests: AppearanceTests, AppearanceThemeTests, NopeThemeTests, QuickPanelTests, AppearanceSheetUITests, AppearanceThemeUITests, AppearanceMeasuredUITests
 ---
 

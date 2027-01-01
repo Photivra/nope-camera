@@ -233,8 +233,11 @@ struct SettingsSearchTests {
             Set(ids)
                 == [
                     "manualControls", "selfTimer", "burst", "interval", "astro", "flash", "light", "exposure", "closeUp",
-                    "farFocus", "magnify", "grid", "level", "compare",
+                    "farFocus", "magnify", "grid", "level", "compare", "bodyLook",
                 ])
+        #expect(CameraPointer.all.last?.place == .inAppearance)
+        #expect(String(localized: CameraPointer.Place.inAppearance.text) == "In Q, under Appearance")
+        #expect(SettingsSearch.pointers(matching: "steel").map(\.id) == ["bodyLook"])
     }
 
     @Test func keepNightModeAfterAstroIsFoundByAKeywordWhereAstroIsOffered() {
