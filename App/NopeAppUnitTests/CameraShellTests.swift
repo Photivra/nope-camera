@@ -219,8 +219,11 @@ struct CameraShellTests {
 
     /// The selected word's shape is as far from the ends of the drive strip's backing as from its top and
     /// bottom.
-    @Test func theDriveStripsBackingHasAnEvenBorder() {
+    @Test func theDriveStripAndTheLensesHaveAnEvenBorder() {
         #expect(DriveStrip.backingInset == 6)
+        // A lens: 4 points across the group, and 4 at the group's ends, upright and sideways.
+        #expect(LensButton.leastShape(isSideways: false) == CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget - 2 * NopeSpace.xxs))
+        #expect(LensButton.leastShape(isSideways: true) == CGSize(width: NopeSize.minTarget - 2 * NopeSpace.xxs, height: NopeSize.minTarget))
         #expect(NopeSize.driveWord + 2 * DriveStrip.backingInset == NopeSize.minTarget)
     }
 

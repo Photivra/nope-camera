@@ -163,8 +163,8 @@ enum NopeSize {
     /// 36 points: the height of one lens inside the 44-point lens group.
     static let lensItem: CGFloat = 36
 
-    /// 40 points: the smallest width of one lens inside the lens group.
-    static let lensItemMinWidth: CGFloat = 40
+    /// 44 points: the smallest length of one lens along the lens group, its whole target.
+    static let lensItemMinWidth: CGFloat = 44
 
     /// 32 points: the visible height of a drive word; its target is 44.
     static let driveWord: CGFloat = 32
