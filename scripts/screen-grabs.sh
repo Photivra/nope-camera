@@ -4,11 +4,6 @@ set -euo pipefail
 here=$PWD
 mkdir -p products grabs/raw
 scripts/wait-for-simulator-runtimes.sh || true
-runtime=$(xcrun simctl list runtimes -j | python3 -I -c '
-import json, sys
-p = sys.argv[1]
-found = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"] == p]
-print(max(found, key=lambda r: [int(x) for x in r["version"].split(".")])["identifier"])' "$PLATFORM")
 # The device type by its name, or the only one that contains it.
 type=$(xcrun simctl list devicetypes -j | python3 -I -c '
 import json, sys
@@ -18,6 +13,15 @@ found = [t for t in types if t["name"].lower() == want] or [t for t in types if 
 if not found:
     sys.exit("error: no device type " + want + " among: " + ", ".join(t["name"] for t in types))
 print(found[-1]["identifier"])' "$TYPE")
+# The newest runtime that can run this device type: iPhone Duo has a runtime of its own.
+runtime=$(xcrun simctl list runtimes -j | python3 -I -c '
+import json, sys
+platform, device = sys.argv[1:]
+found = [r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and r["platform"] == platform
+         and device in [t["identifier"] for t in r.get("supportedDeviceTypes", [])]]
+if not found:
+    sys.exit("error: no runtime for " + device)
+print(max(found, key=lambda r: [int(x) for x in r["version"].split(".")])["identifier"])' "$PLATFORM" "$type")
 udid=$(xcrun simctl create "Grab $ID" "$type" "$runtime")
 echo "$ID: $type on $runtime, $udid"
 xcrun simctl boot "$udid"
