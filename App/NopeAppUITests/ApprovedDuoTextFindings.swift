@@ -1,8 +1,8 @@
 import UIKit
 import XCTest
 
-/// The two text findings the maintainer set aside on an iPhone Duo on 2027-01-01, each while the test itself
-/// measures the text (docs/TESTING.md, "Two text findings set aside on an iPhone Duo").
+/// The three text findings the maintainer set aside on an iPhone Duo on 2027-01-01, each while the test itself
+/// measures the text (docs/TESTING.md, "Three text findings set aside on an iPhone Duo").
 extension NopeAppUITests {
     /// Whether a finding is "Text clipped" on the Assistant Access page's sentence on what the setting
     /// covers (``assistantAccessScope``), on a closed iPhone Duo, while its frame is as high as its lines need.
@@ -87,9 +87,53 @@ extension NopeAppUITests {
         }
         XCTAssertEqual(heights.count, 2, "the title and the value", file: file, line: line)
     }
+
+    /// Whether a finding is the Dynamic Type finding on the heading "Picture" in What's in This Video, on a
+    /// closed iPhone Duo.
+    ///
+    /// - Parameters:
+    ///   - type: The finding's type.
+    ///   - label: The text of the element it names, or `nil` without one.
+    ///   - isOpenDuo: Whether the iPhone Duo is open; `nil` on another device (``isOpenDuo(displays:window:)``).
+    ///   - showsVideoDetails: Whether What's in This Video is open.
+    static func isApprovedPictureHeadingFinding(
+        _ type: XCUIAccessibilityAuditType, label: String?, isOpenDuo: Bool?, showsVideoDetails: Bool
+    ) -> Bool {
+        type == .dynamicType && label == "Picture" && isOpenDuo == false && showsVideoDetails
+    }
+
+    /// The heading "Picture" in What's in This Video is whole on screen at the smallest, the default and the
+    /// largest regular text size, and higher at each by as much as a line of its text: what stands in for the
+    /// finding set aside on a closed iPhone Duo.
+    @MainActor
+    func assertThePictureHeadingGrows(file: StaticString = #filePath, line: UInt = #line) {
+        var heights: [CGFloat] = []
+        // The heading's frame is its text and the space above and below it, which stays the same: a text that
+        // is cut, or doesn't grow, leaves another rest.
+        var rests: [CGFloat] = []
+        for size in ["XS", "L", "XXXL"] {
+            let category = UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + size)
+            let app = launchOnVideoDetails(extraArguments: ["-UIPreferredContentSizeCategoryName", category.rawValue])
+            let heading = app.staticTexts["Picture"].firstMatch
+            scrollSheet(app, to: heading)
+            settle()
+            assertHoldsItsWholeText(heading, "Picture", style: .headline, category: category, in: app, file: file, line: line)
+            let frame = heading.frame
+            let visible = visibleSettingsFrame(app.windows.firstMatch.frame, in: app)
+            XCTAssertTrue(visible.contains(frame), "Picture isn't whole on screen at \(size): \(frame)", file: file, line: line)
+            heights.append(frame.height)
+            rests.append(
+                frame.height - Self.wholeHeight(of: "Picture", style: .headline, size: category.rawValue, width: frame.width).height)
+            app.terminate()
+        }
+        NSLog("Picture at the smallest, default and largest regular size: %@, without its text %@", "\(heights)", "\(rests)")
+        XCTAssertTrue(heights[0] < heights[1] && heights[1] < heights[2], "Picture doesn't grow: \(heights)", file: file, line: line)
+        XCTAssertLessThanOrEqual(
+            (rests.max() ?? 0) - (rests.min() ?? 0), 1, "Picture doesn't grow with its text: \(rests)", file: file, line: line)
+    }
 }
 
-/// Tests of the two rules.
+/// Tests of the three rules.
 final class ApprovedDuoTextFindingsTests: XCTestCase {
     /// Only "Text clipped", only on the one sentence, only on a closed iPhone Duo, only while it is whole.
     func testOnlyTheWholeAssistantsTextOnAClosedDuoIsSetAside() {
@@ -126,6 +170,27 @@ final class ApprovedDuoTextFindingsTests: XCTestCase {
         XCTAssertFalse(isApproved(isOpen: false))
         XCTAssertFalse(isApproved(isOpen: nil), "another device")
         XCTAssertFalse(isApproved(shows: false), "another page, or the row isn't on screen")
+        for type: XCUIAccessibilityAuditType in [.contrast, .textClipped, .hitRegion, .elementDetection, .trait] {
+            XCTAssertFalse(isApproved(type), "\(type.rawValue)")
+        }
+    }
+
+    /// Only the Dynamic Type finding, only on the heading "Picture", only in What's in This Video on a closed
+    /// iPhone Duo.
+    func testOnlyThePictureHeadingOnAClosedDuoIsSetAside() {
+        func isApproved(
+            _ type: XCUIAccessibilityAuditType = .dynamicType, _ label: String? = "Picture", isOpen: Bool? = false, shows: Bool = true
+        ) -> Bool {
+            NopeAppUITests.isApprovedPictureHeadingFinding(type, label: label, isOpenDuo: isOpen, showsVideoDetails: shows)
+        }
+        XCTAssertTrue(isApproved())
+        XCTAssertFalse(isApproved(isOpen: true))
+        XCTAssertFalse(isApproved(isOpen: nil), "another device")
+        XCTAssertFalse(isApproved(shows: false), "another page")
+        XCTAssertFalse(isApproved(.dynamicType, nil), "no element")
+        for label in ["Sound", "Picture Style", "picture", ""] {
+            XCTAssertFalse(isApproved(.dynamicType, label), label)
+        }
         for type: XCUIAccessibilityAuditType in [.contrast, .textClipped, .hitRegion, .elementDetection, .trait] {
             XCTAssertFalse(isApproved(type), "\(type.rawValue)")
         }
