@@ -200,6 +200,12 @@ struct NopeSkinWell: Equatable, Sendable {
     /// The shade inside its upper lip.
     let innerShade: Double
 
+    /// How far down that shade reaches, in points.
+    let innerShadeOffset: Double
+
+    /// How soft that shade is.
+    let innerShadeBlur: Double
+
     /// The light on its lower lip.
     let lightAmount: Double
 
@@ -212,12 +218,19 @@ struct NopeSkinWell: Equatable, Sendable {
     ///   - margin: How far the well reaches outside the group, in points.
     ///   - amount: The well's shade.
     ///   - innerShade: The shade inside its upper lip.
+    ///   - innerShadeOffset: How far down that shade reaches, in points.
+    ///   - innerShadeBlur: How soft that shade is.
     ///   - lightAmount: The light on its lower lip.
     ///   - fillShare: How much of the theme's button fill covers the well, as an opacity.
-    init(margin: Double, amount: Double, innerShade: Double, lightAmount: Double, fillShare: Double) {
+    init(
+        margin: Double, amount: Double, innerShade: Double, innerShadeOffset: Double, innerShadeBlur: Double,
+        lightAmount: Double, fillShare: Double
+    ) {
         self.margin = margin
         self.amount = amount
         self.innerShade = innerShade
+        self.innerShadeOffset = innerShadeOffset
+        self.innerShadeBlur = innerShadeBlur
         self.lightAmount = lightAmount
         self.fillShare = fillShare
     }

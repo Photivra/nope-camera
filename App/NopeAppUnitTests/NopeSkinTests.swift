@@ -190,7 +190,7 @@ struct NopeSkinTests {
 
     @Test func aWellCanBeLighterThanTheBody() {
         var materials = Self.body
-        let raised = NopeSkinWell(margin: 1, amount: 0.5, innerShade: 0, lightAmount: 0, fillShare: 0)
+        let raised = NopeSkinWell(margin: 1, amount: 0.5, innerShade: 0, innerShadeOffset: 0, innerShadeBlur: 0, lightAmount: 0, fillShare: 0)
         materials.well = NopeSkinPair(lightText: raised, darkText: raised)
         let palette = NopeSkinPalette(materials, theme: .blue)
         #expect(palette.wellGround == palette.body.mixed(toward: .white, by: 0.5))

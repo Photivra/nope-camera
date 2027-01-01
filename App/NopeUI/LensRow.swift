@@ -78,7 +78,11 @@ struct LensButtons: View {
         }
         // Each lens is 36 points high in its 44-point target, so the group is 44 points across
         // with the selected lens inset 4 points on every side (docs/design/tokens.md, "lensItem").
-        .modifier(NopeOnPictureFill(color: groupFill, shape: Capsule()))
+        .modifier(NopeOnPictureFill(color: skin == nil ? groupFill : .clear, shape: Capsule()))
+        // On the camera's body the lenses lie in a well of it (issue #449).
+        .background {
+            if let skin { SkinWell(palette: skin, shape: Capsule()) }
+        }
         .overlay {
             if isNightMode || contrast == .increased {
                 Capsule().strokeBorder(isNightMode ? NopeColor.nightOutlineUnderMultiply : NopeColor.labelSecondary, lineWidth: NopeSize.outline)
@@ -102,6 +106,9 @@ struct LensButtons: View {
     private var slides: Bool {
         lenses.count > 1 && !busy.isDisabled
     }
+
+    /// The skin the group is drawn with, on the camera's body.
+    @ControlSkin private var skin
 
     /// Whether night mode is on: the group is outlined instead of filled.
     @Environment(\.isNightMode) private var isNightMode

@@ -568,6 +568,10 @@ struct CameraReadyView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Where the camera's body has its texture (issue #449); the scrolling layout says so itself.
+        .transformPreference(ViewfinderFrame.self) {
+            if layout == .column { $0.controls = .beside(touchesPicture: columnPictureKeepsLeadingEdge) }
+        }
         // When "Hold it steady or use a tripod." shows, decided here, on a view that is always
         // there (``SteadyHintPresence``).
         .modifier(
@@ -892,6 +896,7 @@ struct CameraReadyView: View {
     private var stackedWithPhotoArea: some View {
         VStack(spacing: 0) {
             statusLine
+                .drawsSkin()
                 .frame(minHeight: CameraLayout.topBarHeight)
                 .padding(.horizontal, NopeSpace.m)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusLineHeight = $0 }
@@ -927,12 +932,14 @@ struct CameraReadyView: View {
                             }
                     } else {
                         rows
+                            .drawsSkin()
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bandsHeight = $0 }
                     }
                 })
                 // Q's panel covers the lens row and the drive strip, never the shutter row.
                 .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
             shutterRow(quickSize: NopeSize.quick)
+                .drawsSkin()
                 // Keeps the shutter 8 points below the drive strip's targets where the row is too
                 // short to center it with that gap (a 4.7-inch iPhone).
                 .padding(.top, CameraLayout.shutterRowTopPadding(shutterRowHeight: stackedShutterRowHeight))
@@ -1325,6 +1332,7 @@ struct CameraReadyView: View {
                         lensRow
                             // On the picture the buttons' fill follows Overlay Opacity (issue #446).
                             .environment(\.controlsLieOnPicture, !wideVideoLensRowLiesUnderPicture)
+                            .drawsSkin()
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lensControlsHeight = $0 }
                             .padding(.vertical, CameraLayout.lensRowInset)
                             .frame(minHeight: NopeSize.lensRow)
@@ -1335,6 +1343,7 @@ struct CameraReadyView: View {
                 // Q's panel covers the lens row, never the shutter row.
                 .overlay(alignment: .bottom) { quickMenu(rotation.isSideways ? .sideways : .stacked) }
                 shutterRow(quickSize: NopeSize.quick)
+                    .drawsSkin()
                     .frame(height: wideVideoShutterRowHeight)
                     .padding(.horizontal, shutterRowMargin(NopeSpace.xl))
             }
@@ -1448,6 +1457,7 @@ struct CameraReadyView: View {
             // The pinned row is drawn from the start, so the shutter and Q are in reach during a
             // slow start; its top edge tells the indicator how much room it has (13.2, decision 10).
             shutterRow(quickSize: NopeSize.scrollingRowButton)
+                .drawsSkin()
                 .padding(.horizontal, shutterRowMargin(NopeSpace.m))
                 .padding(.vertical, NopeSpace.xs)
                 .background {
@@ -1455,6 +1465,7 @@ struct CameraReadyView: View {
                         Color.clear.preference(key: PinnedRowTop.self, value: proxy.frame(in: .global).minY)
                     }
                 }
+                .anchorPreference(key: ViewfinderFrame.self, value: .bounds) { ViewfinderAnchors(controls: .pinned($0)) }
         }
     }
 
@@ -1500,8 +1511,10 @@ struct CameraReadyView: View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
             // Each of the lines above the picture can be the first, under iPadOS's window buttons.
             formatChip
+                .drawsSkin()
                 .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+                .drawsSkin()
                 .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
             // Above the picture, not over it, so the banner takes the height it needs and its
             // actions stay in the scrolling content (release-1.1-final.md, 3.5).
@@ -1528,22 +1541,25 @@ struct CameraReadyView: View {
             }
             guideCard
             if showsControls {
-                manualControlsButton(.row)
-                LensRows(lenses: lenses, selectedID: model.selectedLensID) { select($0) }
-                if model.video.offersModeButton {
-                    CameraModeButton(model: model, presentation: .row)
+                Group {
+                    manualControlsButton(.row)
+                    LensRows(lenses: lenses, selectedID: model.selectedLensID) { select($0) }
+                    if model.video.offersModeButton {
+                        CameraModeButton(model: model, presentation: .row)
+                    }
+                    if model.video.isOn {
+                        // Its lines are centered, so it is too, in this leading stack.
+                        VideoFormatLine(model: model)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        driveStrip(.rows)
+                    }
+                    if model.manual.isEnabled {
+                        ManualControlsList(model: model)
+                        ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools, showsName: true)
+                    }
                 }
-                if model.video.isOn {
-                    // Its lines are centered, so it is too, in this leading stack.
-                    VideoFormatLine(model: model)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    driveStrip(.rows)
-                }
-                if model.manual.isEnabled {
-                    ManualControlsList(model: model)
-                    ManualToolsButton(openControl: $openControl, showsManualTools: $showsManualTools, showsName: true)
-                }
+                .drawsSkin()
             } else if showsVideoReadings {
                 VideoFormatLine(model: model)
                     .frame(maxWidth: .infinity)
@@ -1592,12 +1608,14 @@ struct CameraReadyView: View {
                 // In the strip beside the safe area, under the system's clock: as wide as the
                 // strip, so the picture keeps the whole safe area.
                 controlColumn
+                    .drawsSkin()
                     .frame(width: trailingInset)
                     .padding(.top, sideStripStatus.height)
                     // The buttons stand midway between the picture and the screen's edge.
                     .offset(x: columnControlsOffset)
             } else {
                 controlColumn
+                    .drawsSkin()
                     .offset(x: columnControlsOffset)
             }
         }
@@ -1639,6 +1657,7 @@ struct CameraReadyView: View {
                 } else if columnDriveStripLiesOutside, showsControls, !isQuickMenuOpen, !isSeriesUnderWay {
                     // In Photo the drive strip hangs there the same way.
                     columnDriveStrip
+                        .drawsSkin()
                         .padding(.top, columnOutsideGap)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(height: 0, alignment: .top)
@@ -2039,7 +2058,13 @@ struct CameraReadyView: View {
         } else {
             HStack(spacing: NopeSpace.xs) {
                 formatChip
-                Spacer(minLength: 0)
+                if pills.isEmpty {
+                    // The free space, as the spacer; on the camera's body with the app's name in it.
+                    SkinMarkSlot(width: NopeSkinLayout.lineMarkWidth)
+                        .layoutPriority(-1)
+                } else {
+                    Spacer(minLength: 0)
+                }
                 StatePillRow(pills: pills)
             }
         }
@@ -3796,7 +3821,7 @@ struct ViewfinderFrame: PreferenceKey {
     /// No frame: there is no picture to fill.
     static var defaultValue: ViewfinderAnchors { ViewfinderAnchors() }
 
-    /// Keeps the first frame and the first clip reported.
+    /// Keeps the first frame, the first clip and the first place of the controls reported.
     ///
     /// - Parameters:
     ///   - value: The anchors so far.
@@ -3805,6 +3830,7 @@ struct ViewfinderFrame: PreferenceKey {
         let next = nextValue()
         value.frame = value.frame ?? next.frame
         value.clip = value.clip ?? next.clip
+        value.controls = value.controls ?? next.controls
     }
 }
 
@@ -3819,14 +3845,20 @@ struct ViewfinderAnchors {
     /// The frame the picture is seen through, or `nil` when it isn't clipped.
     var clip: Anchor<CGRect>?
 
+    /// Where the main controls are, for the camera's body (issue #449).
+    /// `nil` where the layout has them in rows under the picture.
+    var controls: SkinControlsPlace?
+
     /// Creates the anchors.
     ///
     /// - Parameters:
     ///   - frame: The picture's frame.
     ///   - clip: The frame the picture is seen through.
-    init(frame: Anchor<CGRect>? = nil, clip: Anchor<CGRect>? = nil) {
+    ///   - controls: Where the main controls are, or `nil` for rows under the picture.
+    init(frame: Anchor<CGRect>? = nil, clip: Anchor<CGRect>? = nil, controls: SkinControlsPlace? = nil) {
         self.frame = frame
         self.clip = clip
+        self.controls = controls
     }
 
     /// The part of the picture to show: all of it, or the part inside the clip; empty when the

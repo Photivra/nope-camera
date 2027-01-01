@@ -298,8 +298,8 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
     /// - Parameter content: The presenting view.
     func body(content: Content) -> some View {
         content
-            .popover(isPresented: shown(as: .popover)) { presented().environment(\.isPresentedInPopover, true) }
-            .sheet(isPresented: shown(as: .sheet), content: presented)
+            .popover(isPresented: shown(as: .popover)) { presented().drawsSkin(false).environment(\.isPresentedInPopover, true) }
+            .sheet(isPresented: shown(as: .sheet)) { presented().drawsSkin(false) }
             .onChange(of: isPresented, initial: true) { _, isOpen in openStyle = isOpen ? currentStyle : nil }
             .onChange(of: prefersSheet) { _, wantsSheet in
                 guard switchesToSheet, wantsSheet, isPresented, openStyle == .popover else { return }

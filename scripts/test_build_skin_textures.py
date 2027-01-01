@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import re
 import struct
 import tempfile
 import unittest
@@ -101,6 +102,17 @@ class Script(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("One.png is not what", text)
         self.assertIn("Two.png can't be read", text)
+
+
+class Wordmark(unittest.TestCase):
+    def test_the_outlines_in_the_app_are_the_brand_files(self):
+        brand = re.findall(r' d="([^"]+)"', (ROOT / "site" / "assets" / "wordmark.svg").read_text())
+        code = (ROOT / "App" / "NopeUI" / "Logic" / "WordmarkOutline.swift").read_text()
+        app = [text.replace("\\\n", "") for text in re.findall(r'= """\n(.*?)\n *"""', code, re.S)]
+        self.assertEqual(len(brand), 2)
+        # Spaces only part numbers; where a line of the app's ends, there are more.
+        plain = [re.sub(r" +", " ", re.sub(r" *([A-Z]) *", r"\1", text)).strip() for text in brand + app]
+        self.assertEqual(plain[:2], plain[2:])
 
 
 if __name__ == "__main__":

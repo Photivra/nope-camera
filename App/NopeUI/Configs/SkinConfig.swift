@@ -85,8 +85,12 @@ extension NopeSkin {
                     gap: 1, gapAmount: -0.44, shadeOffset: 0.7, shadeBlur: 0.6, shadeAmount: -0.333, lightOffset: 0.9,
                     lightAmount: 1)),
             well: NopeSkinPair(
-                lightText: NopeSkinWell(margin: 1.4, amount: -0.4, innerShade: -0.467, lightAmount: 0.122, fillShare: 0.55),
-                darkText: NopeSkinWell(margin: 1.4, amount: -0.149, innerShade: -0.267, lightAmount: 1, fillShare: 0.55)),
+                lightText: NopeSkinWell(
+                    margin: 1.4, amount: -0.4, innerShade: -0.467, innerShadeOffset: 0.8, innerShadeBlur: 1, lightAmount: 0.122,
+                    fillShare: 0.55),
+                darkText: NopeSkinWell(
+                    margin: 1.4, amount: -0.149, innerShade: -0.267, innerShadeOffset: 0.8, innerShadeBlur: 1, lightAmount: 1,
+                    fillShare: 0.55)),
             edge: NopeSkinPair(
                 lightText: NopeSkinEdge(
                     width: 0.67,
