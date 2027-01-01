@@ -3683,8 +3683,8 @@ struct ShowControlsButton: View {
     var body: some View {
         Button(action: action) {
             // The first letter of "Controls", as Q and the A and M of Manual Controls are
-            // letters; the same in every language.
-            Text(verbatim: "C").font(NopeFont.status)
+            // letters, in their size and weight; the same in every language.
+            Text(verbatim: "C").font(NopeFont.q)
         }
         // As large as Last Photo, whose place it takes, so what stands beside it (Pause, the
         // shutter) is as far from it as from Last Photo (the maintainer's decision of

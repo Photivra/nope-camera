@@ -86,7 +86,7 @@ System font, Dynamic Type text styles. Sizes are at the default setting.
 | `dialBubble` | `.title.weight(.semibold).monospacedDigit()` | 28 | The value over the knob of a manual control's slider while it is held |
 | `dialValue` | `.body.weight(.semibold).monospacedDigit()` | 17 | The value on the Exposure dial of full auto |
 | `lens` | `.footnote.weight(.semibold).monospacedDigit()` | 13 | Lens labels |
-| `q` | `.title3.weight(.bold)` | 20 | The letter Q |
+| `q` | `.title3.weight(.bold)` | 20 | The letters Q, C (Show Controls), and A and M (Manual Controls) |
 | `countdown` | `.system(size: 96, weight: .bold)` with `@ScaledMetric` | 96 | Countdown |
 
 Forms, sheets, menus and alerts use the system styles unchanged.

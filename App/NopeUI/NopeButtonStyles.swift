@@ -1075,7 +1075,7 @@ struct FilledIncreasedContrastSample: View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, prominence: .filled, isNightMode: isNightMode, increaseContrast: true)
         Text(verbatim: "C")
-            .font(NopeFont.status)
+            .font(NopeFont.q)
             .foregroundStyle(appearance.label)
             .frame(width: NopeSize.thumbnail, height: NopeSize.thumbnail)
             .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))

@@ -83,9 +83,10 @@ struct ManualControlsButton: View {
         case .letter:
             Button(action: toggle) {
                 // "A" and "M" are the mode letters of the manual readouts (ControlText), the same
-                // in every launch language.
+                // in every launch language. They are as large and bold as Q (the maintainer's
+                // decision of 2026-12-31).
                 Text(verbatim: isOn ? "M" : "A")
-                    .font(NopeFont.status)
+                    .font(NopeFont.q)
             }
             .buttonStyle(NopeIconButtonStyle(isSelected: isOn))
             .accessibilityShowsLargeContentViewer {

@@ -320,7 +320,7 @@ enum NopeFont {
     /// Footnote, semibold, monospaced digits (13 points): lens labels.
     static var lens: Font { .footnote.weight(.semibold).monospacedDigit() }
 
-    /// Title 3, bold (20 points): the letter Q.
+    /// Title 3, bold (20 points): the letters of the round buttons, Q, C (Show Controls), and A and M (Manual Controls).
     static var q: Font { .title3.weight(.bold) }
 
     /// The countdown number at its default size, 96 points, bold, without scaling. Use
