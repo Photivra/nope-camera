@@ -456,7 +456,7 @@ struct ControlReadout: View {
 
 /// A control's text: its value and the shutter's angle.
 struct ReadoutText: Equatable {
-    /// The whole value, such as "12,800" or "1/16000".
+    /// The whole value, such as "12,800" or "1/16000 s".
     let value: String
 
     /// The shutter's angle in Video ("360°"), or `nil`.
@@ -701,6 +701,17 @@ enum SlotValue {
         }
     }
 
+    /// The value's text for VoiceOver: a shutter speed with its unit in full, "1/120 second", and
+    /// otherwise ``text(for:in:)``.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - manual: The manual controls model.
+    static func spokenText(for control: ManualControl, in manual: ManualControlsModel) -> String {
+        guard control == .shutter, let value = manual.value(of: control) else { return text(for: control, in: manual) }
+        return MeterText.spokenShutter(value)
+    }
+
     /// The angle that sets the shutter readout's width in Video: a full turn, the widest that fits
     /// in one frame.
     static let widestAngle = 360.0
@@ -745,7 +756,7 @@ enum SlotValue {
     }
 
     /// A value with the shutter's angle after it, as a list in the person's language, such as
-    /// "1/50, 172.8°".
+    /// "1/50 s, 172.8°".
     ///
     /// - Parameters:
     ///   - value: The value's text.
@@ -755,8 +766,8 @@ enum SlotValue {
         return [value, ControlText.angle(angle)].formatted(.list(type: .and, width: .narrow))
     }
 
-    /// The VoiceOver value: "Manual, 200", "Auto, 1/500", "f/1.78, fixed on this lens" or "Not available"; in
-    /// Video the shutter's angle follows, as in "Manual, 1/60, 180°". A white balance measured from
+    /// The VoiceOver value: "Manual, 200", "Auto, 1/500 second", "f/1.78, fixed on this lens" or "Not available"; in
+    /// Video the shutter's angle follows, as in "Manual, 1/60 second, 180°". A white balance measured from
     /// a gray card says so: "Measured, 5,300 K" (issue #418).
     ///
     /// - Parameters:
@@ -780,7 +791,7 @@ enum SlotValue {
                 if isHeld { ControlText.held } else if isMeasured { ControlText.measured } else {
                     ControlText.mode(isManual: manual.settings.isManual(control))
                 }
-            let text = withAngle(text(for: control, in: manual), angle: angle)
+            let text = withAngle(spokenText(for: control, in: manual), angle: angle)
             return String(
                 localized: "Spoken control value", defaultValue: "\(mode), \(text)", bundle: .module,
                 comment: "VoiceOver value of a manual control: Auto, Manual, Held or Measured, then the value, for example Manual, 200.")
@@ -871,7 +882,7 @@ enum SlotValue {
     }
 
     /// The widest text a readout can show on these lenses, as it is drawn: "12,800",
-    /// "1/16000", "10,000 K", "−3.0", "±0.0", "f/1.78", "100", "n/a" or the dash.
+    /// "1/16000 s", "10,000 K", "−3.0", "±0.0", "f/1.78", "100", "n/a" or the dash.
     ///
     /// It is the widest of ``widthCandidates(for:in:)``, by ``estimatedWidth(_:)``. The readout
     /// row measures each tile with it rather than with the value in use, so no tile changes width
@@ -897,7 +908,7 @@ enum SlotValue {
     ///
     /// The ends are enough because the readouts draw digits at one width (monospaced digits), so
     /// within a range the value with the most digits is an end: the highest ISO, the shortest
-    /// shutter speed as a fraction ("1/16000"), the warmest white balance, the largest
+    /// shutter speed as a fraction ("1/16000 s"), the warmest white balance, the largest
     /// compensation. Two cases add a value that isn't an end: a long shutter speed in seconds with
     /// one decimal ("29.5 s" is wider than "30 s"), and every aperture stop. Focus shows
     /// a number whose widest is "100", and no compensation is "±0.0".

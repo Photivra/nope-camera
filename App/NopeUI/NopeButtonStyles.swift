@@ -883,7 +883,7 @@ public struct NopeButtonGallery: View {
                     }
                     flow(sideBySide: true) {
                         readout(.automatic, label: "ISO", value: "100", isOpen: false)
-                        readout(.set, label: nil, value: "1/250", isOpen: true)
+                        readout(.set, label: nil, value: "1/250 s", isOpen: true)
                     }
                 }
                 section("Pill") {

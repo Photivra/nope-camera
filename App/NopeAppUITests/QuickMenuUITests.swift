@@ -218,7 +218,7 @@ extension NopeAppUITests {
         let freeze = app.buttons["Freeze Motion (1/500 s)"]
         XCTAssertTrue(freeze.appears(timeout: 5))
         freeze.tap()
-        XCTAssertEqual(fastShutter.value as? String, "1/500")
+        XCTAssertEqual(fastShutter.value as? String, "1/500 s")
         attachQuickScreenshot("Q, tiles on")
         try audit(app)
         // Exposure is a button tile: it closes the panel and opens its dial.
