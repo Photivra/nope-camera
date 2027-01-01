@@ -4,7 +4,7 @@ import XCTest
 /// every state of the table in 26.3 shows exactly one status and at most one result, the main
 /// button's label and whether it can be used, nothing cut by the bottom edge at the default text
 /// size, the last result's chip and its sheet, the largest text size, right to left and Always On.
-/// Run them on the 40 mm, 41 mm and 49 mm Simulators.
+/// Run them on the 40 mm, 41 mm, 42 mm and 49 mm Simulators.
 extension NopeWatchUITests {
     /// One row of the table in 26.3, as a simulated phone shows it.
     struct WatchState {
