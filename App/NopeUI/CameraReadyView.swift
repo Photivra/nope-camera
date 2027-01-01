@@ -1654,16 +1654,14 @@ struct CameraReadyView: View {
             .overlay(alignment: .topTrailing) {
                 // Nothing stands above this picture (the open iPhone Duo, turned): the app's name can.
                 if !columnStatusLiesOutside {
-                    bandMark(height: columnSpaceBesidePicture + topInset + columnPictureDrop)
+                    bandMark(margin: NopeSkinLayout.bandMarkMargin(height: columnSpaceBesidePicture + topInset + columnPictureDrop))
                         .frame(height: 0, alignment: .bottom)
                 }
             }
             .overlay(alignment: .bottomLeading) {
                 // Beside Video's format line, which is centered under a picture much wider than it (iPad).
-                if columnFormatLineLiesOutside, offersPopovers, showsControls {
-                    bandMark(height: columnSpaceBesidePicture - columnPictureDrop)
-                        .frame(height: 0, alignment: .top)
-                }
+                bandMark(margin: markMarginUnderPicture)
+                    .frame(height: 0, alignment: .top)
             }
             .overlay(alignment: .bottom) {
                 if columnFormatLineLiesOutside, showsVideoReadings, !isQuickMenuOpen {
@@ -1683,12 +1681,19 @@ struct CameraReadyView: View {
             }
     }
 
+    /// The space above and under the app's name beside Video's format line, in points, or `nil` where the
+    /// name isn't there: only under a picture much wider than the line, which is centered (iPad).
+    private var markMarginUnderPicture: CGFloat? {
+        guard columnFormatLineLiesOutside, offersPopovers, showsControls else { return nil }
+        return NopeSkinLayout.bandMarkMargin(height: columnSpaceBesidePicture - columnPictureDrop)
+    }
+
     /// The app's name etched in the middle of a band of the camera's body above or under the picture, or
     /// nothing where the band is too low for it (issue #449).
     ///
-    /// - Parameter height: The band's height, in points.
-    @ViewBuilder private func bandMark(height: CGFloat) -> some View {
-        if let margin = NopeSkinLayout.bandMarkMargin(height: height) {
+    /// - Parameter margin: The space above and under it, in points, or `nil` where it has no room.
+    @ViewBuilder private func bandMark(margin: CGFloat?) -> some View {
+        if let margin {
             SkinMarkSlot(width: NopeSkinLayout.bandMarkWidth)
                 .frame(width: NopeSkinLayout.bandMarkWidth + NopeSpace.l)
                 .padding(.vertical, margin)
@@ -1738,7 +1743,8 @@ struct CameraReadyView: View {
         }
         .background {
             // The app's name etched in the free end of the row (issue #449); behind it, so nothing moves.
-            if shownPills.isEmpty {
+            // One name a screen: none here where it stands under the picture.
+            if shownPills.isEmpty, markMarginUnderPicture == nil {
                 SkinMarkSlot(width: NopeSkinLayout.columnMarkWidth)
                     .padding(.leading, columnStatusLeadingWidth)
             }

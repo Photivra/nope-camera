@@ -52,12 +52,12 @@ struct NopeSkinLayoutTests {
         let picture = CGRect(x: isRightToLeft ? 130 : 24, y: 36, width: 1040, height: 780)
         let layout = Self.layout(Self.pad, picture: picture, .beside(margin: NopeSkinLayout.columnMargin), isRightToLeft: isRightToLeft)
         #expect(layout.plate == CGRect(origin: .zero, size: Self.pad))
-        #expect(layout.grip == CGRect(x: isRightToLeft ? 0 : 1078, y: 0, width: 116, height: 834))
+        #expect(layout.grip == CGRect(x: isRightToLeft ? 0 : 1071, y: 0, width: 123, height: 834))
         #expect(layout.joins.count == 5)
         #expect(
             layout.joins.last
                 == .init(
-                    kind: .plateEdge(gapIsLast: !isRightToLeft), start: CGPoint(x: isRightToLeft ? 116 : 1078, y: 0), length: 834,
+                    kind: .plateEdge(gapIsLast: !isRightToLeft), start: CGPoint(x: isRightToLeft ? 123 : 1071, y: 0), length: 834,
                     isVertical: true))
     }
 
