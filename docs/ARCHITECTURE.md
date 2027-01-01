@@ -1462,8 +1462,8 @@ Each recording has its own `MovieLookRenderer`, so a failure never reaches the n
 recording, a frame that couldn't be drawn has the renderer's Core Image context replaced, and with it the
 Metal command queue, at most once a second (`Renewable`): Metal can refuse everything a queue is given
 after an error. `TableFrameRenderer`, which draws the viewfinder and a connected monitor through a LUT,
-does the same with its queue. That a new queue draws again after such an error is not checked on a
-device yet.
+does the same with its queue. On an iPad (9th generation) a new renderer drew again after each of the
+GPU's timeouts, and so did the old one, so that the replacement itself is what helps is not proven.
 
 With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) the movie output
 records the unmodified video at the same time. `LookRecording` joins the two: the recording has started
