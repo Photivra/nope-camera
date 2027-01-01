@@ -211,6 +211,10 @@ struct SkinDrawingTests {
         #expect(!SkinMarkSlot(width: 70).fits(69 + NopeSpace.l))
     }
 
+    @Test func theWordmarkIsNotMirroredFromRightToLeft() {
+        #expect(WordmarkShape().layoutDirectionBehavior == .fixed)
+    }
+
     @Test func theWordmarkFillsItsFrame() {
         let box = WordmarkShape().path(in: CGRect(x: 0, y: 0, width: 506, height: 155)).boundingRect
         // The brand outline's period ends 0.4 units past its 5060 wide view box.

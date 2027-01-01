@@ -19,9 +19,8 @@ enum NopeSkinControls: Equatable, Sendable {
 /// The surfaces of the camera's body and the lines where they meet.
 struct NopeSkinLayout: Equatable, Sendable {
     /// The space between the picture and the grip beside it where the picture doesn't reach the
-    /// grip, as on an iPad, in points. With 7 the shutter has 10 points to the plate's
-    /// edge and 17 to the screen's; with 14 it had 2.5 to the edge (iPad Air 11-inch Simulator, iOS 27.2).
-    /// More room would take the metal away beside the picture.
+    /// grip, as on an iPad, in points. With 7 the shutter stays clear of the plate's
+    /// edge; with 14 it had 2.5 points to it (iPad Air 11-inch Simulator, iOS 27.2). More room would take the metal away beside the picture.
     static let columnMargin: CGFloat = 7
 
     /// The width of the app's name at the end of an iPhone's format line, in points.

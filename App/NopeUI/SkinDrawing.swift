@@ -534,6 +534,10 @@ struct SkinBodyCanvas: View, Equatable {
 
 /// The app's wordmark as a shape (``WordmarkOutline``), as large as fits its frame.
 struct WordmarkShape: Shape {
+    /// The name reads the same way in every language: a shape is mirrored from right to left otherwise
+    /// (SwiftUI, `Shape.layoutDirectionBehavior`).
+    let layoutDirectionBehavior = LayoutDirectionBehavior.fixed
+
     /// Creates the shape.
     init() {}
 

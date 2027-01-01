@@ -24,7 +24,7 @@ A person who updates keeps the flat screen until they turn the look on: the app 
 - **The picture, and everything over it, stays flat**, selected controls included.
 - An iPhone held sideways is the upright screen turned, so its surfaces turn with it.
 
-Where the plate ends there is a polished line and a dark gap, 0.67 points each (two pixels at three pixels a point). Where the grip touches the picture there is a soft seam. On an iPad the plate goes on for 7 points between the picture and the grip, which leaves the shutter 10 points from the grip's edge (iPad Air 11-inch Simulator).
+Where the plate ends there is a polished line and a dark gap, 0.67 points each (two pixels at three pixels a point). Where the grip touches the picture there is a soft seam. On an iPad the plate goes on for 7 points between the picture and the grip, which keeps the shutter clear of the grip's edge.
 
 `NopeSkinLayout` works the surfaces out from the picture's frame and the place of the controls.
 
@@ -44,7 +44,7 @@ The colors are worked out from the theme (`NopeSkinPalette`), and unit tests che
 
 ## 5. The logo
 
-The wordmark is etched into the plate where a row or a band has free room, and is left out everywhere else. Nothing moves or shrinks for it, a state pill takes its place, and there is at most one on a screen. It is decoration: assistive technologies don't see it, and the contrast rules for text don't apply to it.
+The wordmark is etched into the plate where a row or a band has free room, and is left out everywhere else. Nothing moves or shrinks for it, a state pill takes its place, and there is at most one on a screen. It reads the same way in right-to-left layouts. It is decoration: assistive technologies don't see it, and the contrast rules for text don't apply to it.
 
 ## 6. Room for other skins
 
