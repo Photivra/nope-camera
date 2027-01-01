@@ -3,14 +3,15 @@ import XCTest
 /// Pictures of the app's common screens and states, one test each, for looking through a version on every
 /// kind of device. Not part of the app's tests: it lives only on a throwaway branch and is never merged.
 extension NopeAppUITests {
-    private var grabStill: [String] {
-        guard let path = ProcessInfo.processInfo.environment["NOPE_GRAB_STILL"], !path.isEmpty else { return [] }
-        return ["-NopeSimulatedViewfinderImage", path]
+    /// A picture for the simulated viewfinder: upright or held sideways, for photos (4:3) or video (16:9).
+    private func still(_ name: String) -> [String] {
+        guard let folder = ProcessInfo.processInfo.environment["NOPE_GRAB_STILLS"], !folder.isEmpty else { return [] }
+        return ["-NopeSimulatedViewfinderImage", folder + "/" + name + ".jpg"]
     }
-    private var grabWideStill: [String] {
-        guard let path = ProcessInfo.processInfo.environment["NOPE_GRAB_WIDE_STILL"], !path.isEmpty else { return [] }
-        return ["-NopeSimulatedViewfinderImage", path]
-    }
+    private var grabStill: [String] { still("photo") }
+    /// iPad and an open iPhone Duo turn the whole interface; an iPhone turns only its controls.
+    @MainActor
+    private var turnsWholeInterface: Bool { isPad || XCUIScreen.main.screenshot().image.size.width > 600 }
 
     @MainActor
     private func open(_ scenario: String, _ arguments: [String] = [], still: Bool = true) -> XCUIApplication {
@@ -20,8 +21,8 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    private func openVideo(_ arguments: [String] = [], still: Bool = true) -> XCUIApplication {
-        let app = open("manual", ["-NopeSimulatedVideo"] + arguments + (still ? grabWideStill : []), still: false)
+    private func openVideo(_ arguments: [String] = [], picture: String? = "video") -> XCUIApplication {
+        let app = open("manual", ["-NopeSimulatedVideo"] + arguments + (picture.map { still($0) } ?? []), still: false)
         let mode = app.buttons["cameraModeButton"]
         XCTAssertTrue(mode.appears(timeout: 30))
         mode.tap()
@@ -83,7 +84,7 @@ extension NopeAppUITests {
 
     @MainActor func testGrab10Camera() { let app = open("aids"); waitForTheShutter(app); grab("10-photo", app) }
     @MainActor func testGrab11Sideways() throws {
-        let app = open("aids"); waitForTheShutter(app)
+        let app = open("aids", still(turnsWholeInterface ? "photo-wide" : "photo-sideways"), still: false); waitForTheShutter(app)
         if isPad || app.windows.firstMatch.frame.width > 600 { XCUIDevice.shared.orientation = .landscapeLeft; waitForStillLayout(app, timeout: .seconds(3)) } else { try turnSideways(app) }
         grab("11-photo-sideways", app)
     }
@@ -118,7 +119,7 @@ extension NopeAppUITests {
     // MARK: Drive modes
 
     @MainActor func testGrab30Timer() {
-        let app = open("noRAW"); waitForTheShutter(app); chooseDrive(app, "Timer: 10s"); app.buttons["Take Photo"].tap()
+        let app = open("manual"); waitForTheShutter(app); chooseDrive(app, "Timer: 10s"); app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5)); grab("30-self-timer", app)
     }
     @MainActor func testGrab31Burst() {
@@ -129,7 +130,7 @@ extension NopeAppUITests {
         let app = open("manual"); waitForTheShutter(app); chooseBracket(app); grab("33-bracket", app); openBracketSettings(app); grab("34-bracket-settings", app)
     }
     @MainActor func testGrab35Interval() {
-        let app = open("noRAW"); waitForTheShutter(app); word(app, "Interval"); XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5)); grab("35-interval", app)
+        let app = open("manual"); waitForTheShutter(app); word(app, "Interval"); XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5)); grab("35-interval", app)
         app.buttons["Take Photo"].tap(); let brighten = app.buttons["Brighten Screen"]; XCTAssertTrue(brighten.appears(timeout: 20)); brighten.tap()
         XCTAssertTrue(element(app, containing: "Next photo in").appears(timeout: 15)); grab("36-interval-running", app)
     }
@@ -162,12 +163,12 @@ extension NopeAppUITests {
         XCTAssertTrue(stop.appears(timeout: 10)); stop.tap(); XCTAssertTrue(stop.waitForNonExistence(timeout: 5)); grab("53-video-saving", app)
     }
     @MainActor func testGrab54VideoSideways() {
-        let app = openVideo(); app.buttons["Record"].tap(); XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 10))
+        let app = openVideo(picture: turnsWholeInterface ? "video-wide" : "video-sideways"); app.buttons["Record"].tap(); XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft; waitForStillLayout(app, timeout: .seconds(3)); grab("54-recording-sideways", app)
     }
     @MainActor func testGrab55VideoManual() { grab("55-video-manual", openVideo(Self.manualControlsOnForShots)) }
     @MainActor func testGrab56VideoScopes() {
-        grab("56-video-waveform", openVideo(["-NopeSettings.overlays.showsWaveform", "YES", "-NopeSettings.overlays.showsVectorscope", "YES"], still: false))
+        grab("56-video-waveform", openVideo(["-NopeSettings.overlays.showsWaveform", "YES", "-NopeSettings.overlays.showsVectorscope", "YES"], picture: nil))
     }
     @MainActor func testGrab57VideoNight() {
         let app = openVideo(Self.nightModeOn); app.buttons["Record"].tap(); XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 10)); grab("57-recording-night", app)
@@ -207,7 +208,7 @@ extension NopeAppUITests {
         let app = open("photosDenied"); waitForTheShutter(app); app.buttons["Take Photo"].tap()
         XCTAssertTrue(failureBanner(app, "Photo Not Saved").appears(timeout: 10)); grab("83-photo-not-saved", app)
     }
-    @MainActor func testGrab84Storage() { let app = open("noRAW", ["-NopeSimulatedDeviceStatus", "lowStorage"]); waitForTheShutter(app); grab("84-low-storage", app) }
+    @MainActor func testGrab84Storage() { let app = open("aids", ["-NopeSimulatedDeviceStatus", "lowStorage"]); waitForTheShutter(app); grab("84-low-storage", app) }
     @MainActor func testGrab85Steady() { let app = open("dimLight"); waitForTheShutter(app); grab("85-hold-it-steady", app) }
     @MainActor func testGrab86Paused() { let app = open("aids", Self.shortIdlePause); _ = app.buttons["Take Photo"].appears(timeout: 20); Thread.sleep(forTimeInterval: 8); grab("86-camera-paused", app) }
     @MainActor func testGrab87LockScreen() { let app = open("aids", ["-NopeSimulatedLockScreenCamera"]); waitForTheShutter(app); grab("87-lock-screen-camera", app) }

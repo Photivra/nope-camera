@@ -37,10 +37,19 @@ else
   xcrun simctl ui "$udid" appearance dark
   xcrun simctl ui "$udid" content_size large
   still=$here/store/screenshots/source/viewfinder-creek.heic
+  stills=$here/stills
+  mkdir -p "$stills"
   width=$(sips -g pixelWidth "$still" | awk '/pixelWidth/{print $2}')
-  sips -s format jpeg -c $((width * 9 / 16)) "$width" "$still" --out "$here/wide.jpg" >/dev/null
-  sips -g pixelWidth -g pixelHeight "$still" "$here/wide.jpg"
-  export TEST_RUNNER_NOPE_GRAB_STILL=$still TEST_RUNNER_NOPE_GRAB_WIDE_STILL=$here/wide.jpg
+  height=$(sips -g pixelHeight "$still" | awk '/pixelHeight/{print $2}')
+  crop() { sips -s format jpeg -c "$2" "$1" "$still" --out "$stills/$3.jpg" >/dev/null; }
+  sips -s format jpeg "$still" --out "$stills/photo.jpg" >/dev/null
+  crop $((height * 9 / 16)) "$height" video
+  crop "$width" $((width * 3 / 4)) photo-wide
+  crop "$width" $((width * 9 / 16)) video-wide
+  # An iPhone held sideways keeps its interface upright, so the camera's picture lies on its side.
+  for kind in photo video; do sips -r 90 "$stills/$kind-wide.jpg" --out "$stills/$kind-sideways.jpg" >/dev/null; done
+  sips -g pixelWidth -g pixelHeight "$stills"/*.jpg
+  export TEST_RUNNER_NOPE_GRAB_STILLS=$stills
   if [[ -z $TESTS ]]; then TESTS=$(grep -oE 'testGrab[0-9A-Za-z]+' App/NopeAppUITests/ScreenGrabsUITests.swift | sort -u); fi
   for t in $TESTS; do only+=("-only-testing:NopeAppUITests/NopeAppUITests/$t"); done
 fi
