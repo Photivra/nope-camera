@@ -123,7 +123,8 @@ extension NopeAppUITests {
         let card = frames[0], stop = frames[1], words = frames[2]
         let tolerance = Self.edgeTolerance
         XCTAssertGreaterThanOrEqual(stop.width, Self.stopLeastSize.width, "\(mode): Stop's width", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(stop.height, Self.stopLeastSize.height, "\(mode): Stop's height", file: file, line: line)
+        // A hundredth of a point of rounding: a Stop 44 points high was read as 43.99997 (iPhone 13 mini).
+        XCTAssertGreaterThanOrEqual(stop.height, Self.stopLeastSize.height - 0.01, "\(mode): Stop's height", file: file, line: line)
         XCTAssertEqual(words.minX - card.minX, Self.cardPadding, accuracy: tolerance, "\(mode): leading padding", file: file, line: line)
         XCTAssertEqual(card.maxX - stop.maxX, Self.cardPadding, accuracy: tolerance, "\(mode): trailing padding", file: file, line: line)
         XCTAssertEqual(stop.midY, words.midY, accuracy: tolerance, "\(mode): Stop is centered on the text", file: file, line: line)
@@ -252,7 +253,10 @@ extension NopeAppUITests {
                 // Four short words need far less than the card's width: the capsule no longer
                 // takes the stack's width (1.1.0 left empty space at both ends).
                 XCTAssertLessThan(strip.width, card.width - 2 * 8, "\(context): the capsule fits its words")
-                XCTAssertEqual(strip.minY - card.maxY, 12, accuracy: tolerance, "\(context): 12 points between card and switch")
+                // Where there is space under the picture the switch hangs there, 8 points below its edge, and
+                // the card stays 8 points above it; on the picture the two are 12 points apart.
+                let hangs = strip.minY >= picture.maxY
+                XCTAssertEqual(strip.minY - card.maxY, hangs ? 16 : 12, accuracy: tolerance, "\(context): the gap between card and switch, \(hangs ? "under" : "on") the picture")
                 XCTAssertLessThanOrEqual(card.width, 480 + tolerance, "\(context): at most 480 points wide")
             } else {
                 XCTAssertEqual(card.minX - picture.minX, 8, accuracy: tolerance, "the picture's width less 8 points: leading")

@@ -52,7 +52,63 @@ extension NopeAppUITests {
         return Self.controlNames.compactMap { name in
             let button = app.buttons[name].firstMatch
             guard button.exists, !button.frame.isEmpty, window.intersects(button.frame) else { return nil }
-            return (name, button.frame)
+            // The manual controls slide under Manual Tools where the row is wider than the picture, as on
+            // a 375-point iPhone; the accessibility tree reports the whole control. What counts is what shows.
+            guard Self.slidingControls.contains(name) else { return (name, button.frame) }
+            guard let frame = shownPart(app, of: button.frame) else { return nil }
+            return (name, frame)
+        }
+    }
+
+    /// The manual controls, which slide as one row beside Manual Tools.
+    private static let slidingControls = ["ISO", "Shutter", "Aperture", "Exposure Compensation", "Focus", "White Balance"]
+
+    /// `ManualControlRow.fade`: how far the row fades beside Manual Tools.
+    private static let rowFade: CGFloat = 26
+
+    /// The part of a manual control's frame that isn't under Manual Tools, which stays at the row's end, or
+    /// `nil` when it is wholly past it. The row runs along x; upright-held frames of an iPhone on its side
+    /// run along y.
+    @MainActor
+    private func shownPart(_ app: XCUIApplication, of frame: CGRect) -> CGRect? {
+        let tools = app.buttons["manualRowManualTools"].firstMatch
+        guard tools.exists else { return frame }
+        let end = tools.frame, first = app.buttons["ISO"].firstMatch.frame
+        var shown = frame
+        if abs(first.midY - end.midY) < end.height / 2 {
+            if first.midX < end.midX {
+                shown.size.width = min(frame.maxX, end.minX) - frame.minX
+            } else {
+                shown.origin.x = max(frame.minX, end.maxX)
+                shown.size.width = frame.maxX - shown.minX
+            }
+        } else if first.midY < end.midY {
+            shown.size.height = min(frame.maxY, end.minY) - frame.minY
+        } else {
+            shown.origin.y = max(frame.minY, end.maxY)
+            shown.size.height = frame.maxY - shown.minY
+        }
+        // `CGRect.width` is never negative, so the size itself tells whether anything is left.
+        return shown.size.width > 0 && shown.size.height > 0 ? shown : nil
+    }
+
+    /// Slides the row of manual controls until a control is whole and clear of the fade beside Manual Tools.
+    @MainActor
+    private func slideIntoView(_ app: XCUIApplication, _ tile: XCUIElement) {
+        let tools = app.buttons["manualRowManualTools"].firstMatch
+        guard tools.exists, tile.exists else { return }
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<4 {
+            let end = tools.frame, frame = tile.frame
+            let isAtRight = end.midX > window.midX
+            let area = isAtRight
+                ? CGRect(x: window.minX, y: 0, width: end.minX - Self.rowFade - window.minX, height: window.maxY)
+                : CGRect(x: end.maxX + Self.rowFade, y: 0, width: window.maxX - end.maxX - Self.rowFade, height: window.maxY)
+            guard !area.contains(frame) else { return }
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: area.midX, dy: end.midY))
+            let shift = max(-area.width / 3, min(area.width / 3, area.midX - frame.midX))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: shift, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            settle()
         }
     }
 
@@ -741,6 +797,7 @@ extension NopeAppUITests {
         var measured = 0
         for name in Self.readouts {
             let tile = app.buttons[name].firstMatch
+            slideIntoView(app, tile)
             guard tile.exists, !tile.frame.isEmpty, app.windows.firstMatch.frame.contains(tile.frame) else { continue }
             let frame = tile.frame
             guard let shot = pixels(app, in: frame, "\(context): \(name)") else {
