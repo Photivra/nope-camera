@@ -91,17 +91,16 @@ final class NopeAppUITests: XCTestCase {
     /// predicate that queries the app from inside the waiter stalled the test runner on CI.
     @MainActor
     func rotate(_ app: XCUIApplication, to orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        // From one landscape to the other an iPad's window keeps its shape, so nothing shows that the turn
+        // has begun: after a fixed wait of half a second a tap still landed where Q had been before it
+        // (iPad Pro 13-inch Simulator, two test runs at once). By way of portrait each turn has a shape
+        // to wait for.
         let previous = XCUIDevice.shared.orientation
+        if isPad, previous.isLandscape, orientation.isLandscape, previous != orientation {
+            rotate(app, to: .portrait, file: file, line: line)
+        }
         XCUIDevice.shared.orientation = orientation
         if isPad {
-            // From one landscape to the other the window keeps its shape, so nothing below shows
-            // that the turn has begun: two equal readings taken before it passed for a still
-            // layout, and the frames were read mid-turn.
-            if previous.isLandscape, orientation.isLandscape, previous != orientation {
-                // Fixed wait: the layout is the same before and after this turn, so there is no
-                // condition that shows it has begun.
-                Thread.sleep(forTimeInterval: 0.5)
-            }
             let window = app.windows.firstMatch
             let shaped = waitUntil(timeout: .seconds(10)) {
                 let frame = window.frame
