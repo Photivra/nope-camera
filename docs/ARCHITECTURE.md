@@ -1449,9 +1449,17 @@ plan's data rate, once. The microphone's sound comes from the level meter's outp
 to `AVFoundationCaptureBackend`, because `NopeCapture` doesn't import Core Image.
 
 A frame that comes while the encoder or the GPU is busy is left out. After a second without a frame that
-could be drawn, or when the storage is nearly full, the recording ends and what there is is saved. How
+could be drawn (a second's worth of frames, or the second frame in a row when the GPU takes that long to
+give up on them), or when the storage is nearly full, the recording ends and what there is is saved. How
 many frames a second an iPhone draws, and how warm it gets, is not measured yet (VS8 of
 docs/plans/1.3.0.md).
+
+Each recording has its own `MovieLookRenderer`, so a failure never reaches the next one. Within a
+recording, a frame that couldn't be drawn has the renderer's Core Image context replaced, and with it the
+Metal command queue, at most once a second (`Renewable`): Metal can refuse everything a queue is given
+after an error. `TableFrameRenderer`, which draws the viewfinder and a connected monitor through a LUT,
+does the same with its queue. That a new queue draws again after such an error is not checked on a
+device yet.
 
 With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) the movie output
 records the unmodified video at the same time. `LookRecording` joins the two: the recording has started

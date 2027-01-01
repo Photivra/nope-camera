@@ -23,11 +23,12 @@ struct LookMovieWriterTests {
     static func writer(
         _ url: URL, settings: [String: Any] = videoSettings, hasSound: Bool = false, soundSettings: [[String: Any]] = [soundSettings],
         rate: VideoFrameRate = 30, rotation: Double = 0, metadata: [MovieMetadataItem] = [], render: @escaping MovieFrameRenderer = Movies.whiten,
-        freeBytes: @escaping () -> Int64? = { nil }, prepare: (AVAssetWriter) -> Void = { _ in }
+        freeBytes: @escaping () -> Int64? = { nil }, now: @escaping () -> Double = { 0 },
+        prepare: (AVAssetWriter) -> Void = { _ in }
     ) -> LookMovieWriter? {
         LookMovieWriter(
             url, render: render, settings: settings, soundSettings: hasSound ? soundSettings : [], frameRate: rate, rotation: rotation,
-            metadata: metadata, freeBytes: freeBytes, prepare: prepare)
+            metadata: metadata, freeBytes: freeBytes, now: now, prepare: prepare)
     }
 
     static func finish(_ writer: LookMovieWriter, end: RecordingEnd? = nil) async -> Result<RecordedMovie, RecordingError> {
@@ -272,6 +273,46 @@ struct LookMovieWriterTests {
         let movie = try await Self.finish(writer, end: .cameraStopped).get()
         #expect(movie.systemEnd == .cameraStopped)
         #expect(try await TimeLapseWriterTests.times(url, rate: 3) == [0])
+    }
+
+    /// The GPU may need seconds to give up on a frame. One such frame is left out and the next is tried; a
+    /// second in a row ends the recording, long before a second's worth of frames has failed.
+    @Test func framesThatFailSlowlyEndTheRecordingByTheirTime() async throws {
+        let url = Movies.newFile(), time = Mutex(0.0), isStuck = Mutex(false)
+        defer { try? FileManager.default.removeItem(at: url) }
+        // Made outside the macro, which can't take the closures.
+        let made = Self.writer(
+            url,
+            render: { _, _ in
+                guard isStuck.withLock({ $0 }) else { return }
+                time.withLock { $0 += 5 }
+                throw SystemMovieRewriter.Failure.refused
+            }, now: { time.withLock { $0 } })
+        let writer = try #require(made)
+        /// Appends a frame once the encoder is ready, and says what became of the drawing.
+        func fail(_ seconds: Double) async throws -> FrameStep {
+            let before = time.withLock { $0 }
+            while true {
+                let step = writer.append(try TimeLapseWriterTests.frame(at: seconds))
+                if time.withLock({ $0 }) > before { return step }
+                try await Task.sleep(for: .milliseconds(1))
+            }
+        }
+        #expect(try await Self.append(0, to: writer) == .written)
+        isStuck.withLock { $0 = true }
+        #expect(try await fail(1.0 / 30) == .skipped)
+        // It recovers: the failures in a row start again.
+        isStuck.withLock { $0 = false }
+        #expect(try await Self.append(5, to: writer) == .written)
+        isStuck.withLock { $0 = true }
+        #expect(try await fail(5.1) == .skipped)
+        // A pause doesn't count as time without a drawn frame.
+        writer.pause()
+        time.withLock { $0 += 60 }
+        writer.resume()
+        #expect(try await fail(70) == .skipped)
+        #expect(try await fail(75) == .full(.cameraStopped))
+        #expect(try await Self.finish(writer, end: .cameraStopped).get().systemEnd == .cameraStopped)
     }
 
     /// The free space is read once a second.

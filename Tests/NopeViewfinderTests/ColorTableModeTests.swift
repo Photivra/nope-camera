@@ -504,6 +504,35 @@ struct ColorTableModeTests {
         renderer.receive(frame)
     }
 
+    /// A frame the GPU gave up on has the next ones drawn with a new command queue; one that was drawn,
+    /// and a late failure of the old queue, change nothing.
+    @Test func aFailedFrameRenewsWhatTheNextAreDrawnWith() throws {
+        let view = TableFrameView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+        let renderer = try #require(TableFrameRenderer(layer: view.metalLayer))
+        let later = ProcessInfo.processInfo.systemUptime + 10
+        renderer.frameEnded(0, hasFailed: false, at: later)
+        #expect(renderer.drawerNumber == 0)
+        renderer.frameEnded(0, hasFailed: true, at: later)
+        #expect(renderer.drawerNumber == 1)
+        renderer.frameEnded(0, hasFailed: true, at: later + 10)
+        #expect(renderer.drawerNumber == 1)
+        // The new one takes frames.
+        renderer.setTable(try identityTable(), input: .displayedColor)
+        renderer.setDrawableSize(CGSize(width: 20, height: 10))
+        renderer.receive(try testFrame())
+        #expect(renderer.drawerNumber == 1)
+    }
+
+    /// Metal's own word on a command buffer is what counts: one that completed is no failure.
+    @Test func aCompletedCommandBufferIsNoFailure() throws {
+        let renderer = try #require(TableFrameRenderer(layer: TableFrameView().metalLayer))
+        let buffer = try #require(renderer.layer.device?.makeCommandQueue()?.makeCommandBuffer())
+        buffer.commit()
+        buffer.waitUntilCompleted()
+        renderer.completion(of: 0)(buffer)
+        #expect(buffer.status == .completed && renderer.drawerNumber == 0)
+    }
+
     /// The table's data is built when it is first needed, not when it is set, and is then kept
     /// (issue #405).
     @Test func theRendererBuildsATablesDataOnce() throws {
