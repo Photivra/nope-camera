@@ -25,7 +25,7 @@ CRYPTOGRAPHICALLY SIGNED, IF YOU CHOOSE
 • Editing or converting the file removes or breaks the signature. To keep it, share the original file.
 
 VIDEO, LABELED FOR WHAT IT IS
-• Choose from the video formats your device records, listed least processed first. Each one says what the camera still does to it.
+• Choose from the formats your device records, from ProRes RAW and Apple Log, where available, to HEVC on every lens. Standard video is marked Processed, and the Honesty screen says what the camera still does to each kind.
 • Stabilization is off unless you turn it on. Video HDR stays off, and the app never merges frames.
 • The app adds no effects to the sound. Turn Sound off to record none.
 • Videos follow the same switches as photos: optional details are removed by default, and location is off.

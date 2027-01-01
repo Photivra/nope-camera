@@ -1,6 +1,6 @@
 # Photivra Nope Camera privacy policy
 
-Effective date: 2026-12-29. Last updated: 2026-12-29. App version: 1.2.0.
+Effective date: 2027-01-01. Last updated: 2027-01-01. App version: 1.2.0.
 
 This policy covers the Photivra Nope Camera app for iPhone and iPad, and its Apple Watch app, published by
 Shackelford Creative, LLC. It doesn't cover photivra.com or other Photivra products, which have their own policies.
@@ -38,8 +38,9 @@ The app doesn't sync or send any of this:
   there when the recording ends, or to a drive if you choose one. The app stores no copy of either. It
   keeps small previews of recent photos and videos in memory until it goes to the background.
 - **Files on a drive.** A photo or video you save to an external drive is only there, not in Photos;
-  while the drive isn't connected, it goes to Photos. The app can use only the files it saves, and
-  can't list or read anything else on the drive. It doesn't encrypt them, so anyone who has the drive
+  while the drive isn't connected, it goes to Photos. The app sees the
+  drive's name and free space, and checks whether a file name is taken. It doesn't open or list your
+  other files. It doesn't encrypt the files it saves, so anyone who has the drive
   may be able to open them. If the drive is removed, or the app is closed, before a video is saved, an
   unfinished file can stay on the drive. The app hasn't checked that file, so it may hold details you
   turned off, and the app can't delete it. With Clip Names on, the camera letter, reel, scene and take
@@ -48,8 +49,8 @@ The app doesn't sync or send any of this:
 - **Details of your last photo or video.** The app keeps them in memory, to show you, until it quits.
 - **Your settings and presets.** They are in the app's own storage and your device backups. They
   include an identifier of the microphone and of the drive you choose, so that the app can use them
-  again; these are never written into a file. A preset or scene name you type goes through the keyboard
-  you use, as any typing does.
+  again; these are never written into a file. What you type, such as a preset or scene name or your
+  Copyright Line, goes through the keyboard you use, as any typing does.
 - **Your LUTs.** The app reads a .cube file only when you pick it or open it in the app. It
   checks the file and keeps it, with its name and switches, in its own storage and your device
   backups. A backup you export is saved where you choose.
@@ -80,10 +81,19 @@ You can change each permission at any time in Settings.
 
 ## What's written into your photos and videos
 
-By default the app removes every optional detail and adds no signature. A file keeps only what it
-needs to open and to display or play correctly, such as its size, color data and orientation. The same
-switches cover photos and videos. You turn on other details one switch at a time, such as the date and time, the camera and lens model, or your location.
-The app explains each one, and `docs/PRIVACY.md` in the public source code lists every item.
+By default the app removes the optional details it knows, such as the date and time, the camera and
+lens model and your location, and adds no signature. A file keeps what it needs to open and to display
+or play correctly, such as its size, color data and orientation. A RAW file also keeps a small preview
+picture, unless you turn that off. The same switches cover photos and videos, and you turn on other
+details one switch at a time.
+
+If iOS writes an entry the app doesn't recognize, the app keeps it in the file and marks it "Not
+recognized" in What's in This Photo or What's in This Video. Such an entry could hold something that
+links your files to each other or to your device. Unless you turn the note off, the app tells you once
+for each new entry. If an entry you turned off can't be removed from a video, the app asks whether to
+keep the video.
+
+The app explains each switch, and `docs/PRIVACY.md` in the public source code lists every item.
 
 The app never writes serial numbers into your photos or videos. It writes no unique image IDs unless you turn
 on Maker Notes: Apple's maker notes hold IDs for each photo, which can link your photos.

@@ -12,7 +12,7 @@
       "show": ["Signing is off", "Every file is signed", "Anyone can check", "A signature is not proof"],
       "setApart": {"starts": "A signature is not proof", "label": "signedNote"}},
     "VIDEO, LABELED FOR WHAT IT IS": {"id": "video", "headline": "videoHeadline", "link": "videoLink",
-      "show": ["Choose from the video formats", "Stabilization is off", "The app adds no effects"]},
+      "show": ["Choose from the formats", "Stabilization is off", "The app adds no effects"]},
     "HONEST ABOUT THE LIMITS": {"id": "limits", "headline": "limitsHeadline", "lede": "limitsLede", "link": "limitsLink", "figure": 3,
       "show": ["The Honesty screen says"]},
     "MORE WAYS TO SHOOT": {"id": "more", "headline": "moreHeadline", "link": "moreLink", "figure": 6, "captured": true}
