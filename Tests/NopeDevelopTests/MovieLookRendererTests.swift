@@ -1,6 +1,7 @@
 import CoreImage
 import CoreVideo
 import NopeCore
+import Synchronization
 import Testing
 
 @testable import NopeDevelop
@@ -107,6 +108,37 @@ struct MovieLookRendererTests {
         let own = try #require(CGColorSpace(name: CGColorSpace.displayP3))
         #expect(MovieLookRenderer.colorSpace(own) == own)
         #expect(MovieLookRenderer.colorSpace(nil)?.name == CGColorSpace.itur_709)
+    }
+
+    /// A GPU that refuses everything given to one context from some frame on.
+    private final class Refusals: Sendable {
+        /// The contexts the frames were drawn with, in order, and the time.
+        let state = Mutex<(contexts: [ObjectIdentifier], refused: ObjectIdentifier?, time: Double)>(([], nil, 0))
+    }
+
+    /// One frame that can't be drawn doesn't end the look for the rest of the recording: the context it was
+    /// drawn with is replaced, and the next frame is drawn. With the old one kept, every later frame failed.
+    @Test func aFailedFrameDoesNotSpoilTheNext() throws {
+        let gpu = Refusals()
+        let renderer = MovieLookRenderer(
+            look: .none,
+            drawing: { context, _, _ in
+                let isRefused = gpu.state.withLock { state in
+                    state.contexts.append(ObjectIdentifier(context))
+                    return state.refused == ObjectIdentifier(context)
+                }
+                if isRefused { throw MovieLookRenderer.Failure.notDrawn }
+            }, now: { gpu.state.withLock { $0.time } })
+        let frame = try Self.frame(luma: 300), target = try Self.frame(luma: 100)
+        try renderer.render(frame, into: target)
+        try renderer.render(frame, into: target)
+        // From here on the GPU refuses what the first context is given.
+        gpu.state.withLock { $0.refused = $0.contexts[0]; $0.time = 5 }
+        #expect(throws: MovieLookRenderer.Failure.notDrawn) { try renderer.render(frame, into: target) }
+        try renderer.render(frame, into: target)
+        try renderer.render(frame, into: target)
+        let contexts = gpu.state.withLock { $0.contexts }
+        #expect(contexts.count == 5 && Set(contexts[0...2]).count == 1 && contexts[3] != contexts[0] && contexts[4] == contexts[3])
     }
 
     @Test func aFrameOfWhichNothingWasDrawnIsAnError() throws {

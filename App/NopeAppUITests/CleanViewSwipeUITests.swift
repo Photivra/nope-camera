@@ -54,9 +54,10 @@ extension NopeAppUITests {
             let window = app.windows.firstMatch.frame
             // 30 points below the picture: closer, SwiftUI's hit test for a finger can still give
             // the touch to the picture, whose own swipe would then be measured (seen 8 points
-            // below it on the iPad Air 11-inch Simulator). The swipe down must end on screen.
+            // below it on the iPad Air 11-inch Simulator). The swipe down must end on screen. Near the
+            // picture's leading side: in its middle lies the drive strip, whose touches are its own.
             if window.maxY - picture.maxY >= 30 + 72 {
-                return CGPoint(x: picture.midX, y: picture.maxY + 30)
+                return CGPoint(x: picture.minX + 40, y: picture.maxY + 30)
             }
             return CGPoint(x: shutter.midX, y: shutter.maxY + 8)
         }

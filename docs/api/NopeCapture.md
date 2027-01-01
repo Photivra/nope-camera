@@ -4734,7 +4734,9 @@ Draws a frame of the camera, where there is a look, and writes it.
 
 The recording ends when there is little room left, as a time-lapse does
 (``TimeLapseWriter/reservedBytes``), and when no frame could be drawn for a second: what was
-recorded until then is kept.
+recorded until then is kept. The GPU may take seconds to give up on a frame (about 5 on an A13 in a
+speed test), so the time counts as well as the frames; the one after it is still tried, because the
+renderer may recover.
 
 - Parameter frame: The frame.
 - Returns: What became of it.
@@ -4766,12 +4768,12 @@ Completes the file, where the last frame ends.
   - end: Why the camera ended it by itself, or `nil` when it was asked to stop.
   - finished: Called once on a queue of AVFoundation's, or at once when there is no recording.
 
-## `LookMovieWriter/init(_:render:settings:soundSettings:frameRate:rotation:metadata:freeBytes:prepare:)`
+## `LookMovieWriter/init(_:render:settings:soundSettings:frameRate:rotation:metadata:freeBytes:now:prepare:)`
 
 internal, declared in `Sources/NopeCapture/LookMovieWriter.swift`
 
 ```swift
-init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?, prepare: (AVAssetWriter) -> Void = { _ in })
+init?(_ url: URL, render: @escaping MovieFrameRenderer, settings: [String : Any], soundSettings: [[String : Any]], frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?, now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }, prepare: (AVAssetWriter) -> Void = { _ in })
 ```
 
 Starts the file.
@@ -4787,6 +4789,7 @@ Starts the file.
   - rotation: How far the picture is turned to be upright, in degrees clockwise.
   - metadata: The items to write into the file.
   - freeBytes: Reads the free space, in bytes; asked for about once a second.
+  - now: Reads the time, in seconds, on a clock that only goes forward. Defaults to the system's.
   - prepare: Called once with the writer, set up and not yet started, to set what only the
     device knows: whether the file goes to Pro Video Storage. Defaults to nothing.
 - Returns: `nil` when AVFoundation refuses any of it.

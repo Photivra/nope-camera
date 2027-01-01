@@ -1,20 +1,30 @@
 # Design figures against the app, 1.3.0
 
-Issue 254: each figure in `docs/design/` shows the app as it is, or is marked as superseded. This file is the list. First made 2026-12-20 for 1.2.0; brought up to date 2026-12-24 for 1.3.0, which is in development.
+Issue 254: each figure in `docs/design/` shows the app as it is, or is marked as superseded. This file is the list. First made 2026-12-20 for 1.2.0; brought up to date 2026-12-24 for 1.3.0, which is in development. On 2027-01-01, 77 more figures were marked as superseded ("Marked on 2027-01-01", below).
 
 ## Result
 
 | | Figures |
 | --- | --- |
 | In the set | 512 |
-| Redrawn for 1.3.0 | 195 |
+| Redrawn for 1.3.0 | 119 |
 | Simulator screenshot, added or replaced for 1.3.0 | 15 |
-| Match without a change | 31 |
-| Superseded | 271 |
+| Match without a change | 30 |
+| Superseded | 348 |
 
-- **Redrawn.** Every figure with the camera's control rows, except at the largest text size: on iPhone (upright, sideways, small and large), iPad and iPhone Duo. 1.3.0 changes the lens row for photos too: Manual Controls shows the letter A or M, the lenses are centered, and the Photo and Video button is at the end. On iPad and the inner display of the iPhone Duo that button is above Switch Camera, and Q, the shutter and Last Photo are together in the middle of the column. The drive strip has no Astro word, and the Q panel has the Light Meter and Appearance tiles. The Photo and Video button is dimmed during a series, a burst and while a photo is being taken.
+- **Redrawn.** On 2026-12-24, every figure with the camera's control rows, except at the largest text size: on iPhone (upright, sideways, small and large), iPad and iPhone Duo. 1.3.0 changes the lens row for photos too: Manual Controls shows the letter A or M, the lenses are centered, and the Photo and Video button is at the end. On iPad and the inner display of the iPhone Duo that button is above Switch Camera, and Q, the shutter and Last Photo are together in the middle of the column. The drive strip has no Astro word, and the Q panel has the Light Meter and Appearance tiles. The Photo and Video button is dimmed during a series, a burst and while a photo is being taken.
 - **Screenshots.** Appearance and the Light Meter had no figure; they are in [appearance-light-meter.html](appearance-light-meter.html). Three Quick Start pages are replaced.
 - **Superseded.** Settings and its pages, the sheets, the viewer, What's in This Photo, the launch screen options, the App Store and site pages, and the states no screenshot shows. They stay as a record of the design. Each one says so on its own page and in the gallery that shows it; the pictures of the site's pages say so in the gallery only. In some, the camera behind a sheet is redrawn and only the sheet is superseded.
+
+## Marked on 2027-01-01
+
+Three later changes in 1.3.0 made 77 figures differ from the app. They are marked, not redrawn:
+
+- The manual controls and their dials (#442). Their design is [manual-controls-1.3.md](manual-controls-1.3.md).
+- Manual Controls is a round A or M wherever the controls stand beside the picture: on iPad and on the inner display of the iPhone Duo (#439).
+- Show Controls, in clean view, is a round C (#439).
+
+They were found by what each mockup draws. The other camera figures were not compared again: #439 also shares the space between the rows evenly, and C, A and M are now as large and bold as Q, so places and sizes in them can differ from the app's.
 
 ## What the figures were checked against
 
@@ -63,7 +73,7 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `bracket-focus-details` | iPhone | Superseded | Text has the short name "nope." where the app's texts use the full name. |
 | `bracket-focus-done` | iPhone | Redrawn, 1.3.0 |  |
 | `bracket-focus-idle` | iPhone | Redrawn, 1.3.0 |  |
-| `bracket-focus-ipad` | iPad | Redrawn, 1.3.0 |  |
+| `bracket-focus-ipad` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `bracket-focus-ipad-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `bracket-focus-largest` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `bracket-focus-lens-without` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
@@ -71,7 +81,7 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `bracket-focus-paused` | iPhone | Redrawn, 1.3.0 |  |
 | `bracket-focus-rtl` | iPhone | Redrawn, 1.3.0 |  |
 | `bracket-focus-running` | iPhone | Redrawn, 1.3.0 |  |
-| `bracket-focus-set-nearest` | iPhone | Redrawn, 1.3.0 |  |
+| `bracket-focus-set-nearest` | iPhone | Superseded | The dial is redesigned (#442). |
 | `bracket-focus-settings` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `bracket-focus-settings-night` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `bracket-focus-sideways` | iPhone | Redrawn, 1.3.0 |  |
@@ -79,8 +89,8 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `bracket-focus-viewer` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `bracket-idle` | iPhone | Redrawn, 1.3.0 |  |
 | `bracket-idle-delay` | iPhone | Redrawn, 1.3.0 |  |
-| `bracket-idle-manual` | iPhone | Redrawn, 1.3.0 |  |
-| `bracket-ipad-idle` | iPad | Redrawn, 1.3.0 |  |
+| `bracket-idle-manual` | iPhone | Superseded | The manual controls are redesigned (#442). |
+| `bracket-ipad-idle` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `bracket-ipad-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `bracket-largest` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `bracket-lens-without` | iPhone | Redrawn, 1.3.0 |  |
@@ -105,9 +115,9 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `burst-holding-no-buffer` | iPhone | Redrawn, 1.3.0 |  |
 | `burst-idle` | iPhone | Redrawn, 1.3.0 |  |
 | `burst-idle-slow` | iPhone | Redrawn, 1.3.0 |  |
-| `burst-ipad-holding` | iPad | Redrawn, 1.3.0 |  |
-| `burst-ipad-idle` | iPad | Redrawn, 1.3.0 |  |
-| `burst-ipad-summary` | iPad | Redrawn, 1.3.0 |  |
+| `burst-ipad-holding` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `burst-ipad-idle` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `burst-ipad-summary` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `burst-largest` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `burst-largest-idle` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `burst-latched` | iPhone | Redrawn, 1.3.0 |  |
@@ -123,12 +133,12 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `burst-summary` | iPhone | Redrawn, 1.3.0 |  |
 | `burst-voiceover` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-auto` | iPhone | Redrawn, 1.3.0 |  |
-| `camera-bright` | iPhone | Redrawn, 1.3.0 |  |
+| `camera-bright` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `camera-capturing` | iPhone | Redrawn, 1.3.0 |  |
-| `camera-clean` | iPhone | Matches | Redrawn for 1.2.0; the hidden controls include the Photo and Video button. |
+| `camera-clean` | iPhone | Superseded | Show Controls is a round C (#439). |
 | `camera-closeup` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-denied` | iPhone | Superseded | Text has the short name "nope." where the app's texts use the full name. |
-| `camera-exposure` | iPhone | Redrawn, 1.3.0 |  |
+| `camera-exposure` | iPhone | Superseded | The dial is redesigned (#442). |
 | `camera-failure` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-failure-photos` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-first-photo` | iPhone | Redrawn, 1.3.0 |  |
@@ -136,10 +146,10 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `camera-focus-lock` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-front` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-light` | iPhone | Redrawn, 1.3.0 |  |
-| `camera-manual` | iPhone | Redrawn, 1.3.0 |  |
+| `camera-manual` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `camera-night` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-night-redvf` | iPhone | Redrawn, 1.3.0 |  |
-| `camera-overlays` | iPhone | Redrawn, 1.3.0 |  |
+| `camera-overlays` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `camera-paused` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-pills` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-processed` | iPhone | Redrawn, 1.3.0 |  |
@@ -156,7 +166,7 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `dim-after-never` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `dim-after-night` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `dim-after-row` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
-| `drive-astro` | iPhone | Redrawn, 1.3.0 |  |
+| `drive-astro` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `drive-astro-countdown` | iPhone | Redrawn, 1.3.0 |  |
 | `drive-astro-paused` | iPhone | Redrawn, 1.3.0 |  |
 | `drive-astro-running` | iPhone | Redrawn, 1.3.0 |  |
@@ -169,37 +179,37 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `drive-timer` | iPhone | Redrawn, 1.3.0 |  |
 | `drive-timer-menu` | iPhone | Superseded | The selected word opens the Self-Timer sheet; there is no menu. |
 | `drive-timer-running` | iPhone | Redrawn, 1.3.0 |  |
-| `duo-fold-astro` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-fold-camera` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-fold-astro` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `duo-fold-camera` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `duo-fold-compare` | iPhone Duo | Superseded | Camera rows are the 1.0.0 drawing; sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
-| `duo-fold-dial` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-fold-dial` | iPhone Duo | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
 | `duo-fold-first-run` | iPhone Duo | Superseded | Camera rows are the 1.0.0 drawing; text has the short name "nope." where the app's texts use the full name. |
 | `duo-fold-format` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `duo-fold-interval` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-fold-interval` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `duo-fold-permission` | iPhone Duo | Superseded | Camera rows are the 1.0.0 drawing; text has the short name "nope." where the app's texts use the full name. |
 | `duo-fold-photo-details` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `duo-fold-q` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-fold-q` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `duo-fold-settings-fold` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `duo-fold-settings-unfold` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `duo-fold-timer` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-fold-timer` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `duo-fold-viewer` | iPhone Duo | Superseded | Camera rows are the 1.0.0 drawing. |
-| `duo-half-open` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-inner` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-inner-astro` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-half-open` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `duo-inner` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `duo-inner-astro` | iPhone Duo | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
 | `duo-inner-ax` | iPhone Duo | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `duo-inner-format` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `duo-inner-interval-running` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-inner-manual` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-inner-interval-running` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `duo-inner-manual` | iPhone Duo | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
 | `duo-inner-photo-details` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `duo-inner-q` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-inner-rtl` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-inner-q` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `duo-inner-rtl` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `duo-inner-settings` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `duo-inner-turned` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-inner-turned-q` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-inner-turned` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `duo-inner-turned-q` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `duo-inner-viewer` | iPhone Duo | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `duo-live-activity-closed` | iPhone Duo | Superseded | Camera rows are the 1.0.0 drawing. |
 | `duo-outer-auto` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `duo-outer-manual` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `duo-outer-manual` | iPhone Duo | Superseded | The manual controls are redesigned (#442). |
 | `duo-outer-q` | iPhone Duo | Redrawn, 1.3.0 |  |
 | `duo-outer-settings` | iPhone Duo | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `example-about` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
@@ -211,7 +221,7 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `feedback-focus-tap-night` | iPhone | Redrawn, 1.3.0 |  |
 | `feedback-honesty` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `feedback-photos-button` | iPhone | Redrawn, 1.3.0 |  |
-| `feedback-photos-button-ipad` | iPad | Redrawn, 1.3.0 |  |
+| `feedback-photos-button-ipad` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `feedback-photos-button-lock` | iPhone | Redrawn, 1.3.0 |  |
 | `feedback-photos-button-night` | iPhone | Redrawn, 1.3.0 |  |
 | `feedback-steady-hint` | iPhone | Redrawn, 1.3.0 |  |
@@ -240,64 +250,64 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `guide-settings-row` | iPhone | Superseded | The text of the Live Activity row above it has changed. |
 | `interval-start-behind` | iPhone | Redrawn, 1.3.0 |  |
 | `interval-start-settings` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn. |
-| `ipad-astro` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-astro-countdown` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-astro-paused` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-astro-running` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-astro` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-astro-countdown` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-astro-paused` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-astro-running` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-astro-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `ipad-auto` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-auto` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-ax-camera` | iPad | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `ipad-ax-q` | iPad | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `ipad-ax-settings` | iPad | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `ipad-camera-denied` | iPad | Superseded | Text has the short name "nope." where the app's texts use the full name. |
 | `ipad-camera-unavailable` | iPad | Superseded | Text has the short name "nope." where the app's texts use the full name. |
-| `ipad-capturing` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-clean` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-closeup` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-capturing` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-clean` | iPad | Superseded | Show Controls is a round C (#439). |
+| `ipad-closeup` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-compare` | iPad | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
-| `ipad-dial-focus` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-dial-wb` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-exposure` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-failure` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-dial-focus` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-dial-wb` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-exposure` | iPad | Superseded | The dial is redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-failure` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-first-run` | iPad | Superseded | Text has the short name "nope." where the app's texts use the full name. |
-| `ipad-focus-lock` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-focus-lock` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-format` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `ipad-front` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-interval` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-interval-dimmed` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-interval-paused` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-interval-running` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-front` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-interval` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-interval-dimmed` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-interval-paused` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-interval-running` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-interval-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-live-activity` | iPad | Superseded | No screenshot of this state to redraw it from; not compared. |
-| `ipad-manual` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-manual` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-more-menu` | iPad | Superseded | The last button of the readout row opens the Manual Tools sheet; there is no menu. |
-| `ipad-night` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-paused` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-night` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-paused` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-permission-camera` | iPad | Superseded | Text has the short name "nope." where the app's texts use the full name. |
 | `ipad-permission-location` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `ipad-permission-photos` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-permission-photos` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-photo-details` | iPad | Superseded | Text has the short name "nope." where the app's texts use the full name. |
-| `ipad-pills` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-portrait-auto` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-portrait-manual` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-portrait-q` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-pills` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-portrait-auto` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-portrait-manual` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-portrait-q` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-portrait-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-preset-delete` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-preset-save` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-presets` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-presets-light` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-pro-tools` | iPad | Superseded | "Pro Tools" is named Manual Tools in the app; sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn. |
-| `ipad-processed` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-processed-hidden` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-processed` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-processed-hidden` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-processing-note` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `ipad-q` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-q-manual` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-q-menu` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-q-night` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-rtl` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-rtl-q` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-q` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-q-manual` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-q-menu` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-q-night` | iPad | Superseded | The manual controls are redesigned (#442). Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-rtl` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-rtl-q` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-rtl-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `ipad-saved-signed` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-saved-signed` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-settings-light` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-settings-night` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
@@ -312,8 +322,8 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `ipad-stage-small-settings` | iPad | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
 | `ipad-starting` | iPad | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `ipad-timer-menu` | iPad | Superseded | The selected word opens the Self-Timer sheet; there is no menu. |
-| `ipad-timer-running` | iPad | Redrawn, 1.3.0 |  |
-| `ipad-too-close` | iPad | Redrawn, 1.3.0 |  |
+| `ipad-timer-running` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `ipad-too-close` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `ipad-viewer` | iPad | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `ipad-viewer-fallback` | iPad | Superseded | Text has the short name "nope." where the app's texts use the full name. |
 | `ipad-viewer-portrait` | iPad | Superseded | No screenshot of this state to redraw it from; not compared. |
@@ -323,7 +333,7 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `keep-screen-row-night` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `landscape-astro` | iPhone | Redrawn, 1.3.0 |  |
 | `landscape-auto` | iPhone | Redrawn, 1.3.0 |  |
-| `landscape-manual` | iPhone | Redrawn, 1.3.0 |  |
+| `landscape-manual` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `landscape-q` | iPhone | Redrawn, 1.3.0 |  |
 | `landscape-settings` | iPhone | Superseded | Camera rows are the 1.0.0 drawing with an Astro word in the strip; sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn; text has the short name "nope." where the app's texts use the full name. |
 | `landscape-sheet` | iPhone | Superseded | Camera rows are the 1.0.0 drawing with an Astro word in the strip. |
@@ -344,10 +354,10 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `launch-handoff-lock` | iPhone | Redrawn, 1.3.0 |  |
 | `launch-handoff-night` | iPhone | Redrawn, 1.3.0 |  |
 | `launch-mark` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
-| `launch-pair-duo-inner` | iPhone Duo | Redrawn, 1.3.0 |  |
+| `launch-pair-duo-inner` | iPhone Duo | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `launch-pair-duo-outer` | iPhone Duo | Redrawn, 1.3.0 |  |
-| `launch-pair-ipad-landscape` | iPad | Redrawn, 1.3.0 |  |
-| `launch-pair-ipad-portrait` | iPad | Redrawn, 1.3.0 |  |
+| `launch-pair-ipad-landscape` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
+| `launch-pair-ipad-portrait` | iPad | Superseded | Manual Controls is a round A or M beside the picture (#439). |
 | `launch-pair-largest` | iPhone | Superseded | No screenshot of this state to redraw it from; not compared. |
 | `launch-pair-sideways` | iPhone | Redrawn, 1.3.0 |  |
 | `launch-pair-small` | iPhone | Redrawn, 1.3.0 |  |
@@ -364,14 +374,14 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `live-activity-night` | iPhone | Superseded | Text has the short name "nope." where the app's texts use the full name. |
 | `lock-camera` | iPhone | Redrawn, 1.3.0 |  |
 | `lock-settings` | iPhone | Superseded | The camera behind it is redrawn; the sheet or Settings page on top differs from the app’s. |
-| `manual-aperture` | iPhone | Redrawn, 1.3.0 |  |
-| `manual-focus` | iPhone | Redrawn, 1.3.0 |  |
-| `manual-iso` | iPhone | Redrawn, 1.3.0 |  |
+| `manual-aperture` | iPhone | Superseded | The manual controls are redesigned (#442). |
+| `manual-focus` | iPhone | Superseded | The manual controls are redesigned (#442). |
+| `manual-iso` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `manual-more` | iPhone | Superseded | The last button of the readout row opens the Manual Tools sheet; there is no menu. |
-| `manual-night` | iPhone | Redrawn, 1.3.0 |  |
+| `manual-night` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `manual-pro-tools` | iPhone | Superseded | "Pro Tools" is named Manual Tools in the app; sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn. |
-| `manual-shutter` | iPhone | Redrawn, 1.3.0 |  |
-| `manual-wb` | iPhone | Redrawn, 1.3.0 |  |
+| `manual-shutter` | iPhone | Superseded | The manual controls are redesigned (#442). |
+| `manual-wb` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `night-search-empty` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn. |
 | `night-search-largest` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn. |
 | `night-search-rest` | iPhone | Superseded | Sheet bar (close or back circle, centered title, Help circle, checkmark Done) is not drawn. |

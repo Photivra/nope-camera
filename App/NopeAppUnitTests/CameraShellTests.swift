@@ -197,6 +197,26 @@ struct CameraShellTests {
         #expect(CameraLayout.columnUpperRoom(columnHeight: 0) == 0)
     }
 
+    /// In a low iPad window the part above the shutter takes what its controls need, as far as the
+    /// controls under it leave room.
+    @Test func aLowColumnGivesTheControlsAboveTheShutterTheirHeight() {
+        #expect(CameraLayout.columnLowerControlsHeight(hasPause: false) == 156)
+        #expect(CameraLayout.columnLowerControlsHeight(hasPause: true) == 208)
+        let low: CGFloat = 606
+        let needed = CameraLayout.columnUpperControlsHeight
+        #expect(CameraLayout.columnUpperRoom(columnHeight: low) < needed)
+        #expect(CameraLayout.columnUpperHeight(columnHeight: low, lensesHeight: 140, hasPause: false) == needed)
+        #expect(CameraLayout.columnUpperHeight(columnHeight: low, lensesHeight: 140, hasPause: true) == needed)
+        // Halves that hold the controls stay equal, and nothing changes before the lenses are measured.
+        #expect(CameraLayout.columnUpperHeight(columnHeight: 635, lensesHeight: 140, hasPause: false) == nil)
+        #expect(CameraLayout.columnUpperHeight(columnHeight: low, lensesHeight: 0, hasPause: false) == nil)
+        // Much lower: what the controls under the shutter leave, and nothing when they need it all.
+        let lower: CGFloat = 480
+        let room = 2 * CameraLayout.columnUpperRoom(columnHeight: lower)
+        #expect(CameraLayout.columnUpperHeight(columnHeight: lower, lensesHeight: 140, hasPause: false) == room - 156)
+        #expect(CameraLayout.columnUpperHeight(columnHeight: 400, lensesHeight: 140, hasPause: true) == nil)
+    }
+
     @Test func aPhoneWindowWiderThanTallHasNoTopBar() {
         func hasNoTopBar(_ size: KeptTopInset.Size, compact: Bool, phone: Bool, top: Double, side: Double) -> Bool {
             SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: compact, isPhone: phone, topInset: top, sideInset: side)

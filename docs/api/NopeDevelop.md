@@ -2937,8 +2937,23 @@ let backend = AVFoundationCaptureBackend(brand: .app, capture: configuration.cap
 }
 ```
 
+A frame that couldn't be drawn doesn't spoil the ones after it: Core Image's context is replaced by a
+new one. A context keeps its own Metal command queue (`CIContext`'s documentation), and Metal can
+refuse everything a queue is given after an error ("Ignored (for causing prior/excessive GPU
+errors)"). **Assumption** until a device shows it: that a new queue draws again.
+
 `@unchecked Sendable`: `CIContext` is safe to use from several threads (Core Image Programming
-Guide), and nothing else changes after it is made.
+Guide), the one in use is behind a lock, and nothing else changes after it is made.
+
+## `MovieLookRenderer/Drawing`
+
+internal, declared in `Sources/NopeDevelop/MovieLookRenderer.swift`
+
+```swift
+typealias Drawing = @Sendable (CIContext, CIImage, CIRenderDestination) throws -> Void
+```
+
+Draws an image with a context, and returns once it is drawn.
 
 ## `MovieLookRenderer/Failure`
 
@@ -2993,13 +3008,28 @@ The color space a frame is drawn in.
 public, declared in `Sources/NopeDevelop/MovieLookRenderer.swift`
 
 ```swift
-init(look: CopyLook)
+convenience init(look: CopyLook)
 ```
 
 Creates a renderer for one look, and makes the look's data. Another look needs another
 renderer.
 
 - Parameter look: The look.
+
+## `MovieLookRenderer/init(look:drawing:now:)`
+
+internal, declared in `Sources/NopeDevelop/MovieLookRenderer.swift`
+
+```swift
+init(look: CopyLook, drawing: @escaping Drawing, now: @escaping @Sendable () -> Double)
+```
+
+Creates a renderer that draws in a given way, for the tests: a GPU can't be made to fail.
+
+- Parameters:
+  - look: The look.
+  - drawing: Draws a frame.
+  - now: Reads the time, in seconds, on a clock that only goes forward.
 
 ## `MovieLookRenderer/render(_:into:)`
 

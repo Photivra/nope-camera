@@ -113,7 +113,7 @@ extension NopeAppUITests {
 
     /// The column layout (iPad, the iPhone Duo's inner display): Settings, the lenses and Manual
     /// Controls at the top of the column; Q above the shutter and Last Photo below it; the drive
-    /// strip on the picture's lower edge.
+    /// strip on the picture's lower edge, or under the picture where there is room.
     @MainActor
     func testColumnLayoutOrder() throws {
         let app = launch("allow")
@@ -140,7 +140,11 @@ extension NopeAppUITests {
             XCTAssertEqual(manual.midX, settings.midX, accuracy: 1, "Manual Controls isn't centered in the column")
             XCTAssertLessThan(manual.maxY, quick.minY)
             XCTAssertLessThan(quick.maxY, shutter.minY + 1)
-            XCTAssertTrue(picture.contains(CGPoint(x: single.midX, y: single.midY)), "the drive strip isn't on the picture")
+            // On the picture, or under it where the space there holds it, as on an iPad held upright (1.3.0).
+            XCTAssertTrue(
+                picture.contains(CGPoint(x: single.midX, y: single.midY)) || single.minY >= picture.maxY,
+                "the drive strip is neither on the picture nor under it: \(single), \(picture)")
+            XCTAssertLessThan(single.maxX, manual.minX, "the drive strip runs into the column")
             try audit(app)
             app.buttons["Quick Menu"].tap()
             XCTAssertTrue(app.buttons["Hide Controls"].appears(timeout: 5))

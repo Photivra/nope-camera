@@ -1868,9 +1868,27 @@ the table mode's switching is unit-tested with a fake receiver.
 here, is allowed off the main thread; Apple's documentation of `CAMetalLayer.nextDrawable()`
 doesn't name a thread.
 
+A frame the GPU gives up on doesn't freeze the picture: the command queue is replaced by a new one,
+because Metal can refuse everything a queue is given after an error ("Ignored (for causing
+prior/excessive GPU errors)"), and this renderer lives as long as the viewfinder does.
+**Assumption** until a device shows it: that a new queue draws again.
+
 `@unchecked Sendable`: its state is behind a lock, and Core Image's context and the Metal
 command queue are thread-safe ("CIContext and CIImage objects are immutable, which means each
 can be shared safely among threads", Core Image Programming Guide; `MTLCommandQueue`).
+
+## `TableFrameRenderer/completion(of:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func completion(of number: Int) -> MTLCommandBufferHandler
+```
+
+What to do when a frame's command buffer has ended.
+
+- Parameter number: Which drawer it was drawn with.
+- Returns: The handler. Metal calls it on a thread of its own.
 
 ## `TableFrameRenderer/currentCube()`
 
@@ -1885,6 +1903,31 @@ reads comes with it, so a frame never goes through one table with another's inpu
 the video queue.
 
 - Returns: The data and the input, or `nil` with no table.
+
+## `TableFrameRenderer/drawerNumber`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+var drawerNumber: Int { get }
+```
+
+How many times what the frames are drawn with was replaced.
+
+## `TableFrameRenderer/frameEnded(_:hasFailed:at:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func frameEnded(_ number: Int, hasFailed: Bool, at time: Double)
+```
+
+Replaces what the frames are drawn with after a frame that failed.
+
+- Parameters:
+  - number: Which drawer the frame was drawn with.
+  - hasFailed: Whether the GPU gave up on it.
+  - time: The time, in seconds since the device started.
 
 ## `TableFrameRenderer/init(layer:drawsWithoutTable:)`
 
