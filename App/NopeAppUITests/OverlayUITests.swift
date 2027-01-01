@@ -194,7 +194,7 @@ final class OverlayUITests: XCTestCase {
         let readout = app.otherElements["Live Camera Readout"]
         XCTAssertTrue(readout.appears(timeout: 5))
         // One VoiceOver item that speaks every line (owner's decision of 2026-12-21, issue #259).
-        XCTAssertTrue((readout.value as? String)?.contains("1/120 · ISO 100 · f/1.8 · Auto") == true)
+        XCTAssertTrue((readout.value as? String)?.contains("1/120 s · ISO 100 · f/1.8 · Auto") == true)
         try audit(app)
 
         // Clean view hides both, and the guides and peaking (`CleanViewToolsUITests`).

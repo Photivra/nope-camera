@@ -244,7 +244,7 @@ From [BRACKETING.md](BRACKETING.md), section 6. Exposure and focus bracketing ar
 | Strip word | "Bracket", selected. Hint when selected: "Opens Bracket Settings." |
 | Idle card | "Bracket Settings", button. Value: "Exposure bracket: 3 frames, 1 EV apart, −1, 0, +1 EV" |
 | Shutter | "Take Photo". Value: "Bracket, exposure, 3 frames" |
-| The Frames rows | "Frame 1, −1 EV, 1/250, ISO 200"; a limited frame adds its sentence ("This lens can't go brighter than frame 3.") |
+| The Frames rows | "Frame 1, −1 EV, 1/250 s, ISO 200"; a limited frame adds its sentence ("This lens can't go brighter than frame 3.") |
 | Announcements | The countdown's seconds, as the self-timer's; "Taking 3 frames"; "3 photos saved and signed." (existing) |
 | Viewer chip | Part of the page's label: "Exposure bracket, frame 2 of 3, 0 EV." |
 

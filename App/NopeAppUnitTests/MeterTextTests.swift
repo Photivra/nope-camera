@@ -53,18 +53,18 @@ struct MeterTextTests {
 
     @Test func exposureValuesAndShutterTimes() {
         #expect(MeterText.exposureValue(8.94) == "EV 8.9")
-        #expect(MeterText.shutter(1.0 / 640) == "1/640 s")
-        #expect(MeterText.shutter(2) == "2 sec")
+        #expect(ControlText.shutter(1.0 / 640) == "1/640 s")
+        #expect(ControlText.shutter(2) == "2 s")
         #expect(MeterText.exactShutter(1 / 29.857) == "1/29.9 s")
-        #expect(MeterText.exactShutter(2.4) == "2.4 sec")
+        #expect(MeterText.exactShutter(2.4) == "2.4 s")
         // The exact value keeps the digits that tell it from the nearest third (0.8 s).
-        #expect(MeterText.exactShutter(0.7579) == "0.76 sec")
-        #expect(MeterText.exactShutter(12.66) == "12.7 sec")
+        #expect(MeterText.exactShutter(0.7579) == "0.76 s")
+        #expect(MeterText.exactShutter(12.66) == "12.7 s")
         #expect(MeterText.spokenShutter(1.0 / 640) == "1/640 second")
         #expect(MeterText.spokenShutter(2) == "2 seconds")
         #expect(MeterText.exactAperture(5.531) == "f/5.53")
-        #expect(MeterText.value(1.0 / 30, of: .shutter) == "1/30 s")
-        #expect(MeterText.value(160, of: .iso) == "160")
+        #expect(ControlText.value(1.0 / 30, of: .shutter) == "1/30 s")
+        #expect(ControlText.shutter(29.5) == "29.5 s")
         #expect(MeterText.spokenValue(160, of: .iso) == "ISO 160")
         #expect(MeterText.spokenValue(2.8, of: .aperture) == "f/2.8")
     }

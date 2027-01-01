@@ -7224,7 +7224,7 @@
       "extractionState" : "manual"
     },
     "%@ s" : {
-      "comment" : "A shutter time that is a fraction of a second, such as 1/640 s. s is the symbol for seconds.",
+      "comment" : "A shutter speed, such as 1/640 s or 2 s. s is the symbol for seconds.",
       "extractionState" : "manual"
     },
     "Light Meter exposure value" : {

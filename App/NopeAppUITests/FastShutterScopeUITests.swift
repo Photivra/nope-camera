@@ -211,7 +211,7 @@ extension NopeAppUITests {
             openQuickMenu(app)
             let tile = quickTile(app, "fastShutter")
             XCTAssertEqual(tile.exists, !manualControlsOn, "the Q tile, manual \(manualControlsOn)")
-            if !manualControlsOn { XCTAssertEqual(tile.value as? String, "1/500") }
+            if !manualControlsOn { XCTAssertEqual(tile.value as? String, "1/500 s") }
             try audit(app)
             app.terminate()
         }

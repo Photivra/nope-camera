@@ -310,7 +310,7 @@ extension NopeAppUITests {
         let shutter = app.buttons["Shutter"].firstMatch
         XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertTrue(
-            ["Manual, 1/640", "Manual, 1/160"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
+            ["Manual, 1/640 second", "Manual, 1/160 second"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
     }
 
     /// Calculate works out the shutter (with the nearest third and the exact value) or the

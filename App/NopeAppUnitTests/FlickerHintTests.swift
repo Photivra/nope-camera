@@ -11,8 +11,8 @@ struct FlickerHintTests {
     @Test func itNamesTheSpeedsThatFit() {
         #expect(
             FlickerHint.text(naming: [1.0 / 50, 1.0 / 60])
-                == "Lights may flicker in the video. Try a shutter of 1/50 or 1/60.")
-        #expect(FlickerHint.text(naming: [1.0 / 120]) == "Lights may flicker in the video. Try a shutter of 1/120.")
+                == "Lights may flicker in the video. Try a shutter of 1/50 s or 1/60 s.")
+        #expect(FlickerHint.text(naming: [1.0 / 120]) == "Lights may flicker in the video. Try a shutter of 1/120 s.")
         #expect(FlickerHint.text(naming: []) == "Lights may flicker in the video at this shutter speed.")
     }
 
