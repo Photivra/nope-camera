@@ -64,6 +64,14 @@ extension NopeAppUITests {
         element.tap()
     }
 
+    /// Used only by scripts/extra, on a build of another branch.
+    @MainActor
+    func grabLook(_ id: String, _ arguments: [String], video: Bool = false) {
+        if video { grab(id, openVideo(arguments)) } else {
+            let app = open("aids", arguments); waitForTheShutter(app); grab(id, app)
+        }
+    }
+
     @MainActor
     private func grabPage(_ id: String, _ page: String, _ title: String, _ arguments: [String] = [], row: String? = nil) {
         continueAfterFailure = true

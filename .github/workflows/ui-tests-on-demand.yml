@@ -11,6 +11,10 @@ on:
         description: A run of this workflow whose build to use again
         default: ""
         type: string
+      app_ref:
+        description: Another branch whose app to build, with this branch's picture tests added
+        default: ""
+        type: string
 permissions:
   contents: read
   actions: read
@@ -29,6 +33,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Use the app of another branch
+        if: inputs.app_ref != ''
+        env:
+          APP_REF: ${{ inputs.app_ref }}
+        run: |
+          mkdir keep && cp App/NopeAppUITests/ScreenGrabsUITests.swift scripts/extra/*.swift keep/
+          git fetch --depth 1 origin "refs/heads/$APP_REF"
+          git checkout --force --detach FETCH_HEAD
+          git log --oneline -1
+          cp keep/*.swift App/NopeAppUITests/
       - name: What this runner has
         run: |
           xcrun simctl list devicetypes | grep -iE "duo|iphone-?(1[3-9]|se|air)|ipad|watch" || true
