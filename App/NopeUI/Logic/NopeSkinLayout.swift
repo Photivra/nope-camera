@@ -25,6 +25,24 @@ struct NopeSkinLayout: Equatable, Sendable {
     /// The width of the app's name at the end of an iPhone's format line, in points.
     static let lineMarkWidth: CGFloat = 70
 
+    /// The width of the app's name at the end of the row above a picture beside a column, in points.
+    static let columnMarkWidth: CGFloat = 62
+
+    /// The width of the app's name in a free band above or under such a picture, in points.
+    static let bandMarkWidth: CGFloat = 88
+
+    /// The least space above and under the app's name in a band, in points.
+    static let leastBandMargin: CGFloat = 12
+
+    /// The space above and under the app's name in the middle of a band.
+    ///
+    /// - Parameter height: The band's height, in points.
+    /// - Returns: The space, in points, or `nil` where the band is too low for the name.
+    static func bandMarkMargin(height: CGFloat) -> CGFloat? {
+        let margin = ((height - bandMarkWidth / WordmarkOutline.aspectRatio) / 2).rounded(.down)
+        return margin >= leastBandMargin ? margin : nil
+    }
+
     /// The smallest space beside the picture that shows the plate, in points: less is the rest of a
     /// rounded length.
     static let leastSpace: CGFloat = 1

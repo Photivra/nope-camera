@@ -178,6 +178,10 @@ struct CameraReadyView: View {
     @State private var windowButtons = WindowButtons()
     /// Where the list of the accessibility text sizes starts on the camera, in points.
     @State private var listOrigin = CGPoint.zero
+    /// The measured width of the format and the sound meter in the row above the column layout's picture,
+    /// in points: what is left of the row can hold the app's name (``columnOuterStatus``).
+    @State private var columnStatusLeadingWidth: CGFloat = 0
+
     /// The measured height of the column layout's status, in points (``columnStatus``).
     @State private var columnStatusHeight = HeightAtTextSize()
     /// The measured height of the column layout's status on the picture beside a strip-style
@@ -1647,6 +1651,20 @@ struct CameraReadyView: View {
                         .frame(height: 0, alignment: .bottom)
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                // Nothing stands above this picture (the open iPhone Duo, turned): the app's name can.
+                if !columnStatusLiesOutside {
+                    bandMark(height: columnSpaceBesidePicture + topInset + columnPictureDrop)
+                        .frame(height: 0, alignment: .bottom)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                // Beside Video's format line, which is centered under a picture much wider than it (iPad).
+                if columnFormatLineLiesOutside, offersPopovers, showsControls {
+                    bandMark(height: columnSpaceBesidePicture - columnPictureDrop)
+                        .frame(height: 0, alignment: .top)
+                }
+            }
             .overlay(alignment: .bottom) {
                 if columnFormatLineLiesOutside, showsVideoReadings, !isQuickMenuOpen {
                     // The same at the lower edge, with the line hanging from it.
@@ -1663,6 +1681,20 @@ struct CameraReadyView: View {
                         .frame(height: 0, alignment: .top)
                 }
             }
+    }
+
+    /// The app's name etched in the middle of a band of the camera's body above or under the picture, or
+    /// nothing where the band is too low for it (issue #449).
+    ///
+    /// - Parameter height: The band's height, in points.
+    @ViewBuilder private func bandMark(height: CGFloat) -> some View {
+        if let margin = NopeSkinLayout.bandMarkMargin(height: height) {
+            SkinMarkSlot(width: NopeSkinLayout.bandMarkWidth)
+                .frame(width: NopeSkinLayout.bandMarkWidth + NopeSpace.l)
+                .padding(.vertical, margin)
+                .fixedSize()
+                .drawsSkin()
+        }
     }
 
     /// The column layout's status on the picture: the format with the pills, and in Video the
@@ -1701,8 +1733,17 @@ struct CameraReadyView: View {
                 // state, so it never changes place (``columnMeterOnPicture``).
                 if showsVideoReadings, !columnRowLacksRoomForMeter { soundStatus }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { columnStatusLeadingWidth = $0 }
             pillsAndDriveMode
         }
+        .background {
+            // The app's name etched in the free end of the row (issue #449); behind it, so nothing moves.
+            if shownPills.isEmpty {
+                SkinMarkSlot(width: NopeSkinLayout.columnMarkWidth)
+                    .padding(.leading, columnStatusLeadingWidth)
+            }
+        }
+        .drawsSkin()
         .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
         .frame(minHeight: showsControls || showsVideoReadings ? NopeSize.minTarget : nil)
         .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in

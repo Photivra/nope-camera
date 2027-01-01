@@ -99,6 +99,14 @@ struct NopeSkinLayoutTests {
         #expect(slanted.start.y < slanted.end.y && slanted.end.x - slanted.start.x > 95)
     }
 
+    @Test func aLowBandHasNoMark() {
+        // The name is 26.96 points high at 88 points.
+        #expect(NopeSkinLayout.bandMarkMargin(height: 100) == 36)
+        #expect(NopeSkinLayout.bandMarkMargin(height: 51) == 12)
+        #expect(NopeSkinLayout.bandMarkMargin(height: 50) == nil)
+        #expect(NopeSkinLayout.bandMarkMargin(height: 0) == nil)
+    }
+
     @Test func theWordmarkIsReadWhole() {
         let steps = WordmarkOutline.steps
         // Seven outlines: the letters with their openings, and the period.
