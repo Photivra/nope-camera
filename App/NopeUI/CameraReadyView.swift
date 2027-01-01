@@ -176,6 +176,8 @@ struct CameraReadyView: View {
     @State private var pictureFrame = CGRect.zero
     /// The corners iPadOS's window buttons take, in the camera's space; none outside an iPad window.
     @State private var windowButtons = WindowButtons()
+    /// Where the list of the accessibility text sizes starts on the camera, in points.
+    @State private var listOrigin = CGPoint.zero
     /// The measured height of the column layout's status, in points (``columnStatus``).
     @State private var columnStatusHeight = HeightAtTextSize()
     /// The measured height of the column layout's status on the picture beside a strip-style
@@ -1464,6 +1466,8 @@ struct CameraReadyView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 scrollingStack
+                    .coordinateSpace(NamedCoordinateSpace.cameraList)
+                    .environment(\.cameraListOrigin, listOrigin)
                     .disabled(model.areControlsLocked)
                     // Hidden here too, inside the scroll view: hidden only outside it, the rows were
                     // still found by UI tests during the first start (LAUNCH-SCREEN.md, 13.2).
@@ -1475,6 +1479,9 @@ struct CameraReadyView: View {
                 guard ModeCardState.comesIntoView(model, showsControls: showsControls, isVoiceOverOn: isVoiceOverOn) else { return }
                 withAnimation(reduceMotion ? nil : NopeMotion.panel) { proxy.scrollTo(Self.modeCardRow) }
             }
+        }
+        .onGeometryChange(for: CGPoint.self) { $0.frame(in: NamedCoordinateSpace.camera).origin } action: {
+            if $0.x.isRealChange(from: listOrigin.x) || $0.y.isRealChange(from: listOrigin.y) { listOrigin = $0 }
         }
         // While the controls are locked (``ControlsLockGate``) the rows inside are disabled, not the scroll
         // view: a disabled one passes no touch on to the Controls Locked pill inside it, so holding the
@@ -1491,8 +1498,11 @@ struct CameraReadyView: View {
     /// drive mode, and the manual controls list when manual controls are on.
     private var scrollingStack: some View {
         VStack(alignment: .leading, spacing: NopeSpace.s) {
+            // Each of the lines above the picture can be the first, under iPadOS's window buttons.
             formatChip
+                .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
             StatePillRow(pills: showsControls ? StatePills.current(context) : StatePills.cleanView(context))
+                .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
             // Above the picture, not over it, so the banner takes the height it needs and its
             // actions stay in the scrolling content (release-1.1-final.md, 3.5).
             warningsAndBanner
@@ -1500,6 +1510,7 @@ struct CameraReadyView: View {
             // text sizes it is taller than the picture and overlapped the banner and the lens
             // buttons.
             SessionStatusView(status: model.sessionStatus)
+                .environment(\.windowButtonsPlace, windowButtonsPlace)
             // Landscape in a wide window, where the preview turns with the interface.
             picture(isScrolling: true)
                 .aspectRatio(CameraLayout.pictureAspectRatio(in: size), contentMode: .fit)
@@ -3017,6 +3028,9 @@ struct CameraReadyView: View {
         rotation.isSideways ? rowsOverPicture : 0
     }
 
+    /// Where the messages in the camera's status keep clear of iPadOS's window buttons.
+    private var windowButtonsPlace: WindowButtonsPlace { WindowButtonsPlace(buttons: windowButtons, cameraWidth: size.width) }
+
     /// Warning chips and the failure banner. The chips wrap onto lines of their own when they
     /// don't fit on one. With the controls hidden they stand where the format was, and like it beside
     /// iPadOS's window buttons where those would cover them.
@@ -3038,9 +3052,9 @@ struct CameraReadyView: View {
             )
             .clearOfWindowButtons(windowButtons, cameraWidth: size.width, isPill: false)
         }
-        RecordingBanner(model: model).clearOfWindowButtons(windowButtons, cameraWidth: size.width, isPill: false)
+        RecordingBanner(model: model).environment(\.windowButtonsPlace, windowButtonsPlace)
         // Photos couldn't be opened (issue #148).
-        CameraPhotosNotOpenedBanner().clearOfWindowButtons(windowButtons, cameraWidth: size.width, isPill: false)
+        CameraPhotosNotOpenedBanner().environment(\.windowButtonsPlace, windowButtonsPlace)
     }
 
     /// The viewfinder with the focus square and the session's pause message over it.

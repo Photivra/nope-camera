@@ -708,4 +708,8 @@ extension NamedCoordinateSpace {
     /// measuring the picture, Q's panel and the picture's free middle never redraws the camera
     /// behind a sheet (``PictureOverlay``).
     static var camera: NamedCoordinateSpace { .named("NopeUI.camera") }
+
+    /// The content of the camera's list at the accessibility text sizes: frames in it don't change while
+    /// the list scrolls.
+    static var cameraList: NamedCoordinateSpace { .named("NopeUI.cameraList") }
 }

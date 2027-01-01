@@ -357,6 +357,7 @@ struct CameraPhotosNotOpenedBanner: View {
     var body: some View {
         if let status, status.showsMessage(in: .camera) {
             PhotosNotOpenedMessage(placement: .cameraBanner) { status.dismissMessage() }
+                .messageClearOfWindowButtons()
         }
     }
 }

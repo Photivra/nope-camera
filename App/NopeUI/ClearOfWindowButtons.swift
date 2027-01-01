@@ -11,6 +11,31 @@ extension View {
     func clearOfWindowButtons(_ buttons: WindowButtons, cameraWidth: CGFloat, isPill: Bool = true) -> some View {
         modifier(ClearOfWindowButtons(buttons: buttons, cameraWidth: cameraWidth, isPill: isPill))
     }
+
+    /// The same for a message that is often not there, set inside it on what it shows. Set from outside, the
+    /// empty message took a place in the stack, and the spacing around it.
+    func messageClearOfWindowButtons() -> some View {
+        modifier(MessageClearOfWindowButtons())
+    }
+}
+
+/// The corners iPadOS's window buttons take and the camera's width, for the messages in the camera's status.
+struct WindowButtonsPlace: Equatable {
+    var buttons = WindowButtons()
+    var cameraWidth: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// Where a message keeps clear of iPadOS's window buttons; empty where none can be under them.
+    @Entry var windowButtonsPlace = WindowButtonsPlace()
+}
+
+private struct MessageClearOfWindowButtons: ViewModifier {
+    @Environment(\.windowButtonsPlace) private var place
+
+    func body(content: Content) -> some View {
+        content.clearOfWindowButtons(place.buttons, cameraWidth: place.cameraWidth, isPill: false)
+    }
 }
 
 /// Measures a line's own place outside the space it leaves, so the space never changes what it is worked
@@ -22,20 +47,23 @@ private struct ClearOfWindowButtons: ViewModifier {
     @State private var insets = EdgeInsets()
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.keptBarInsets) private var barInsets
+    @Environment(\.cameraListOrigin) private var listOrigin
 
     func body(content: Content) -> some View {
         content
             .padding(insets)
-            .onGeometryChange(for: EdgeInsets.self) { [buttons, cameraWidth, isPill, barInsets, layoutDirection] proxy in
-                let line = proxy.frame(in: NamedCoordinateSpace.camera)
+            .onGeometryChange(for: EdgeInsets.self) { [buttons, cameraWidth, isPill, barInsets, listOrigin, layoutDirection] proxy in
+                // In the camera's list the place at rest counts, not the one it has scrolled to.
+                let line = listOrigin.map { proxy.frame(in: NamedCoordinateSpace.cameraList).offsetBy(dx: $0.x, dy: $0.y) }
+                    ?? proxy.frame(in: NamedCoordinateSpace.camera)
                 let left = line.minX
                 let right = cameraWidth - line.maxX
                 let isRightToLeft = layoutDirection == .rightToLeft
                 return buttons.insets(
                     start: barInsets.leading + (isRightToLeft ? right : left),
                     end: barInsets.trailing + (isRightToLeft ? left : right),
-                    // A pill is drawn 28 points tall in its target of 44.
-                    top: barInsets.top + line.minY + (isPill ? (NopeSize.minTarget - Self.pillHeight) / 2 : 0))
+                    // A pill is drawn 28 points tall in its target of 44; in the list it is as tall as its text.
+                    top: barInsets.top + line.minY + (isPill && listOrigin == nil ? (NopeSize.minTarget - Self.pillHeight) / 2 : 0))
             } action: {
                 // The line's place depends on the space it leaves, so a last-digit difference must not count
                 // (MeasuredLength.swift): it would measure, leave space and measure again without end.

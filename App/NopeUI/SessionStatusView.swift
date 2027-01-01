@@ -53,6 +53,7 @@ struct SessionStatusView: View {
             ])
             .accessibilityIdentifier("cameraPausedMessage")
             .padding(NopeSpace.m)
+            .messageClearOfWindowButtons()
         } else if case .failed = status, let resumePausedCamera {
             // The camera stays stopped after an error (issue #402), so its message is a button
             // that tries again, reached as the idle pause's is.
@@ -70,16 +71,19 @@ struct SessionStatusView: View {
             ])
             .accessibilityIdentifier("cameraFailedMessage")
             .padding(NopeSpace.m)
+            .messageClearOfWindowButtons()
         } else if let message {
             card(message)
                 .accessibilityElement(children: .combine)
                 .padding(NopeSpace.m)
+                .messageClearOfWindowButtons()
         } else if status == .starting, !showsStartIndicator, isCameraStartSlow {
             ProgressView {
                 Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera.")
             }
             .padding(NopeSpace.m)
             .nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.small))
+            .messageClearOfWindowButtons()
         }
     }
 
