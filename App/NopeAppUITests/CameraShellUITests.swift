@@ -135,6 +135,9 @@ extension NopeAppUITests {
                 XCTAssertGreaterThanOrEqual(frame.minX, picture.maxX - 1, "a column control is over the picture")
             }
             XCTAssertLessThan(settings.maxY, manual.minY)
+            // A or M in a circle, not the word: no wider than Settings (1.3.0).
+            XCTAssertEqual(manual.width, settings.width, accuracy: 1, "Manual Controls is wider than the column's other buttons")
+            XCTAssertEqual(manual.midX, settings.midX, accuracy: 1, "Manual Controls isn't centered in the column")
             XCTAssertLessThan(manual.maxY, quick.minY)
             XCTAssertLessThan(quick.maxY, shutter.minY + 1)
             XCTAssertTrue(picture.contains(CGPoint(x: single.midX, y: single.midY)), "the drive strip isn't on the picture")

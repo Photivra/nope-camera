@@ -1940,9 +1940,10 @@ struct CameraReadyView: View {
                 LensButtons(lenses: shownLenses, selectedID: shownLensID, isVertical: true) { select($0) }
                     .excludedFromCleanViewSwipe(in: swipeEdges)
             }
-            // In a side strip the word is wider than the strip ("Manual" is 90 points in a strip of 84 on
-            // the closed iPhone Duo; iOS 27.2 Simulator): the letter, as on an iPhone held sideways.
-            manualControlsButton(hasStripColumn ? .letter : .compactCapsule)
+            // The letter in every column, as on an iPhone held sideways (the maintainer's decision of
+            // 2026-12-31): the word was wider than every other button and nearly touched the picture and
+            // the screen's edge, and it didn't fit a side strip at all.
+            manualControlsButton(.letter)
         }
     }
 

@@ -14,14 +14,12 @@ import SwiftUI
 struct ManualControlsButton: View {
     /// How the button is drawn for its place on the camera.
     enum Presentation: Equatable {
-        /// The slider symbol and "Auto" or "Manual" in a capsule: the lens row and the column.
+        /// The slider symbol and "Auto" or "Manual" in a capsule: the lens row where it has room.
         case capsule
 
-        /// The same, in the small capsule of the narrow column layout.
-        case compactCapsule
-
-        /// "A" or "M" in a 44-point circle: the lens row of an iPhone held sideways, where a
-        /// word turned upright would not fit the row's height.
+        /// "A" or "M" in a 44-point circle: every column beside the picture, where the word would
+        /// be wider than the buttons around it, a lens row without room for the word, and the lens row
+        /// of an iPhone held sideways, where a word turned upright would not fit the row's height.
         case letter
 
         /// A full-width row with the name over the state: the scrolling layout at accessibility
@@ -66,7 +64,7 @@ struct ManualControlsButton: View {
     /// The button in the style of its presentation.
     @ViewBuilder private var styled: some View {
         switch presentation {
-        case .capsule, .compactCapsule:
+        case .capsule:
             Button(action: toggle) {
                 Label {
                     stateWord
@@ -75,7 +73,7 @@ struct ManualControlsButton: View {
                 }
                 .labelStyle(NopePillLabelStyle())
             }
-            .buttonStyle(NopeCapsuleStyle(isSelected: isOn, isCompact: presentation == .compactCapsule))
+            .buttonStyle(NopeCapsuleStyle(isSelected: isOn))
             // Its own width: a scroll view offered a rounded width, a third of a point short, and
             // the word broke ("Aut / o" on the open iPhone Duo, turned; iOS 27.2 Simulator).
             .fixedSize(horizontal: true, vertical: false)

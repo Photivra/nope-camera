@@ -17,8 +17,8 @@ Manual Controls are {fact:manualControls.default} until you turn them on.
 
 1. Tap **{ui:Manual Controls}** at the start of the lens row. It reads
    **{ui:Manual Controls button: Auto}** while they are off, and
-   **{ui:Manual Controls button: Manual}** while they are on. Where the row is tight, it
-   shows **A** or **M**.
+   **{ui:Manual Controls button: Manual}** while they are on. Where there is less room,
+   as beside the picture, it shows **A** or **M**.
 2. A row of controls shows at the bottom of the picture.
 
 ## The row of controls {#readouts}
