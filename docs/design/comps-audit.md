@@ -1,16 +1,16 @@
 # Design figures against the app, 1.3.0
 
-Issue 254: each figure in `docs/design/` shows the app as it is, or is marked as superseded. This file is the list. First made 2026-12-20 for 1.2.0; brought up to date 2026-12-24 for 1.3.0, which is in development. On 2027-01-01, 77 more figures were marked as superseded ("Marked on 2027-01-01", below).
+Issue 254: each figure in `docs/design/` shows the app as it is, or is marked as superseded. This file is the list. First made 2026-12-20 for 1.2.0; brought up to date 2026-12-24 for 1.3.0, which is in development. On 2027-01-01, 79 more figures were marked as superseded ("Marked on 2027-01-01", below).
 
 ## Result
 
 | | Figures |
 | --- | --- |
 | In the set | 512 |
-| Redrawn for 1.3.0 | 119 |
+| Redrawn for 1.3.0 | 117 |
 | Simulator screenshot, added or replaced for 1.3.0 | 15 |
 | Match without a change | 30 |
-| Superseded | 348 |
+| Superseded | 350 |
 
 - **Redrawn.** On 2026-12-24, every figure with the camera's control rows, except at the largest text size: on iPhone (upright, sideways, small and large), iPad and iPhone Duo. 1.3.0 changes the lens row for photos too: Manual Controls shows the letter A or M, the lenses are centered, and the Photo and Video button is at the end. On iPad and the inner display of the iPhone Duo that button is above Switch Camera, and Q, the shutter and Last Photo are together in the middle of the column. The drive strip has no Astro word, and the Q panel has the Light Meter and Appearance tiles. The Photo and Video button is dimmed during a series, a burst and while a photo is being taken.
 - **Screenshots.** Appearance and the Light Meter had no figure; they are in [appearance-light-meter.html](appearance-light-meter.html). Three Quick Start pages are replaced.
@@ -18,11 +18,12 @@ Issue 254: each figure in `docs/design/` shows the app as it is, or is marked as
 
 ## Marked on 2027-01-01
 
-Three later changes in 1.3.0 made 77 figures differ from the app. They are marked, not redrawn:
+Four later changes in 1.3.0 made 79 figures differ from the app. They are marked, not redrawn:
 
 - The manual controls and their dials (#442). Their design is [manual-controls-1.3.md](manual-controls-1.3.md).
 - Manual Controls is a round A or M wherever the controls stand beside the picture: on iPad and on the inner display of the iPhone Duo (#439).
 - Show Controls, in clean view, is a round C (#439).
+- No lens button says "No RAW" (the maintainer's decision of 2026-12-31).
 
 They were found by what each mockup draws. The other camera figures were not compared again: #439 also shares the space between the rows evenly, and C, A and M are now as large and bold as Q, so places and sizes in them can differ from the app's.
 
@@ -152,8 +153,8 @@ A mockup draws its symbols by hand and in a free font, so symbols and letter sha
 | `camera-overlays` | iPhone | Superseded | The manual controls are redesigned (#442). |
 | `camera-paused` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-pills` | iPhone | Redrawn, 1.3.0 |  |
-| `camera-processed` | iPhone | Redrawn, 1.3.0 |  |
-| `camera-processed-hidden` | iPhone | Redrawn, 1.3.0 |  |
+| `camera-processed` | iPhone | Superseded | The lens without RAW has "No RAW" under its number, which 1.3.0 removed from every lens button. |
+| `camera-processed-hidden` | iPhone | Superseded | The lens without RAW has "No RAW" under its number, which 1.3.0 removed from every lens button. |
 | `camera-saved-signed` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-saved-unsigned` | iPhone | Redrawn, 1.3.0 |  |
 | `camera-small` | iPhone | Redrawn, 1.3.0 |  |
