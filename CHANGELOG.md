@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Fixed, in development for 1.3.0: the value of a fixed aperture with its lock, such as "f/1.48", is at least 4 points from its tile's sides in the manual controls; it was 3.3.
 - A lens without RAW shows "RAW" struck through under its magnification in every layout, in development for 1.3.0 (the maintainer's decision of 2026-12-31). Until now the button said "No RAW" unless an iPhone was on its side, and it was wider than the other lenses. It is now a capsule as large as theirs, with 4 points around it when it is selected. VoiceOver, Voice Control and the Large Content Viewer still say "No RAW". The button's two lines stay at the default text size.
 - Fixed, in development for 1.3.0: in a low iPad window Manual Controls was cut off at its lower edge beside the picture, also in 1.2. The shutter stands a little lower there, so that every control shows. In a still lower one the controls stand closer together, and Q and the shutter are smaller.
 - Fixed, in development for 1.3.0 (the maintainer's comment of 2026-12-31): the selected word at an end of the drive strip on the picture, such as Single on an iPad, has the same border at the side as above and below it: 6 points; it was 4 at the side. The selected lens has 4 points on every side of its group; it had 6 at the sides.

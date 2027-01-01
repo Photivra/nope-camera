@@ -218,7 +218,8 @@ struct ReadoutWidthTests {
         ManualControlValue(
             look: look, label: SlotValue.label(for: control, look: look), text: ReadoutText(value: value),
             widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses)),
-            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control), inset: SlotValue.inset(for: control)
+            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control), inset: SlotValue.inset(for: control),
+            lockInset: SlotValue.lockInset(for: control)
         )
         .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: false))
     }
@@ -249,6 +250,22 @@ struct ReadoutWidthTests {
             }
         }
         #expect(sizes.count == 1, "\(control): the control follows its value: \(sizes)")
+    }
+
+    /// A fixed aperture's value and lock have 4 points at each side of the tile, at every text size of the row.
+    @Test func aFixedAperturesLockStandsClearOfTheTilesSides() throws {
+        #expect(SlotValue.lockInset(for: .aperture) == NopeSpace.xxs)
+        #expect(ManualControl.allCases.allSatisfy { $0 == .aperture || SlotValue.lockInset(for: $0) == 0 })
+        let lenses = [Self.ultraWide, Self.wide, Self.telephoto], widest = SlotValue.widestText(for: .aperture, in: lenses)
+        for size in DynamicTypeSize.allCases where !size.isAccessibilitySize {
+            let line = HStack(alignment: .firstTextBaseline, spacing: NopeSpace.xxs) {
+                Image(systemName: "lock.fill").font(NopeFont.readoutMode)
+                Text(verbatim: widest).font(NopeFont.readoutValue)
+            }
+            let text = try Self.size(line.environment(\.dynamicTypeSize, size)).width
+            let tile = try Self.size(Self.cell(.aperture, value: widest, look: .fixed, in: lenses).environment(\.dynamicTypeSize, size)).width
+            #expect(tile >= text + 2 * NopeSpace.xxs - 0.5, "\(size): \(tile) for \(text)")
+        }
     }
 
     /// A lens that can't set a control shows "n/a", with its name if it has one, in its usual width and whole, at
