@@ -148,12 +148,15 @@ extension NopeAppUITests {
         file: StaticString = #filePath, line: UInt = #line
     ) throws {
         let category: UIContentSizeCategory = largest ? .accessibilityExtraExtraExtraLarge : .large
+        let isApproved = { (issue: XCUIAccessibilityAuditIssue) in !largest && self.isApprovedClippedScope(issue, in: app) }
         // The page can still be sliding in when its title is there: a text was read 104 points left
         // of the window, and a button of the page before was counted and then gone.
         settle()
         assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
         if auditsTop {
-            try audit(app, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredTexts, file: file, line: line)
+            try audit(
+                app, checksDynamicType: false, checksContrast: !isPad, measuredTexts: measuredTexts, alsoIgnoring: isApproved, file: file,
+                line: line)
         }
         if largest { assertNoWordWiderThanItsElement(app, file: file, line: line) }
         let before = app.windows.firstMatch.screenshot().pngRepresentation
@@ -161,7 +164,9 @@ extension NopeAppUITests {
         settle()
         guard app.windows.firstMatch.screenshot().pngRepresentation != before else { return }
         assertMeasuredTextsWhole(app, measuredTexts, category: category, file: file, line: line)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: false, measuredTexts: measuredTexts, file: file, line: line)
+        try audit(
+            app, afterScrolling: true, checksDynamicType: false, checksContrast: false, measuredTexts: measuredTexts,
+            alsoIgnoring: isApproved, file: file, line: line)
         if largest { assertNoWordWiderThanItsElement(app, file: file, line: line) }
     }
 

@@ -95,8 +95,22 @@ extension NopeAppUITests {
         flipSwitch(scopes)
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewScopes")), "1")
         XCTAssertEqual(switchValue(settingsElement(app, "settings.video.cleanViewGuides")), "0", "Photo's switch changed only Photo")
+        let isOpenDuo = Self.isOpenDuo(displays: XCUIScreen.screens.count, window: app.windows.firstMatch.frame.size)
+        // Counted in each round, which is an audit of its own.
+        var unnamed = 0
         try audit(
-            app, checksContrast: !isPad, alsoIgnoring: { Self.isMeasuredTextSizeFinding($0, on: measured) })
+            app, checksContrast: !isPad,
+            alsoIgnoring: { issue in
+                if Self.isMeasuredTextSizeFinding(issue, on: measured) { return true }
+                guard isOpenDuo == true,
+                    Self.isApprovedWatchHapticsFinding(
+                        issue.auditType, namesElement: issue.element != nil, isOpenDuo: isOpenDuo,
+                        showsWatchHaptics: self.showsWatchHapticsRow(app), earlier: unnamed)
+                else { return false }
+                unnamed += 1
+                return true
+            }, beforeAnotherRound: { unnamed = 0 })
+        if isOpenDuo == true { assertTheWatchHapticsRowGrows() }
     }
 
     /// The names of the two switches on All Photo Settings are whole at every one of the nine text sizes, and

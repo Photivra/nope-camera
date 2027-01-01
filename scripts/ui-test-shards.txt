@@ -988,3 +988,5 @@
 6 2 NopeAppUITests/testAResizedWindowHoldsTheWholeCamera 1e 340e
 7 3 NopeAppUITests/testAResizedWindowHoldsTheWholeCameraSideways 1e 382e
 8 5 NopeAppUITests/testAWideLowWindowAnswersInVideo 1e 234e
+2 6 ApprovedDuoTextFindingsTests/testOnlyTheWholeAssistantsTextOnAClosedDuoIsSetAside 2e 2e
+2 6 ApprovedDuoTextFindingsTests/testOnlyOneUnnamedFindingBesideWatchHapticsOnAnOpenDuoIsSetAside 2e 2e
