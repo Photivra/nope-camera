@@ -2793,7 +2793,7 @@
       "extractionState" : "manual"
     },
     "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and can give the camera a metal body. Everything else is in Settings." : {
-      "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu. The metal body is Camera Body Look, a switch in Appearance; these words are a draft (issue #449).",
+      "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu. The metal body is Camera Body Look, a switch in Appearance. Approved by the maintainer, 2027-01-01 (issue #449).",
       "extractionState" : "manual"
     },
     "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones." : {
