@@ -121,7 +121,9 @@ The scope decides what else holds the setting:
 - **Keep `.withSettings` values small.** Apple allows the Lock Screen camera's copy 4 KB for all
   settings together, and a larger copy isn't sent. Without the app's own settings, the longest copy
   measured is 2,421 bytes ([ARCHITECTURE.md](ARCHITECTURE.md), "Shared settings").
-- **A preset saved before the setting existed** returns it to its default when applied.
+- **A preset saved before the setting existed** returns it to its default when applied. To leave it as
+  it is instead, call `SettingsPresets.olderPresetsKeep(_:)` with the setting, once, right after
+  creating the presets. A preset saved from then on holds the setting also at its default.
 - **Your factory value is `defaultValue`.** The package's factory snapshot doesn't hold app settings.
 - **Large or many items** (pictures, lists that grow) belong in files of your own, not in a setting.
 
@@ -331,7 +333,10 @@ that camera uses and that differ from the app's factory settings.
 | `NopeSettings.cameraMode` | `photo`, `video` | The mode the camera was left in | Yes |
 | `NopeSettings.cameraModeOffer` | `photoAndVideo`, `photoOnly`, `videoOnly` | The modes offered | Yes |
 
-Your `.withSettings` settings are stored as JSON under `NopeSettings.app.` and their name.
+Your `.withSettings` settings are stored as JSON under `NopeSettings.app.` and their name. Photivra
+Nope Camera has two (`App/NopeUI/Logic/NopeSkinSettings.swift`): `NopeSettings.app.skin`, the name of
+the camera screen's skin (`none` or `cameraBody`), and `NopeSettings.app.skinMark`, whether the
+skin shows the app's name.
 
 ### Beside the settings
 

@@ -101,7 +101,8 @@ public struct AppSetting<Value: Codable & Sendable>: Sendable {
 public enum AppSettingScope: CaseIterable, Sendable {
     /// Kept as the package's settings are: saved in presets and applied with them, returned to its
     /// default by Factory Defaults, and part of the copy the Lock Screen camera gets. A preset
-    /// saved before the setting existed returns it to its default when applied.
+    /// saved before the setting existed returns it to its default when applied, or leaves it as it is
+    /// with ``SettingsPresets/olderPresetsKeep(_:)``.
     ///
     /// Keep these values small: Apple allows the Lock Screen camera's whole copy 4 KB
     /// (``NopeSettingsSnapshot/appContextLimit``), and a copy that is larger isn't sent.
@@ -164,5 +165,26 @@ extension NopeSettings {
     public func resetValue<Value>(of setting: AppSetting<Value>) {
         appValues[setting.key] = nil
         store.removeValue(forKey: setting.key)
+    }
+
+    /// Writes values of the app's own settings that have none stored.
+    ///
+    /// - Parameter values: The values in their stored form, by key.
+    func storeMissingAppValues(_ values: [String: Data]) {
+        for (key, data) in values where appValues[key] == nil {
+            appValues[key] = data
+            store.set(data, forKey: key)
+        }
+    }
+
+    /// The stored values of some of the app's own settings that a snapshot doesn't hold.
+    ///
+    /// - Parameters:
+    ///   - keys: The settings' keys.
+    ///   - snapshot: The snapshot. One that can't be read holds none.
+    /// - Returns: The values, by key, without the settings that have none stored.
+    func appValues(withKeys keys: some Sequence<String>, missingFrom snapshot: NopeSettingsSnapshot) -> [String: Data] {
+        let held = (try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]) ?? [:]
+        return appValues.filter { keys.contains($0.key) && held[$0.key] == nil }
     }
 }

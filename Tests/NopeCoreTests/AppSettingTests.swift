@@ -87,6 +87,46 @@ struct AppSettingTests {
         #expect(settings.value(of: .seenIntroduction))
     }
 
+    @Test func aPresetFromBeforeASettingLeavesItAsItIsWhenTheAppSaysSo() async throws {
+        let settings = Self.makeSettings()
+        let older = try SettingsPresets(settings: settings).saveCurrent(named: "Before the setting", camera: nil)
+        let presets = SettingsPresets(settings: settings)
+        presets.olderPresetsKeep(.tips)
+        presets.olderPresetsKeep(.seenIntroduction)
+
+        // Nothing is stored for it: the older preset stores nothing either.
+        await presets.apply(.saved(older.id), camera: nil, location: nil)
+        #expect(AppSetting.tips.storedValue(in: settings.store) == nil)
+
+        // A preset saved now holds the default, though nobody chose it.
+        let newer = try presets.saveCurrent(named: "All tips", camera: nil)
+        #expect(AppSetting.tips.storedValue(in: settings.store) == .all)
+        #expect(AppSetting.seenIntroduction.storedValue(in: settings.store) == nil)
+
+        settings.setValue(.never, of: .tips)
+        settings.setValue(2, of: .strength)
+        await presets.apply(.saved(older.id), camera: nil, location: nil)
+        #expect(settings.value(of: .tips) == .never)
+        #expect(AppSetting.tips.storedValue(in: settings.store) == .never)
+        // A setting the app didn't name returns to its default.
+        #expect(settings.value(of: .strength) == 1)
+
+        await presets.apply(.saved(newer.id), camera: nil, location: nil)
+        #expect(settings.value(of: .tips) == .all)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.value(of: .tips) == .never)
+
+        await presets.apply(.factoryDefaults, camera: nil, location: nil)
+        #expect(settings.value(of: .tips) == .all)
+    }
+
+    @Test func aPresetThatCannotBeReadHoldsNoneOfTheAppsSettings() {
+        let settings = Self.makeSettings()
+        settings.setValue(.never, of: .tips)
+        let damaged = NopeSettingsSnapshot(values: Data("damaged".utf8))
+        #expect(settings.appValues(withKeys: [AppSetting.tips.key], missingFrom: damaged).keys.sorted() == [AppSetting.tips.key])
+    }
+
     @Test func theLockScreenCopyCarriesOnlyTheSettingsKeptWithTheOthers() throws {
         let settings = Self.makeSettings()
         settings.setValue(.never, of: .tips)

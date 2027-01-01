@@ -823,7 +823,9 @@ The person's settings live in one place that every target of the app can read: t
   `.withSettings` its key is under `NopeSettings.app.`, so presets, Factory Defaults and the Lock
   Screen camera's copy hold it like any setting; with `.onItsOwn` it is under `NopeApp.` and nothing
   else holds it. `StoredDataUpdate` changes an app's stored data once per device when a new version
-  needs it. Photivra Nope Camera uses neither. [STORED-DATA.md](STORED-DATA.md) is the guide, and lists
+  needs it. A preset saved before a setting existed returns it to its default, or leaves it as it is
+  after `SettingsPresets.olderPresetsKeep(_:)`. Photivra Nope Camera declares two, for Camera Body
+  Look (`App/NopeUI/Logic/NopeSkinSettings.swift`), and needs no `StoredDataUpdate`. [STORED-DATA.md](STORED-DATA.md) is the guide, and lists
   every stored key.
 
 ### Settings presets (issue #72)
