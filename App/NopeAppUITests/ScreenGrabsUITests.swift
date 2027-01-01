@@ -67,6 +67,15 @@ extension NopeAppUITests {
     @MainActor
     private func grabPage(_ id: String, _ page: String, _ title: String, _ arguments: [String] = [], row: String? = nil) {
         continueAfterFailure = true
+        // On iPad from the gear button, where its panel belongs; a page opened at launch has no button to sit at.
+        let rows = ["settings": nil, "settings.details": "Details in Each File", "settings.pictureStyles": "LUTs",
+                    "settings.honesty": "Honesty", "settings.presets": "Presets"] as [String: String?]
+        if isPad, let rowTitle = rows[page] {
+            let app = open("manual", arguments); waitForTheShutter(app); openSettings(app)
+            if let rowTitle { self.open(app, row: rowTitle); XCTAssertTrue(app.navigationBars[title].appears(timeout: 10), title) }
+            grab(id, app)
+            return
+        }
         let app = launchOnSettingsPage("manual", page: page, row: row, title: title, extraArguments: arguments + grabStill)
         grab(id, app)
     }
