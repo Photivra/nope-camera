@@ -20,10 +20,31 @@ struct ManualControlsTests {
 
     @Test func theRowsValuesAreTheDesigns() {
         #expect(ManualControlRow.maxWidth == 600)
+        #expect(ManualControlRow.maxWidth(scaled: 530) == 600)
+        #expect(ManualControlRow.maxWidth(scaled: 810) == 810)
         #expect(ManualControlRow.fade == 26)
         #expect(ManualControlRow.holdSeconds == 0.5)
         #expect(ManualControlRow.ringRoom >= ManualControlRow.ringGap + ManualControlRow.ringWidth)
         #expect(NopeSize.readout >= NopeSize.minTarget)
+    }
+
+    /// The row is at most 600 points wide up to the default text size, grows with larger text, and never
+    /// passes the space it has. The listing is written to the test log.
+    @Test func theRowGrowsWithItsText() throws {
+        let width = { (size: DynamicTypeSize, space: CGFloat) throws -> CGFloat in
+            let row = Color.black.frame(height: 10).modifier(ManualControlsWidth()).environment(\.dynamicTypeSize, size)
+            let renderer = ImageRenderer(content: row)
+            renderer.proposedSize = ProposedViewSize(width: space, height: nil)
+            return try #require(renderer.uiImage).size.width
+        }
+        var last = ManualControlRow.maxWidth
+        for size in DynamicTypeSize.allCases where !size.isAccessibilitySize {
+            let widest = try width(size, 2_000)
+            print("Manual controls at \(size): at most \(widest) points")
+            if size <= .large { #expect(widest == ManualControlRow.maxWidth, "\(size)") } else { #expect(widest > last, "\(size)") }
+            last = widest
+            #expect(try width(size, 340) == 340, "\(size)")
+        }
     }
 
     /// Where all controls fit they share what is left equally.

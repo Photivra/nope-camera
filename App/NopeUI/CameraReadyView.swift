@@ -2688,7 +2688,7 @@ struct CameraReadyView: View {
                             }
                             .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
                             // The manual controls may be wider than the rest.
-                            .frame(maxWidth: ManualControlRow.maxWidth)
+                            .modifier(ManualControlsWidth())
                         } else {
                             pictureBottomStack(isColumn: false)
                         }

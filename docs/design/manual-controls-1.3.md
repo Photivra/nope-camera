@@ -24,7 +24,9 @@ Code: `ManualControlRow` and `ManualControlLook` (`App/NopeUI/Logic/ManualContro
 - Where all six fit, they share the width. Otherwise the row slides sideways, with a fade of 26
   points where more follows. Manual Tools stays in place at the end.
 - Opening a control that is cut or under the fade slides the row to it.
-- The row, the dial and the meter scale are at most 600 points wide, centered.
+- The dial and the meter scale are at most 600 points wide, centered. So is the row at the default text
+  size and smaller ones; with larger text it grows as its text does, as far as the picture has room, so
+  that larger text hides no control without need (the maintainer's decision of 2026-12-31).
 - Small names only where a number could be mistaken for another: "ISO" and "Focus". Exposure compensation
   always has a sign: "+0.7", "−1.3", "±0.0".
 - A shutter speed has its unit, "1/120 s" or "2 s", and no thousands separator, "1/8000 s", here and everywhere else in the app (the maintainer's
