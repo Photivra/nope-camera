@@ -54,7 +54,7 @@ else
   for t in $TESTS; do only+=("-only-testing:NopeAppUITests/NopeAppUITests/$t"); done
 fi
 if [[ $ID == *duo-open* ]]; then
-  scripts/open-duo.sh "$here/grabs"
+  scripts/open-duo.sh "$here/grabs" "$udid" "Grab $ID"
   export TEST_RUNNER_NOPE_GRAB_OPEN=1
 fi
 run=$(find products -maxdepth 1 -name '*.xctestrun' | head -1)
