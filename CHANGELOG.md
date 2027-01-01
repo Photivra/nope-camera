@@ -283,6 +283,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.2, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- On a closed iPhone Duo with three lenses in Photo the round Manual Controls button was cut off by 4 points at its lower edge (measured in the Simulator). The shutter is 4 points smaller there now, 56 instead of 60, and every control is whole; with two lenses nothing changes.
 - The value of a fixed aperture with its lock, such as "f/1.48", is about 4 points from its tile's sides in the manual controls, in development for 1.3.0; it was 3.3.
 - In a theme other than Standard, the period of the app's mark no longer stays teal, in development for 1.3.0: while the camera first starts, the mark has the theme's text color, and on the cover in the app switcher, which stays black, the period has the lighter of the theme's two colors. In White the mark's frame and "n" were nearly white on white. The launch screen and the Home Screen icon keep the icon's colors.
 - The record button's spinner is in the middle of its ring and keeps its size at every text size, in development for 1.3.0. While a video is saved or signed, only that spinner shows; VoiceOver still says which.
