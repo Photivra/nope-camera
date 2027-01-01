@@ -1100,9 +1100,22 @@ extension NopeAppUITests {
             settle()
             let list = app.collectionViews.containing(.any, identifier: "VideoDetails.everyTag").firstMatch
             XCTAssertTrue(list.exists, category)
+            // By its place among the lists: on a closed iPhone Duo at the largest sizes the row with these texts is
+            // over the screen's upper edge once Every Tag is in view, and the other way round.
+            let index = app.collectionViews.allElementsBoundByIndex.firstIndex { $0.frame == list.frame }
+            let sheet = app.collectionViews.element(boundBy: try XCTUnwrap(index, "the sheet's list"))
             for label in Self.measuredVideoDetailsTexts {
-                let frames = list.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.map(\.frame)
-                guard let frame = frames.max(by: { $0.minY < $1.minY }) else {
+                @MainActor func frames() -> [CGRect] {
+                    sheet.staticTexts.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.map(\.frame)
+                }
+                for _ in 0..<4 where frames().isEmpty {
+                    let middle = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
+                    middle.press(
+                        forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: sheet.frame.height * 0.3)), withVelocity: .slow,
+                        thenHoldForDuration: 0.3)
+                    settle()
+                }
+                guard let frame = frames().max(by: { $0.minY < $1.minY }) else {
                     XCTFail("\(label) at \(category)")
                     continue
                 }

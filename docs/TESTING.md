@@ -5999,6 +5999,15 @@ of three runs on iPhone, two of two on iPad). When an audit does time out,
 check then took alone, which XCTest's error doesn't say. Why the contrast check doesn't finish
 on that part of the compare details isn't known.
 
+The contrast check alone doesn't finish either on an open iPhone Duo while the White Balance dial is open
+(iOS 27.2 Simulator, 2027-01-01): it stopped after 15 seconds in every try, at each of the seven regular
+text sizes, over a white, a black and the usual scene and in Night Mode. Every other check finishes there in
+about two seconds, and with the other dials the contrast check takes less than one. No single part of the
+dial is the cause: in a build for measuring only, it finished with Presets left out and found nothing, and
+stopped again with the whole row of Presets, Measure and Tint left out. So everything but Presets passes
+Apple's check there, and `testTheWhiteBalanceDialKeepsItsContrast` measures every text and symbol of the
+dial, Presets too, from the picture.
+
 #### Contrast findings set aside by measurement
 
 An owner decision of 2026-11-19, from a code review of 1.0.0. The contrast audit of the
