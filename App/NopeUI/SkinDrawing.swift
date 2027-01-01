@@ -5,7 +5,11 @@ import SwiftUI
 // the wells of groups, the shutter's ring and disc, and the app's name etched into the plate. What a
 // skin looks like is in Configs/SkinConfig.swift, its colors in Logic/NopeSkin.swift, and where its
 // surfaces lie in Logic/NopeSkinLayout.swift. Everything here is a background: it takes no touches,
-// has no size of its own and is hidden from assistive technologies.
+// has no size of its own and has nothing for assistive technologies to read.
+//
+// Nothing here is marked `accessibilityHidden(_:)`. A canvas or a shape is no element by itself; that
+// mark is what leaves one with no description at its place, which the accessibility audit reports
+// (measured on the iOS 27.2 Simulator, also with the mark on the canvas or the shapes themselves).
 
 // MARK: - Which skin is drawn, and where
 
@@ -292,7 +296,6 @@ struct SkinFace<S: InsettableShape>: View {
         }
         .padding(-reach)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -327,7 +330,6 @@ struct SkinWell<S: InsettableShape>: View {
         }
         .padding(-reach)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -371,7 +373,6 @@ struct SkinShutterRing: View {
         }
         .padding(-reach)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -414,7 +415,6 @@ struct SkinShutterDisc: View {
         }
         .padding(-reach)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -456,7 +456,6 @@ struct SkinBody: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -603,6 +602,5 @@ struct SkinMarkSlot: View {
         }
         .frame(height: height)
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
