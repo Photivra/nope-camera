@@ -19,7 +19,7 @@ before the app receives it, and the app can't turn that processing off.
 
 ## Before you shoot {#before}
 
-On such a lens, the lens button shows **{ui:No RAW}** under its name, and the format status
+On such a lens, the lens button shows RAW struck through under its name, and the format status
 at the top of the camera shows **{ui:Processed}** with a warning triangle. The marker stays
 even when the controls are hidden. Tap it to see what the phone does on this lens, what the app
 does, and the one file the lens saves.
