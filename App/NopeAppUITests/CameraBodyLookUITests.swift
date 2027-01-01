@@ -39,6 +39,41 @@ extension NopeAppUITests {
     @MainActor func testCameraBodyLookInADarkColor() throws { try checkCameraBodyLook("darkPurpleAndYellow") }
 
     @MainActor
+    func testCameraBodyLookSideways() throws {
+        let app = launch("aids", extraArguments: Self.cameraBodyLookOn + Self.photoInTheViewfinder)
+        waitForTheShutter(app)
+        if isPad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            waitForStillLayout(app, timeout: .seconds(3))
+        } else {
+            try turnSideways(app)
+        }
+        attachQuickScreenshot("Camera Body Look, sideways")
+        try audit(app)
+    }
+
+    @MainActor
+    func testCameraBodyLookInVideo() throws {
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + Self.cameraBodyLookOn + Self.photoInTheViewfinder)
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 30))
+        mode.tap()
+        XCTAssertTrue(app.buttons["Record"].appears(timeout: 15))
+        settle()
+        attachQuickScreenshot("Camera Body Look, Video")
+        try audit(app)
+    }
+
+    @MainActor
+    func testCameraBodyLookAtTheLargestTextSize() throws {
+        let app = launch("aids", extraArguments: Self.cameraBodyLookOn + Self.largestTextSize + Self.photoInTheViewfinder)
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
+        settle()
+        attachQuickScreenshot("Camera Body Look, largest text")
+        try audit(app)
+    }
+
+    @MainActor
     func testCameraBodyLookIsTurnedOnInAppearance() throws {
         let app = launch("aids")
         openAppearance(app)

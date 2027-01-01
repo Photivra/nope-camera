@@ -2745,6 +2745,9 @@ used); the device `iPhone`, `iPad`, `both` or
 | Button Gallery | top | default | right to left | dark | both | contrast only | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | top | largest | left to right | dark | both | all but contrast (contrast-only audit follows) | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | top | largest | left to right | dark | both | contrast only | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
+| Camera | Camera Body Look | default | left to right, held sideways | dark | both | all | `NopeAppUITests/testCameraBodyLookSideways` |
+| Camera | Camera Body Look, Video | default | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookInVideo` |
+| Camera | Camera Body Look | largest | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookAtTheLargestTextSize` |
 | Camera | Camera Body Look | default | left to right | Blue | both | all | `NopeAppUITests/testCameraBodyLookInAColor` |
 | Camera | Camera Body Look | default | left to right | Dark Purple | both | all | `NopeAppUITests/testCameraBodyLookInADarkColor` |
 | Camera | Camera Body Look | default | left to right | White | both | all | `NopeAppUITests/testCameraBodyLookInWhite` |

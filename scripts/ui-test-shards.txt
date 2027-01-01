@@ -997,3 +997,6 @@
 3 3 NopeAppUITests/testCameraBodyLookInAColor 40e 45e
 4 4 NopeAppUITests/testCameraBodyLookInADarkColor 40e 45e
 5 5 NopeAppUITests/testCameraBodyLookIsTurnedOnInAppearance 40e 45e
+6 6 NopeAppUITests/testCameraBodyLookSideways 45e 45e
+7 7 NopeAppUITests/testCameraBodyLookInVideo 50e 50e
+8 5 NopeAppUITests/testCameraBodyLookAtTheLargestTextSize 50e 50e
