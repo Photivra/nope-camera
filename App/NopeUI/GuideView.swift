@@ -1138,7 +1138,7 @@ enum GuideText {
     /// Page 9's text (string 211 of docs/design/release-1.1.md, 39.2), with the link to Help
     /// under it: it names the one tile release 1.1.0 adds, Appearance (issue #138), and ships only with that tile.
     static let quickMenuText = LocalizedStringResource(
-        "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and can give the camera a metal body. Everything else is in Settings.", bundle: bundle,
+        "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and turns the camera's metal body on or off. Everything else is in Settings.", bundle: bundle,
         comment: "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu. The metal body is Camera Body Look, a switch in Appearance. Approved by the maintainer, 2027-01-01 (issue #449).")
 
     /// "Processed", the camera's marker on a device without Bayer RAW, for page 2's picture.
