@@ -478,15 +478,15 @@ enum QuickControlsText {
         }
     }
 
-    /// A fast shutter choice's short name on its tile: Standard, 1/500 or 1/1000. The fractions
+    /// A fast shutter choice's short name on its tile: Standard, 1/500 s or 1/1000 s. The fractions
     /// are shutter speeds, written the same in every language, as on the manual readouts.
     ///
     /// - Parameter choice: The choice.
     static func shortName(of choice: FastShutter) -> Text {
         switch choice {
         case .handheld: FastShutterText.name(.handheld)
-        case .freezeMotion: Text(verbatim: "1/500")
-        case .freezeFastMotion: Text(verbatim: "1/1000")
+        case .freezeMotion: Text(verbatim: "1/500 s")
+        case .freezeFastMotion: Text(verbatim: "1/1000 s")
         }
     }
 

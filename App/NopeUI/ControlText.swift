@@ -60,7 +60,7 @@ enum ControlText {
         String(localized: "Measured", bundle: .module, comment: "A white balance the person measured from a gray card with Measure in the White Balance dial (issue #418). Shown under the dial's sliders while that value is in use, and spoken by VoiceOver before the value, as in \"Measured, 5,300 K\". Keep it short.")
     }
 
-    /// The value of a control as text, such as "200", "1/500", "f/1.8", "+0.3", "5,200 K" or
+    /// The value of a control as text, such as "200", "1/500 s", "f/1.8", "+0.3", "5,200 K" or
     /// "Near 12".
     ///
     /// - Parameters:
@@ -101,16 +101,30 @@ enum ControlText {
     /// switch from fractions to seconds.
     private static let shortestWholeSeconds = 0.3
 
-    /// A shutter speed: "1/500" below 0.3 s, otherwise seconds, such as "2 s".
+    /// A shutter speed with its unit, the same way everywhere (the maintainer's decision of
+    /// 2026-12-31): "1/500 s" below 0.3 s, otherwise whole or tenths of seconds, such as "2 s".
     ///
     /// - Parameter seconds: The exposure duration.
     static func shutter(_ seconds: Double) -> String {
         guard seconds >= shortestWholeSeconds - 0.001 else {
-            // The fraction notation is the same in every launch language.
-            return "1/" + (1 / seconds).rounded().formatted(.number.precision(.fractionLength(0)))
+            return inSeconds(fraction(seconds))
         }
-        return Measurement(value: seconds, unit: UnitDuration.seconds)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+        return inSeconds(seconds.formatted(.number.precision(.fractionLength(0...1))))
+    }
+
+    /// An exposure as a fraction of a second: "1/500", and "1/16000" without a separator, as cameras
+    /// write it. The notation is the same in every launch language.
+    ///
+    /// - Parameter seconds: The exposure duration.
+    static func fraction(_ seconds: Double) -> String {
+        "1/" + (1 / seconds).formatted(.number.grouping(.never).precision(.fractionLength(0)))
+    }
+
+    /// A shutter speed's number with the symbol for seconds: "1/640 s" or "2 s".
+    ///
+    /// - Parameter number: The number or fraction, such as "1/640".
+    static func inSeconds(_ number: String) -> String {
+        String(localized: "\(number) s", bundle: .module, comment: "A shutter speed, such as 1/640 s or 2 s. s is the symbol for seconds.")
     }
 
     /// The smallest shutter angle ``shortAngle(_:)`` rounds to whole degrees.

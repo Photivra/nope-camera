@@ -13,7 +13,7 @@ related: keep-shutter-angle, manual-exposure, manual-controls, flicker-hint
 tests: TooBrightTests, TooBrightHintTests, TooBrightHintUITests
 ---
 
-In daylight, a shutter chosen for motion, such as 1/60, can let in more light than the camera can
+In daylight, a shutter chosen for motion, such as 1/60 s, can let in more light than the camera can
 make up for.
 
 ## The hint {#hint}

@@ -310,7 +310,7 @@ extension NopeAppUITests {
         let shutter = app.buttons["Shutter"].firstMatch
         XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertTrue(
-            ["Manual, 1/640", "Manual, 1/160"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
+            ["Manual, 1/640 second", "Manual, 1/160 second"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
     }
 
     /// Calculate works out the shutter (with the nearest third and the exact value) or the
@@ -994,7 +994,7 @@ extension NopeAppUITests {
         var app = launch("lightMeter")
         openSettings(app)
         var row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-        scrollUntilHittable(app, row)
+        scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "Off")
         let increment = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
         XCTAssertTrue(increment.isHittable, "no + on Calibration")
@@ -1008,7 +1008,7 @@ extension NopeAppUITests {
         app = launch("lightMeter", extraArguments: ["-NopeSimulatedKeepSettings"])
         openSettings(app)
         row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-        scrollUntilHittable(app, row)
+        scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "+1/3 stop", "not kept after a relaunch")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
@@ -1038,7 +1038,7 @@ extension NopeAppUITests {
             openSettings(app)
             let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
             if arguments.contains(highest[0]) {
-                scrollUntilHittable(app, row)
+                scrollSettings(app, to: row)
                 XCTAssertEqual(row.value as? String, "+2 stops", "\(name): Calibration isn't at its highest value")
             }
             assertStepperSignsAreSeen(app, in: row, name)

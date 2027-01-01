@@ -58,7 +58,7 @@ What each sentence rests on:
 - "A shutter on Auto is chosen by the camera": with Manual Controls on, the app sends no limit.
 - Nothing promises a sharp photo. "so photos blur less" is dropped: it is a result the app does not check.
 
-Not changed: the names of the three choices, the tile's short values (Standard, 1/500, 1/1000), the pill and its action Use Standard Shutter, Siri's answer "Fast Shutter is set."
+Not changed: the names of the three choices, the tile's short values (Standard, 1/500 s, 1/1000 s), the pill and its action Use Standard Shutter, Siri's answer "Fast Shutter is set."
 
 ## 4. VoiceOver and other access
 

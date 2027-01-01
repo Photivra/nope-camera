@@ -20,7 +20,7 @@ extension NopeAppUITests {
         XCTAssertFalse(hint.exists, "none in Photo")
         mode.tap()
         XCTAssertTrue(hint.appears(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Try a shutter of 1/50 or 1/60.").exists)
+        XCTAssertTrue(element(app, containing: "Try a shutter of 1/50 s or 1/60 s.").exists)
         // Learn More is a link for VoiceOver, not a button (`LearnMoreLink`).
         XCTAssertTrue(app.links["help.learnMore.settings.video.flickerHint"].exists)
         try audit(app)

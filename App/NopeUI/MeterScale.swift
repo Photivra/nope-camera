@@ -213,43 +213,33 @@ enum MeterText {
     /// The shortest exposure shown as seconds rather than a fraction, as ``ControlText`` does.
     static let shortestWholeSeconds = 0.3
 
-    /// A marked shutter time with its unit: "1/640 s" or "2 s".
-    ///
-    /// - Parameter seconds: The exposure time.
-    static func shutter(_ seconds: Double) -> String {
-        let value = ControlText.shutter(seconds)
-        guard seconds < shortestWholeSeconds - 0.001 else { return value }
-        return fraction(value)
-    }
-
     /// The longest exact time written to a hundredth of a second, in seconds; longer times are
     /// written to a tenth.
     static let longestToAHundredth = 10.0
 
-    /// An exact shutter time with its unit: "1/29.9 s", "0.76 sec" or "12.7 sec". Under ten
+    /// An exact shutter time with its unit: "1/29.9 s", "0.76 s" or "12.7 s". Under ten
     /// seconds it has two decimals, so it differs from the nearest third it is shown under
-    /// (0.76 s under "0.8 sec"), as the fractions do.
+    /// (0.76 s under "0.8 s"), as the fractions do.
     ///
     /// - Parameter seconds: The exposure time.
     static func exactShutter(_ seconds: Double) -> String {
         guard seconds < shortestWholeSeconds - 0.001 else {
             let decimals = seconds < longestToAHundredth ? 2 : 1
-            return Measurement(value: seconds, unit: UnitDuration.seconds)
-                .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...decimals))))
+            return ControlText.inSeconds(seconds.formatted(.number.precision(.fractionLength(0...decimals))))
         }
         // The fraction notation is the same in every launch language.
-        return fraction("1/" + (1 / seconds).formatted(.number.precision(.fractionLength(0...1))))
+        return ControlText.inSeconds("1/" + (1 / seconds).formatted(.number.grouping(.never).precision(.fractionLength(0...1))))
     }
 
     /// A shutter time spoken in full: "1/640 second", or "2 seconds".
     ///
     /// - Parameter seconds: The exposure time.
     static func spokenShutter(_ seconds: Double) -> String {
-        let value = ControlText.shutter(seconds)
         guard seconds < shortestWholeSeconds - 0.001 else {
             return Measurement(value: seconds, unit: UnitDuration.seconds)
                 .formatted(.measurement(width: .wide, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
         }
+        let value = ControlText.fraction(seconds)
         return String(localized: "\(value) second", bundle: .module, comment: "VoiceOver: a fraction of a second as a shutter time, such as 1/640 second. The fraction is written as on a camera.")
     }
 
@@ -284,23 +274,6 @@ enum MeterText {
             return iso.formatted(.number.precision(.fractionLength(1)))
         }
         return iso.formatted(.number.precision(.significantDigits(1...3)))
-    }
-
-    /// A fraction of a second with its unit: "1/640 s".
-    ///
-    /// - Parameter fraction: The fraction, such as "1/640".
-    private static func fraction(_ fraction: String) -> String {
-        String(localized: "\(fraction) s", bundle: .module, comment: "A shutter time that is a fraction of a second, such as 1/640 s. s is the symbol for seconds.")
-    }
-
-    /// A value of a control as the Light Meter writes it: shutter times with their unit, ISO
-    /// and f-numbers as the readouts do.
-    ///
-    /// - Parameters:
-    ///   - value: The value, in the control's unit.
-    ///   - control: The control.
-    static func value(_ value: Double, of control: ManualControl) -> String {
-        control == .shutter ? shutter(value) : ControlText.value(value, of: control)
     }
 
     /// A value spoken in full, for Use: "1/640 second", "ISO 160" or "f/2.8".

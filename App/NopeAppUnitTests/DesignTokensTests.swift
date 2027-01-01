@@ -60,7 +60,7 @@ struct DesignTokensTests {
         #expect(NopeSize.shutterDiscHeld == 50)
         #expect(NopeSize.shutterDiscHeld < NopeSize.shutterDisc)
         #expect(NopeSize.capsuleLarge == 44)
-        #expect(NopeSize.lensItemMinWidth == 40)
+        #expect(NopeSize.lensItemMinWidth == 44)
         let names = Set(NopeSize.all.map(\.name))
         for extra in NopeSize.additional {
             #expect(!names.contains(extra.name), "\(extra.name) is listed twice")

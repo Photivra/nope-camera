@@ -217,6 +217,58 @@ struct CameraShellTests {
         #expect(CameraLayout.columnUpperHeight(columnHeight: 400, lensesHeight: 140, hasPause: true) == nil)
     }
 
+    /// The selected word's shape is as far from the ends of the drive strip's backing as from its top and
+    /// bottom.
+    @Test func theDriveStripAndTheLensesHaveAnEvenBorder() {
+        #expect(DriveStrip.backingInset == 6)
+        // A lens: 4 points across the group, and 4 at the group's ends, upright and sideways.
+        #expect(LensButton.leastShape(isSideways: false) == CGSize(width: NopeSize.minTarget, height: NopeSize.minTarget - 2 * NopeSpace.xxs))
+        #expect(LensButton.leastShape(isSideways: true) == CGSize(width: NopeSize.minTarget - 2 * NopeSpace.xxs, height: NopeSize.minTarget))
+        #expect(NopeSize.driveWord + 2 * DriveStrip.backingInset == NopeSize.minTarget)
+    }
+
+    /// A lower column still stands its controls as a side strip's, with and without Pause, and a device
+    /// with one rear lens needs less. A full-size window never does.
+    @Test func aColumnTooLowForItsControlsIsSpacedAsAStrip() {
+        func holds(_ height: CGFloat, lenses: Int = 2, pause: Bool = false) -> Bool {
+            CameraLayout.columnHoldsControls(columnHeight: height, lensCount: lenses, hasPause: pause)
+        }
+        #expect(holds(532) && !holds(531))
+        #expect(holds(584, pause: true) && !holds(583, pause: true))
+        #expect(holds(436, lenses: 0) && !holds(435, lenses: 0))
+        #expect(holds(CameraLayout.roomyColumnMinHeight, lenses: 3, pause: true))
+        // The strip's spacing at the least height: every control of Photo fits a 437-point column.
+        let least = CameraLayout.sideStripShutter(hasPause: false, stripHeight: 437, upperHeight: 220, upperCount: 4)
+        #expect(least == CameraLayout.sideStripSmallestShutter)
+        let spaces = 6 * CameraLayout.sideStripLeastGap
+        #expect(220 + spaces + least + CameraLayout.sideStripLowerHeight(hasPause: false, gap: CameraLayout.sideStripLeastGap) <= 437)
+    }
+
+    /// Controls 532 points high in a space of 517 report 517, the space, and not their own height, with which a
+    /// column of usual controls always counted as high enough for them.
+    @MainActor
+    @Test func theOfferedHeightIsNotTheControlsOwn() async {
+        final class Heights { var own: CGFloat = 0; var offered: CGFloat = 0 }
+        for space: CGFloat in [517, 600] {
+            let heights = Heights()
+            let controls = Color.clear.frame(width: 84, height: 532)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.own = $0 }
+                .onOfferedHeightChange { heights.offered = $0 }
+                .frame(width: 834, height: space)
+            let window = (NightModeViewfinderTests.FramedWindowMaker() as any NightModeViewfinderTests.FramedWindowMaking).makeWindow(
+                frame: CGRect(x: 0, y: 0, width: 834, height: 1210))
+            window.rootViewController = UIHostingController(rootView: controls)
+            window.makeKeyAndVisible()
+            for _ in 0..<5 {
+                window.layoutIfNeeded()
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            #expect(heights.own == 532 && heights.offered == space)
+            #expect(CameraLayout.columnHoldsControls(columnHeight: heights.offered, lensCount: 2, hasPause: false) == (space == 600))
+            window.isHidden = true
+        }
+    }
+
     @Test func aPhoneWindowWiderThanTallHasNoTopBar() {
         func hasNoTopBar(_ size: KeptTopInset.Size, compact: Bool, phone: Bool, top: Double, side: Double) -> Bool {
             SystemBarsModifier.hasNoTopBar(windowSize: size, isCompactHeight: compact, isPhone: phone, topInset: top, sideInset: side)

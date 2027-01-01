@@ -46,7 +46,7 @@ Radii named for one use, outside the table (`NopeRadius.additional`): `lensItemT
 | `viewerFallback` | 160 | Largest side of the thumbnail in the viewer when the preview is released |
 | `iconButton` | 44 | Round symbol buttons |
 | `capsule` | 36 | Capsule buttons (`capsuleLarge` 44 in the Q foot) |
-| `lensItem` | 36 high, 40 wide at least | One lens inside the 44 pt lens group |
+| `lensItem` | 36 high, 44 wide at least | One lens inside the 44 pt lens group, 4 from its edge on every side |
 | `driveWord` | 32 | Visible height of a drive word; target 44 |
 | `pill` | 28 | Pills and warning chips; target 44 |
 | `tileMin` | 56 | Minimum tile height |

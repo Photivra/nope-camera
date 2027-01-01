@@ -27,6 +27,8 @@ Code: `ManualControlRow` and `ManualControlLook` (`App/NopeUI/Logic/ManualContro
 - The row, the dial and the meter scale are at most 600 points wide, centered.
 - Small names only where a number could be mistaken for another: "ISO" and "Focus". Exposure compensation
   always has a sign: "+0.7", "−1.3", "±0.0".
+- A shutter speed has its unit, "1/120 s" or "2 s", and no thousands separator, "1/8000 s", here and everywhere else in the app (the maintainer's
+  decision of 2026-12-31). VoiceOver says "1/120 second".
 - In Video with Show Shutter Angle on, the angle follows the shutter in small type.
 
 ## States
