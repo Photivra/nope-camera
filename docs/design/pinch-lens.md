@@ -2,6 +2,8 @@
 
 Status: accepted 2026-11-18, all 14 decisions in section 12 as recommended except decision 1: the owner moved it from 1.1.0 into release 1.0.0. Built for release 1.0.0. Design version: 1.0.0, direction B · Reach. Owner request: pinching on the picture switches between the device's lenses, with a setting that controls what a pinch does; the default is to switch lenses. The figures to draw are listed in section 13 and are not drawn yet. Tokens are in [tokens.md](tokens.md). The wording is a draft until the Honesty review. The step thresholds, the return margin and the settle time are starting values, to be tuned on devices before release (docs/TESTING.md, "Pinch to switch lenses on a device").
 
+**Changed in 1.3.0** (the maintainer's decision of 2026-12-31): no lens button says "No RAW", so the pinch label doesn't either. The Processed marker on the format line says it once the lens is in use. Where this page names "No RAW", it describes the versions before.
+
 Contents: 1. Summary · 2. What the code does today · 3. Pinch behavior · 4. What is shown and felt · 5. Where a pinch does nothing · 6. Other touches and Magnify · 7. The setting · 8. Devices · 9. Accessibility · 10. Strings · 11. Build notes and tests · 12. Decisions for the owner · 13. When this is accepted
 
 ## 1. Summary

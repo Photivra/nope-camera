@@ -6443,7 +6443,7 @@ Close your eyes, or turn the screen away, for VO-2 to VO-6: these are the app's 
 | VO-4 | Press a volume button | One photo, and its result is spoken | | |
 | VO-5 | Go to Viewfinder. Swipe up or down until you hear Focus on Center, and double-tap. Do the same with Lock Focus and Exposure, then Unlock Focus and Exposure | "Focus and exposure locked", then "Focus and exposure unlocked" | | |
 | VO-6 | Choose the mode Timer, at 3 seconds. Take a photo. Then choose Single | The mode's name is spoken. Each second of the countdown is spoken, then the result | | |
-| VO-7 | Go to each lens. Double-tap one that isn't in use | Its name and magnification, such as "Ultra Wide, 0.5×", and "selected" on the one in use. The change is spoken. On a lens with No RAW, you hear "This lens can't save unprocessed RAW. Its photos have some device processing." | | |
+| VO-7 | Go to each lens. Double-tap one that isn't in use | Its name and magnification, such as "Ultra Wide, 0.5×", and "selected" on the one in use. The change is spoken. On a lens that can't save RAW, you hear "This lens can't save unprocessed RAW. Its photos have some device processing." | | |
 | VO-8 (**1.2**) | On the iPad, find the rear lens, then use Switch Camera | With the rear lens in use, the lens is read as text, not as a button. With the front camera in use, it is a button again, and a double-tap on it returns to the rear lens. There is no choice between two front views | | |
 | VO-9 | Turn on Manual Controls. Go to ISO and swipe up and down. Then choose the action Set All Controls to Auto | "ISO", then its value, which changes with each swipe. After the action, each control is automatic again | | |
 | VO-10 | Open Quick Menu. Go through every tile, turn Grid on or off, then close it with the two-finger Z | Focus goes to the first tile and stays inside the panel. Each tile is read with its value. After closing, focus is back on Quick Menu | | |
@@ -6480,7 +6480,7 @@ Speak at a normal pace. "Show names" puts a label on each control, "Show numbers
 | VC-7 | Open Honesty and read to its end; return with "Go back" | The page scrolls to its end and closes | | |
 | VC-8 | Take a photo, open the viewer and Photo Details, and close both | Each step works by a name you can see. If "Tap Last Photo" opens Photos, first set Last Photo Opens to Viewer in Settings, Screen | | |
 | VC-9 (**1.2**) | With the histogram on, move it with its Move actions | It moves. How to reach an item's actions by voice hasn't been checked: write down the command that worked, or `F` if none did | | |
-| VC-10 (**1.2**) | On a lens with No RAW, "Tap" and the name shown for it, with the iPhone upright and then on its side | It answers to its name in both positions. Not on a device where every lens saves RAW | | |
+| VC-10 (**1.2**) | On a lens that can't save RAW, "Tap" and the name shown for it, with the iPhone upright and then on its side | It answers to its name in both positions, and its button shows only its number (1.3). Not on a device where every lens saves RAW | | |
 | VC-11 (**1.2**) | When "Hold it steady or use a tripod." shows, "Tap Close" | The hint closes | | |
 
 ### Part 3: Switch Control on the iPhone and the iPad
