@@ -2420,6 +2420,10 @@ again at the end. Without the fix of 2027-01-01 the upright test fails after qui
 720 points: the camera stood 16 points too high there and its shutter was cut off (iPad Pro 11-inch
 Simulator, iOS 27.2).
 
+`testTheFirstLineOfTheListIsBesideTheWindowButtons` opens narrow windows at the largest text size, in Photo
+and in Video, and checks that the window's buttons cover neither the format nor the warning under it, that
+neither moves sideways while the list scrolls, and that messages that aren't shown take no space.
+
 `testAWideLowWindowAnswersInVideo` makes wide windows 506 to 560 points high in Video, with the iPad
 sideways, and checks that the app answers within five seconds and that each window can be made narrow
 again. Without `isRealChange(from:)` (`MeasuredLength.swift`) the app hung there: two measurements that

@@ -52,6 +52,63 @@ extension NopeAppUITests {
         }
     }
 
+    /// At an accessibility text size the camera is a list: its first line starts beside iPadOS's window buttons,
+    /// in Photo and in Video, and no line moves sideways while the list scrolls under them.
+    @MainActor
+    func testTheFirstLineOfTheListIsBesideTheWindowButtons() throws {
+        try XCTSkipUnless(isPad, "Only iPadOS has windows")
+        continueAfterFailure = true
+        addTeardownBlock { @MainActor in self.chooseMultitasking("Full Screen Apps") }
+        chooseMultitasking("Windowed Apps")
+        for isVideo in [false, true] {
+            let app = launch(
+                "manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedDeviceStatus", "lowBattery"] + Self.largestTextSize)
+            XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+            if isVideo {
+                let mode = app.buttons["cameraModeButton"]
+                scrollUntilHittable(app, mode)
+                mode.tap()
+                XCTAssertTrue(app.buttons["Record"].appears(timeout: 10))
+            }
+            let place = isVideo ? "Video" : "Photo"
+            let buttons = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+                .matching(NSPredicate(format: "identifier BEGINSWITH 'window-controls:' AND identifier ENDSWITH 'nope.dev'")).firstMatch
+            let format = app.buttons
+                .matching(NSPredicate(format: "identifier BEGINSWITH 'FormatStatus' OR identifier == 'videoFormatStatus'")).firstMatch
+            let warning = app.buttons["Warning. Battery Low"]
+            for width: CGFloat in [800, 375] {
+                resizeWindow(of: app, to: CGSize(width: width, height: 703))
+                let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                for _ in 0..<3 { middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 250))) }
+                settle()
+                XCTAssertTrue(buttons.exists && format.exists && warning.exists, "\(place), \(width): the buttons, the format and the warning")
+                let corner = buttons.frame, first = format.frame, second = warning.frame
+                NSLog("%@", "Window buttons at the largest text size, \(place), \(width): \(corner), the format \(first), the warning \(second)")
+                XCTAssertFalse(corner.intersects(first), "\(place), \(width): the buttons \(corner) cover the format \(first)")
+                XCTAssertFalse(corner.intersects(second), "\(place), \(width): the buttons \(corner) cover the warning \(second)")
+                func scroll(_ points: CGFloat) {
+                    // The first ten points are the system's to tell a drag from a tap.
+                    let end = middle.withOffset(CGVector(dx: 0, dy: -points - 10))
+                    middle.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+                    settle()
+                }
+                // A message that isn't there takes no place: one step of space up to the picture.
+                let picture = app.descendants(matching: .any)["Viewfinder"].firstMatch.frame
+                XCTAssertEqual(picture.minY - second.maxY, 12, accuracy: 0.5, "\(place), \(width): the space under the warning")
+                // A little, with the format still in view: a line outside the window has no place on the screen.
+                scroll(20)
+                XCTAssertLessThan(format.frame.minY, first.minY - 5, "\(place), \(width): the list didn't scroll")
+                XCTAssertEqual(format.frame.minX, first.minX, accuracy: 0.5, "\(place), \(width): the format moved sideways")
+                XCTAssertEqual(warning.frame.minX, second.minX, accuracy: 0.5, "\(place), \(width): the warning moved sideways")
+                // Then until the warning is under the buttons.
+                scroll(warning.frame.midY - corner.midY)
+                XCTAssertLessThan(warning.frame.minY, second.minY - 50, "\(place), \(width): the list didn't scroll on")
+                XCTAssertEqual(warning.frame.minX, second.minX, accuracy: 0.5, "\(place), \(width): the warning moved sideways under the buttons")
+            }
+            app.terminate()
+        }
+    }
+
     /// Makes a narrow window shorter four times, quickly, then low, and wide, in Photo and in Video.
     @MainActor
     private func checkResizedWindows(_ orientation: UIDeviceOrientation, tallest: CGFloat) throws {

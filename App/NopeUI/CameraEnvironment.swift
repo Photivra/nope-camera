@@ -119,6 +119,11 @@ extension EnvironmentValues {
     /// picture shrank from 867 to 747 points (iOS 27.2 Simulator).
     @Entry var keptBarInsets = EdgeInsets()
 
+    /// Where the camera's list starts in the camera's coordinate space, in points, or `nil` outside the
+    /// list of the accessibility text sizes. A line in it is beside iPadOS's window buttons by its place
+    /// with the list at its top, so nothing moves sideways while the list scrolls.
+    @Entry var cameraListOrigin: CGPoint?
+
     /// Which way up the person holds the iPhone, for the camera layout's upright icons and text.
     /// ``UprightRotation/portrait`` by default.
     @Entry public var cameraUprightRotation: UprightRotation = .portrait

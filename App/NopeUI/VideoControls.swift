@@ -1111,9 +1111,11 @@ struct RecordingBanner: View {
                 Task { await model.send(.video(.dismissResult)) }
             }
             .accessibilityIdentifier("recordingBanner")
+            .messageClearOfWindowButtons()
         } else if model.isBatteryLowWhileRecording {
             NoticeBanner(severity: .warning, title: VideoText.batteryLow, sentence: VideoText.batteryLowSentence)
                 .accessibilityIdentifier("recordingBatteryBanner")
+                .messageClearOfWindowButtons()
         }
     }
 }
