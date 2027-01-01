@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// The buttons sit in one capsule group with ``NopeColor/controlFill``, the selected lens filled
 /// white (docs/design/BUILD-SPEC.md, 3.1): side by side in the lens row, one above the other in
-/// the column layout. Each lens's 36-point capsule (or two-line item, for a lens without RAW)
+/// the column layout. Each lens's 36-point capsule
 /// sits in its 44-point target, so neighbors' items are at least ``NopeSpace/xxs`` apart inside
 /// the group.
 ///
@@ -144,10 +144,10 @@ struct LensButtons: View {
 /// One lens button: its magnification (or name), and "No RAW" when it has no Bayer RAW. While the
 /// lens can't be changed (``LensBusyState``), it is disabled unless it is the lens in use.
 ///
-/// A lens with Bayer RAW is a one-line capsule. A lens without it is the two-line lens item
-/// (``LensTwoLineStyle``; docs/design/release-1.1-final.md, section 2; issue #219): "1×" over
-/// "No RAW" with ``NopeSpace/lensLines`` between them, in a rounded rectangle, so the second line
-/// is not in a capsule's curve.
+/// Every lens is a capsule of the same size. In a lens without Bayer RAW it holds two lines
+/// (``LensTwoLineLabel``): "5×" over "RAW" struck through (the maintainer's decision of 2026-12-31; until
+/// then it said "No RAW", in a wider rounded rectangle). VoiceOver, Voice Control and the Large Content
+/// Viewer still say "No RAW".
 struct LensButton: View {
     /// The lens.
     let lens: Lens
@@ -158,12 +158,12 @@ struct LensButton: View {
     /// Called when the button is pressed.
     let action: () -> Void
 
-    /// Which way up the person holds the device: sideways, the two-line item is narrowed so that,
-    /// turned upright, it keeps the lens group 44 points thick.
+    /// Which way up the person holds the device: sideways, the button is turned upright, so its width is
+    /// across the lens group.
     @Environment(\.cameraUprightRotation) private var rotation
 
     /// Whether Show No RAW on Lens Buttons is on (issue #267): with it off, a lens without RAW is
-    /// the one-line capsule too.
+    /// one line too.
     @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
 
     /// Whether the camera is in Video, where VoiceOver reads no reason for "No RAW".
@@ -214,42 +214,43 @@ struct LensButton: View {
             .accessibilityShowsLargeContentViewer()
     }
 
-    /// The capsule for a lens with Bayer RAW, or the two-line lens item for one without while
+    /// The capsule, with the title, or the title over the struck "RAW" for a lens without Bayer RAW while
     /// Show No RAW on Lens Buttons is on (issue #267).
-    @ViewBuilder private var styledButton: some View {
-        if !LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
-            Button(action: action) {
-                title
-                    .font(NopeFont.lens)
-                    .selectionSlideLabel(isSelected: isSelected)
-                    // At least 44 points wide with 4 points each side (docs/design/tokens.md,
-                    // "lensItem"; the design's lenses). With the compact capsule's 12 points each
-                    // side "0.5×" was 53 points wide; turned upright while the iPhone is sideways,
-                    // that width became the lens group's height, past the 44-point row, and the
-                    // group touched the picture's lower edge.
-                    .frame(minWidth: shape.width - 2 * NopeSpace.xxs)
-                    // Sideways the capsule's width becomes the lens group's thickness. At the
-                    // extra extra extra large text size "0.5×" made the group 49.7 points thick
-                    // (LensNoRAWUITests, testLensWithoutRAWAtTheLargestButtonTextSize), so
-                    // sideways the title is drawn at most at the extra large size: about 41
-                    // points wide with the side padding. The Large Content Viewer shows it at
-                    // full size.
-                    .dynamicTypeSize(rotation.isSideways ? ...DynamicTypeSize.xLarge : ...DynamicTypeSize.accessibility5)
-                    // The capsule's padding and height are set here rather than by the style, so
-                    // the slide's outline (issue #239) is drawn on the visible capsule and not on
-                    // the 44-point target. The capsule is the same size as with the style's padding.
-                    .padding(.horizontal, NopeSpace.xxs)
-                    .frame(minHeight: shape.height)
-                    .selectionSlideOutline(in: Capsule())
-            }
-            .buttonStyle(
-                NopeCapsuleStyle(isSelected: isSelected, size: shape.height, isCompact: true, idleFill: .group, labelPadding: 0))
+    private var styledButton: some View {
+        Button(action: action) {
+            lines
+                .selectionSlideLabel(isSelected: isSelected)
+                // At least 44 points wide with 4 points each side (docs/design/tokens.md,
+                // "lensItem"; the design's lenses). With the compact capsule's 12 points each
+                // side "0.5×" was 53 points wide; turned upright while the iPhone is sideways,
+                // that width became the lens group's height, past the 44-point row, and the
+                // group touched the picture's lower edge.
+                .frame(minWidth: shape.width - 2 * NopeSpace.xxs)
+                // The capsule's padding and height are set here rather than by the style, so
+                // the slide's outline (issue #239) is drawn on the visible capsule and not on
+                // the 44-point target. The capsule is the same size as with the style's padding.
+                .padding(.horizontal, NopeSpace.xxs)
+                .frame(minHeight: shape.height)
+                .selectionSlideOutline(in: Capsule())
+        }
+        .buttonStyle(
+            NopeCapsuleStyle(isSelected: isSelected, size: shape.height, isCompact: true, idleFill: .group, labelPadding: 0))
+    }
+
+    /// The title, or the title over the struck "RAW".
+    @ViewBuilder private var lines: some View {
+        if LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
+            LensTwoLineLabel(title: title)
         } else {
-            Button(action: action) {
-                LensTwoLineLabel(title: title, isSideways: rotation.isSideways)
-                    .selectionSlideLabel(isSelected: isSelected)
-            }
-            .buttonStyle(LensTwoLineStyle(isSelected: isSelected, isSideways: rotation.isSideways))
+            title
+                .font(NopeFont.lens)
+                // Sideways the capsule's width becomes the lens group's thickness. At the
+                // extra extra extra large text size "0.5×" made the group 49.7 points thick
+                // (LensNoRAWUITests, testLensWithoutRAWAtTheLargestButtonTextSize), so
+                // sideways the title is drawn at most at the extra large size: about 41
+                // points wide with the side padding. The Large Content Viewer shows it at
+                // full size.
+                .dynamicTypeSize(rotation.isSideways ? ...DynamicTypeSize.xLarge : ...DynamicTypeSize.accessibility5)
         }
     }
 
@@ -277,80 +278,47 @@ struct LensButton: View {
     }
 }
 
-/// The label of the two-line lens item: the magnification (or name) over "No RAW", with
-/// ``NopeSpace/lensLines`` (2 points) between the lines (docs/design/release-1.1-final.md,
-/// section 2; issue #219), and at least ``NopeSpace/noRAWInset`` (4 points) between the text and
-/// the item's outline on each side (issue #266; docs/design/release-1.2.md, section 2.1).
+/// The two lines of a lens button without RAW: the magnification (or name) over "RAW" struck through
+/// (``NoRAWStruckText``), ``NopeSpace/lensLines`` (2 points) apart.
 ///
-/// Upright, the item is at least 44 points wide with ``NopeSpace/xs`` each side, set by
-/// ``LensTwoLineStyle``, and the label keeps 4 points above and below, so the item grows from 36
-/// to about 39 points, inside the 44-point row. Sideways, the button is turned upright, so its
-/// width becomes the lens group's thickness: the label is 36 points wide (``NopeSize/lensItem``)
-/// with 4 points each side, where "No RAW" would wrap to "No" over "RAW", so it says "RAW" struck
-/// through instead (``NoRAWForm``, ``NoRAWStruckText``). The item grows along the row instead.
-///
-/// The label is drawn at most at the extra large text size. Its lines are a footnote and a
-/// caption 2 line: 15 and 13 points at that size, 17 and 15 at the next (Apple Human Interface
-/// Guidelines, "Typography", the Dynamic Type sizes for iOS). With the space between them and
-/// 4 points above and below, the item is about 43 points high at the extra large size and about
-/// 48 at the next, past the 44-point row (an estimate from SF's line height of about 1.19 times
-/// the size; LensNoRAWUITests measures it). Before 1.2.0 it was drawn up to the extra extra large
-/// size, with no space above and below. At the accessibility text sizes the scrolling layout's
-/// lens rows (``LensRows``) are used, at full size, and the Large Content Viewer shows both lines
-/// at every size.
+/// The button can't grow: it is as large as the other lenses' (``LensButton/leastShape(isSideways:)``) in a
+/// group that is 44 points thick, and its round ends leave the lower line about 3 points at the default text
+/// size. At the extra large size that was 1.5 points, and sideways the button filled the group's whole
+/// thickness. So the lines are drawn at most at the default size, and the Large Content Viewer shows the
+/// button at full size (AGENTS.md: it covers controls that can't grow). At the accessibility text sizes the
+/// scrolling layout's lens rows (``LensRows``) are used, at full size.
 struct LensTwoLineLabel: View {
     /// The magnification, or the lens's name.
     let title: Text
 
-    /// Whether the iPhone is on its side.
-    let isSideways: Bool
-
-    /// The label's width while sideways: 36 points at the default text size, larger with the
-    /// text, so "RAW" never breaks inside the word, and never past the 44-point row.
-    @ScaledMetric(relativeTo: .caption2) private var sidewaysWidth: CGFloat = NopeSize.lensItem
+    /// 1.5 points: how far the lines stand above the button's middle, so that the wider lower line has as
+    /// much space to the round shape as the upper one.
+    static let lift: CGFloat = 1.5
 
     /// Creates the label.
     ///
-    /// - Parameters:
-    ///   - title: The magnification, or the lens's name.
-    ///   - isSideways: Whether the iPhone is on its side.
-    init(title: Text, isSideways: Bool) {
+    /// - Parameter title: The magnification, or the lens's name.
+    init(title: Text) {
         self.title = title
-        self.isSideways = isSideways
     }
 
     /// The label.
     var body: some View {
-        let form = NoRAWForm.resolve(isSideways: isSideways)
-        // The struck line runs a point past the word's frame, so the lines are a point further
-        // apart there and keep 2 points between the title and the line's end.
-        VStack(spacing: form == .struck ? NopeSpace.lensLines + NoRAWStrike.overshoot : NopeSpace.lensLines) {
+        VStack(spacing: NopeSpace.lensLines) {
             title
                 .font(NopeFont.lens)
-            switch form {
-            case .words:
-                Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
-                    .font(NopeFont.readoutMode)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            case .struck:
-                NoRAWStruckText()
-                    .font(NopeFont.readoutMode)
-            }
+            NoRAWStruckText()
+                .font(NopeFont.readoutMode)
         }
-        .padding(.vertical, NopeSpace.noRAWInset)
-        .padding(.horizontal, isSideways ? NopeSpace.noRAWInset : 0)
-        .frame(width: isSideways ? min(sidewaysWidth, NopeSize.minTarget) : nil)
-        .frame(minWidth: isSideways ? nil : NopeSize.lensItemMinWidth - 2 * NopeSpace.xs)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .offset(y: -Self.lift)
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }
 
-/// "RAW" struck through, the short form of "No RAW" (issue #266; docs/design/release-1.2.md,
-/// section 2.2): the word in the label's font and color with one line from the text frame's lower
-/// leading corner to its upper trailing corner, a point past each end (``NoRAWStrike``), 1.5
-/// points thick or 2 with Bold Text. Drawn by the app, not a symbol or a glyph of the font. The
-/// line mirrors in a right-to-left layout.
+/// "RAW" struck through, which stands for "No RAW" on a lens button (issue #266; the maintainer's decision
+/// of 2026-12-31): the word in the label's font and color with one diagonal line through it
+/// (``NoRAWStrike``), 1.5 points thick or 2 with Bold Text. Drawn by the app, not a symbol or a glyph of the
+/// font. The line mirrors in a right-to-left layout.
 ///
 /// Its name is unchanged: VoiceOver and Voice Control say "No RAW", and the Large Content Viewer
 /// shows the words.
@@ -398,69 +366,6 @@ struct NoRAWStrikeShape: Shape {
         path.move(to: ends.start)
         path.addLine(to: ends.end)
         return path
-    }
-}
-
-/// The two-line lens item's look (docs/design/release-1.1-final.md, section 2; issue #219): the
-/// lens capsule's fills, label colors, outline, hit target and press effect
-/// (``NopeCapsuleStyle``), in a rounded rectangle with ``NopeRadius/lensItemTwoLine`` (10-point)
-/// continuous corners instead of a capsule. It is as large as the
-/// capsule at least (``LensButton/leastShape(isSideways:)``), with ``NopeSpace/xs`` (8 points) each side upright and none sideways, where the
-/// label sets the width.
-struct LensTwoLineStyle: ButtonStyle {
-    /// Whether the lens is in use.
-    let isSelected: Bool
-
-    /// Whether the iPhone is on its side.
-    let isSideways: Bool
-
-    /// Whether night mode is on.
-    @Environment(\.isNightMode) private var isNightMode
-
-    /// Whether Increase Contrast is on.
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
-    @NopeDrawnEnabled private var isDrawnEnabled
-
-    /// Creates the style.
-    ///
-    /// - Parameters:
-    ///   - isSelected: Whether the lens is in use.
-    ///   - isSideways: Whether the iPhone is on its side.
-    init(isSelected: Bool, isSideways: Bool) {
-        self.isSelected = isSelected
-        self.isSideways = isSideways
-    }
-
-    /// The item's shape: a rounded rectangle with 10-point continuous corners.
-    static var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: NopeRadius.lensItemTwoLine, style: .continuous)
-    }
-
-    /// The space on each side of the label: 8 points upright, none sideways.
-    var horizontalPadding: CGFloat {
-        isSideways ? 0 : NopeSpace.xs
-    }
-
-    /// The styled button.
-    ///
-    /// - Parameter configuration: The button's label and press state.
-    func makeBody(configuration: Configuration) -> some View {
-        let appearance = NopeControlAppearance.resolve(
-            isSelected: isSelected, idleFill: .group, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
-            increaseContrast: contrast == .increased)
-        configuration.label
-            .foregroundStyle(appearance.label)
-            .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
-            .padding(.horizontal, horizontalPadding)
-            .frame(minHeight: LensButton.leastShape(isSideways: isSideways).height)
-            .modifier(NopeControlBackground(appearance: appearance, shape: Self.shape))
-            .selectionSlideOutline(in: Self.shape)
-            .nopeHitTarget()
-            .contentShape(.hoverEffect, Self.shape)
-            .hoverEffect(.highlight)
-            .modifier(NopePressEffect(isPressed: configuration.isPressed))
     }
 }
 

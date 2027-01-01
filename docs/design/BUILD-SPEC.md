@@ -105,6 +105,7 @@ AC:
 - In full auto with defaults, nothing is drawn on the picture.
 - The shutter's center is on the screen's vertical center line; Last Photo and Q are the same distance from it.
 - Every control has a 44 pt target; no two targets are closer than 8 pt (4 pt inside the lens group).
+- A lens without Bayer RAW says so on its button with "RAW" struck through by a diagonal, under the magnification, in every layout and orientation (the maintainer's decision of 2026-12-31). This replaces 1.2.0's rule (issue #266) of "No RAW" in words upright and the struck form only sideways. The button is a capsule as large as the other lenses', so the group keeps its size and its round ends; its text and line stay about 3 pt inside the capsule, so its two lines don't grow past the default text size, and the Large Content Viewer shows them larger. VoiceOver, Voice Control and the Large Content Viewer say "No RAW", and so do the lens rows at the accessibility text sizes and the pinch label.
 - On a 375 × 667 pt screen the rows overlay the picture and nothing is clipped.
 - Audits pass in: default, night mode, sideways, the smallest iPhone, right to left.
 - UI tests: update `testFullAutoDefaults…`, the landscape tests and the clean-view tests in `NopeAppUITests.swift`; "Quick Controls" becomes "Quick Menu"; add `testStackedLayoutRowOrder`.

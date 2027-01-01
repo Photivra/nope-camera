@@ -2,11 +2,10 @@ import CoreGraphics
 import XCTest
 
 /// The lens button of a lens without RAW (issue #219; docs/design/release-1.1-final.md,
-/// section 2): "5×" over "No RAW" in the two-line lens item, a rounded rectangle with space
-/// between the lines and at least 4 points between the text and the outline (issue #266), in a
-/// lens group that stays 44 points thick, upright and with the iPhone sideways, where the item
-/// says "RAW" struck through instead (docs/design/release-1.2.md, sections 2.1 and 2.2). At the
-/// accessibility text sizes the scrolling layout's lens row says "No RAW" instead.
+/// section 2): "5×" over "RAW" struck through (the maintainer's decision of 2026-12-31), in a capsule as
+/// large as the other lenses', 44 by 36 points, with about 3 points between the text and its round edge, in
+/// a lens group that stays 44 points thick, upright and with the iPhone sideways. At the accessibility text
+/// sizes the scrolling layout's lens row says "No RAW" instead.
 ///
 /// The simulated backend's telephoto (`slowSaving`) is a 5× lens without Bayer RAW. The item is
 /// measured from the screen with the lens selected, so the item is filled white and its text is
@@ -16,8 +15,7 @@ extension NopeAppUITests {
     /// `NopeSize.minTarget`: the lens group's thickness may not pass it.
     private static let noRAWRowThickness: CGFloat = 44
 
-    /// `NopeSize.lensItem`: the item's width sideways at the default text size. Upright it is
-    /// taller since 1.2.0, to keep the inset (issue #266), and is checked only against the row.
+    /// `NopeSize.lensItem`: the item's size across the lens group, at every text size with lens buttons.
     private static let noRAWItemThickness: CGFloat = 36
 
     /// The least space between the text and the item's edge, in points: 3 points above and
@@ -25,10 +23,9 @@ extension NopeAppUITests {
     /// the frames' rounding.
     private static let noRAWInnerSpace: CGFloat = 3
 
-    /// The least space between the struck "RAW" and the item's edge, in points: the 4-point inset
-    /// is measured to the word's frame, and the line runs about a point and a half past it (a
-    /// point along the line, and half its thickness), less half a point of rounding.
-    private static let noRAWStruckInnerSpace: CGFloat = 2
+    /// The least space between the text, or the line through "RAW", and the capsule's round edge, in points:
+    /// 3, less half a point of rounding.
+    private static let noRAWRoundSpace: CGFloat = 2.5
 
     /// The least space between two lines of text, in points: the design's 2 points
     /// (`NopeSpace.lensLines`) with the fonts' own leading, less half a point of rounding.
@@ -53,6 +50,9 @@ extension NopeAppUITests {
         /// The number of lines of text along the item's height, each separated from the next by
         /// at least ``noRAWLineGap``.
         var lines: Int
+
+        /// The least distance from the ink to the edge of a capsule as large as the fill.
+        var roundSpace: CGFloat
     }
 
     /// Launches with the telephoto, the lens without RAW, selected, and waits for the camera.
@@ -131,6 +131,18 @@ extension NopeAppUITests {
             }
         }
         guard !fill.isNull, !ink.isNull else { return nil }
+        // A capsule is all points within its radius of the line between its two centers.
+        let radius = min(fill.width, fill.height) / 2, core = fill.insetBy(dx: radius, dy: radius)
+        var farthest: CGFloat = 0
+        for y in Int(ink.minY)..<Int(ink.maxY) {
+            for x in Int(ink.minX)..<Int(ink.maxX) where isInk(x, y) {
+                let dx = max(core.minX - CGFloat(x) - 0.5, CGFloat(x) + 0.5 - core.maxX, 0)
+                let dy = max(core.minY - CGFloat(y) - 0.5, CGFloat(y) + 0.5 - core.maxY, 0)
+                // The corners outside a round shape are dark too; the text is inside it.
+                let distance = (dx * dx + dy * dy).squareRoot()
+                if distance < radius - 1 { farthest = max(farthest, distance) }
+            }
+        }
         // Lines: runs of ink separated by at least the line gap of empty pixels.
         let gap = Int((Self.noRAWLineGap * scale).rounded(.up))
         var lines = 0, empty = Int.max
@@ -145,21 +157,18 @@ extension NopeAppUITests {
         let points = { (rect: CGRect) in
             CGRect(x: rect.minX / scale, y: rect.minY / scale, width: rect.width / scale, height: rect.height / scale)
         }
-        return NoRAWItem(fill: points(fill), ink: points(ink), lines: lines)
+        return NoRAWItem(fill: points(fill), ink: points(ink), lines: lines, roundSpace: (radius - farthest) / scale)
     }
 
     /// Checks the selected two-line item and its group: the lens group at most 44 points thick
-    /// (iPhone, where the lenses are a row); the item's height on screen; the text inside
-    /// the item with space on every side; and two lines or more with space between them.
+    /// (iPhone, where the lenses are a row); the item's size, the same as the other lenses'; the text inside
+    /// its round shape with space on every side; and two lines with space between them.
     ///
     /// - Parameters:
     ///   - sideways: Whether the iPhone is on its side (the item is turned a quarter turn).
-    ///   - itemThickness: The item's expected height on screen, or `nil` to check only that it is
-    ///     at most the row's on the iPhone.
     @MainActor
     private func assertNoRAWItem(
-        _ app: XCUIApplication, _ context: String, sideways: Bool, itemThickness: CGFloat?, file: StaticString = #filePath,
-        line: UInt = #line
+        _ app: XCUIApplication, _ context: String, sideways: Bool, file: StaticString = #filePath, line: UInt = #line
     ) {
         settle()
         let telephoto = noRAWLens(app, "Telephoto")
@@ -177,37 +186,30 @@ extension NopeAppUITests {
         guard let item = noRAWItem(app, in: telephoto.frame, linesAlongX: sideways, context) else {
             return XCTFail("\(context): the selected item couldn't be measured", file: file, line: line)
         }
-        NSLog("%@: item %@, text %@, %d lines", context, "\(item.fill)", "\(item.ink)", item.lines)
+        NSLog("%@: item %@, text %@, %d lines, %.2f points from the round edge", context, "\(item.fill)", "\(item.ink)", item.lines, item.roundSpace)
         // The item's height on screen: across the iPhone's lens row, which runs along x upright
         // and sideways (the item is turned, so its width is drawn along y); on the iPad, whose
         // column runs along y and isn't turned, the item's own height.
         let thickness = item.fill.height
-        if let itemThickness {
-            XCTAssertEqual(thickness, itemThickness, accuracy: 1, "\(context): the item is \(thickness) points thick", file: file, line: line)
-        }
-        if !isPad {
-            XCTAssertLessThanOrEqual(thickness, Self.noRAWRowThickness, "\(context): the item is \(thickness) points thick", file: file, line: line)
-        }
-        let space = sideways ? Self.noRAWStruckInnerSpace : Self.noRAWInnerSpace
-        let inner = item.fill.insetBy(dx: space, dy: space)
-        XCTAssertTrue(
-            inner.contains(item.ink),
-            "\(context): the text \(item.ink) isn't \(space) points inside the item \(item.fill)", file: file, line: line)
-        // Two lines each way: "5×" over "No RAW" upright, "5×" beside the struck "RAW" sideways
-        // (before 1.2.0, "No" over "RAW" made three).
+        XCTAssertEqual(
+            thickness, Self.noRAWItemThickness, accuracy: 1, "\(context): the item is \(thickness) points thick", file: file, line: line)
+        XCTAssertEqual(
+            item.fill.width, Self.noRAWRowThickness, accuracy: 1, "\(context): the item is \(item.fill.width) points long", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(
+            item.roundSpace, Self.noRAWRoundSpace, "\(context): the text is \(item.roundSpace) points from the round edge", file: file, line: line)
+        // Two lines each way: "5×" over the struck "RAW" upright, and beside it sideways.
         XCTAssertGreaterThanOrEqual(item.lines, 2, "\(context): the lines run together", file: file, line: line)
     }
 
-    /// The default text size: upright, then on the iPhone sideways, where the item says "RAW"
-    /// struck through and stays 36 points thick; each with the audit.
+    /// The default text size: upright, then on the iPhone sideways; each with the audit.
     @MainActor
     func testLensWithoutRAWUprightAndSideways() throws {
         let app = launchWithTheNoRAWLensSelected()
-        assertNoRAWItem(app, "upright", sideways: false, itemThickness: nil)
+        assertNoRAWItem(app, "upright", sideways: false)
         try audit(app)
         guard !isPad else { return }
         try turnSideways(app)
-        assertNoRAWItem(app, "sideways", sideways: true, itemThickness: Self.noRAWItemThickness)
+        assertNoRAWItem(app, "sideways", sideways: true)
         try audit(app)
     }
 
@@ -217,11 +219,11 @@ extension NopeAppUITests {
     @MainActor
     func testLensWithoutRAWAtTheLargestButtonTextSize() throws {
         let app = launchWithTheNoRAWLensSelected(Self.noRAWLargestButtonTextSize)
-        assertNoRAWItem(app, "upright, XXXL", sideways: false, itemThickness: nil)
+        assertNoRAWItem(app, "upright, XXXL", sideways: false)
         try audit(app)
         guard !isPad else { return }
         try turnSideways(app)
-        assertNoRAWItem(app, "sideways, XXXL", sideways: true, itemThickness: nil)
+        assertNoRAWItem(app, "sideways, XXXL", sideways: true)
         try audit(app)
     }
 
