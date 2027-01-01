@@ -994,7 +994,7 @@ extension NopeAppUITests {
         var app = launch("lightMeter")
         openSettings(app)
         var row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-        scrollUntilHittable(app, row)
+        scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "Off")
         let increment = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
         XCTAssertTrue(increment.isHittable, "no + on Calibration")
@@ -1008,7 +1008,7 @@ extension NopeAppUITests {
         app = launch("lightMeter", extraArguments: ["-NopeSimulatedKeepSettings"])
         openSettings(app)
         row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-        scrollUntilHittable(app, row)
+        scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "+1/3 stop", "not kept after a relaunch")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
@@ -1038,7 +1038,7 @@ extension NopeAppUITests {
             openSettings(app)
             let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
             if arguments.contains(highest[0]) {
-                scrollUntilHittable(app, row)
+                scrollSettings(app, to: row)
                 XCTAssertEqual(row.value as? String, "+2 stops", "\(name): Calibration isn't at its highest value")
             }
             assertStepperSignsAreSeen(app, in: row, name)
