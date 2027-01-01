@@ -2420,6 +2420,11 @@ again at the end. Without the fix of 2027-01-01 the upright test fails after qui
 720 points: the camera stood 16 points too high there and its shutter was cut off (iPad Pro 11-inch
 Simulator, iOS 27.2).
 
+`testAWideLowWindowAnswersInVideo` makes wide windows 506 to 560 points high in Video, with the iPad
+sideways, and checks that the app answers within five seconds and that each window can be made narrow
+again. Without `isRealChange(from:)` (`MeasuredLength.swift`) the app hung there: two measurements that
+differed only in their last digits drew the camera again without end.
+
 ### The main thread's stack
 
 An iPhone's main thread has 1,008 KB of stack, and an app that needs more ends. SwiftUI's modifiers wrap

@@ -37,12 +37,14 @@ struct HeightAtTextSize: Equatable, Sendable {
         return measured
     }
 
-    /// Takes a height in place of the one before.
+    /// Takes a height in place of the one before, unless it differs only in its last digits
+    /// (`isRealChange(from:)`).
     ///
     /// - Parameters:
     ///   - height: The measured height, in points.
     ///   - size: The text size it was measured at.
     mutating func set(_ height: CGFloat, at size: DynamicTypeSize) {
+        if textSize == size, let measured, !height.isRealChange(from: measured) { return }
         measured = height
         textSize = size
     }

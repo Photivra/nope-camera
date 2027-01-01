@@ -634,7 +634,9 @@ struct CameraReadyView: View {
         // redraws the camera behind Settings (a redraw sent the Settings list back to its top;
         // iPhone 18 Pro Simulator, iOS 27.2, testProcessedMarkerSwitchHidesOnlyTheMarker).
         .coordinateSpace(.camera)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: {
+            if $0.isRealChange(from: size) { size = $0 }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         .background {
             // Over the whole screen: the system's areas are listed only for a view they reach into.
@@ -851,7 +853,9 @@ struct CameraReadyView: View {
         .astroFeedback(model.astro, isNightModeOn: isNightMode)
         .announcesResourceWarnings(model)
         // Around everything else, so it changes the size of nothing inside.
-        .onOfferedHeightChange { offeredHeight = $0 }
+        .onOfferedHeightChange {
+            if $0.isRealChange(from: offeredHeight) { offeredHeight = $0 }
+        }
     }
 
     // MARK: - Arrangements
@@ -1552,7 +1556,9 @@ struct CameraReadyView: View {
             // left edge of the frame to the very left side of the screen. keep this column
             // consistent", then the same for the other two).
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: columnPictureKeepsLeadingEdge ? .leading : .center)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { columnAreaSize = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                if $0.isRealChange(from: columnAreaSize) { columnAreaSize = $0 }
+            }
             // The picture keeps the safe area's height where the row reaches under it.
             .padding(.bottom, hasSideStrip ? bottomInset : 0)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
@@ -1638,7 +1644,7 @@ struct CameraReadyView: View {
         }
         // Kept from before Q's panel opened: what the panel covers may change the status.
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-            if !isQuickMenuOpen { columnPictureStatusHeight = height }
+            if !isQuickMenuOpen, height.isRealChange(from: columnPictureStatusHeight) { columnPictureStatusHeight = height }
         }
     }
 
@@ -1855,7 +1861,9 @@ struct CameraReadyView: View {
     /// under it.
     private var columnDriveStrip: some View {
         driveStrip(.backedWords)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnDriveStripHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                if $0.isRealChange(from: columnDriveStripHeight) { columnDriveStripHeight = $0 }
+            }
     }
 
     /// The trailing column (BUILD-SPEC.md, 3.11): Settings, the lenses and Manual Controls at the
@@ -1881,7 +1889,7 @@ struct CameraReadyView: View {
                         columnLenses
                         // What a side strip's even spacing, and a low column, count above the shutter.
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                            if $0 > 0 { columnLensesHeight = $0 }
+                            if $0 > 0, $0.isRealChange(from: columnLensesHeight) { columnLensesHeight = $0 }
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
@@ -1946,13 +1954,17 @@ struct CameraReadyView: View {
             if !showsControls, columnLensesHeight == 0 {
                 columnLenses
                     .fixedSize()
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnLensesHeight = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                        if $0.isRealChange(from: columnLensesHeight) { columnLensesHeight = $0 }
+                    }
                     .hidden()
                     .accessibilityHidden(true)
             }
         }
         // A side strip shares its free height between its controls (``sideStripGap``).
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sideStripHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            if $0.isRealChange(from: sideStripHeight) { sideStripHeight = $0 }
+        }
         // The column takes the width its controls need at the current text size, at least
         // NopeSize.column; the picture gets the rest.
         .fixedSize(horizontal: true, vertical: false)
@@ -3111,7 +3123,9 @@ struct CameraReadyView: View {
                 guard !Task.isCancelled else { return }
                 focusAidTime = .now
             }
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { viewfinderSize = $0 }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: {
+                if $0.isRealChange(from: viewfinderSize) { viewfinderSize = $0 }
+            }
             .contentShape(.rect)
             .modifier(
                 ViewfinderTouches(
