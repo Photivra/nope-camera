@@ -182,7 +182,7 @@ enum WatchText {
         case .phoneNotReachable:
             String(localized: "Unlock it and open the app.", comment: "Watch instruction under the button when the phone can't be reached: unlock the phone and open the app there.")
         case .phoneNotReachableDuringBurst:
-            String(localized: "The burst ends on your phone if the watch stays out of reach.", comment: "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Approved by the maintainer, 2026-12-31.")
+            String(localized: "The phone ends the burst if this lasts.", comment: "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Approved by the maintainer, 2027-01-01.")
         case .unavailable(let problem):
             instruction(for: problem)
         case .burstReady where delay != .none:

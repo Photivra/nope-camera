@@ -39,7 +39,7 @@ the photos saved, the time from the first to the last and the photos per second,
 ## Good to know {#notes}
 
 - If the watch goes out of reach of the iPhone during a burst, it says
-  {ui:watch:The burst ends on your phone if the watch stays out of reach.} After a short wait
+  {ui:watch:The phone ends the burst if this lasts.} After a short wait
   the iPhone ends the burst as Stop does, and **{ui:watch:Last Burst}** says
   {ui:watch:The burst ended because the watch lost its connection.}
 - The usual limits of a burst apply. See [Burst](topic:burst).

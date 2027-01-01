@@ -303,11 +303,11 @@
     "The burst ended because the watch lost its connection." : {
       "comment" : "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Approved by the maintainer, 2026-12-31."
     },
-    "The burst ends on your phone if the watch stays out of reach." : {
-      "comment" : "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Approved by the maintainer, 2026-12-31."
-    },
     "The camera was busy. No photo taken." : {
       "comment" : "Watch result: the phone was already taking a photo, counting down or in a burst, or was no longer in Burst, so nothing was taken."
+    },
+    "The phone ends the burst if this lasts." : {
+      "comment" : "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Approved by the maintainer, 2027-01-01."
     },
     "Timer canceled. No photo taken." : {
       "comment" : "Watch result: the self-timer was canceled, so no photo was taken."
