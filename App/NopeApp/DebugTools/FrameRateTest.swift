@@ -12,6 +12,9 @@ import UIKit
 /// Launch with `-NopeFrameRateTest`. `-NopeFrameRateTestRun <word>` is copied into the report, so that a
 /// report from before isn't taken for this run's. The numbers go to
 /// `Documents/FrameRateTest/report.json`; `finished` in it is `true` at the end.
+///
+/// `-NopeFrameRateTestSecond` runs other cases: how long auto exposure may be before the rate suffers, and
+/// whether exposure that holds still brings the exact rate. Its report is `second.json`.
 struct FrameRateTestScreen: View {
     /// Whether this launch asks for the test.
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-NopeFrameRateTest") }
@@ -58,6 +61,30 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
         case manualExposure = "manual exposure of half a frame"
         /// `AVCaptureDeviceInput.activeLockedVideoFrameDuration`, Apple's call for a precise rate.
         case locked = "locked frame duration"
+        /// Auto exposure may use 99, 90 or 75 percent of a frame.
+        case limit99 = "auto exposure up to 99 percent"
+        case limit90 = "auto exposure up to 90 percent"
+        case limit75 = "auto exposure up to 75 percent"
+        /// As `limit99`, then the exposure auto found is kept (`AVCaptureDevice.ExposureMode.locked`).
+        case limit99Kept = "auto exposure up to 99 percent, then kept"
+        /// Exposure set by hand to 99 percent of a frame.
+        case manual99 = "manual exposure of 99 percent"
+        /// The shortest frame is set and the longest is the format's own.
+        case shortestOnly = "shortest frame only"
+
+        /// The part of a frame the exposure may last, in percent, or `nil` for the system's own limit.
+        var exposurePercent: Int32? {
+            switch self {
+            case .app, .appTwoOutputs, .locked, .shortestOnly: nil
+            case .shortAutoExposure, .manualExposure: 50
+            case .limit99, .limit99Kept, .manual99: 99
+            case .limit90: 90
+            case .limit75: 75
+            }
+        }
+
+        /// Whether the exposure is set by hand.
+        var isManual: Bool { self == .manualExposure || self == .manual99 }
     }
 
     /// One case's numbers.
@@ -124,7 +151,10 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
 
     /// How long the camera settles before frames count, and how long they count, in seconds.
     private static let settling = 2.0
-    private static let halfSeconds = 20
+    private static let halfSeconds = isSecond ? 12 : 20
+
+    /// Whether this launch runs the second cases.
+    private static let isSecond = ProcessInfo.processInfo.arguments.contains("-NopeFrameRateTestSecond")
 
     private let say: @Sendable (String) -> Void
     private var report = Report()
@@ -147,6 +177,14 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
         }
         cases += rates.prefix(2).map { (.appTwoOutputs, $0) }
         cases += whole.map { (.app, $0) }
+        if Self.isSecond {
+            cases = []
+            for rate in rates {
+                for setup in [Setup.app, .limit99, .limit99Kept, .manual99, .limit90, .limit75, .shortestOnly] {
+                    cases.append((setup, rate))
+                }
+            }
+        }
         let cameras = [AVCaptureDevice.Position.front, .back].compactMap {
             AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: $0)
         }
@@ -217,11 +255,13 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
         if format.isVideoHDRSupported { camera.isVideoHDREnabled = false }
         if format.isAutoVideoFrameRateSupported { camera.isAutoVideoFrameRateEnabled = false }
         camera.activeVideoMinFrameDuration = frame
-        camera.activeVideoMaxFrameDuration = frame
-        let half = CMTimeClampToRange(
-            CMTimeMultiplyByRatio(frame, multiplier: 1, divisor: 2),
-            range: CMTimeRange(start: format.minExposureDuration, end: format.maxExposureDuration))
-        camera.activeMaxExposureDuration = setup == .shortAutoExposure ? half : .invalid
+        camera.activeVideoMaxFrameDuration = setup == .shortestOnly ? .invalid : frame
+        let exposure = setup.exposurePercent.map {
+            CMTimeClampToRange(
+                CMTimeMultiplyByRatio(frame, multiplier: $0, divisor: 100),
+                range: CMTimeRange(start: format.minExposureDuration, end: format.maxExposureDuration))
+        }
+        camera.activeMaxExposureDuration = setup.isManual ? .invalid : exposure ?? .invalid
         if camera.isExposureModeSupported(.continuousAutoExposure) { camera.exposureMode = .continuousAutoExposure }
         session.commitConfiguration()
         session.startRunning()
@@ -238,14 +278,22 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
             }
             input.activeLockedVideoFrameDuration = frame
         }
-        if setup == .manualExposure {
+        if setup.isManual, let exposure {
             guard camera.isExposureModeSupported(.custom) else {
                 result.failure = "not supported"
                 return result
             }
-            camera.setExposureModeCustom(duration: half, iso: AVCaptureDevice.currentISO, completionHandler: nil)
+            camera.setExposureModeCustom(duration: exposure, iso: AVCaptureDevice.currentISO, completionHandler: nil)
         }
         Thread.sleep(forTimeInterval: Self.settling)
+        if setup == .limit99Kept {
+            guard camera.isExposureModeSupported(.locked) else {
+                result.failure = "not supported"
+                return result
+            }
+            camera.exposureMode = .locked
+            Thread.sleep(forTimeInterval: 0.5)
+        }
         _ = times.take()
         for _ in 0..<Self.halfSeconds {
             Thread.sleep(forTimeInterval: 0.5)
@@ -274,7 +322,7 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
     private func write() {
         let folder = URL.documentsDirectory.appending(path: "FrameRateTest", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? JSONEncoder().encode(report).write(to: folder.appending(path: "report.json"), options: .atomic)
+        try? JSONEncoder().encode(report).write(to: folder.appending(path: Self.isSecond ? "second.json" : "report.json"), options: .atomic)
     }
 }
 #endif
