@@ -5500,6 +5500,31 @@ state; every other check on it, and the contrast check everywhere else, stays
 | "Save Current Settings" | Settings › Presets, open iPhone Duo | the test measures the text at 4.5:1 or more on the display that shows it (13.9:1 at the largest text size). The audit's general measurement reads the outer display there, which is dark |
 | the placeholder "Search" | the system search field in Settings, closed iPhone Duo | the field is empty. iOS draws the text (4.98:1) |
 
+#### Two text findings set aside on an iPhone Duo
+
+The maintainer's decisions of 2027-01-01. Each covers one check, in one test, on an iPhone Duo in one
+state; every other finding there, and the same finding anywhere else, still fails
+(`ApprovedDuoTextFindings.swift`; `ApprovedDuoTextFindingsTests` tests the rules).
+
+| Finding | Where | Condition |
+| --- | --- | --- |
+| "Text clipped" on the text that starts "This covers Photivra Nope Camera's own actions" | Settings › Assistant Access, closed, default text size, `testSettingsPagesHaveNoClippedTextAtTheDefaultSize` | the test finds the text's frame at least as high as its lines need |
+| "Dynamic Type font sizes are unsupported" that names no element, once in an audit | Settings › Video, open, `testTheKeepSwitchesInSettings` | the Watch Haptics row is on screen, and the same test then finds its title and "On" whole at the smallest, the default and the largest regular text size, and higher at each |
+
+Measured on the iPhone Duo Simulator (iOS 27.2, 2027-01-01), in points, from the smallest to the largest
+regular text size:
+
+| Text | XS | S | M | L | XL | XXL | XXXL |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| the assistants text, frame | 142 | 168 | 175.3 | 182.3 | 221 | 263.3 | 318.7 |
+| its lines | 6 | 7 | 7 | 7 | 8 | 9 | 10 |
+| "Watch Haptics" and "On" | 17 | 18 | 19.3 | 20.3 | 23 | 25.3 | 27.7 |
+
+The assistants text's frame is its lines and 28 points of padding at every size, and pictures show every
+line. The second finding comes from the Watch Haptics row: with the row left out, none of 15 audits
+reported it; with any other part of the page left out, they still did. If a measurement fails, its exception
+is withdrawn.
+
 #### The switch rows in Video settings
 
 At the largest text size the audit reported the name and the explanation of four switch rows as
