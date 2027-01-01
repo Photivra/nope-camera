@@ -78,7 +78,7 @@ struct LiveReadoutTextTests {
 
     @Test func theLongestExposureStaysOnOneLine() {
         let short = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/120 s")
-        let long = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/71,429 s · ISO 12,096 · f/1.48 · Custom")
+        let long = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/71429 s · ISO 12,096 · f/1.48 · Custom")
         #expect(Self.naturalSize([long], room: 378).height == Self.naturalSize([short], room: 378).height)
     }
 

@@ -228,7 +228,7 @@ enum MeterText {
             return ControlText.inSeconds(seconds.formatted(.number.precision(.fractionLength(0...decimals))))
         }
         // The fraction notation is the same in every launch language.
-        return ControlText.inSeconds("1/" + (1 / seconds).formatted(.number.precision(.fractionLength(0...1))))
+        return ControlText.inSeconds("1/" + (1 / seconds).formatted(.number.grouping(.never).precision(.fractionLength(0...1))))
     }
 
     /// A shutter time spoken in full: "1/640 second", or "2 seconds".
@@ -239,8 +239,7 @@ enum MeterText {
             return Measurement(value: seconds, unit: UnitDuration.seconds)
                 .formatted(.measurement(width: .wide, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
         }
-        // The fraction notation is the same in every launch language.
-        let value = "1/" + (1 / seconds).rounded().formatted(.number.precision(.fractionLength(0)))
+        let value = ControlText.fraction(seconds)
         return String(localized: "\(value) second", bundle: .module, comment: "VoiceOver: a fraction of a second as a shutter time, such as 1/640 second. The fraction is written as on a camera.")
     }
 

@@ -107,10 +107,17 @@ enum ControlText {
     /// - Parameter seconds: The exposure duration.
     static func shutter(_ seconds: Double) -> String {
         guard seconds >= shortestWholeSeconds - 0.001 else {
-            // The fraction notation is the same in every launch language.
-            return inSeconds("1/" + (1 / seconds).rounded().formatted(.number.precision(.fractionLength(0))))
+            return inSeconds(fraction(seconds))
         }
         return inSeconds(seconds.formatted(.number.precision(.fractionLength(0...1))))
+    }
+
+    /// An exposure as a fraction of a second: "1/500", and "1/16000" without a separator, as cameras
+    /// write it. The notation is the same in every launch language.
+    ///
+    /// - Parameter seconds: The exposure duration.
+    static func fraction(_ seconds: Double) -> String {
+        "1/" + (1 / seconds).formatted(.number.grouping(.never).precision(.fractionLength(0)))
     }
 
     /// A shutter speed's number with the symbol for seconds: "1/640 s" or "2 s".

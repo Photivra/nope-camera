@@ -55,6 +55,7 @@ struct MeterTextTests {
         #expect(MeterText.exposureValue(8.94) == "EV 8.9")
         #expect(ControlText.shutter(1.0 / 640) == "1/640 s")
         #expect(ControlText.shutter(2) == "2 s")
+        #expect(ControlText.shutter(1.0 / 8000) == "1/8000 s", "no separator, as on cameras")
         #expect(MeterText.exactShutter(1 / 29.857) == "1/29.9 s")
         #expect(MeterText.exactShutter(2.4) == "2.4 s")
         // The exact value keeps the digits that tell it from the nearest third (0.8 s).
