@@ -287,6 +287,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 - In an iPad window whose buttons covered the start of the format line, the line now starts beside them, with Video's sound meter. Where they don't cover it, and in full screen, nothing changes.
 - With the controls hidden, a warning or a banner in the same place also starts beside the window's buttons.
+- At the accessibility text sizes the first line of the camera's list starts beside the window's buttons too, and stays there while the list scrolls. The messages that weren't shown took 24 points above the picture there; they take none again.
 - In Video the app could stop responding in a wide and low iPad window (1210 × 539 points, iPad Pro 11-inch Simulator): two measurements that differed in their last digits only drew the camera again without end. A new measurement now counts only where it differs by more than a hundredth of a point.
 - In a narrow iPad window made shorter quickly, the camera could stand 25 points too high, with the shutter cut off at the window's lower edge (375 × 703 points, iPad Pro 11-inch Simulator). The camera now always takes the height the window has.
 - On a closed iPhone Duo with three lenses in Photo the round Manual Controls button was cut off by 4 points at its lower edge (measured in the Simulator). The shutter is 4 points smaller there now, 56 instead of 60, and every control is whole; with two lenses nothing changes.
