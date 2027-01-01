@@ -690,9 +690,14 @@ extension NopeAppUITests {
         // On iPad the Dynamic Type finding on the note under Sound is set aside too:
         // `testVideoDetailsTextsGrowAtEveryTextSize` measures that text instead.
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        // On a closed iPhone Duo the one on the heading "Picture", which this test measures at its end.
+        let isOpenDuo = Self.isOpenDuo(displays: XCUIScreen.screens.count, window: app.windows.firstMatch.frame.size)
         try audit(app, alsoIgnoring: {
             self.isSetAsideInVideoDetails($0)
                 || (isPad && Self.isMeasuredVideoNoteFinding($0, on: Self.measuredVideoMicrophoneText))
+                || Self.isApprovedPictureHeadingFinding(
+                    $0.auditType, label: $0.currentElement?.label, isOpenDuo: isOpenDuo,
+                    showsVideoDetails: app.navigationBars["What's in This Video"].exists)
         })
         let everyTag = app.descendants(matching: .any)["VideoDetails.everyTag"].firstMatch
         scrollSheet(app, to: everyTag)
@@ -706,6 +711,7 @@ extension NopeAppUITests {
         everyTag.tap()
         XCTAssertTrue(app.navigationBars["Every Tag"].appears(timeout: 5))
         try audit(app)
+        if isOpenDuo == false { assertThePictureHeadingGrows() }
     }
 
     /// The arrow keys page from a photo to a video and back (issue #145). The viewer shows a video's
@@ -768,7 +774,7 @@ extension NopeAppUITests {
     /// - Parameter extraArguments: More launch arguments, such as a text size.
     /// - Returns: The app, with the sheet open at its top.
     @MainActor
-    private func launchOnVideoDetails(extraArguments: [String]) -> XCUIApplication {
+    func launchOnVideoDetails(extraArguments: [String]) -> XCUIApplication {
         let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + extraArguments)
         let mode = app.buttons["cameraModeButton"]
         XCTAssertTrue(mode.appears(timeout: 20))

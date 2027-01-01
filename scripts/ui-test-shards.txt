@@ -991,3 +991,4 @@
 6 7 NopeAppUITests/testTheFirstLineOfTheListIsBesideTheWindowButtons 1e 266e
 2 6 ApprovedDuoTextFindingsTests/testOnlyTheWholeAssistantsTextOnAClosedDuoIsSetAside 2e 2e
 2 6 ApprovedDuoTextFindingsTests/testOnlyOneUnnamedFindingBesideWatchHapticsOnAnOpenDuoIsSetAside 2e 2e
+2 6 ApprovedDuoTextFindingsTests/testOnlyThePictureHeadingOnAClosedDuoIsSetAside 2e 2e
