@@ -21,8 +21,20 @@ extension View {
 
 /// The corners iPadOS's window buttons take and the camera's width, for the messages in the camera's status.
 struct WindowButtonsPlace: Equatable {
-    var buttons = WindowButtons()
-    var cameraWidth: CGFloat = 0
+    /// The corners the buttons take.
+    let buttons: WindowButtons
+    /// The width of the camera's space, in points.
+    let cameraWidth: CGFloat
+
+    /// Creates the place; empty by default, which moves nothing.
+    ///
+    /// - Parameters:
+    ///   - buttons: The corners the buttons take.
+    ///   - cameraWidth: The width of the camera's space, in points.
+    init(buttons: WindowButtons = WindowButtons(), cameraWidth: CGFloat = 0) {
+        self.buttons = buttons
+        self.cameraWidth = cameraWidth
+    }
 }
 
 extension EnvironmentValues {
