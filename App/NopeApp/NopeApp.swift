@@ -149,6 +149,7 @@ struct NopeApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
+            let _ = PopProbe.shared.start()
             // Debug builds only: `-NopeTagCheckRun`, `-NopeCameraProbe` or an armed run replace the
             // camera screen (docs/TESTING.md, "Tag check"). Release builds don't contain them.
             switch DebugRunLaunch.decision {
