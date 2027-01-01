@@ -280,14 +280,15 @@ struct LookMovieWriterTests {
     @Test func framesThatFailSlowlyEndTheRecordingByTheirTime() async throws {
         let url = Movies.newFile(), time = Mutex(0.0), isStuck = Mutex(false)
         defer { try? FileManager.default.removeItem(at: url) }
-        let writer = try #require(
-            Self.writer(
-                url,
-                render: { _, _ in
-                    guard isStuck.withLock({ $0 }) else { return }
-                    time.withLock { $0 += 5 }
-                    throw SystemMovieRewriter.Failure.refused
-                }, now: { time.withLock { $0 } }))
+        // Made outside the macro, which can't take the closures.
+        let made = Self.writer(
+            url,
+            render: { _, _ in
+                guard isStuck.withLock({ $0 }) else { return }
+                time.withLock { $0 += 5 }
+                throw SystemMovieRewriter.Failure.refused
+            }, now: { time.withLock { $0 } })
+        let writer = try #require(made)
         /// Appends a frame once the encoder is ready, and says what became of the drawing.
         func fail(_ seconds: Double) async throws -> FrameStep {
             let before = time.withLock { $0 }
