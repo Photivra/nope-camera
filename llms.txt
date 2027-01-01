@@ -55,6 +55,7 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [docs/design/camera-control.md](docs/design/camera-control.md): what a light press on the Camera Control changes (1.3.0): the Settings page, the pickers the button shows, when each is offered, and what is unproven until run on a device
 - [docs/design/manual-controls-1.3.md](docs/design/manual-controls-1.3.md): the manual controls of 1.3.0 (issue 442): one sliding row, how a control on Auto, set by hand, held, fixed or unavailable looks, the one-line dial, the meter scale and the hold for Auto
 - [docs/design/one-rear-lens.md](docs/design/one-rear-lens.md): the camera screen on a device with one rear lens (1.3.0): no lens group, Switch Camera as the one camera control, and the layouts
+- [docs/design/camera-body-look.md](docs/design/camera-body-look.md): Camera Body Look (issue 449, 1.4.0): its switches, the surfaces and where they lie, the controls on the body, contrast, the logo and room for other skins
 - [docs/design/waveform.md](docs/design/waveform.md): the waveform, its RGB style and the vectorscope in the viewfinder (issue 417, 1.3.0): what they show and measure, its detail and rate, its controls and place, accessibility, device checks and the build plan
 - [docs/design/night-search-field.md](docs/design/night-search-field.md): Settings search in Night Mode, the red search field (issue 88)
 - [docs/design/layouts.html](docs/design/layouts.html): the rule that gives each window its layout, and which screens are drawn for iPhone, iPad, iPhone Duo and Apple Watch
