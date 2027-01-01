@@ -22,6 +22,10 @@ import os
 /// failed on an iPad (9th generation). Every case has a renderer of its own, as every recording in the app
 /// has, and frames come at the camera's rate, one drawn at a time, as in the app. After a failure it tries
 /// the same renderer, then a new one, then a whole new recording.
+///
+/// `-NopeSpeedTestThird` asks why two files failed. In both earlier tests every one of the five failures was
+/// on a made frame that the unmodified file's encoder had been given only two frames before, so it may still
+/// have been reading it. The cases differ only in that (``SpeedTest/Source``).
 struct SpeedTestScreen: View {
     /// Whether this launch asks for the test.
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-NopeSpeedTest") }
@@ -78,10 +82,24 @@ nonisolated final class SpeedTest: @unchecked Sendable {
         }
     }
 
+    /// Which made frame comes next, and who gets it first.
+    enum Source: String {
+        /// There and back through eight frames, as in the earlier tests: some come again after two frames.
+        case soonAgain = "a frame comes again after 2 frames"
+        /// Around sixteen frames: each has rested for sixteen before it comes again.
+        case rested = "a frame rests for 16 frames"
+        /// As `rested`, and the unmodified file's encoder gets a frame right before it is drawn, as a camera
+        /// gives the same frame to both of its outputs.
+        case encoderFirst = "a frame rests for 16 frames, the encoder gets it before the drawing"
+
+        var count: Int { self == .soonAgain ? 8 : 16 }
+    }
+
     /// One case's numbers.
     struct Result: Codable {
         var size: String
         var work: String
+        var source = Source.soonAgain.rawValue
         /// The frame rate asked for, or 0 where frames came as fast as they were taken.
         var pacedAt: Int
         var seconds = 0.0
@@ -175,6 +193,7 @@ nonisolated final class SpeedTest: @unchecked Sendable {
     private var report = Report()
     private var renderer = MovieLookRenderer(look: SpeedTest.look())
     private let isSecond = ProcessInfo.processInfo.arguments.contains("-NopeSpeedTestSecond")
+    private let isThird = ProcessInfo.processInfo.arguments.contains("-NopeSpeedTestThird")
     private let graphics = MTLCreateSystemDefaultDevice()
 
     init(say: @escaping @Sendable (String) -> Void) { self.say = say }
@@ -201,7 +220,8 @@ nonisolated final class SpeedTest: @unchecked Sendable {
         save()
         let start = clock.now
         if isSecond { second() }
-        for size in isSecond ? [] : sizes {
+        if isThird { third() }
+        for size in isSecond || isThird ? [] : sizes {
             autoreleasepool {
                 say("\(size.name): making frames")
                 let frames = Self.frames(size)
@@ -214,7 +234,7 @@ nonisolated final class SpeedTest: @unchecked Sendable {
                 }
             }
         }
-        if !isSecond { lastMinute() }
+        if !isSecond, !isThird { lastMinute() }
         report.seconds = Self.seconds(clock.now - start)
         report.finished = true
         save()
@@ -234,6 +254,27 @@ nonisolated final class SpeedTest: @unchecked Sendable {
                 say("\(next.size.name): making frames")
                 renderer = MovieLookRenderer(look: Self.look())
                 measure(next.size, next.work, Self.frames(next.size), rate: next.rate, seconds: isShort ? 1 : next.seconds)
+            }
+            guard report.results.last?.failure != nil else { continue }
+            autoreleasepool { recover(next.size) }
+        }
+    }
+
+    /// The third test: two files with a LUT, which differ only in how the made frames are shared. The way
+    /// that failed before comes last, because the GPU may need more than a minute to give up.
+    private func third() {
+        let uhd = sizes[1], openGate = sizes[2]
+        let cases: [(size: Size, rate: Int, source: Source)] = [
+            (uhd, 30, .rested), (uhd, 30, .encoderFirst), (openGate, 24, .rested), (openGate, 24, .encoderFirst),
+            (uhd, 30, .soonAgain),
+        ]
+        for next in cases {
+            autoreleasepool {
+                say("\(next.size.name): making frames")
+                renderer = MovieLookRenderer(look: Self.look())
+                measure(
+                    next.size, .drawingAndTwo, Self.frames(next.size, count: next.source.count), rate: next.rate,
+                    seconds: isShort ? 1 : 15, source: next.source)
             }
             guard report.results.last?.failure != nil else { continue }
             autoreleasepool { recover(next.size) }
@@ -285,8 +326,12 @@ nonisolated final class SpeedTest: @unchecked Sendable {
     }
 
     /// Runs one case and adds its numbers to the report.
-    private func measure(_ size: Size, _ work: Work, _ frames: [CVPixelBuffer], rate: Int?, seconds: Double, isLast: Bool = false) {
+    private func measure(
+        _ size: Size, _ work: Work, _ frames: [CVPixelBuffer], rate: Int?, seconds: Double, isLast: Bool = false,
+        source: Source = .soonAgain
+    ) {
         var result = Result(size: size.name, work: work.rawValue, pacedAt: rate ?? 0)
+        result.source = source.rawValue
         result.isLastMinute = isLast
         result.heatBefore = ProcessInfo.processInfo.thermalState.rawValue
         say("\(size.name), \(work.rawValue), \(rate.map { "\($0) fps" } ?? "as fast as it goes")\(isLast ? ", last minute" : "")")
@@ -339,7 +384,13 @@ nonisolated final class SpeedTest: @unchecked Sendable {
                         Thread.sleep(forTimeInterval: 0.0003)
                     }
                 }
-                let frame = frames[Self.place(index, frames.count)]
+                let frame = frames[source == .soonAgain ? Self.place(index, frames.count) : index % frames.count]
+                let stamp = CMTime(value: Int64(index), timescale: CMTimeScale(rate ?? 60))
+                let isEarly = source == .encoderFirst && files.count == 2
+                if isEarly, !files[1].adaptor.append(frame, withPresentationTime: stamp) {
+                    result.failure = Self.code(files[1].writer.error)
+                    return
+                }
                 var written: [CVPixelBuffer] = Array(repeating: frame, count: files.count)
                 if work.draws {
                     var target: CVPixelBuffer?
@@ -356,8 +407,7 @@ nonisolated final class SpeedTest: @unchecked Sendable {
                     drawTimes.append(Self.seconds(clock.now - begun) * 1000)
                     if !written.isEmpty { written[0] = target }
                 }
-                let stamp = CMTime(value: Int64(index), timescale: CMTimeScale(rate ?? 60))
-                for (file, buffer) in zip(files, written) where !file.adaptor.append(buffer, withPresentationTime: stamp) {
+                for (file, buffer) in zip(isEarly ? Array(files.prefix(1)) : files, written) where !file.adaptor.append(buffer, withPresentationTime: stamp) {
                     result.failure = Self.code(file.writer.error)
                 }
                 result.framesDone += 1
@@ -429,9 +479,9 @@ nonisolated final class SpeedTest: @unchecked Sendable {
 
     // MARK: - Frames
 
-    /// Eight frames that follow each other, in the camera's format (8 bits, 4:2:0): slow gradients,
+    /// Frames that follow each other, in the camera's format (8 bits, 4:2:0): slow gradients,
     /// fine detail that moves, and new noise in each.
-    private static func frames(_ size: Size) -> [CVPixelBuffer] {
+    private static func frames(_ size: Size, count: Int = 8) -> [CVPixelBuffer] {
         var state: UInt64 = 0x9E37_79B9_7F4A_7C15
         let noise = [UInt8](unsafeUninitializedCapacity: 1 << 20) { bytes, count in
             for index in 0..<(1 << 20) {
@@ -442,7 +492,7 @@ nonisolated final class SpeedTest: @unchecked Sendable {
             }
             count = 1 << 20
         }
-        return (0..<8).compactMap { frame(size, step: $0, noise: noise) }
+        return (0..<count).compactMap { frame(size, step: $0, noise: noise) }
     }
 
     private static func frame(_ size: Size, step: Int, noise: [UInt8]) -> CVPixelBuffer? {
