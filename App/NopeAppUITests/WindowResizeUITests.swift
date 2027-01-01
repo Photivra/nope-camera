@@ -64,7 +64,7 @@ extension NopeAppUITests {
         chooseMultitasking("Windowed Apps")
         XCUIDevice.shared.orientation = orientation
         for isVideo in [false, true] {
-            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo", "-NopeSimulatedDeviceStatus", "lowBattery"])
             XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
             if isVideo {
                 app.buttons["cameraModeButton"].tap()
@@ -85,8 +85,32 @@ extension NopeAppUITests {
             check("low")
             resizeWindow(of: app, to: CGSize(width: 800, height: 530))
             check("wide")
+            assertTheStatusIsBesideTheWindowButtons(app, isVideo ? "Video" : "Photo")
             app.terminate()
         }
+    }
+
+    /// iPadOS's window buttons cover neither the format line nor a warning, which takes the line's place in Photo
+    /// once the controls are hidden.
+    @MainActor
+    private func assertTheStatusIsBesideTheWindowButtons(_ app: XCUIApplication, _ mode: String) {
+        let buttons = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'window-controls:' AND identifier ENDSWITH 'nope.dev'")).firstMatch
+        XCTAssertTrue(buttons.exists, "\(mode): the window's buttons")
+        let corner = buttons.frame
+        let format = app.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'FormatStatus' OR identifier == 'videoFormatStatus'")).firstMatch
+        let warning = app.buttons["Warning. Battery Low"]
+        XCTAssertTrue(format.exists && warning.exists, "\(mode): the format and the warning")
+        XCTAssertFalse(corner.intersects(format.frame), "\(mode): the buttons \(corner) cover the format \(format.frame)")
+        XCTAssertFalse(corner.intersects(warning.frame), "\(mode): the buttons \(corner) cover the warning \(warning.frame)")
+        quickControl(app, "Hide Controls")
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
+        settle()
+        XCTAssertTrue(warning.exists, "\(mode): the warning with the controls hidden")
+        NSLog("%@", "Window buttons, \(mode): \(corner), the warning with the controls hidden \(warning.frame)")
+        XCTAssertFalse(
+            corner.intersects(warning.frame), "\(mode), controls hidden: the buttons \(corner) cover the warning \(warning.frame)")
     }
 
     /// Every button of the camera is inside the window, and for three seconds each stays where it is.
