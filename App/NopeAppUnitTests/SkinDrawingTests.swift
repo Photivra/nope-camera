@@ -111,6 +111,13 @@ struct SkinDrawingTests {
         #expect(try !differs(button.buttonStyle(NopePillStyle(isOnPicture: true))))
     }
 
+    /// Whether a view draws nothing: on a gray ground it leaves only the ground. The ground is needed
+    /// because `ImageRenderer` returns the last picture of the same size when there is nothing at all
+    /// to draw (measured on the iOS 27.2 Simulator: a clear square after a red one came back red).
+    private static func drawsNothing(_ view: some View, size: CGSize) throws -> Bool {
+        try DrawnPixels(of: view.background(Color.gray)) == DrawnPixels(of: Color.gray.frame(width: size.width, height: size.height))
+    }
+
     // MARK: The body
 
     /// The size of a small screen, in points.
@@ -134,8 +141,7 @@ struct SkinDrawingTests {
     }
 
     @Test func theBodyIsDrawnOnceThereIsAPicture() throws {
-        let empty = try DrawnPixels(of: screen(hasPicture: false))
-        #expect(!empty.bytes.contains { $0 != 0 })
+        #expect(try Self.drawsNothing(screen(hasPicture: false), size: Self.screen))
         let rows = try DrawnPixels(of: screen())
         #expect(!stride(from: 3, to: rows.bytes.count, by: 4).contains { rows.bytes[$0] != 255 })
         #expect(try DrawnPixels(of: screen(clips: true)) == rows)
@@ -189,26 +195,26 @@ struct SkinDrawingTests {
 
     // MARK: The mark
 
-    /// The mark's slot in a row of a width.
-    private func slot(width: CGFloat, isShown: Bool = true, skin: NopeSkinPalette? = palette()) throws -> DrawnPixels {
-        try DrawnPixels(
-            of: SkinMarkSlot(width: 70).frame(width: width).drawsSkin()
-                .environment(\.cameraSkin, skin).environment(\.showsSkinMark, isShown))
+    /// Whether the mark's slot is empty in a row of a width.
+    private func isEmpty(width: CGFloat, isShown: Bool = true, skin: NopeSkinPalette? = palette()) throws -> Bool {
+        let slot = SkinMarkSlot(width: 70).frame(width: width).drawsSkin()
+            .environment(\.cameraSkin, skin).environment(\.showsSkinMark, isShown)
+        return try Self.drawsNothing(slot, size: CGSize(width: width, height: 70 / WordmarkOutline.aspectRatio))
     }
 
     @Test func theMarkShowsOnlyWhereItHasRoomAndIsWanted() throws {
-        func isEmpty(_ pixels: DrawnPixels) -> Bool { !pixels.bytes.contains { $0 != 0 } }
-        #expect(try !isEmpty(slot(width: 200)))
-        #expect(try isEmpty(slot(width: 72)))
-        #expect(try isEmpty(slot(width: 200, isShown: false)))
-        #expect(try isEmpty(slot(width: 200, skin: nil)))
+        #expect(try !isEmpty(width: 200))
+        #expect(try isEmpty(width: 72))
+        #expect(try isEmpty(width: 200, isShown: false))
+        #expect(try isEmpty(width: 200, skin: nil))
         #expect(SkinMarkSlot(width: 70).fits(70 + NopeSpace.l))
         #expect(!SkinMarkSlot(width: 70).fits(69 + NopeSpace.l))
     }
 
     @Test func theWordmarkFillsItsFrame() {
         let box = WordmarkShape().path(in: CGRect(x: 0, y: 0, width: 506, height: 155)).boundingRect
-        #expect(box.width > 480 && box.width <= 506 && box.height > 140 && box.height <= 156)
+        // The brand outline's period ends 0.4 units past its 5060 wide view box.
+        #expect(box.width > 480 && box.width <= 506.1 && box.height > 140 && box.height <= 156)
     }
 
     @Test(arguments: NopeSkinTexture.allCases)

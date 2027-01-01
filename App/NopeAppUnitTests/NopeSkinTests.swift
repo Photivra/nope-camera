@@ -196,7 +196,7 @@ struct NopeSkinTests {
         #expect(palette.wellGround == palette.body.mixed(toward: .white, by: 0.5))
     }
 
-    @Test(arguments: [(0.67, 3.0, 2.0 / 3), (0.67, 2.0, 0.5), (1, 3, 1), (0.1, 2, 0.5)])
+    @Test(arguments: [(0.67, 3.0, 2.0 / 3), (0.67, 2.0, 0.5), (1.0, 3.0, 1.0), (0.1, 2.0, 0.5)])
     func aHairlineIsWholePixelsAndAtLeastOne(_ length: Double, _ scale: Double, _ drawn: Double) {
         #expect(NopeSkinPixels.length(length, scale: scale) == drawn)
     }
