@@ -174,6 +174,8 @@ struct CameraReadyView: View {
     /// The picture's frame in the camera's space
     /// (``SwiftUICore/NamedCoordinateSpace/camera``), to work out what Q's panel covers of it.
     @State private var pictureFrame = CGRect.zero
+    /// The corners iPadOS's window buttons take, in the camera's space; none outside an iPad window.
+    @State private var windowButtons = WindowButtons()
     /// The measured height of the column layout's status, in points (``columnStatus``).
     @State private var columnStatusHeight = HeightAtTextSize()
     /// The measured height of the column layout's status on the picture beside a strip-style
@@ -648,6 +650,11 @@ struct CameraReadyView: View {
                     // the last height is kept, so the controls are where they are with the clock.
                     sideStripStatus.update($0, showsClock: showsControls && !isNightMode)
                 }
+                // The corners of the window are the same while a sheet is over the camera.
+                .onGeometryChange(for: WindowButtons.self) {
+                    WindowButtons(
+                        leadingCorner: $0.containerCornerInsets.topLeading, trailingCorner: $0.containerCornerInsets.topTrailing)
+                } action: { windowButtons = $0 }
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
@@ -1070,6 +1077,7 @@ struct CameraReadyView: View {
     /// above it.
     private var wideVideoStatusRow: some View {
         wideVideoStatus
+            .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
             .frame(minHeight: showsControls || showsVideoReadings ? NopeSize.minTarget : nil)
             // The tallest it has been at this text size: a row that wrapped once, as when a
             // recording starts, keeps the place its wrapped height allows, so it changes place at
@@ -1639,8 +1647,9 @@ struct CameraReadyView: View {
                 // video while recording (iPhone Duo Simulator, closed).
                 if hasStripColumn, model.video.isOn { wideVideoStatus } else { pictureStatus }
             }
+            .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
             .frame(minHeight: showsVideoReadings ? NopeSize.minTarget : nil)
-            if showsVideoReadings { soundStatus }
+            if showsVideoReadings { soundStatus.clearOfWindowButtons(windowButtons, cameraWidth: size.width) }
         }
         // Kept from before Q's panel opened: what the panel covers may change the status.
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -1664,6 +1673,7 @@ struct CameraReadyView: View {
             }
             pillsAndDriveMode
         }
+        .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
         .frame(minHeight: showsControls || showsVideoReadings ? NopeSize.minTarget : nil)
         .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
             columnStatusHeight.set(height, at: textSize)
@@ -2001,6 +2011,7 @@ struct CameraReadyView: View {
                 .accessibilityHidden(true)
         } else {
             statusLineContent
+                .clearOfWindowButtons(windowButtons, cameraWidth: size.width)
         }
     }
 

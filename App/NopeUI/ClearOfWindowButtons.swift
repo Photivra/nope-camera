@@ -1,0 +1,44 @@
+import SwiftUI
+
+extension View {
+    /// Keeps a line of the camera's status beside iPadOS's window buttons where they would cover it, and
+    /// changes nothing anywhere else.
+    ///
+    /// - Parameters:
+    ///   - buttons: The corners the buttons take.
+    ///   - cameraWidth: The width of the camera's space, in points.
+    func clearOfWindowButtons(_ buttons: WindowButtons, cameraWidth: CGFloat) -> some View {
+        modifier(ClearOfWindowButtons(buttons: buttons, cameraWidth: cameraWidth))
+    }
+}
+
+/// Measures a line's own place outside the space it leaves, so the space never changes what it is worked
+/// out from.
+private struct ClearOfWindowButtons: ViewModifier {
+    let buttons: WindowButtons
+    let cameraWidth: CGFloat
+    @State private var insets = EdgeInsets()
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.keptBarInsets) private var barInsets
+
+    func body(content: Content) -> some View {
+        content
+            .padding(insets)
+            .onGeometryChange(for: EdgeInsets.self) { [buttons, cameraWidth, barInsets, layoutDirection] proxy in
+                let line = proxy.frame(in: NamedCoordinateSpace.camera)
+                let left = line.minX
+                let right = cameraWidth - line.maxX
+                let isRightToLeft = layoutDirection == .rightToLeft
+                return buttons.insets(
+                    start: barInsets.leading + (isRightToLeft ? right : left),
+                    end: barInsets.trailing + (isRightToLeft ? left : right),
+                    // A pill is drawn 28 points tall in its target of 44.
+                    top: barInsets.top + line.minY + (NopeSize.minTarget - Self.pillHeight) / 2)
+            } action: {
+                insets = $0
+            }
+    }
+
+    /// The height a status pill is drawn at in its target, in points, at the default text size.
+    private nonisolated static let pillHeight: CGFloat = 28
+}

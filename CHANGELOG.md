@@ -284,6 +284,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.2, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- In an iPad window whose buttons covered the start of the format line, the line now starts beside them, with Video's sound meter. Where they don't cover it, and in full screen, nothing changes.
 - In Video the app could stop responding in a wide and low iPad window (1210 × 539 points, iPad Pro 11-inch Simulator): two measurements that differed in their last digits only drew the camera again without end. A new measurement now counts only where it differs by more than a hundredth of a point.
 - In a narrow iPad window made shorter quickly, the camera could stand 25 points too high, with the shutter cut off at the window's lower edge (375 × 703 points, iPad Pro 11-inch Simulator). The camera now always takes the height the window has.
 - On a closed iPhone Duo with three lenses in Photo the round Manual Controls button was cut off by 4 points at its lower edge (measured in the Simulator). The shutter is 4 points smaller there now, 56 instead of 60, and every control is whole; with two lenses nothing changes.
