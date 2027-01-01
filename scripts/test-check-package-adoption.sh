@@ -10,6 +10,8 @@ project=App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
 consumer=Tools/PackageConsumer
 guide=docs/BUILDING-YOUR-OWN-CAMERA.md
 quick_start=$consumer/Sources/PackageConsumer/QuickStart.swift
+docc=Sources/NopeCore/NopeCore.docc
+example=Examples/Camera/Camera.swift
 
 # resolved <originHash>: a Package.resolved with the two pins every case starts from.
 resolved() {
@@ -22,7 +24,7 @@ resolved() {
 # tree: a new tree that passes.
 tree() {
   local d; d=$(mktemp -d)
-  mkdir -p "$d/$project" "$d/$consumer/Sources/PackageConsumer" "$d/security" "$d/docs" "$d/Config"
+  mkdir -p "$d/$project" "$d/$consumer/Sources/PackageConsumer" "$d/security" "$d/docs" "$d/Config" "$d/scripts" "$d/$docc" "$d/Examples/Camera"
   cat >"$d/Package.swift" <<'SWIFT'
 let package = Package(
     name: "NopeKit",
@@ -43,7 +45,14 @@ SWIFT
   printf '# Floors\nswift-asn1 1.7.4\nswift-crypto 5.4.0\n' >"$d/security/dependency-floors.txt"
   printf '| Item | Version | License |\n|---|---|---|\n| swift-asn1 (`SwiftASN1`) | 1.7.4 (tested) | Apache-2.0 |\n| swift-crypto (`Crypto`) | 5.4.0 (tested) | Apache-2.0 |\n' >"$d/THIRD_PARTY.md"
   printf '// A header.\n\n// quick-start:begin\nimport NopeCore\n\nlet camera = 1\n// quick-start:end\n' >"$d/$quick_start"
-  printf '# Name\n\n## Quick start\n\nText.\n\n```swift\nimport NopeCore\n\nlet camera = 1\n```\n\n## More\n\n```swift\nother\n```\n' >"$d/$guide"
+  printf '# Name\n\n## Quick start\n\nText.\n\n```swift\nimport NopeCore\n\nlet camera = 1\n```\n\n## More\n\n```swift\nlet format = 1\nswitch format {\n    case 1: one()\n    default: other()\n}\n// …\nlet last = 2\n```\n' >"$d/$guide"
+  printf '# Short form\n\n```swift\nlet last = 2\n```\n' >"$d/$docc/BuildingYourOwnCamera.md"
+  printf 'struct Camera {\n    let format = 1\n    switch format {\n        case 1: one()\n        default: other()\n    }\n    let between = 1\n    let last = 2\n}\n' >"$d/$example"
+  printf '# Package\n\n### The stable tier, by top-level declaration\n\n- **NopeCore** (2): `Lens`, `make()`.\n- **NopeSigning** (1): `Signer`.\n\n### Next\n\n- **NopeOther** (1): `Other`.\n' >"$d/docs/PACKAGE.md"
+  {
+    printf '# The baseline.\nNopeCore\tLens\t: Sendable\nNopeCore\tLens\tstruct Lens\nNopeCore\tLens/id\tlet id: String\n'
+    printf 'NopeCore\tmake()\tfunc make()\nNopeSigning\tSigner\tstruct Signer\nPackage.swift\tproduct\tNopeCore\n'
+  } >"$d/scripts/package-api-baseline.txt"
   printf 'version: 1\nbuilder:\n  configs:\n    - platform: ios\n      documentation_targets: [NopeCore, NopeSigning]\n' >"$d/.spi.yml"
   printf '# Upgrading\n\n## 1.2 to 1.3\n\nText.\n' >"$d/docs/UPGRADING.md"
   printf 'MARKETING_VERSION = 1.3.0\n' >"$d/Config/Base.xcconfig"
@@ -170,6 +179,38 @@ d=$(tree); remove "$d" docs/UPGRADING.md
 expect fail "no upgrade guide" "$d" "missing: docs/UPGRADING.md"
 d=$(tree); echo 'OTHER = 1' >"$d/Config/Base.xcconfig"
 expect fail "no version in Config/Base.xcconfig" "$d" "no MARKETING_VERSION"
+
+# 7. The guide's samples.
+d=$(tree); change "$d" "$guide" 's/    default: other\(\)\n//'
+expect fail "a sample leaves a line out of the middle" "$d" "$guide:16: this sample isn't copied"
+d=$(tree); change "$d" "$guide" 's/let last = 2/let last = 3/'
+expect fail "the part after a '// …' line differs" "$d" "this sample isn't copied"
+d=$(tree); change "$d" "$guide" 's/\/\/ …\n//'
+expect fail "lines are left out without a '// …' line" "$d" "this sample isn't copied"
+d=$(tree); change "$d" "$docc/BuildingYourOwnCamera.md" 's/let last = 2/let last = 3/'
+expect fail "the short form's sample differs" "$d" "$docc/BuildingYourOwnCamera.md:4: this sample isn't copied"
+d=$(tree); change "$d" "$example" 's/default: other/default: another/'
+expect fail "the example changed and the guide didn't" "$d" "this sample isn't copied"
+d=$(tree); mkdir -p "$d/Examples/DerivedData/x"; mv "$d/$example" "$d/Examples/DerivedData/x/"
+expect fail "a build folder's Swift file doesn't count" "$d" "this sample isn't copied"
+d=$(tree); printf '\n```sh\nls\n```\n' >>"$d/$guide"
+expect pass "a block that isn't Swift is not compared" "$d"
+d=$(tree); remove "$d" "$docc/BuildingYourOwnCamera.md"
+expect fail "no short form" "$d" "missing: $docc/BuildingYourOwnCamera.md"
+
+# 8. PACKAGE.md's list of the stable tier.
+d=$(tree); change "$d" docs/PACKAGE.md 's/\(2\): `Lens`, /(1): /'
+expect fail "the list lacks a declaration" "$d" "stable tier of NopeCore: missing ['Lens']"
+d=$(tree); change "$d" docs/PACKAGE.md 's/`Signer`/`Signer`, `Gone`/'
+expect fail "the list names a declaration that isn't stable" "$d" "stable tier of NopeSigning: missing [], not stable ['Gone']"
+d=$(tree); change "$d" docs/PACKAGE.md 's/NopeCore\*\* \(2\)/NopeCore** (3)/'
+expect fail "a wrong count" "$d" "says NopeCore has 3"
+d=$(tree); change "$d" docs/PACKAGE.md 's/- \*\*NopeSigning[^\n]*\n//'
+expect fail "the list lacks a module" "$d" "stable tier of NopeSigning: missing ['Signer']"
+d=$(tree); change "$d" docs/PACKAGE.md 's/### The stable tier/### A tier/'
+expect fail "no list" "$d" "stable tier of NopeCore: missing"
+d=$(tree); remove "$d" scripts/package-api-baseline.txt
+expect fail "no baseline" "$d" "missing: scripts/package-api-baseline.txt"
 
 # Usage.
 if "$check" /nonexistent-folder >/dev/null 2>&1; then

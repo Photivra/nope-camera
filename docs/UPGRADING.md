@@ -153,8 +153,7 @@ Photo then shows a video without its picture).
 - **A recording that still holds a blocked entry.** `MovieMetadataPolicy.blockedEntries` is
   `.refused` by default. With `.asked`, `VideoModel.heldDetails` names what the recording holds
   (`HeldDetail`) while the model waits for `VideoIntent.answerHeldRecording(keep:)`. An app's own
-  `RecordingSaving` needs no change: `save(...keeps:progress:)` has a default that refuses. A
-  `switch` over `VideoIntent` needs the new case.
+  `RecordingSaving` needs no change: `save(...keeps:progress:)` has a default that refuses.
 - **The published list.** `docs/file-data.json` holds the documented policies as data, and
   `MetadataField.knownIdentifierNames` the names of the tags left out.
 - **Video.** `CameraModel.video` (`VideoModel`), `VideoOptions`, `VideoSettings`,
@@ -179,6 +178,17 @@ Photo then shows a video without its picture).
   rates, and says what it did in `RecordedMovie.stabilization`. The on and off value a build made
   before 1.3.0 was released stored reads as Standard or Off.
   `VideoOptions.clipNames`, a `ClipNamePattern`, says how your app names a recording on a drive.
+- **More of video.** Pause, offered where `TimingOptions.recordingPauseLimit` allows time paused
+  (`CameraModel.offersRecordingPause`); time-lapse (`VideoSettings.isTimeLapse`); HEVC and every kind of
+  ProRes (`VideoFormat.allCases`, of which an app offers those in `VideoOptions.offeredFormats`); the
+  device's reserved storage for ProRes (`VideoModel.reservedStorage`); a good take mark for a clip on a
+  drive (`VideoModel.goodTake`); and `VideoModel.waitsToStart`, a press that waits for the camera.
+  `RecordingSaver`'s `freeBytes` with `SystemFreeSpace.bytes(at:)` makes the two files of a take ready
+  at the same time. How to wire video is in [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md),
+  "Add video", and what to show in [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md), "Video".
+- **The picture alone on a connected monitor.** `cleanMonitorPicture(_:)` with a `MonitorPicture`, from
+  `NopeViewfinder`, on iOS and iPadOS 27 (`MonitorPicture.isSupported`). `nil`, the default, leaves the
+  system's mirroring. `VideoSettings.showsCleanMonitorPicture` stores the person's choice, off by default.
 - **A photo format of your app's own.** `AddedPhotoFormat`, `AddedPhotoCapturing` (your capture
   step, in `NopeCapture`), `AddedFileChecking` (your check of the file, passed with
   `PhotoSaver.checkingAddedFormats(with:)`), `Lens.addedFormats`,

@@ -129,6 +129,65 @@ dimmed, with a visible way to brighten it.
 To take requests from Siri and Shortcuts, run `serveShortcuts(from:settings:presets:)` with the app's
 `ShortcutInbox` in a `.task` while the camera is shown; the intents call `submit(_:)`.
 
+## Video
+
+Video exists only in an app that passes its options ([BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md),
+"Add video"). Show none of this while `CameraModel.video.isAvailable` is `false`. All of it is in
+`CameraModel.video` (`VideoModel`), and every change is a `.video(VideoIntent)` intent.
+
+**Carry the settings.** The package stores the person's choices and the camera uses them, but your
+interface passes them on, when the camera appears and each time they change. Photivra Nope Camera's
+`App/NopeApp/Camera/FollowsVideoSettings.swift` does all of this in one view modifier:
+
+- `.setOffer(_:)` with `NopeSettings.cameraModeOffer`, first, then `.setMode(_:)` with `cameraMode`
+  and `.setSettings(_:)` with `video`. Store `VideoModel.mode` back when it changes.
+- `.setRecordRun(_:)` with `recordRun`, and store `VideoModel.recordRun` back when it changes, for
+  Record Run timecode.
+- Count the takes of named clips: when a recording is saved to a drive under a clip name
+  (`SavedRecordingPlace.savedClipName`), call `VideoSettings.advanceClipTake(after:pattern:)` and
+  store the result.
+- Ask iOS for time to finish when the app goes to the background while a recording runs or saves
+  (`BackgroundTimeRequesting`).
+
+**The mode and the record button.** Show the button between Photo and Video while
+`offersModeButton` is `true`. In Video the shutter's `.capture` starts and stops a recording, and
+`canPressShutter` says when it can be pressed. Give every `RecordingState` in `video.state` a
+presentation: starting, recording with the time since its start, paused, stopping, saving (`saveStep`
+says what is being done), saved, and failed with its `RecordingError`. While `waitsToStart` is
+`true`, show that the press was taken: the recording starts by itself once the camera is ready, which
+can take seconds. Close a result with `.dismissResult`.
+
+**While recording.** Show Pause or Resume (`.pauseRecording`, `.resumeRecording`) only while
+`offersRecordingPause` is `true`; keep its place while `hasRecordingPause` is. Say "about" with
+`recordingSecondsLeft(at:)`, which is an estimate, warn while `isBatteryLowWhileRecording` is
+`true`, and keep the screen on while `keepsScreenForRecording` is.
+
+**The format and its choices.** `video.plan` is what the camera records now, and the format line's
+source. For a settings screen, take `videoSettingsLens` and ask
+`video.choices(for:settings:)`: it lists the formats, sizes, rates and stabilization levels to offer,
+says which formats need a drive (`needsDrive`) or the device's reserved storage
+(`needsReservedStorage`), and which rates to dim
+(`frameRatesTooFastForTwoFiles`). `ConsumerRecording.swift` in `Tools/PackageConsumer` reads each of
+them.
+
+**Sound.** Draw `video.sound.meter`, with text for a clip (`.clearClipping` removes the mark), and
+say why there is no sound while `noSoundReason` isn't `nil`. Send `.findMicrophones` when your list
+of microphones opens.
+
+**Drives.** `.findDrives` shows the system's question about access the first time, so send it only
+for the person's own tap. `video.drives.connected` lists the drives, and `video.place` says where the
+next recording goes. Offer `.markGoodTake` while `goodTake?.canMark` is `true`.
+
+**A recording that holds a detail it should not.** With `MovieMetadataPolicy.blockedEntries` at
+`.asked`, `heldDetails` isn't `nil` while the model waits: name the details, and send
+`.answerHeldRecording(keep:)`. Until the answer the recording isn't saved, and after "no" it is
+deleted. With the package's own value, `.refused`, you never see this.
+
+**The picture.** `videoDimensions` is the recorded size. `FrameGuideGeometry.picture(of:areaAspectRatio:)`
+gives the part of your area the recording shows, and `guide(_:on:areaAspectRatio:isTurned:)` and
+`safeArea(share:of:)` where the frame guide and the safe area lie. The package has no layout: where
+the picture and the controls stand is yours.
+
 ## Photivra Nope Camera's interface
 
 `NopeUI` is the interface of Photivra Nope Camera, built on this contract and following the
