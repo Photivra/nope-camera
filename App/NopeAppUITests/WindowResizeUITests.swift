@@ -23,6 +23,35 @@ extension NopeAppUITests {
         try checkResizedWindows(.landscapeLeft, tallest: 790)
     }
 
+    /// In Video a wide, low window answers, at several heights, and as it is made narrow again.
+    ///
+    /// Two measurements that differed only in their last digits drew the camera again without end there, and the
+    /// app hung (1210 x 539 points, iPad Pro 11-inch Simulator, iOS 27.2). Every check below then times out.
+    @MainActor
+    func testAWideLowWindowAnswersInVideo() throws {
+        try XCTSkipUnless(isPad, "Only iPadOS has windows")
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.orientation = .portrait
+            self.chooseMultitasking("Full Screen Apps")
+        }
+        chooseMultitasking("Windowed Apps")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        app.buttons["cameraModeButton"].tap()
+        XCTAssertTrue(app.buttons["Record"].appears(timeout: 10))
+        for height: CGFloat in [530, 560, 545, 518, 506] {
+            dragWindow(of: app, to: CGSize(width: 1200, height: height), velocity: .slow)
+            dragWindow(of: app, to: CGSize(width: 1200, height: height), velocity: .slow)
+            let asked = Date()
+            XCTAssertTrue(app.buttons["Record"].isHittable, "\(height)")
+            XCTAssertLessThan(Date().timeIntervalSince(asked), 5, "\(height): seconds to answer")
+            assertTheWindowHoldsTheCamera(app, shutter: "Record", "Video, wide, \(height)")
+            dragWindow(of: app, to: CGSize(width: 375, height: 703), velocity: .slow)
+            XCTAssertTrue(app.buttons["Record"].isHittable, "narrow after \(height)")
+        }
+    }
+
     /// Makes a narrow window shorter four times, quickly, then low, and wide, in Photo and in Video.
     @MainActor
     private func checkResizedWindows(_ orientation: UIDeviceOrientation, tallest: CGFloat) throws {

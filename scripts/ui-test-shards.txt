@@ -987,3 +987,4 @@
 1 1 NopeAppUITests/testTheWhiteBalanceDialKeepsItsContrast 60e 60e
 6 2 NopeAppUITests/testAResizedWindowHoldsTheWholeCamera 1e 340e
 7 3 NopeAppUITests/testAResizedWindowHoldsTheWholeCameraSideways 1e 382e
+8 5 NopeAppUITests/testAWideLowWindowAnswersInVideo 1e 234e
