@@ -17,3 +17,6 @@ App/NopeApp/DebugTools/CameraProbeHelpers.swift
 # Copies one four-byte number, the timecode's frame number, into a new Core Media buffer made with that
 # number's own size (Tests/NopeCaptureTests/MovieMetadataMappingTests.swift).
 Sources/NopeCapture/MovieMetadataMapping.swift
+# Copies a camera frame's planes row by row into a buffer of the same size and format, never past the
+# shorter row or the smaller plane (Tests/NopeCaptureTests/CameraFrameCopierTests.swift).
+Sources/NopeCapture/CameraFrameCopier.swift

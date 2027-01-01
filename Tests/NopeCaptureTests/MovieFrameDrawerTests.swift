@@ -36,6 +36,21 @@ struct MovieFrameDrawerTests {
         #expect(first.imageBuffer != nil && first.imageBuffer !== second.imageBuffer)
     }
 
+    /// Beside the unmodified video the look is drawn from a copy; else from the camera's own buffer.
+    @Test(arguments: [false, true])
+    func aFrameIsDrawnFromACopyWhenAskedFor(copiesFrames: Bool) throws {
+        let sample = try Self.sample(at: 0)
+        let given = ObjectIdentifier(try #require(sample.imageBuffer))
+        let drawer = MovieFrameDrawer(
+            render: { frame, target in
+                #expect((ObjectIdentifier(frame) != given) == copiesFrames)
+                #expect(CVPixelBufferGetPixelFormatType(frame) == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
+                let matrix = CVBufferCopyAttachment(target, kCVImageBufferYCbCrMatrixKey, nil) as? String
+                #expect(matrix == kCVImageBufferYCbCrMatrix_ITU_R_709_2 as String)
+            }, copiesFrames: copiesFrames)
+        #expect(try drawer.drawn(sample).presentationTimeStamp == .zero)
+    }
+
     @Test func whatCannotBeDrawnIsAnError() throws {
         let failing = MovieFrameDrawer { _, _ in throw SystemMovieRewriter.Failure.refused }
         #expect(throws: SystemMovieRewriter.Failure.refused) { try failing.drawn(try Self.sample(at: 0)) }

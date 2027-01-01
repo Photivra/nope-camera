@@ -78,6 +78,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - frameRate: The frames the camera gives each second.
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
+    ///   - copiesFrames: Whether each frame is copied first and drawn from the copy
+    ///     (``VideoSessionConfiguration/copiesFramesToDraw``). Defaults to `false`.
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
     ///   - now: Reads the time, in seconds, on a clock that only goes forward. Defaults to the system's.
     ///   - prepare: Called once with the writer, set up and not yet started, to set what only the
@@ -85,7 +87,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
         _ url: URL, render: @escaping MovieFrameRenderer, settings: [String: Any], soundSettings: [[String: Any]],
-        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?,
+        frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], copiesFrames: Bool = false,
+        freeBytes: @escaping () -> Int64?,
         now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }, prepare: (AVAssetWriter) -> Void = { _ in }
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
@@ -115,7 +118,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         self.frameRate = frameRate
         self.freeBytes = freeBytes
         self.now = now
-        drawer = MovieFrameDrawer(render: render)
+        drawer = MovieFrameDrawer(render: render, copiesFrames: copiesFrames)
     }
 
     /// Makes an input for the camera or the microphone.

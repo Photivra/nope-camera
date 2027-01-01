@@ -21,12 +21,18 @@ final class MovieFrameDrawer {
     private let render: MovieFrameRenderer
     /// The buffers frames are drawn into, made with the first frame's size.
     private var pool: CVPixelBufferPool?
+    /// Copies each frame before it is drawn, or `nil` to draw from the camera's own buffer.
+    private var copier: CameraFrameCopier?
 
     /// Creates a drawer.
     ///
-    /// - Parameter render: Draws a frame through the look.
-    init(render: @escaping MovieFrameRenderer) {
+    /// - Parameters:
+    ///   - render: Draws a frame through the look.
+    ///   - copiesFrames: Whether each frame is copied first and drawn from the copy
+    ///     (``VideoSessionConfiguration/copiesFramesToDraw``). Defaults to `false`.
+    init(render: @escaping MovieFrameRenderer, copiesFrames: Bool = false) {
         self.render = render
+        copier = copiesFrames ? CameraFrameCopier() : nil
     }
 
     /// Draws a frame into a new buffer.
@@ -35,8 +41,9 @@ final class MovieFrameDrawer {
     /// - Returns: The drawn frame, at the same time.
     /// - Throws: Core Video's or Core Media's error, or the renderer's: there is no frame then.
     func drawn(_ sample: CMSampleBuffer) throws -> CMSampleBuffer {
-        let frame = try Self.required(sample.imageBuffer, kCMSampleBufferError_RequiredParameterMissing)
-        let pool = try pool ?? Self.makePool(for: frame)
+        let given = try Self.required(sample.imageBuffer, kCMSampleBufferError_RequiredParameterMissing)
+        let frame = try copier?.copy(given) ?? given
+        let pool = try pool ?? Self.makePool(for: frame, format: kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange)
         self.pool = pool
         var target: CVPixelBuffer?
         let status = CVPixelBufferPoolCreatePixelBuffer(nil, pool, &target)
@@ -51,12 +58,14 @@ final class MovieFrameDrawer {
 
     /// Makes the pool of buffers of a frame's size.
     ///
-    /// - Parameter frame: The first frame.
+    /// - Parameters:
+    ///   - frame: The first frame.
+    ///   - format: The buffers' pixel format.
     /// - Returns: The pool.
     /// - Throws: Core Video's error.
-    private static func makePool(for frame: CVPixelBuffer) throws -> CVPixelBufferPool {
+    static func makePool(for frame: CVPixelBuffer, format: OSType) throws -> CVPixelBufferPool {
         let attributes: [CFString: Any] = [
-            kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+            kCVPixelBufferPixelFormatTypeKey: format,
             kCVPixelBufferWidthKey: CVPixelBufferGetWidth(frame), kCVPixelBufferHeightKey: CVPixelBufferGetHeight(frame),
             // Shared with the GPU and the encoder without a copy.
             kCVPixelBufferIOSurfacePropertiesKey: [:] as [CFString: Any],

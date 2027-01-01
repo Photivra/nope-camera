@@ -9874,6 +9874,9 @@ compare the missing frames.
     by itself, note whether the viewfinder still shows the LUT live, and that the next recording has it.
 12. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
+13. **The copy beside the unmodified video.** With Also Save Unmodified on, 30 seconds in open gate at 24
+    fps and in 4K at 30 fps: no frame is missing from either file, as before each frame was copied
+    (`CameraFrameCopier`).
 
 ### Center Stage on a device (to be run)
 

@@ -148,7 +148,7 @@ final class SystemFrameRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferD
             return LookMovieWriter(
                 url, render: render, settings: settings,
                 soundSettings: soundSettings, frameRate: configuration.frameRate, rotation: rotation, metadata: metadata,
-                freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : SystemFreeSpace.bytes(at: url) },
+                copiesFrames: configuration.copiesFramesToDraw, freeBytes: { isInStorage.withLock { $0 } ? Self.reservedFreeBytes() : SystemFreeSpace.bytes(at: url) },
                 prepare: { writer in
                     let took = inStorage && Self.useReservedStorage(writer)
                     isInStorage.withLock { $0 = took }

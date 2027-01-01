@@ -619,6 +619,22 @@ struct VideoBackendTests {
         }
     }
 
+    /// A frame is copied before it is drawn only while the movie output encodes the same large frames.
+    @Test(arguments: [(1920, 1080, false), (3840, 2160, true), (4032, 3024, true)])
+    func largeFramesAreCopiedBesideTheUnmodifiedVideo(width: Int, height: Int, isLarge: Bool) throws {
+        let formats = [videoFormat(width: width, height: height, pixels: "x420", curves: [])]
+        let lens = Lens(id: "wide", kind: .wide, bayerRAWFormat: nil)
+        for use in RecordingLookUse.allCases {
+            for isTimeLapse in [false, true] {
+                var settings = VideoSettings.neutral
+                settings.isTimeLapse = isTimeLapse
+                let request = Self.request(lens, plan: try videoPlan(formats, settings: settings), lookUse: use)
+                let configuration = try #require(VideoSessionConfiguration(request, formats: formats))
+                #expect(configuration.copiesFramesToDraw == (isLarge && use == .besideUnmodified && !isTimeLapse))
+            }
+        }
+    }
+
     /// Without a look the movie output writes every format itself; a time-lapse is written from frames.
     @Test(arguments: [VideoFormat.appleLogProRes, .appleLogProResProxy, .standardProResLT, .standard])
     func everyFormatIsWrittenByTheMovieOutput(format: VideoFormat) throws {

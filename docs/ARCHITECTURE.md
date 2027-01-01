@@ -1458,8 +1458,16 @@ Each recording has its own `MovieLookRenderer`, so a failure never reaches the n
 recording, a frame that couldn't be drawn has the renderer's Core Image context replaced, and with it the
 Metal command queue, at most once a second (`Renewable`): Metal can refuse everything a queue is given
 after an error. `TableFrameRenderer`, which draws the viewfinder and a connected monitor through a LUT,
-does the same with its queue. That a new queue draws again after such an error is not checked on a
-device yet.
+does the same with its queue. On an iPad with an A13 chip, in a debug-only speed test without this
+recovery, the same renderer and a new one both drew again after such an error.
+
+What made the GPU give up there was a 4K or 4032 × 3024 frame that the unmodified file's encoder had been
+given just before the drawing. In a recording with Also Save Unmodified the movie output and the drawing
+get the same camera frames and nothing orders them, and Apple says that the camera's buffers may share
+memory (`captureOutput(_:didOutput:from:)`). So in more pixels than 1080p each frame is copied first and
+drawn from the copy (`VideoSessionConfiguration.copiesFramesToDraw`, `CameraFrameCopier`). Whether the
+movie output really reads the same memory, whether the copy avoids the error, and what it costs is not
+checked on a device yet.
 
 With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) the movie output
 records the unmodified video at the same time. `LookRecording` joins the two: the recording has started

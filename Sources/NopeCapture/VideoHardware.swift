@@ -52,6 +52,16 @@ struct VideoSessionConfiguration: Equatable, Sendable {
     /// Whether the app gets the camera's frames and writes them itself.
     var usesFrames: Bool { timeLapse != nil || lookUse != .off }
 
+    /// Whether a frame is copied before it is drawn through the look: when the movie output encodes the
+    /// same frames at the same time, in more pixels than 1080p (``CameraFrameCopier``).
+    ///
+    /// Two files in 1080p lost nothing at 30 and 60 fps on the iPad whose GPU gave up in 4K, so they are
+    /// drawn from the camera's own buffer. A time-lapse's files are both written by the app, one after the
+    /// other, so nothing else reads a frame while it is drawn.
+    var copiesFramesToDraw: Bool {
+        timeLapse == nil && lookUse == .besideUnmodified && dimensions.pixelCount > 1920 * 1080
+    }
+
     /// Whether a camera configured so can record with a look.
     ///
     /// - Parameter look: The look, or `nil` for none.
