@@ -298,6 +298,11 @@ struct DriveStrip: View {
             }
     }
 
+    /// The space between the first and last words' shapes and the backing's ends, in points: 6, the same as
+    /// above and below a word's 32-point shape in the 44-point strip, so that the selected word has an even
+    /// border (the maintainer's comment of 2026-12-31; it was 4 at the ends).
+    static let backingInset: CGFloat = (NopeSize.minTarget - NopeSize.driveWord) / 2
+
     /// The words in the presentation's arrangement.
     @ViewBuilder private var content: some View {
         switch presentation {
@@ -309,7 +314,7 @@ struct DriveStrip: View {
             // than the stack (docs/design/release-1.2.md, section 8; decision 173 (a), issue
             // #293). Where the words don't fit, the scrolling row takes the width it is given.
             fittedWords
-                .padding(.horizontal, NopeSpace.xxs)
+                .padding(.horizontal, Self.backingInset)
                 .nopeBackground(.backing, in: Capsule())
         case .symbols:
             // 8 points between the symbols' shapes, as between the words (design, 25.2); a

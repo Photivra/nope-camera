@@ -217,6 +217,13 @@ struct CameraShellTests {
         #expect(CameraLayout.columnUpperHeight(columnHeight: 400, lensesHeight: 140, hasPause: true) == nil)
     }
 
+    /// The selected word's shape is as far from the ends of the drive strip's backing as from its top and
+    /// bottom.
+    @Test func theDriveStripsBackingHasAnEvenBorder() {
+        #expect(DriveStrip.backingInset == 6)
+        #expect(NopeSize.driveWord + 2 * DriveStrip.backingInset == NopeSize.minTarget)
+    }
+
     /// A lower column still stands its controls as a side strip's, with and without Pause, and a device
     /// with one rear lens needs less. A full-size window never does.
     @Test func aColumnTooLowForItsControlsIsSpacedAsAStrip() {
