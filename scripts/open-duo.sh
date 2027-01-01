@@ -2,12 +2,13 @@
 # This branch only: opens the booted iPhone Duo Simulator with Device Hub's Open button.
 set -uo pipefail
 out=$1
-apps=$DEVELOPER_DIR/Applications
-ls "$apps"
-hub=$(ls -d "$apps"/*.app | grep -iE "hub" | head -1)
-[[ -n $hub ]] || hub=$(ls -d "$apps"/Simulator.app)
+xcode=${DEVELOPER_DIR%/Contents/Developer}
+found=$(find "$xcode/Contents" -maxdepth 5 -name "*.app" -not -path "*/Platforms/*" 2>/dev/null)
+echo "$found"
+hub=$(grep -iE "/(device ?hub|simulator)\.app$" <<<"$found" | head -1)
 name=$(basename "$hub" .app)
-echo "Opening $name"
+echo "Opening $name: $hub"
+[[ -n $hub ]] || exit 0
 open -a "$hub"
 sleep 20
 dump() {
