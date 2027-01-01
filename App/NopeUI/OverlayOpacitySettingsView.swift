@@ -35,12 +35,12 @@ enum OverlayOpacityText {
     /// What VoiceOver calls the sample over the light picture.
     static let lightSample = LocalizedStringResource(
         "Sample over a light picture", bundle: SettingsText.bundle,
-        comment: "VoiceOver label of the first of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a light gray area (issue #446).")
+        comment: "VoiceOver label of the first of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a light gray area (issue #446). Approved by the maintainer, 2026-12-31.")
 
     /// What VoiceOver calls the sample over the dark picture.
     static let darkSample = LocalizedStringResource(
         "Sample over a dark picture", bundle: SettingsText.bundle,
-        comment: "VoiceOver label of the second of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a nearly black area (issue #446).")
+        comment: "VoiceOver label of the second of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a nearly black area (issue #446). Approved by the maintainer, 2026-12-31.")
 
     /// Why the slider changes nothing now.
     static let solidNow = LocalizedStringResource(

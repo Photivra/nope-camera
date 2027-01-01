@@ -895,7 +895,7 @@ enum SettingsText {
     /// "Sign Each File".
     static let signEachPhoto = LocalizedStringResource("Sign Each File", table: "Honesty", bundle: bundle, comment: "Switch that adds a Content Credentials signature to each photo and video. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
     /// "When Sharing" (string 101).
-    static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.")
+    static let whenSharing = LocalizedStringResource("When Sharing", bundle: bundle, comment: "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Approved by the maintainer, 2026-12-31.")
     /// "Neutral File Names" (string 110).
     static let neutralFileNames = LocalizedStringResource("Neutral File Names", table: "Honesty", bundle: bundle, comment: "Switch on Details in Each File, under Date and Time: when on, every name the app gives a file is random, also when the file holds its date and time (issue #133). A name in the app's Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     /// "Assistant Access" (issue #82).
@@ -1027,9 +1027,9 @@ enum SettingsText {
     /// "Red Viewfinder".
     static let redViewfinder = LocalizedStringResource("Red Viewfinder", bundle: bundle, comment: "Switch: in night mode, the live camera picture on screen is shown in red too.")
     /// "Keep Screen On".
-    static let keepScreenOn = LocalizedStringResource("Keep Screen On", bundle: bundle, comment: "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Draft wording for the Honesty review (issue #97).")
+    static let keepScreenOn = LocalizedStringResource("Keep Screen On", bundle: bundle, comment: "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Approved by the maintainer, 2026-12-31.")
     /// "Dim After" (issue #119).
-    static let dimAfter = LocalizedStringResource("Dim After", bundle: bundle, comment: "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Draft wording for the Honesty review (issue #119).")
+    static let dimAfter = LocalizedStringResource("Dim After", bundle: bundle, comment: "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Approved by the maintainer, 2026-12-31.")
     /// "Light Meter", the group header (issue #391): the same string as the page's title.
     static let lightMeter = LocalizedStringResource("Light Meter", bundle: bundle, comment: "Row in Manual Tools, tile in the Quick Menu, and the title of the page they open: a reflected-light meter that uses the camera's own exposure reading.")
     /// "Calibration" (issue #391).

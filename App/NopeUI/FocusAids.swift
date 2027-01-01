@@ -936,7 +936,7 @@ struct CloseUpSuggestion: View {
 
     /// The name of About Close-Up Focus.
     static var aboutLabel: Text {
-        Text("About Close-Up Focus", bundle: .module, comment: "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Draft for the Honesty review.")
+        Text("About Close-Up Focus", bundle: .module, comment: "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The suggestion.

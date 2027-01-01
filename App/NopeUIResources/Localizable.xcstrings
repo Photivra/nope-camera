@@ -217,11 +217,11 @@
       "extractionState" : "manual"
     },
     "As Saved" : {
-      "comment" : "When Sharing choice and the row's value: Share… in the app shares the file as it was saved, with every detail and its signature (issue #132). The default. Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares the file as it was saved, with every detail and its signature (issue #132). The default. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Ask Each Time" : {
-      "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app asks each time whether to share the file as saved or a copy without optional details (issue #132). Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Assistant action: Choose LUT" : {
@@ -277,11 +277,11 @@
       "extractionState" : "manual"
     },
     "Battery at %@. Charge the device soon to keep taking photos. Keep Screen On is not used now." : {
-      "comment" : "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.",
+      "comment" : "Explanation of the Battery Low warning on the camera while the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Keep Screen On is the name of the app's switch. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Battery at %@. Low Power Mode is on. Keep Screen On is not used now." : {
-      "comment" : "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of the app's switch. Draft wording for the Honesty review.",
+      "comment" : "Explanation of the Battery Low warning on the camera while Low Power Mode is on and the Keep Screen On switch is on: the screen may lock by itself again until the battery is charged. The value is the battery charge as a percentage, such as 3%, formatted by the system. Low Power Mode is Apple's name for the iPhone and iPad setting; Keep Screen On is the name of the app's switch. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Bracket card: Cancel" : {
@@ -633,11 +633,11 @@
       "extractionState" : "manual"
     },
     "Dim After" : {
-      "comment" : "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Draft wording for the Honesty review (issue #119).",
+      "comment" : "Menu in Settings › Screen, under Keep Screen On, and its Voice Control name: how long the screen waits without a touch or photo before it dims (1, 2 or 5 minutes, or Never). Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Dim After: Never" : {
-      "comment" : "Dim After menu choice: Keep Screen On never dims the screen by itself (it still dims in Low Power Mode and when the phone is hot). Draft wording for the Honesty review (issue #119).",
+      "comment" : "Dim After menu choice: Keep Screen On never dims the screen by itself (it still dims in Low Power Mode and when the phone is hot). Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1593,11 +1593,11 @@
       "extractionState" : "manual"
     },
     "Sample over a dark picture" : {
-      "comment" : "VoiceOver label of the second of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a nearly black area (issue #446).",
+      "comment" : "VoiceOver label of the second of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a nearly black area (issue #446). Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Sample over a light picture" : {
-      "comment" : "VoiceOver label of the first of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a light gray area (issue #446).",
+      "comment" : "VoiceOver label of the first of two samples on the Overlay Opacity page in Settings: a control of the camera drawn over a light gray area (issue #446). Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Scopes and readout: histogram, waveform, vectorscope, Live Camera Readout, the sound meter and the format and time left line. Guides and exposure aids: grid, level, frame guides, focus peaking, zebras and false color. Each stays only while it is turned on. With a switch off, they hide together with the controls in Video." : {
@@ -3361,7 +3361,7 @@
       }
     },
     "When Sharing" : {
-      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Draft wording for the string review.",
+      "comment" : "Settings › Privacy row, its page title and its Voice Control name: what Share… in the app shares, the file as saved or a copy without optional details (issue #132). A name in the app's Settings. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Where the lens allows, exposure and white balance are held at the first frame, so the frames match." : {
@@ -3593,7 +3593,7 @@
       "extractionState" : "manual"
     },
     "Keep Screen On" : {
-      "comment" : "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Switch and its Voice Control name: while the camera is showing, the screen doesn't lock by itself for up to 30 minutes after the last touch or photo. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Metered First" : {
@@ -3629,7 +3629,7 @@
       "extractionState" : "manual"
     },
     "Night Mode doesn't change the screen's brightness. Dim it in Control Center, or with Reduce White Point in the Accessibility settings." : {
-      "comment" : "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of the app's switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Draft wording for the Honesty review (issue #97).",
+      "comment" : "Accessibility screen, Night Mode: how to dim the screen. Night Mode is the name of the app's switch; use its translation. Control Center and Reduce White Point are names of iOS features: use their names in the language's iOS. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera uses this device's one camera." : {
@@ -4235,7 +4235,7 @@
       "extractionState" : "manual"
     },
     "The keyboard and menus are drawn by iOS and are not red." : {
-      "comment" : "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; the app can't draw them in red. Draft wording for the Honesty review (issue #88).",
+      "comment" : "Accessibility screen, Night Mode: the system keyboard, which opens for search, and system menus keep the dark appearance; the app can't draw them in red. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "This Frame" : {
@@ -4271,7 +4271,7 @@
       "extractionState" : "manual"
     },
     "Waits before the first frame, so touching the phone doesn't shake it." : {
-      "comment" : "Footer under Start Delay in Bracket Settings. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Footer under Start Delay in Bracket Settings. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4373,7 +4373,7 @@
       "extractionState" : "manual"
     },
     "Without Optional Details" : {
-      "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Draft wording for the string review.",
+      "comment" : "When Sharing choice and the row's value: Share… in the app shares a copy with the optional details removed (issue #132). \"Optional details\" are the details people choose on the Details in Each File page; use the same words. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "You picked %lld files, but there is room for %lld more LUTs. Nothing was imported." : {
@@ -5491,7 +5491,7 @@
       "extractionState" : "manual"
     },
     "Phone Only" : {
-      "comment" : "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5521,7 +5521,7 @@
       }
     },
     "Phone Processing" : {
-      "comment" : "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5551,7 +5551,7 @@
       }
     },
     "Phone: %@" : {
-      "comment" : "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -6320,7 +6320,7 @@
       "extractionState" : "manual"
     },
     "Split: %@ this app, %@ phone processing" : {
-      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -6562,7 +6562,7 @@
       "extractionState" : "manual"
     },
     "These lenses have no RAW, so each photo is the phone's processed file. A larger size has more pixels and bigger files. The smallest size is the default." : {
-      "comment" : "Explains the Photo Size screen. RAW is a file format name. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.",
+      "comment" : "Explains the Photo Size screen. RAW is a file format name. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7092,7 +7092,7 @@
       "extractionState" : "manual"
     },
     "Open Photos" : {
-      "comment" : "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Open Photos: second name" : {
@@ -7108,7 +7108,7 @@
       }
     },
     "Opens the Photos app." : {
-      "comment" : "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review.",
+      "comment" : "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "In use" : {
@@ -7116,7 +7116,7 @@
       "extractionState" : "manual"
     },
     "About Close-Up Focus" : {
-      "comment" : "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Draft for the Honesty review.",
+      "comment" : "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Search keywords: Honesty" : {
@@ -7500,7 +7500,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera feedback" : {
-      "comment" : "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged.",
+      "comment" : "Subject of the mail message that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual"
     },
     "Photivra Nope Camera Help" : {
@@ -7508,7 +7508,7 @@
       "extractionState" : "manual"
     },
     "Photivra Nope Camera %@ (%@)" : {
-      "comment" : "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged.",
+      "comment" : "First line of the mail message that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7520,7 +7520,7 @@
       }
     },
     "iOS %@" : {
-      "comment" : "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged.",
+      "comment" : "Second line of the mail message that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

@@ -937,7 +937,7 @@ enum LastPhotoOpensText {
 
     /// Last Photo's VoiceOver hint with Photos chosen (string 521).
     static var photosHint: Text {
-        Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review.")
+        Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The action that opens the viewer with Photos chosen, also what touch and hold does
@@ -1207,7 +1207,7 @@ struct OpenPhotosButton: View {
 
     /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
     static var label: Text {
-        Text("Open Photos", bundle: .module, comment: "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.")
+        Text("Open Photos", bundle: .module, comment: "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The button.
@@ -1226,7 +1226,7 @@ struct OpenPhotosButton: View {
             Text(String(localized: "Open Photos: second name", defaultValue: "Photos", bundle: .module, comment: "Second Voice Control name of the Open Photos button beside the shutter. Photos is the system photo library app.")),
         ])
         .accessibilityHint(
-            Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review."))
+            Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Approved by the maintainer, 2026-12-31."))
         .accessibilityShowsLargeContentViewer {
             Label {
                 Self.label

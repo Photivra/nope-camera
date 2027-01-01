@@ -399,13 +399,13 @@ struct AboutScreen: View {
         let systemVersion = FeedbackMessage.systemVersion(system)
         return FeedbackMessage(
             address: feedbackAddress,
-            subject: String(localized: "Photivra Nope Camera feedback", bundle: .module, comment: "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged."),
+            subject: String(localized: "Photivra Nope Camera feedback", bundle: .module, comment: "Subject of the mail message that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-31."),
             appLine: String(
                 localized: "Photivra Nope Camera \(app.version) (\(app.build))", bundle: .module,
-                comment: "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged."),
+                comment: "First line of the mail message that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-31."),
             systemLine: String(
                 localized: "iOS \(systemVersion)", bundle: .module,
-                comment: "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged."))
+                comment: "Second line of the mail message that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged. Approved by the maintainer, 2026-12-31."))
     }
 
     /// The App Store section: the Rate or Review link, last on the screen, drawn like the

@@ -34,7 +34,7 @@ struct StopSeriesIntent: LiveActivityIntent {
     static let description = IntentDescription(
         LocalizedStringResource(
             "Stops nope.'s interval shooting, astro frames or focus bracket. Every photo already taken is saved.",
-            comment: "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review."))
+            comment: "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-31."))
 
     /// Not listed in the Shortcuts app.
     static let isDiscoverable = false

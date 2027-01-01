@@ -1015,7 +1015,7 @@
       }
     },
     "Opens nope.'s Settings at Assistant Access, where you choose which assistants and Shortcuts can use nope. It changes nothing." : {
-      "comment" : "Describes nope.'s Open Assistant Access action in the Shortcuts app. Assistant Access is the name of the page in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Draft for the Honesty review.",
+      "comment" : "Describes nope.'s Open Assistant Access action in the Shortcuts app. Assistant Access is the name of the page in nope.'s Settings. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. \"the app\" is Photivra Nope Camera. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1219,7 +1219,7 @@
       "extractionState" : "manual"
     },
     "Stops nope.'s interval shooting, astro frames or focus bracket. Every photo already taken is saved." : {
-      "comment" : "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Draft for the Honesty review.",
+      "comment" : "Describes the action behind the Stop button on nope.'s Live Activity. Photivra Nope Camera is the app's full name; use it in full and don't shorten it. Approved by the maintainer, 2026-12-31.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

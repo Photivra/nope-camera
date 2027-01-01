@@ -653,7 +653,7 @@ struct ComparisonPicturesView: View {
             Text(
                 "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) this app, \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
                 bundle: .module,
-                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
         }
     }
 
@@ -993,7 +993,7 @@ struct ComparisonEntryRow: View {
                 Text(verbatim: entry.isSignature ? ComparisonText.signatureName : entry.name)
                     .font(.body.monospaced())
                 if let value = entry.phoneValue {
-                    Text("Phone: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                    Text("Phone: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 if let value = entry.nopeValue {
@@ -1054,7 +1054,7 @@ enum ComparisonText {
 
     /// The label of the phone's side.
     static var phoneSide: Text {
-        Text("Phone Processing", bundle: .module, comment: "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+        Text("Phone Processing", bundle: .module, comment: "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The name of the signature item.
@@ -1067,7 +1067,7 @@ enum ComparisonText {
         switch view {
         case .nope: Text("This App Only", bundle: .module, comment: "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.")
         case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.")
-        case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+        case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
         }
     }
 

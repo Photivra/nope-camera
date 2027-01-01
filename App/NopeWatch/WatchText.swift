@@ -61,7 +61,7 @@ enum WatchText {
                 symbol: "record.circle", tone: .plain)
         case .burstSaving(let count):
             StatusLine(
-                text: String(localized: "Saving \(count) photos…", comment: "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Draft wording for the Honesty review."),
+                text: String(localized: "Saving \(count) photos…", comment: "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Approved by the maintainer, 2026-12-31."),
                 symbol: "hourglass", tone: .plain)
         case .videoReady(let video): videoReady(video)
         case .countingDownToRecording(let seconds):
@@ -167,7 +167,7 @@ enum WatchText {
     /// - Parameter count: The photos the phone has taken.
     /// - Returns: The words.
     static func burstCount(_ count: Int) -> String {
-        String(localized: "\(count) photos", comment: "Watch, under the status line while a burst runs: the phone's count of photos taken so far. Draft wording for the Honesty review.")
+        String(localized: "\(count) photos", comment: "Watch, under the status line while a burst runs: the phone's count of photos taken so far. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The instruction under the main button for a state that needs one, or `nil` (26.3). It is
@@ -182,7 +182,7 @@ enum WatchText {
         case .phoneNotReachable:
             String(localized: "Unlock it and open the app.", comment: "Watch instruction under the button when the phone can't be reached: unlock the phone and open the app there.")
         case .phoneNotReachableDuringBurst:
-            String(localized: "The burst ends on your phone if the watch stays out of reach.", comment: "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Draft wording for the Honesty review.")
+            String(localized: "The burst ends on your phone if the watch stays out of reach.", comment: "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Approved by the maintainer, 2026-12-31.")
         case .unavailable(let problem):
             instruction(for: problem)
         case .burstReady where delay != .none:
@@ -352,7 +352,7 @@ enum WatchText {
         case .recordingStopped:
             String(localized: "Recording stopped. Check your iPhone.", comment: "Watch warning: a video recording on the phone ended on an error, for example because the drive was disconnected or the storage is full; the phone says what happened (string VT36). iPhone is Apple's name. Must not say whether a video was saved.")
         case .notRecorded:
-            String(localized: "Nothing recorded.", comment: "Watch result: the phone could not start recording a video; the phone shows why. Draft wording for the Honesty review.")
+            String(localized: "Nothing recorded.", comment: "Watch result: the phone could not start recording a video; the phone shows why. Approved by the maintainer, 2026-12-31.")
         case .recordingCancelled:
             String(localized: "Timer canceled. Nothing recorded.", comment: "Watch result: the self-timer was canceled, so no video was recorded.")
         case .savedSeveral(allSigned: true):
@@ -366,7 +366,7 @@ enum WatchText {
         case .notSaved:
             String(localized: "Not saved. Your phone shows why.", comment: "Watch result: the photo wasn't saved; the reason is on the phone's screen.")
         case .notConfirmed:
-            String(localized: "Can't confirm the photo. Check your phone.", comment: "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Draft wording for the Honesty review.")
+            String(localized: "Can't confirm the photo. Check your phone.", comment: "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Approved by the maintainer, 2026-12-31.")
         case .cancelled:
             String(localized: "Timer canceled. No photo taken.", comment: "Watch result: the self-timer was canceled, so no photo was taken.")
         case .busy:
@@ -538,11 +538,11 @@ enum WatchText {
         case .summary(let summary): burstSummary(summary)
         case .unsignedReason(let reason): text(for: reason)
         case .lostLink:
-            String(localized: "The burst ended because the watch lost its connection.", comment: "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Draft wording for the Honesty review.")
+            String(localized: "The burst ended because the watch lost its connection.", comment: "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Approved by the maintainer, 2026-12-31.")
         case .othersShownOnPhone: othersShownOnPhone
         case .videoLength(let seconds): videoLength(seconds)
         case .videoNotSigned:
-            String(localized: "Signing failed, so the video was saved without a signature.", comment: "Watch, the Last Photo sheet: signing was on and failed, so the video was saved unsigned. Draft wording for the Honesty review.")
+            String(localized: "Signing failed, so the video was saved without a signature.", comment: "Watch, the Last Photo sheet: signing was on and failed, so the video was saved unsigned. Approved by the maintainer, 2026-12-31.")
         }
     }
 
@@ -581,10 +581,10 @@ enum WatchText {
         let time = Duration.seconds(summary.seconds).formatted(
             .units(allowed: [.minutes, .seconds], width: .wide, maximumUnitCount: 2, fractionalPart: .show(length: 1)))
         guard let rate = summary.rate else {
-            return String(localized: "\(summary.saved) photos saved · \(time)", comment: "Watch, the Last Burst sheet: the photos saved and the time from the first to the last, such as \"4.9 seconds\", from the phone. Used for a burst of two photos, which has no rate. Draft wording for the Honesty review.")
+            return String(localized: "\(summary.saved) photos saved · \(time)", comment: "Watch, the Last Burst sheet: the photos saved and the time from the first to the last, such as \"4.9 seconds\", from the phone. Used for a burst of two photos, which has no rate. Approved by the maintainer, 2026-12-31.")
         }
         let perSecond = rate.formatted(.number.precision(.fractionLength(1)))
-        return String(localized: "\(summary.saved) photos saved · \(time) · \(perSecond) a second", comment: "Watch, the Last Burst sheet: the photos saved, the time from the first to the last, such as \"4.9 seconds\", and the rate measured from the photos, such as 2.4, from the phone. A measurement, not a promise. Draft wording for the Honesty review.")
+        return String(localized: "\(summary.saved) photos saved · \(time) · \(perSecond) a second", comment: "Watch, the Last Burst sheet: the photos saved, the time from the first to the last, such as \"4.9 seconds\", and the rate measured from the photos, such as 2.4, from the phone. A measurement, not a promise. Approved by the maintainer, 2026-12-31.")
     }
 
     /// Why a photo isn't signed, as the phone reported it (string 166).
@@ -594,11 +594,11 @@ enum WatchText {
     static func text(for reason: SignatureStatus.UnsignedReason) -> String {
         switch reason {
         case .turnedOff:
-            String(localized: "Sign Each File is off in the app's settings on your phone.", comment: "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each File\" is the setting's name in the app. Draft wording for the Honesty review.")
+            String(localized: "Sign Each File is off in the app's settings on your phone.", comment: "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each File\" is the setting's name in the app. Approved by the maintainer, 2026-12-31.")
         case .unavailable:
-            String(localized: "Signing wasn't available for this photo. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Draft wording for the Honesty review.")
+            String(localized: "Signing wasn't available for this photo. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Approved by the maintainer, 2026-12-31.")
         case .failed, .signedFileFailedCheck:
-            String(localized: "Signing failed, so the photo was saved without a signature. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Draft wording for the Honesty review.")
+            String(localized: "Signing failed, so the photo was saved without a signature. Open the photo on your phone for details.", comment: "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Approved by the maintainer, 2026-12-31.")
         }
     }
 
@@ -631,7 +631,7 @@ enum WatchText {
     /// - Returns: The words.
     static func announcement(for result: WatchResult) -> String {
         guard case .savedBurst(let summary) = result else { return spokenWords(for: result) }
-        return String(localized: "Burst ended. \(summary.saved) photos saved.", comment: "VoiceOver announcement on the watch when a burst ends: the phone's count of photos saved. Draft wording for the Honesty review.")
+        return String(localized: "Burst ended. \(summary.saved) photos saved.", comment: "VoiceOver announcement on the watch when a burst ends: the phone's count of photos saved. Approved by the maintainer, 2026-12-31.")
     }
 
     // MARK: Helpers

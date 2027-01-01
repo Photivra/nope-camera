@@ -30,7 +30,7 @@ enum DimAfterText {
             String(
                 localized: LocalizedStringResource(
                     "Dim After: Never", defaultValue: "Never", bundle: SettingsText.bundle,
-                    comment: "Dim After menu choice: Keep Screen On never dims the screen by itself (it still dims in Low Power Mode and when the phone is hot). Draft wording for the Honesty review (issue #119)."))
+                    comment: "Dim After menu choice: Keep Screen On never dims the screen by itself (it still dims in Low Power Mode and when the phone is hot). Approved by the maintainer, 2026-12-31."))
         }
     }
 
