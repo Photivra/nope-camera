@@ -138,11 +138,15 @@ nonisolated final class FrameRateTest: @unchecked Sendable {
         var info = utsname()
         uname(&info)
         report.hardware = withUnsafeBytes(of: info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        let rates: [CMTime] = [24_000, 30_000, 60_000].map { CMTime(value: 1001, timescale: $0) }
+        // The cases that decide the cause come first: a run that is cut short still says something.
+        let rates: [CMTime] = [30_000, 60_000, 24_000].map { CMTime(value: 1001, timescale: $0) }
         let whole: [CMTime] = [30, 60].map { CMTime(value: 1, timescale: $0) }
-        var cases: [(Setup, CMTime)] = (rates + whole).map { (.app, $0) }
-        cases += rates.dropFirst().map { (.appTwoOutputs, $0) }
-        for setup in [Setup.shortAutoExposure, .manualExposure, .locked] { cases += rates.map { (setup, $0) } }
+        var cases: [(Setup, CMTime)] = []
+        for rate in rates {
+            for setup in [Setup.app, .locked, .shortAutoExposure, .manualExposure] { cases.append((setup, rate)) }
+        }
+        cases += rates.prefix(2).map { (.appTwoOutputs, $0) }
+        cases += whole.map { (.app, $0) }
         let cameras = [AVCaptureDevice.Position.front, .back].compactMap {
             AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: $0)
         }
