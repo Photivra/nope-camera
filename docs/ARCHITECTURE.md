@@ -1273,6 +1273,10 @@ camera's frame duration, and `ShutterAngle` and Keep Shutter Angle use the exact
 24, 25 or 30. In settings and presets a whole rate is stored as the number it always was and the others by
 name (`"29.97"`), so stored settings need no update step.
 
+The camera decides how closely it keeps a rate. An iPad (9th generation) ran up to 0.8% slow at 29.97 and
+59.94, and up to 4% at 23.98, with automatic exposure, and within 0.06% with the shutter at 180° (docs/TESTING.md,
+"Broadcast frame rates on a device").
+
 `MovieTimecode` counts 24 frames a second at 23.98 and leaves out no number, so its count falls 3.6 s an
 hour behind the clock; Time of Day is right at the start of each recording. At 29.97 and 59.94 it is
 drop-frame timecode (SMPTE ST 12-1): the first 2 or 4 numbers of every minute but each tenth are left out,
