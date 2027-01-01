@@ -32,7 +32,7 @@ rate and about how much time is left. Tap either to choose another format.
 - [Video Formats](topic:video-formats): the groups, and how large their files are.
 - **{ui:HEVC · Processed}** is ordinary video, on every lens: {ui:The least processed standard video this device records.}
 - [Video Size](topic:video-size): always the largest.
-- 23.98, 29.97 and 59.94 fps are television's rates.
+- 23.98, 29.97 and 59.94 fps are [television's rates](topic:timecode-clip-names#drop-frame).
 - A dimmed format can be recorded only to an [external drive](topic:record-to-a-drive).
 - A lens without your format uses another; the camera says which.
 - [Time-lapse and slow motion](topic:time-lapse-slow-motion).

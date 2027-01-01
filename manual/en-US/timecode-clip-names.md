@@ -34,10 +34,13 @@ It never holds the time, but it shows how much you recorded since the last reset
 
 ## At 23.98, 29.97 and 59.94 fps {#drop-frame}
 
-At 29.97 and 59.94 fps the timecode is drop-frame: it skips a few numbers, never a frame of the video, so
+Some cameras run slightly off these rates with automatic exposure; a shutter you set by hand, such
+as 180°, keeps closer.
+
+At 29.97 and 59.94 fps the timecode is drop-frame: it skips a few numbers, never a frame, so
 that it stays with the clock. A semicolon marks it. At 23.98 fps it skips none, and falls about 4 seconds
 behind the clock in an hour.
 
 ## On the camera {#show}
 
-**{ui:Show Timecode}** shows it while you record: {ui:In place of the elapsed time, while recording.}
+**{ui:Show Timecode}**: {ui:In place of the elapsed time, while recording.}
