@@ -372,7 +372,7 @@ struct ControlReadout: View {
         ManualControlValue(
             look: look, label: SlotValue.label(for: control, look: look),
             text: ReadoutText(value: SlotValue.visible(for: control, in: manual), angle: shortAngle), widest: widest,
-            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control))
+            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control), inset: SlotValue.inset(for: control))
     }
 
     /// What VoiceOver says as the control's value.
@@ -476,7 +476,7 @@ struct ReadoutText: Equatable {
 /// What a control shows on its one line: a lock where the person can't change the value, a small name
 /// where the number could be mistaken for another, the value, and the shutter's angle in small type.
 ///
-/// It is as wide as the control's widest value in bold, with ``NopeSpace/xs`` on each side, and never
+/// It is as wide as the control's widest value in bold, with ``inset`` on each side, and never
 /// follows the value in use. The value is never cut, rounded or scaled down.
 struct ManualControlValue: View {
     /// How the control looks.
@@ -495,6 +495,9 @@ struct ManualControlValue: View {
     /// name.
     let nameWhenUnavailable: String?
 
+    /// The least space between the widest value and the tile's sides, in points.
+    let inset: CGFloat
+
     /// Creates the content.
     ///
     /// - Parameters:
@@ -503,12 +506,18 @@ struct ManualControlValue: View {
     ///   - text: The text shown.
     ///   - widest: The widest text the control can show.
     ///   - nameWhenUnavailable: The small name it has only while the lens can't set it. Defaults to none.
-    init(look: ManualControlLook, label: String?, text: ReadoutText, widest: ReadoutText, nameWhenUnavailable: String? = nil) {
+    ///   - inset: The least space between the widest value and the tile's sides, in points. Defaults to
+    ///     ``NopeSpace/xs``.
+    init(
+        look: ManualControlLook, label: String?, text: ReadoutText, widest: ReadoutText, nameWhenUnavailable: String? = nil,
+        inset: CGFloat = NopeSpace.xs
+    ) {
         self.look = look
         self.label = label
         self.text = text
         self.widest = widest
         self.nameWhenUnavailable = nameWhenUnavailable
+        self.inset = inset
     }
 
     /// The line over the hidden ones that set its width, the same in every look: the widest value in bold,
@@ -516,7 +525,7 @@ struct ManualControlValue: View {
     var body: some View {
         ZStack {
             line(widest, label: labelWithValue, isBold: true, hasLock: false)
-                .padding(.horizontal, NopeSpace.xs)
+                .padding(.horizontal, inset)
                 .hidden()
             line(widest, label: labelWithValue, isBold: false, hasLock: true)
                 .hidden()
@@ -825,6 +834,15 @@ enum SlotValue {
     ///   which has none.
     static func nameWhenUnavailable(_ control: ManualControl) -> String? {
         label(for: control, look: .automatic) == nil ? label(for: control, look: .unavailable) : nil
+    }
+
+    /// The least space between a control's widest value and its tile's sides, in points: 8, and 4 for
+    /// the shutter, whose widest value ("1/71429 s") is the longest and rare. With 8 there the exposure
+    /// triangle isn't whole on a 375-point iPhone.
+    ///
+    /// - Parameter control: The control.
+    static func inset(for control: ManualControl) -> CGFloat {
+        control == .shutter ? NopeSpace.xxs : NopeSpace.xs
     }
 
     /// What a control the lens can't set shows.

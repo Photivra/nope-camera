@@ -734,7 +734,8 @@ extension NopeAppUITests {
 
     /// Fails when a readout's text is closer than 4 points to its tile's sides. The text is found
     /// in a screenshot of the tile as its brightest pixels (the label's white, or red in Night
-    /// Mode), away from the tile's outline; the ink of the letters is inside the text's frame.
+    /// Mode), away from the tile's outline; the ink of the letters is inside the text's frame. A
+    /// control set by hand is a bright tile with dark text, so there it is the darkest pixels.
     @MainActor
     private func assertReadoutTextInsets(_ app: XCUIApplication, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
         var measured = 0
@@ -750,9 +751,11 @@ extension NopeAppUITests {
             // `NopeRadius.small`, at the top and bottom, where the outline curves inward); the
             // value's line is in the band between them.
             let edge = Int((2 * shot.scale).rounded(.up)), band = Int((12 * shot.scale).rounded(.up))
+            let fill = Self.brightness(shot.bytes, (shot.height / 2 * shot.width + edge) * 4)
+            let isText: (UInt8) -> Bool = fill > 127 ? { $0 < 64 } : { $0 > 190 }
             var columns = [Int]()
             for x in edge..<max(shot.width - edge, edge) {
-                for y in band..<max(shot.height - band, band) where Self.brightness(shot.bytes, (y * shot.width + x) * 4) > 190 {
+                for y in band..<max(shot.height - band, band) where isText(Self.brightness(shot.bytes, (y * shot.width + x) * 4)) {
                     columns.append(x)
                     break
                 }

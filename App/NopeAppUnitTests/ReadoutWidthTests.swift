@@ -12,7 +12,7 @@ import Testing
 /// everything Set All Controls to Auto resets (section 2B).
 @MainActor
 struct ReadoutWidthTests {
-    /// A recent rear wide lens: ISO 54 to 12,096, 1/71,429 s to 1 s, f/1.48 to f/4.
+    /// A recent rear wide lens: ISO 54 to 12,096, 1/71429 s to 1 s, f/1.48 to f/4.
     static let wide = Lens(
         id: "wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1, isoRange: 54...12_096,
         exposureDurationRange: 0.000_014...1,
@@ -168,7 +168,7 @@ struct ReadoutWidthTests {
 
     @Test func theEstimateCountsDigitsAlikeAndPunctuationNarrow() {
         #expect(SlotValue.estimatedWidth("1/111") == SlotValue.estimatedWidth("1/888"))
-        #expect(SlotValue.estimatedWidth("1/16,000") > SlotValue.estimatedWidth("29.5 s"))
+        #expect(SlotValue.estimatedWidth("1/16000 s") > SlotValue.estimatedWidth("29.5 s"))
         #expect(SlotValue.estimatedWidth("Middle") > SlotValue.estimatedWidth("Near"))
         #expect(SlotValue.estimatedWidth("M") == 1.5)
         #expect(SlotValue.estimatedWidth("f") == 0.5)
@@ -218,7 +218,7 @@ struct ReadoutWidthTests {
         ManualControlValue(
             look: look, label: SlotValue.label(for: control, look: look), text: ReadoutText(value: value),
             widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses)),
-            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control)
+            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control), inset: SlotValue.inset(for: control)
         )
         .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: false))
     }
@@ -270,7 +270,7 @@ struct ReadoutWidthTests {
                 nameWhenUnavailable: SlotValue.label(for: control, look: .unavailable))
             let value = ManualControlValue(
                 look: .automatic, label: SlotValue.label(for: control, look: .automatic), text: alone,
-                widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses)))
+                widest: ReadoutText(value: SlotValue.widestText(for: control, in: lenses)), inset: SlotValue.inset(for: control))
             let widths = try [Self.size(name.environment(\.dynamicTypeSize, size)).width, Self.size(value.environment(\.dynamicTypeSize, size)).width]
             #expect(widths[0] <= width, "\(control) at \(size): the name and n/a are cut")
             listing.append("\(size) n/a \(widths[0]) value \(widths[1])")

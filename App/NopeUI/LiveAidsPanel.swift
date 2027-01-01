@@ -306,9 +306,9 @@ struct LiveReadoutView: View {
     static let lineSpacing: CGFloat = 1
 
     /// The widest the readout gets, in points at the default text size; longer values wrap. It
-    /// holds the longest exposure line ("1/71,429 s · ISO 12,096 · f/1.48 · Custom") on one line, so
+    /// holds the longest exposure line ("1/71429 s · ISO 12,096 · f/1.48 · Custom") on one line, so
     /// the readout doesn't change its height as the exposure changes.
-    static let widest: CGFloat = 340
+    static let widest: CGFloat = 350
 
     /// ``widest``, growing with the text size.
     @ScaledMetric(relativeTo: .caption2) private var scaledWidest: CGFloat = Self.widest
