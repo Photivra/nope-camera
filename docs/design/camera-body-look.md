@@ -1,6 +1,6 @@
 # Camera Body Look
 
-Status: design accepted 2027-01-01 (the maintainer's decisions, issue 449), for 1.4.0. The Simulator pictures of iPhone and iPad are approved (2027-01-01); iPhone Duo is not yet checked, and nothing is checked on a device (section 7).
+Status: design accepted 2027-01-01 (the maintainer's decisions, issue 449), for 1.4.0. The Simulator pictures of iPhone, iPad and iPhone Duo are approved (2027-01-01); nothing is checked on a device (section 7).
 
 Camera Body Look draws the camera screen as a camera's body, in the chosen theme's colors: brushed metal, a textured area under the main controls, and buttons set flush into it. It is off at first. It changes only how the camera screen looks: no control moves, and nothing about a photo or video changes.
 
@@ -52,6 +52,6 @@ The textures are three pictures drawn by `scripts/build-skin-textures.py`, which
 
 ## 7. Still to check
 
-- iPhone Duo, closed and open: pictures and the accessibility audit.
+- iPhone Duo: the accessibility audit.
 - On a device: the look itself, frame rate and energy with the look on and off.
 - The accessibility pass by hand with the look on.
