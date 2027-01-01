@@ -157,8 +157,8 @@ pins. Its `docs/BUILDING.md` shows how to build the same file yourself.
 
 **Your app's privacy manifest names what the package reads.** The package's modules are linked into
 your app, so your `PrivacyInfo.xcprivacy` declares the required-reason API categories they use:
-`UserDefaults` for the settings (NopeCore), system boot time for the exposure readings' timing
-(NopeCore), disk space for the room a recording needs (NopeCapture: `SystemFreeSpace`, a
+`UserDefaults` for the settings (NopeCore), system boot time for timing frames and the
+sound level (NopeCapture, NopeDevelop and NopeViewfinder: `ProcessInfo.systemUptime`), disk space for the room a recording needs (NopeCapture: `SystemFreeSpace`, a
 time-lapse and a video with a LUT), and file timestamps for the C2PA library (NopeSigning). The
 example app's manifest, `Examples/ExampleCamera/ExampleCamera/PrivacyInfo.xcprivacy`, declares
 these four with the reasons Photivra Nope Camera uses; read Apple's list of reasons and choose the
