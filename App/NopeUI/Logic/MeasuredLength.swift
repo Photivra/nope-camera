@@ -1,4 +1,4 @@
-import CoreGraphics
+import Foundation
 
 /// Measured lengths that decide a layout: a new one counts only where it differs by more than a hundredth of a
 /// point, which is less than any screen shows.
