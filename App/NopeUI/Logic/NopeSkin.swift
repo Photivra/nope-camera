@@ -360,6 +360,65 @@ struct NopeSkinMaterials: Equatable, Sendable {
 
     /// The app's name in the plate, or `nil` for a skin without it.
     var mark: NopeSkinPair<NopeSkinMark>?
+
+    /// Creates materials.
+    ///
+    /// - Parameters:
+    ///   - standardBody: The body's color with Standard, whose own background is black.
+    ///   - plate: The plate's grain.
+    ///   - grip: The grip's grain.
+    ///   - plateRange: How far the plate's light and shade may move its color, as an opacity.
+    ///   - plateTowardText: The plate's light toward the text color, as shares of what contrast allows.
+    ///   - plateAwayFromText: The plate's shade away from the text color, as multiples of what is left of the range.
+    ///   - metals: The metals, by the text color's lightness, darkest text first.
+    ///   - metalRange: The most that grain and light move a metal face under a label toward white or black, as an opacity.
+    ///   - metalGrain: A metal button's grain.
+    ///   - selectedLight: The light across a selected button.
+    ///   - idleGrainShare: The share of ``metalGrain`` a button that isn't selected has.
+    ///   - idleLight: The light across a button that isn't selected.
+    ///   - discTexture: The shutter disc's texture.
+    ///   - discLight: The light around the shutter's disc, once around.
+    ///   - discLightStart: Where the disc's light starts, in degrees clockwise from the top.
+    ///   - faceEdge: The even edge of a face, in points.
+    ///   - selectedEdgeOpacity: The opacity of a selected face's edge.
+    ///   - selectedEdgeMetal: How much of a selected face's edge is the metal's own color.
+    ///   - idleEdgeText: How much of an unselected face's edge is the text color.
+    ///   - recess: The recess around a control.
+    ///   - well: The well of a group of options.
+    ///   - edge: The plate's edge.
+    ///   - mark: The app's name in the plate, or `nil` for a skin without it.
+    init(
+        standardBody: NopeRGB, plate: NopeSkinGrain, grip: NopeSkinGrain, plateRange: Double, plateTowardText: [NopeSkinShade],
+        plateAwayFromText: [NopeSkinShade], metals: [NopeSkinMetal], metalRange: Double, metalGrain: NopeSkinGrain,
+        selectedLight: [NopeSkinShade], idleGrainShare: Double, idleLight: [NopeSkinShade], discTexture: NopeSkinTexture,
+        discLight: [NopeSkinShade], discLightStart: Double, faceEdge: Double, selectedEdgeOpacity: Double,
+        selectedEdgeMetal: NopeSkinPair<Double>, idleEdgeText: Double, recess: NopeSkinPair<NopeSkinRecess>,
+        well: NopeSkinPair<NopeSkinWell>, edge: NopeSkinPair<NopeSkinEdge>, mark: NopeSkinPair<NopeSkinMark>?
+    ) {
+        self.standardBody = standardBody
+        self.plate = plate
+        self.grip = grip
+        self.plateRange = plateRange
+        self.plateTowardText = plateTowardText
+        self.plateAwayFromText = plateAwayFromText
+        self.metals = metals
+        self.metalRange = metalRange
+        self.metalGrain = metalGrain
+        self.selectedLight = selectedLight
+        self.idleGrainShare = idleGrainShare
+        self.idleLight = idleLight
+        self.discTexture = discTexture
+        self.discLight = discLight
+        self.discLightStart = discLightStart
+        self.faceEdge = faceEdge
+        self.selectedEdgeOpacity = selectedEdgeOpacity
+        self.selectedEdgeMetal = selectedEdgeMetal
+        self.idleEdgeText = idleEdgeText
+        self.recess = recess
+        self.well = well
+        self.edge = edge
+        self.mark = mark
+    }
 }
 
 /// A finish of the camera screen: a name, and materials or none.

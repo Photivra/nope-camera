@@ -112,6 +112,16 @@ struct NopeControlAppearance: Equatable {
 
         /// Whether the face has the metal's color, else the theme's button fill.
         let isSelected: Bool
+
+        /// Creates a face.
+        ///
+        /// - Parameters:
+        ///   - palette: The skin's colors.
+        ///   - isSelected: Whether the face has the metal's color, else the theme's button fill.
+        init(palette: NopeSkinPalette, isSelected: Bool) {
+            self.palette = palette
+            self.isSelected = isSelected
+        }
     }
 
     /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``

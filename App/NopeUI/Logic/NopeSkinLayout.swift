@@ -70,6 +70,20 @@ struct NopeSkinLayout: Equatable, Sendable {
 
         /// Whether it runs from top to bottom.
         let isVertical: Bool
+
+        /// Creates a line.
+        ///
+        /// - Parameters:
+        ///   - kind: How the line looks.
+        ///   - start: Its upper or left end.
+        ///   - length: Its length.
+        ///   - isVertical: Whether it runs from top to bottom.
+        init(kind: Kind, start: CGPoint, length: CGFloat, isVertical: Bool) {
+            self.kind = kind
+            self.start = start
+            self.length = length
+            self.isVertical = isVertical
+        }
     }
 
     /// The plate's box, along which its light runs.
