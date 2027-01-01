@@ -53,6 +53,10 @@ else
   if [[ -z $TESTS ]]; then TESTS=$(grep -oE 'testGrab[0-9A-Za-z]+' App/NopeAppUITests/ScreenGrabsUITests.swift | sort -u); fi
   for t in $TESTS; do only+=("-only-testing:NopeAppUITests/NopeAppUITests/$t"); done
 fi
+if [[ $ID == *duo-open* ]]; then
+  scripts/open-duo.sh "$here/grabs"
+  export TEST_RUNNER_NOPE_GRAB_OPEN=1
+fi
 run=$(find products -maxdepth 1 -name '*.xctestrun' | head -1)
 status=0
 xcodebuild test-without-building -xctestrun "$run" -destination "id=$udid" -parallel-testing-enabled NO \

@@ -7,8 +7,13 @@ on:
         description: JSON list of {id, platform, type, tests}
         required: true
         type: string
+      build_run:
+        description: A run of this workflow whose build to use again
+        default: ""
+        type: string
 permissions:
   contents: read
+  actions: read
 defaults:
   run:
     shell: bash
@@ -17,6 +22,7 @@ env:
   SIMULATOR_RUNTIMES_ON_DISK_IMAGES: com.apple.CoreSimulator.SimRuntime.watchOS-27-0 com.apple.CoreSimulator.SimRuntime.tvOS-27-0 com.apple.CoreSimulator.SimRuntime.iOS-27-0 com.apple.CoreSimulator.SimRuntime.xrOS-27-0
 jobs:
   build:
+    if: inputs.build_run == ''
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -47,6 +53,7 @@ jobs:
           retention-days: 2
   grab:
     needs: build
+    if: always() && contains(fromJSON('["success", "skipped"]'), needs.build.result)
     runs-on: xcode-27
     timeout-minutes: 90
     strategy:
@@ -67,6 +74,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: grab-build
+          run-id: ${{ inputs.build_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Take the pictures
         run: scripts/screen-grabs.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

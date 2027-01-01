@@ -11,7 +11,7 @@ extension NopeAppUITests {
     private var grabStill: [String] { still("photo") }
     /// iPad and an open iPhone Duo turn the whole interface; an iPhone turns only its controls.
     @MainActor
-    private var turnsWholeInterface: Bool { isPad || XCUIScreen.main.screenshot().image.size.width > 600 }
+    private var turnsWholeInterface: Bool { isPad || ProcessInfo.processInfo.environment["NOPE_GRAB_OPEN"] == "1" }
 
     @MainActor
     private func open(_ scenario: String, _ arguments: [String] = [], still: Bool = true) -> XCUIApplication {
@@ -85,7 +85,7 @@ extension NopeAppUITests {
     @MainActor func testGrab10Camera() { let app = open("aids"); waitForTheShutter(app); grab("10-photo", app) }
     @MainActor func testGrab11Sideways() throws {
         let app = open("aids", still(turnsWholeInterface ? "photo-wide" : "photo-sideways"), still: false); waitForTheShutter(app)
-        if isPad || app.windows.firstMatch.frame.width > 600 { XCUIDevice.shared.orientation = .landscapeLeft; waitForStillLayout(app, timeout: .seconds(3)) } else { try turnSideways(app) }
+        if turnsWholeInterface { XCUIDevice.shared.orientation = .landscapeLeft; waitForStillLayout(app, timeout: .seconds(3)) } else { try turnSideways(app) }
         grab("11-photo-sideways", app)
     }
     @MainActor func testGrab12QuickMenu() { let app = open("aids"); waitForTheShutter(app); openQuickMenu(app); grab("12-quick-menu", app) }
@@ -119,7 +119,9 @@ extension NopeAppUITests {
     // MARK: Drive modes
 
     @MainActor func testGrab30Timer() {
-        let app = open("manual"); waitForTheShutter(app); chooseDrive(app, "Timer: 10s"); app.buttons["Take Photo"].tap()
+        let app = open("manual"); waitForTheShutter(app)
+        if XCUIScreen.screens.count > 1 { word(app, "Timer") } else { chooseDrive(app, "Timer: 10s") }
+        app.buttons["Take Photo"].tap()
         XCTAssertTrue(app.buttons["Cancel Timer"].appears(timeout: 5)); grab("30-self-timer", app)
     }
     @MainActor func testGrab31Burst() {
