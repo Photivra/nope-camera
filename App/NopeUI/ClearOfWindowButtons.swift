@@ -37,7 +37,9 @@ private struct ClearOfWindowButtons: ViewModifier {
                     // A pill is drawn 28 points tall in its target of 44.
                     top: barInsets.top + line.minY + (isPill ? (NopeSize.minTarget - Self.pillHeight) / 2 : 0))
             } action: {
-                insets = $0
+                // The line's place depends on the space it leaves, so a last-digit difference must not count
+                // (MeasuredLength.swift): it would measure, leave space and measure again without end.
+                if $0.leading.isRealChange(from: insets.leading) || $0.trailing.isRealChange(from: insets.trailing) { insets = $0 }
             }
     }
 
