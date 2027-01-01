@@ -64,7 +64,7 @@ extension SettingsPresets {
 /// (docs/STORED-DATA.md, "Update stored data between versions").
 public enum NopeStoredDataUpdates {
     /// Makes the changes the store hasn't had. The app calls it before
-    /// ``SharedSettingsStore/prepareAppStore(from:domainName:to:)``, which writes the mark that tells an
+    /// `SharedSettingsStore.prepareAppStore(from:domainName:to:)`, which writes the mark that tells an
     /// update from a new install.
     ///
     /// 1. Camera Body Look, new in 1.3.0, starts on for new installs. A person who updates keeps the flat
