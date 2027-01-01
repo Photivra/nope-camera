@@ -7753,7 +7753,7 @@ NopeDevelop	ImageIOThumbnailer/thumbnail(of:)	func thumbnail(of file: PhotoFile)
 NopeDevelop	MovieLookRenderer	: Sendable
 NopeDevelop	MovieLookRenderer	: SendableMetatype
 NopeDevelop	MovieLookRenderer	final class MovieLookRenderer
-NopeDevelop	MovieLookRenderer/init(look:)	init(look: CopyLook)
+NopeDevelop	MovieLookRenderer/init(look:)	convenience init(look: CopyLook)
 NopeDevelop	MovieLookRenderer/render(_:into:)	func render(_ frame: CVPixelBuffer, into target: CVPixelBuffer) throws
 NopeDevelop	RAWDeveloper	: Copyable
 NopeDevelop	RAWDeveloper	: DNGLensCorrectionWriting
