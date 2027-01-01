@@ -835,6 +835,8 @@ final class NopeAppUITests: XCTestCase {
                 || Self.isCompareBarTextFinding(issue, in: app)
                 || Self.isMeasuredCompareHeadingFinding(issue, in: app)
                 || self.isApprovedAuditException(issue)
+                || Self.isFadingManualControlFinding(issue, in: app)
+                || self.isApprovedDuoContrastFinding(issue, in: app)
                 || Self.isMeasuredDynamicTypeFinding(issue)
                 || Self.isMeasuredShutterSoundRowFinding(issue, in: app)
                 || Self.isTextCutByAPopover(issue, in: app)

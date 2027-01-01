@@ -3043,6 +3043,8 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | controls hidden, histogram, sound meter and format line kept in Video | default | left to right | dark | both | all | `NopeAppUITests/testToolsKeptInVideoStayWithTheControlsHidden` |
 | Settings | All Photo Settings, When controls are hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheKeepSwitchesInSettings` |
 | Settings | Video, When controls are hidden | default | left to right | dark | both | all but contrast on iPad (the popover's rule) | `NopeAppUITests/testTheKeepSwitchesInSettings` |
+| Camera | manual controls, the control under the fade slid into view | default | left to right | Night Mode | iPhone | all | `NopeAppUITests/testAControlSlidOutOfTheFadeIsAudited` |
+| Camera | manual controls, the control under the fade slid into view | default | left to right | dark | iPhone | all | `NopeAppUITests/testAControlSlidOutOfTheFadeIsAudited` |
 | Camera | manual controls, White Balance dial open | default | left to right | Night Mode | both | all | `NopeAppUITests/testManualControlsNightMode` |
 | Camera | manual controls, White Balance dial open | default | left to right | dark | both | all | `NopeAppUITests/testManualDialForEachControl` |
 | Camera | manual controls sideways, White Balance presets open | default | left to right | dark | iPhone | all but turned text (sideways: quarter-turned text measured unturned) | `NopeAppUITests/testWhiteBalancePresetsReadUprightSideways` |
@@ -5472,6 +5474,21 @@ into a sheet, as the largest text sizes do, and the list moves while the audit m
 failing runs the audit found the rows in the popover and reported them in the sheet. Moving the group to
 the middle of the popover first didn't settle it: 4 of 7 audits then reported nothing, 3 reported it
 (iPad Air 11-inch (M4) Simulator, iOS 27.2, 2026-12-31).
+
+The heading "When controls are hidden" is set aside the same way on an open iPhone Duo (the maintainer's
+decision of 2026-12-31): the audit reported it there at the default size in all three rounds (iOS 27.2).
+
+#### Contrast findings set aside on 2026-12-31
+
+The maintainer's decisions of 2026-12-31. Each covers the contrast check alone, on one element in one
+state; every other check on it, and the contrast check everywhere else, stays
+(`ApprovedContrastFindings.swift`; `ApprovedContrastFindingsTests` tests the rules).
+
+| Element | Where | Condition |
+| --- | --- | --- |
+| a manual control (ISO, Shutter, Aperture, Exposure Compensation, Focus, White Balance) | the manual row, in every theme and Night Mode | more controls follow, and its frame reaches into the fade beside Manual Tools (`ManualControlRow.fade`) or is under it. `testAControlSlidOutOfTheFadeIsAudited` slides the same control whole into view and audits it, in the system appearance and in Night Mode |
+| "Save Current Settings" | Settings › Presets, open iPhone Duo | the test measures the text at 4.5:1 or more on the display that shows it (13.9:1 at the largest text size). The audit's general measurement reads the outer display there, which is dark |
+| the placeholder "Search" | the system search field in Settings, closed iPhone Duo | the field is empty. iOS draws the text (4.98:1) |
 
 #### The switch rows in Video settings
 
