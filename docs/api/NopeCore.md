@@ -65724,6 +65724,103 @@ var timerDelay: SelfTimerDelay
 
 The self-timer's delay.
 
+## `Renewable`
+
+public (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+struct Renewable<Value>
+```
+
+Something that can stop working for good once it has failed, such as a Metal command queue, with
+the rule for replacing it: after a failure a new one is made, at most one each
+``shortestInterval``.
+
+What is done with it may end later and out of order, so each use remembers ``number``. A failure of
+one that was replaced since says nothing about the one in use, and changes nothing.
+
+Not thread-safe by itself: its owner keeps it behind a lock.
+
+```swift
+var context = Renewable(makeContext(), at: now)
+let number = context.number
+// ... drawing with context.value failed:
+context.renew(afterFailureOf: number, at: later, makeContext)
+```
+
+## `Renewable/init(_:at:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+```swift
+init(_ value: Value, at time: Double)
+```
+
+Keeps the first one.
+
+- Parameters:
+  - value: The first one.
+  - time: The time, in seconds, on a clock that only goes forward.
+
+## `Renewable/madeAt`
+
+private (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+```swift
+var madeAt: Double
+```
+
+When the one in use was made, in seconds.
+
+## `Renewable/number`
+
+public (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+```swift
+var number: Int { get }
+```
+
+How many were replaced before the one in use.
+
+## `Renewable/renew(afterFailureOf:at:_:)`
+
+public (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+```swift
+mutating func renew(afterFailureOf failed: Int, at time: Double, _ make: () -> Value?)
+```
+
+Replaces the one in use after it failed, unless it is too new.
+
+- Parameters:
+  - failed: The ``number`` of the one that failed.
+  - time: The time, in seconds, on the clock of ``init(_:at:)``.
+  - make: Makes another, or gives `nil` when it can't: the one in use then stays, and the next
+    failure tries again.
+
+## `Renewable/shortestInterval`
+
+public (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+```swift
+static var shortestInterval: Double { get }
+```
+
+The shortest time between two replacements, in seconds. One that fails right after it was made
+isn't helped by another, and making one costs more than a frame takes. Chosen, not measured.
+
+## `Renewable/value`
+
+public (SPI, not promised), declared in `Sources/NopeCore/Renewable.swift`
+
+```swift
+var value: Value { get }
+```
+
+The one in use.
+
 ## `ReservedVideoStorage`
 
 public, declared in `Sources/NopeCore/ReservedVideoStorage.swift`
