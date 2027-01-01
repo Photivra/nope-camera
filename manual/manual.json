@@ -42,7 +42,6 @@
       "subtitle": "Lenses, focus, exposure, flash, the grid",
       "topics": [
         "lenses",
-        "no-raw-on-lens-buttons",
         "lens-buttons-in-mm",
         "two-front-cameras",
         "focus-and-exposure",
@@ -225,6 +224,7 @@
   ],
   "removed": {
     "look": "neutral-copies",
+    "no-raw-on-lens-buttons": "processed-marker",
     "standard-file-tags": "color-space-tags"
   }
 }

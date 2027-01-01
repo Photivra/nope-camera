@@ -27,8 +27,7 @@ and [Save To](settings:settings.savePhotosTo).
 - [Shutter Sound](topic:shutter-sound), where iOS lets an app take photos silently.
 - [Optical Stabilization](topic:optical-stabilization), where a lens can.
 - [Fast Shutter](topic:fast-shutter).
-- **{ui:Show Processed Marker}** and
-  [Show No RAW on Lens Buttons](topic:no-raw-on-lens-buttons), for
+- **{ui:Show Processed Marker}**, for
   [a lens that can't save RAW](topic:processed-marker).
 - [Show Steady Hint](topic:fast-shutter#steady).
 - [Live Activity](topic:live-activity), for a photo series.
