@@ -22,7 +22,7 @@ Presets save both. A preset saved before 1.4.0 leaves them as they are (`Setting
 - **The picture, and everything over it, stays flat**, selected controls included.
 - An iPhone held sideways is the upright screen turned, so its surfaces turn with it.
 
-Where the plate ends there is a polished line and a dark gap, 0.67 points each (two pixels at three pixels a point). Where the grip touches the picture there is a soft seam. On an iPad the plate goes on for 7 points between the picture and the grip, which leaves the shutter in the middle of the grip.
+Where the plate ends there is a polished line and a dark gap, 0.67 points each (two pixels at three pixels a point). Where the grip touches the picture there is a soft seam. On an iPad the plate goes on for 7 points between the picture and the grip, which leaves the shutter 10 points from the grip's edge (iPad Air 11-inch Simulator).
 
 `NopeSkinLayout` works the surfaces out from the picture's frame and the place of the controls.
 
