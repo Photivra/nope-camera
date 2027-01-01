@@ -37,6 +37,6 @@ struct CheckmarkRowTests {
     @Test func theCheckmarkShowsOnlyOnAChosenRow() throws {
         let chosen = try drawing(isSelected: true, width: 360, size: .large)
         let other = try drawing(isSelected: false, width: 360, size: .large)
-        #expect(chosen.pngData() != other.pngData())
+        #expect(try DrawnPixels(of: chosen.cgImage) != DrawnPixels(of: other.cgImage))
     }
 }

@@ -39,7 +39,7 @@ struct StepperColorsTests {
             let signs = UnavailableStepperSigns(sides: Set(StepperSide.allCases), color: .red)
                 .frame(width: 100, height: 40)
                 .dynamicTypeSize(size)
-            return try #require(ImageRenderer(content: signs).uiImage?.pngData())
+            return try DrawnPixels(of: signs)
         }
         #expect(pictures[0] == pictures[1])
     }

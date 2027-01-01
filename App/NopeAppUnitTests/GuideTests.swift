@@ -151,7 +151,7 @@ struct GuideTests {
     /// the left and right on the right. (Mirrored, they pointed at it.) Only the arrows' sides are
     /// compared: the mark between them can be drawn a pixel aside.
     @Test func thePictureStylesArrowsAreNotMirrored() throws {
-        func sides(_ direction: LayoutDirection) throws -> [Data] {
+        func sides(_ direction: LayoutDirection) throws -> [DrawnPixels] {
             let figure = GuideFigure(page: .pictureStyles, lenses: GuideLenses([]))
                 .frame(width: 360)
                 .environment(\.layoutDirection, direction)
@@ -159,7 +159,7 @@ struct GuideTests {
             let side = CGSize(width: image.width / 3, height: image.height)
             return try [0, image.width - image.width / 3].map { x in
                 let crop = try #require(image.cropping(to: CGRect(origin: CGPoint(x: x, y: 0), size: side)))
-                return try #require(UIImage(cgImage: crop).pngData())
+                return try DrawnPixels(of: crop)
             }
         }
         let leftToRight = try sides(.leftToRight)

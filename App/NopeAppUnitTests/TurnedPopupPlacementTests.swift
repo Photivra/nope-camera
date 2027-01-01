@@ -86,14 +86,14 @@ struct TurnedPopupPlacementTests {
     }
 
     @Test func anOpenPopupIsDrawnOnlyWhereTheBlockIsTurned() throws {
-        /// The image's data with an open popup in a block that is turned or not.
-        func data(isTurned: Bool) throws -> Data {
+        /// The pixels with an open popup in a block that is turned or not.
+        func pixels(isTurned: Bool) throws -> DrawnPixels {
             let block = Color.black.frame(width: 60, height: 44)
                 .turnedPopup(isPresented: .constant(true)) { Text(verbatim: "Explanation") }
                 .frame(width: 300, height: 300)
                 .hostsTurnedPopups(isTurned)
-            return try #require(ImageRenderer(content: block).uiImage?.pngData())
+            return try DrawnPixels(of: block)
         }
-        #expect(try data(isTurned: true) != data(isTurned: false))
+        #expect(try pixels(isTurned: true) != pixels(isTurned: false))
     }
 }

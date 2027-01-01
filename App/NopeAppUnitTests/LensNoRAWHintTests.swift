@@ -23,9 +23,9 @@ struct LensNoRAWHintTests {
     /// With and without RAW the button is the same picture, selected and not.
     @Test(arguments: [false, true])
     func aLensWithoutRAWLooksAsTheOthersDo(isSelected: Bool) throws {
-        let picture = { (lens: Lens) throws -> Data in
+        let picture = { (lens: Lens) throws -> DrawnPixels in
             let button = LensButton(lens: lens, isSelected: isSelected) {}.environment(\.colorScheme, .dark)
-            return try #require(ImageRenderer(content: button).uiImage?.pngData())
+            return try DrawnPixels(of: button)
         }
         #expect(try picture(Self.withoutRAW) == picture(Self.withRAW))
     }
