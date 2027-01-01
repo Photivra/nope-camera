@@ -38,5 +38,5 @@ On iPad Air (5th generation), 0.5× sees about 83° across, up to 4032 × 3024 p
 about 63°, up to 3088 × 2316. Both report a 1.65 mm focal length; in 35 mm terms 1× is 28 mm
 and 0.5× 19 mm, so 1× shows a smaller part of the same picture.
 
-The front camera can't save RAW, so it is marked **{ui:No RAW}** where lenses are listed. It has
+The front camera can't save RAW, so the format line says **{ui:Processed}**. It has
 its own [Photo Size](topic:photo-size).

@@ -33,8 +33,7 @@ extension NopeAppUITests {
         // Lens buttons in a column, as in the side strip of the iPhone Duo: there is no row, and Manual
         // Controls shows its letter, because the word is wider than the strip.
         if lenses.height > lenses.width { return }
-        // The room on each side of the centered lens group, in the row's 16-point margins. The
-        // simulated telephoto's "No RAW" makes the group wider than most iPhones' own.
+        // The room on each side of the centered lens group, in the row's 16-point margins.
         let room = (app.windows.firstMatch.frame.width - 2 * 16 - lenses.width - 2 * 4) / 2
         if room >= 126 {
             XCTAssertTrue(showsWord, "\(context): the row has room for the word", file: file, line: line)

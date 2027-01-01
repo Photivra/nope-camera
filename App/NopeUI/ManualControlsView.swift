@@ -372,7 +372,8 @@ struct ControlReadout: View {
         ManualControlValue(
             look: look, label: SlotValue.label(for: control, look: look),
             text: ReadoutText(value: SlotValue.visible(for: control, in: manual), angle: shortAngle), widest: widest,
-            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control), inset: SlotValue.inset(for: control))
+            nameWhenUnavailable: SlotValue.nameWhenUnavailable(control), inset: SlotValue.inset(for: control),
+            lockInset: SlotValue.lockInset(for: control))
     }
 
     /// What VoiceOver says as the control's value.
@@ -498,6 +499,9 @@ struct ManualControlValue: View {
     /// The least space between the widest value and the tile's sides, in points.
     let inset: CGFloat
 
+    /// The least space between the widest value with a lock and the tile's sides, in points.
+    let lockInset: CGFloat
+
     /// Creates the content.
     ///
     /// - Parameters:
@@ -508,9 +512,10 @@ struct ManualControlValue: View {
     ///   - nameWhenUnavailable: The small name it has only while the lens can't set it. Defaults to none.
     ///   - inset: The least space between the widest value and the tile's sides, in points. Defaults to
     ///     ``NopeSpace/xs``.
+    ///   - lockInset: The same for that value with a lock. Defaults to 0.
     init(
         look: ManualControlLook, label: String?, text: ReadoutText, widest: ReadoutText, nameWhenUnavailable: String? = nil,
-        inset: CGFloat = NopeSpace.xs
+        inset: CGFloat = NopeSpace.xs, lockInset: CGFloat = 0
     ) {
         self.look = look
         self.label = label
@@ -518,6 +523,7 @@ struct ManualControlValue: View {
         self.widest = widest
         self.nameWhenUnavailable = nameWhenUnavailable
         self.inset = inset
+        self.lockInset = lockInset
     }
 
     /// The line over the hidden ones that set its width, the same in every look: the widest value in bold,
@@ -528,6 +534,7 @@ struct ManualControlValue: View {
                 .padding(.horizontal, inset)
                 .hidden()
             line(widest, label: labelWithValue, isBold: false, hasLock: true)
+                .padding(.horizontal, lockInset)
                 .hidden()
             if let nameWhenUnavailable {
                 line(ReadoutText(value: SlotValue.notAvailable), label: nameWhenUnavailable, isBold: false, hasLock: false)
@@ -843,6 +850,17 @@ enum SlotValue {
     /// - Parameter control: The control.
     static func inset(for control: ManualControl) -> CGFloat {
         control == .shutter ? NopeSpace.xxs : NopeSpace.xs
+    }
+
+    /// The least space between a control's widest value with a lock and its tile's sides, in points: 3 for
+    /// the aperture, which has the lock all the time on a lens with a fixed one: "f/1.48" ended 3.3 points
+    /// from the side on screen and ends about 4 from it now. At 4 points here, the aperture would pass the
+    /// fade on a 375-point iPhone. The others have it only while a recording or a series holds them, and the same space
+    /// there would push the aperture under the fade on a 375-point iPhone.
+    ///
+    /// - Parameter control: The control.
+    static func lockInset(for control: ManualControl) -> CGFloat {
+        control == .aperture ? 3 : 0
     }
 
     /// What a control the lens can't set shows.

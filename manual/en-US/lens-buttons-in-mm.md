@@ -9,7 +9,7 @@ settings: settings.lensButtonsInMillimeters
 screens: settings.lensButtonsInMillimeters
 needs: offersLensFocalLengths
 since: 1.3.0
-related: lenses, no-raw-on-lens-buttons
+related: lenses, processed-marker
 tests: LensFocalLengthTests, NopeSettingsTests/theFocalLengthsSwitchIsOffByDefaultAndStored
 ---
 

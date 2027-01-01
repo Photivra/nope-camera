@@ -129,19 +129,14 @@ final class ViewfinderPinch {
 }
 
 /// The lens a pinch has reached, in the middle of the picture (docs/design/pinch-lens.md,
-/// section 4): the lens button's own text ("0.5×", "1×", "5×") with the lens's name under it, and
-/// "No RAW" where the lens button says so, 2 points apart (``NopeSpace/lensLines``). White on the
-/// dark backing with the large radius,
+/// section 4): the lens button's own text ("0.5×", "1×", "5×") with the lens's name under it,
+/// 2 points apart (``NopeSpace/lensLines``). White on the dark backing with the large radius,
 /// upright when the iPhone is held sideways, red on black in night mode through the camera's
 /// night mode filter. It fades in at the first step and out after the fingers lift; nothing else
 /// moves.
 struct LensPinchLabel: View {
     /// The lens to show, or `nil` for none.
     let lens: Lens?
-
-    /// Whether Show No RAW on Lens Buttons is on (issue #267): the label says "No RAW" only where
-    /// the lens button does.
-    @Environment(\.showsNoRAWOnLensButtons) private var showsNoRAW
 
     /// Whether Lens Buttons in mm is on: the first line is the lens's focal length, such as
     /// "24 mm", in place of its magnification (``LensFocalLength``).
@@ -158,8 +153,7 @@ struct LensPinchLabel: View {
     var body: some View {
         ZStack {
             if let lens {
-                // 2 points between the lines, as in the two-line lens item
-                // (docs/design/release-1.1-final.md, section 2; issue #219).
+                // 2 points between the lines (docs/design/release-1.1-final.md, section 2; issue #219).
                 VStack(spacing: NopeSpace.lensLines) {
                     if let magnification = LensFocalLength.label(for: lens, isOn: showsFocalLengths) ?? LensPinchLabel.magnification(of: lens) {
                         Text(verbatim: magnification)
@@ -167,10 +161,6 @@ struct LensPinchLabel: View {
                     }
                     Text(verbatim: LensName.string(for: lens))
                         .font(NopeFont.status)
-                    if LensNoRAWLabel.isShown(for: lens, isOn: showsNoRAW) {
-                        Text("No RAW", tableName: "Honesty", bundle: .module, comment: "Under a lens button: this lens can't save RAW. RAW is a file format name.")
-                            .font(NopeFont.readoutMode)
-                    }
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize()

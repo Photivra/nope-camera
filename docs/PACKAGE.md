@@ -211,7 +211,7 @@ most private save settings, `SaveSettings()`, whatever the factory snapshot hold
 | Custom colors (`customColors`) | Black background, white foreground (`ThemeCustomColors.standard`) |
 | Shutter sound (`shutterSound`) | On |
 | Processed marker (`showsProcessedMarker`) | On |
-| "No RAW" on lens buttons (`showsNoRAWOnLensButtons`) | On |
+| "No RAW" on lens buttons (`showsNoRAWOnLensButtons`), for an app that shows it; Photivra Nope Camera doesn't from 1.3.0 on | On |
 | Focal lengths on lens buttons (`showsFocalLengths`) | Off |
 | Opacity of the backgrounds over the picture (`overlayOpacity`) | `OverlayOpacity.solid`: 100% |
 | Assistant access (`assistantAccess`), ask level (`assistantAsk`) | Off, `.everyAction` |

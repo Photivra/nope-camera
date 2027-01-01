@@ -49,7 +49,7 @@ extension NopeAppUITests {
     static let rowsOnAllPhotoSettings: Set<String> = [
         "settings.copies", "settings.photoSize", "settings.mirrorFrontCamera",
         "settings.shootingModes", "settings.shutterSound", "settings.opticalStabilization", "settings.fastShutter",
-        "settings.showProcessedMarker", "settings.showNoRAWOnLensButtons",
+        "settings.showProcessedMarker",
         "settings.showSteadyHint", "settings.liveActivity", "settings.cleanViewScopes", "settings.cleanViewGuides",
     ]
 

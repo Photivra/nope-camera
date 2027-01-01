@@ -113,7 +113,7 @@ AC:
 
 Figures: `camera-processed`, `camera-processed-hidden`, `camera-front`, `sheet-format`, `sheet-format-copy`, `sheet-processing-note`; `ipad-format`, `ipad-processing-note`, `duo-inner-format` (popovers).
 
-Files: `FormatChip.swift` (`FormatChip`, `FormatDetailsSheet`), `FormatsSettingsView.swift`, `LensRow.swift` (the "No RAW" caption, kept).
+Files: `FormatChip.swift` (`FormatChip`, `FormatDetailsSheet`), `FormatsSettingsView.swift`, `LensRow.swift` (the "No RAW" caption, kept until 1.3.0, which removed it: the maintainer's decision of 2026-12-31).
 
 Change:
 - `FormatChip` loses its capsule fill in the status line: a symbol and words, `NopeFont.status`, 44 pt target. In the column layout and sideways it sits on the picture and keeps a `NopeMaterial.backing` capsule.
@@ -124,7 +124,7 @@ Change:
 - `FormatDetailsSheet` gains a row "All Photo Settings", which closes the sheet and opens Settings at the Photos group (by the identifier of 3.10). Its Look row, shown while a HEIF or JPEG copy is on as today, opens the HEIF and JPEG Copies page (figure `sheet-format-copy`). The Show Processed Marker explanation has no default note.
 - Sheet detents: medium and large, so the picture stays visible.
 
-AC: the marker is visible before the shot on every lens without RAW, in every layout and in clean view; the note opens in one tap; the switch hides the marker but never the "No RAW" lens caption; audits pass at the largest text size, in night mode and right to left.
+AC: the marker is visible before the shot on every lens without RAW, in every layout and in clean view; the note opens in one tap; the switch hides the marker but never the "No RAW" lens caption (until 1.3.0); audits pass at the largest text size, in night mode and right to left.
 UI tests: update the no-RAW device tests; add `testProcessedMarkerAndNote`, `testProcessedMarkerSwitch`.
 
 ### 3.3 State pills and warnings

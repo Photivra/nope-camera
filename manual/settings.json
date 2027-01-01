@@ -19,10 +19,6 @@
     "title": "Show Processed Marker",
     "place": "Photos › All Photo Settings"
   },
-  "settings.showNoRAWOnLensButtons": {
-    "title": "Show No RAW on Lens Buttons",
-    "place": "Photos › All Photo Settings"
-  },
   "settings.honesty": {
     "title": "Honesty",
     "place": "More"
