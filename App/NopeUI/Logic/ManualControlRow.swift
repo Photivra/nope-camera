@@ -38,9 +38,16 @@ enum ManualControlRow {
         openControl.map { new.subtracting(old).contains($0) } ?? false
     }
 
-    /// 600 points: the widest the controls, their dial and the meter scale get, centered on a wider
-    /// picture.
+    /// 600 points: the widest the dial and the meter scale get, and the controls at the default text size
+    /// and smaller ones, centered on a wider picture.
     static let maxWidth: CGFloat = 600
+
+    /// The widest the controls get: they grow with their text, so that larger text doesn't hide controls
+    /// while the picture has room beside them (the maintainer's decision of 2026-12-31), and are never
+    /// narrower than ``maxWidth``.
+    ///
+    /// - Parameter scaled: ``maxWidth`` scaled as the controls' text is.
+    static func maxWidth(scaled: CGFloat) -> CGFloat { max(maxWidth, scaled) }
 
     /// 26 points: how far the fade reaches into the row where more controls follow.
     static let fade: CGFloat = 26

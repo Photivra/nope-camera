@@ -46,6 +46,7 @@ struct ManualReadoutRow: View {
         VStack(spacing: NopeSpace.xs) {
             if model.manual.showsMeterScale, let reading = model.manual.reading {
                 MeterScale(offset: reading.exposureOffset)
+                    .frame(maxWidth: ManualControlRow.maxWidth)
             }
             HStack(spacing: NopeSpace.xs) {
                 SlidingControls(
@@ -56,9 +57,24 @@ struct ManualReadoutRow: View {
                     .frame(width: NopeSize.minTarget)
             }
         }
-        .frame(maxWidth: ManualControlRow.maxWidth)
+        .modifier(ManualControlsWidth())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Manual Controls", bundle: .module, comment: "Switch that shows manual exposure controls on the camera screen."))
+    }
+}
+
+/// Limits a view to the widest the manual controls get at the text size
+/// (``ManualControlRow/maxWidth(scaled:)``).
+struct ManualControlsWidth: ViewModifier {
+    /// The limit at the default text size, scaled as the controls' values are.
+    @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = ManualControlRow.maxWidth
+
+    /// Creates the modifier.
+    init() {}
+
+    /// The view, no wider than the controls may be.
+    func body(content: Content) -> some View {
+        content.frame(maxWidth: ManualControlRow.maxWidth(scaled: scaled))
     }
 }
 
