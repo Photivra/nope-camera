@@ -283,6 +283,7 @@ enum SimulatedCameraLaunch {
         } else {
             NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app).setLastPhotoOpens(.viewer)
         }
+        NopeStoredDataUpdates.run(in: UserDefaultsSettingsStore(store))
         return store
     }
 

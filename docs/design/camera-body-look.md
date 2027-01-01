@@ -1,8 +1,8 @@
 # Camera Body Look
 
-Status: design accepted 2027-01-01 (the maintainer's decisions, issue 449), for 1.4.0. The Simulator pictures of iPhone, iPad and iPhone Duo are approved (2027-01-01); nothing is checked on a device (section 7).
+Status: design accepted 2027-01-01 (the maintainer's decisions, issue 449), for 1.3.0 (planned for 1.4.0 until the maintainer moved it on 2027-01-01). The Simulator pictures of iPhone, iPad and iPhone Duo are approved (2027-01-01); nothing is checked on a device (section 7).
 
-Camera Body Look draws the camera screen as a camera's body, in the chosen theme's colors: brushed metal, a textured area under the main controls, and buttons set flush into it. It is off at first. It changes only how the camera screen looks: no control moves, and nothing about a photo or video changes.
+Camera Body Look draws the camera screen as a camera's body, in the chosen theme's colors: brushed metal, a textured area under the main controls, and buttons set flush into it. It starts on for new installs, and off for a person who updates. It changes only how the camera screen looks: no control moves, and nothing about a photo or video changes.
 
 ## 1. The switches
 
@@ -10,10 +10,12 @@ Both are at the top of the Appearance sheet.
 
 | Switch | At first | Shown |
 | --- | --- | --- |
-| Camera Body Look | Off | Always |
+| Camera Body Look | On for a new install; off after an update | Always |
 | Show Logo | On | While Camera Body Look is on |
 
-Presets save both. A preset saved before 1.4.0 leaves them as they are (`SettingsPresets.olderPresetsKeep(_:)`).
+Presets save both. A preset saved before 1.3.0 leaves them as they are (`SettingsPresets.olderPresetsKeep(_:)`). Factory Defaults turns both on, as on a new install.
+
+A person who updates keeps the flat screen until they turn the look on: the app stores that choice once (`NopeStoredDataUpdates`). So does the Lock Screen camera while its copy of the settings is still an earlier version's.
 
 ## 2. The surfaces
 

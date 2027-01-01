@@ -74,25 +74,26 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testCameraBodyLookIsTurnedOnInAppearance() throws {
-        let app = launch("aids")
+    func testCameraBodyLookIsTurnedOffInAppearance() throws {
+        let app = launch("aids", extraArguments: Self.photoInTheViewfinder)
         openAppearance(app)
         let look = app.switches["appearance.bodyLook"].firstMatch
         let logo = app.switches["appearance.showLogo"].firstMatch
         XCTAssertTrue(look.appears(timeout: 5))
-        XCTAssertEqual(look.value as? String, "0", "off at first")
-        XCTAssertFalse(logo.exists, "Show Logo only with the look")
-        flipSwitch(look)
-        XCTAssertTrue(logo.appears(timeout: 5))
-        XCTAssertEqual(look.value as? String, "1")
+        XCTAssertEqual(look.value as? String, "1", "on at first, on a new install")
         XCTAssertEqual(logo.value as? String, "1", "on at first")
         settle()
         attachQuickScreenshot("Appearance with Camera Body Look")
         try audit(app, checksDynamicType: false)
         flipSwitch(logo)
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { logo.value as? String == "0" })
+        flipSwitch(look)
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { look.value as? String == "0" })
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { !logo.exists }, "Show Logo only with the look")
         closeAppearance(app)
+        waitForTheShutter(app)
         settle()
-        attachQuickScreenshot("Camera Body Look without its logo")
+        attachQuickScreenshot("The camera without Camera Body Look")
+        try audit(app)
     }
 }

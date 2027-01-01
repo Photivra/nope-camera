@@ -687,6 +687,8 @@ struct NopeApp: App {
         #if DEBUG
         if let store = SimulatedCameraLaunch.settingsStore() { return store }
         #endif
+        // Before the store is prepared, which makes a new install look like an update (issue #449).
+        if let shared = SharedSettings.store() { NopeStoredDataUpdates.run(in: UserDefaultsSettingsStore(shared)) }
         return SharedSettings.appStore()
     }
 
