@@ -9903,6 +9903,35 @@ compare the missing frames.
 12. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
 
+### Two 4K files with a LUT on an A13 chip (speed test, 2026-12-31 and 2027-01-01)
+
+Measured on an iPad (9th generation, A13) with a debug-only speed test that isn't in this repository. It
+has no 4K camera, so the test used made-up frames, `MovieLookRenderer` and two HEVC encoders: one for the
+file with the LUT, one for the unmodified file. The third run changed only how the frames were shared:
+
+| Size and rate | How a frame was shared | Result |
+|---|---|---|
+| 3840 × 2160, 30 fps | rested for 16 frames, drawn, then given to the encoder | 448 frames in 15.3 s, 3 lost |
+| 4032 × 3024, 24 fps | the same | 353 frames in 15.9 s, 8 lost |
+| 3840 × 2160, 30 fps | given to the unmodified file's encoder right before it was drawn | the GPU gave up on the third frame, after 5.1 s |
+| 4032 × 3024, 24 fps | the same | the GPU gave up on the third frame, after 17.2 s |
+| 3840 × 2160, 30 fps | drawn first, but used again after 2 frames | the GPU gave up on the ninth frame, after 5.1 s |
+
+The two runs before it used frames again after 2 frames, and all five of their cases with two files in
+these sizes failed. In the first run, which kept one renderer for every case, it drew nothing more after the
+second failure. In the second run the GPU took 5 to 86 seconds to give up. In the second and third runs
+the same renderer and a new one drew again after each failure. The error was
+`MTLCommandBufferErrorDomain` 2, a timeout. Two files in 1080p lost no frame at 30 fps.
+
+**What this means for the app.** With Also Save Unmodified the movie output and the LUT's drawing get the
+same camera frames, and nothing in the app orders the two. Apple's documentation of
+`captureOutput(_:didOutput:from:)` says that the camera's buffers may "directly reference pools of memory";
+whether the movie output's encoder reads the buffer that is drawn isn't documented. So the order that
+failed can't be ruled out from the code. No such fault has been seen in the app: on an iPhone 16 Pro Max,
+three takes of 30 seconds each in open gate at 24 and 25 fps and in 4K at 30 fps lost no frame in either
+file. Recording 4K this way with the camera of a device with an A13 chip is not tested. If a drawing fails,
+the recovery in docs/ARCHITECTURE.md, "A LUT in a recording", applies.
+
 ### Center Stage on a device (to be run)
 
 Not run yet: the Simulator has no camera. The app takes control of Center Stage and turns it off
