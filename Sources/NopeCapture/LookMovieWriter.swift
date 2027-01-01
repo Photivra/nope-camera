@@ -1,4 +1,5 @@
 import AVFoundation
+import Foundation
 @_spi(NopeInternals) import NopeCore
 
 /// Writes a video with a look while the camera records it: draws each of the camera's frames through
@@ -23,6 +24,8 @@ import AVFoundation
 final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// The parts a frame's time is divided into, so that the camera's small variations are kept.
     private static let timescalePerFrame = 100
+    /// How long frames may fail to be drawn, in seconds, before the recording ends.
+    private static let longestFailure = 1.0
 
     /// The file.
     private let url: URL
@@ -58,6 +61,10 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     private var taken = 0
     /// How many frames in a row couldn't be drawn.
     private var failures = 0
+    /// When the first of them was given to the drawer, in seconds.
+    private var failingSince = 0.0
+    /// Reads the time, in seconds, on a clock that only goes forward.
+    private let now: () -> Double
 
     /// Starts the file.
     ///
@@ -72,13 +79,14 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///   - rotation: How far the picture is turned to be upright, in degrees clockwise.
     ///   - metadata: The items to write into the file.
     ///   - freeBytes: Reads the free space, in bytes; asked for about once a second.
+    ///   - now: Reads the time, in seconds, on a clock that only goes forward. Defaults to the system's.
     ///   - prepare: Called once with the writer, set up and not yet started, to set what only the
     ///     device knows: whether the file goes to Pro Video Storage. Defaults to nothing.
     /// - Returns: `nil` when AVFoundation refuses any of it.
     init?(
         _ url: URL, render: @escaping MovieFrameRenderer, settings: [String: Any], soundSettings: [[String: Any]],
         frameRate: VideoFrameRate, rotation: Double, metadata: [MovieMetadataItem], freeBytes: @escaping () -> Int64?,
-        prepare: (AVAssetWriter) -> Void = { _ in }
+        now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }, prepare: (AVAssetWriter) -> Void = { _ in }
     ) {
         guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov),
             let picture = Self.input(.video, settings: settings, for: writer)
@@ -106,6 +114,7 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         self.sound = sound
         self.frameRate = frameRate
         self.freeBytes = freeBytes
+        self.now = now
         drawer = MovieFrameDrawer(render: render)
     }
 
@@ -129,7 +138,9 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     ///
     /// The recording ends when there is little room left, as a time-lapse does
     /// (``TimeLapseWriter/reservedBytes``), and when no frame could be drawn for a second: what was
-    /// recorded until then is kept.
+    /// recorded until then is kept. The GPU may take seconds to give up on a frame (about 5 on an A13 in a
+    /// speed test), so the time counts as well as the frames; the one after it is still tried, because the
+    /// renderer may recover.
     ///
     /// - Parameter frame: The frame.
     /// - Returns: What became of it.
@@ -144,11 +155,14 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
         // The picture ends where the last frame does, so each gets a length: the camera needn't give one.
         let length = CMTime(frameAt: frameRate)
         let earlier = joins ? frame.presentationTimeStamp - end : shift
+        let begun = now()
         // One pool per frame: a 4K frame is about 25 MB.
         let result = autoreleasepool { try? drawer.drawn(frame).lasting(length, earlierBy: earlier) }
         guard let drawn = result else {
+            if failures == 0 { failingSince = begun }
             failures += 1
-            return failures < frameRate.countedFrames ? .skipped : .full(.cameraStopped)
+            let isLong = failures > 1 && now() - failingSince >= Self.longestFailure
+            return failures < frameRate.countedFrames && !isLong ? .skipped : .full(.cameraStopped)
         }
         failures = 0
         let time = drawn.presentationTimeStamp
@@ -174,6 +188,8 @@ final class LookMovieWriter: FrameWriting, @unchecked Sendable {
     /// still taken.
     func pause() {
         isPaused = true
+        // The time paused is no time without a drawn frame.
+        failures = 0
         early = []
         waiting.removeAll { $0.presentationTimeStamp + $0.duration > end }
     }

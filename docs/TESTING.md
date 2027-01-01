@@ -9838,7 +9838,9 @@ compare the missing frames.
 9. **On a drive,** both files are there, named after the clip.
 10. **What the files hold.** The on-device tag check on both files, with every switch off and with every
     switch on: the encoder's and the handlers' names are on the allowlist.
-11. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
+11. **After a frame that couldn't be drawn.** Not provoked on purpose: when a recording loses frames or ends
+    by itself, note whether the viewfinder still shows the LUT live, and that the next recording has it.
+12. **A time-lapse with a LUT,** at a fixed interval and automatic: check 5 and 6 of "Slow motion and
     time-lapse on a device".
 
 ### Center Stage on a device (to be run)
