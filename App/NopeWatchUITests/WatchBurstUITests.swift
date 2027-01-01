@@ -114,19 +114,20 @@ extension NopeWatchUITests {
         XCTAssertTrue(stopButton(in: app).waitForExistence(timeout: 10))
         XCTAssertEqual(stopButton(in: app).label, "Stop Burst")
         XCTAssertFalse(stopButton(in: app).isEnabled)
-        // The compact fit on every watch (the owner, 2026-12-06), so on 41 mm and up the state fits
-        // between the bars without scrolling, at the watch's own text size and at xLarge (it was
-        // 162 points in 151 on 46 mm at xLarge without it). Still scrolling, accepted by the owner
-        // on 2026-12-06 (docs/plans/notes-1.1/X.md): 40 mm, 137 points in 125 at the default size,
-        // and 46 mm at xxxLarge, 153 in 151.
-        let fitsHere = app.windows.firstMatch.frame.height > Self.smallestWatchHeight
-        if fitsHere { XCTAssertTrue(columnFits(in: app), "the link lost during a burst fits") }
+        // The compact fit on every watch (the owner, 2026-12-06) and an instruction of two lines
+        // (the maintainer, 2027-01-01), so the state fits between the bars without scrolling at the
+        // watch's own text size on every watch: 122 points in 125 on 40 mm, in 131 on 41 mm and in
+        // 135 on 42 mm, and 126 in 140 on 44 mm, whose own size is xLarge.
+        XCTAssertTrue(columnFits(in: app), "the link lost during a burst fits")
         attachScreenshot(of: app, named: "watch-burst-out-of-reach")
         try audit(app)
         app.terminate()
         let sized = startBurst(in: "burstOutOfReach", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"])
         XCTAssertTrue(waitForLabel(status(in: sized), "Can't reach your phone"), status(in: sized).label)
-        if fitsHere { XCTAssertTrue(columnFits(in: sized), "the link lost during a burst fits at xLarge") }
+        // At xLarge too, but for 40 mm, where the column is 126 points in 125 and scrolls.
+        if sized.windows.firstMatch.frame.height > Self.smallestWatchHeight {
+            XCTAssertTrue(columnFits(in: sized), "the link lost during a burst fits at xLarge")
+        }
     }
 
     @MainActor

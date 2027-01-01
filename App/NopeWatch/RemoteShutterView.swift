@@ -229,7 +229,7 @@ struct RemoteShutterView: View {
     /// instruction), at the default text sizes, the column's gaps are 4 points and the button 44
     /// points tall, so the state fits above the bottom bar; if it still doesn't, the rest
     /// scrolls. The phone out of reach during a burst takes it on every watch (the owner,
-    /// 2026-12-06): its three-line instruction made the column 162 points in 151 on 46 mm at
+    /// 2026-12-06): its instruction, then three lines, made the column 162 points in 151 on 46 mm at
     /// the xLarge text size. So does any other warning that was measured too tall: "Camera access
     /// needed" made the column 142 points in 135 on 42 mm, 142 in 131 on 41 mm and 146 in 140 on
     /// 44 mm.
