@@ -131,19 +131,24 @@ enum CameraLayout: Equatable {
     ///   - upperHeight: The height of the controls above the shutter, without the spaces between
     ///     them, in points; zero before it is measured.
     ///   - upperCount: How many controls stand above the shutter.
+    ///   - lensesGap: The fixed space between the lenses and Manual Controls, in points; zero without one.
+    ///     Where it is more than the least space, the controls need that much more: on the closed iPhone
+    ///     Duo with three lenses in Photo the round Manual Controls button was cut by 4 points.
     /// - Returns: The diameter, from 45 to 60 points; 60 before the strip is measured.
-    static func sideStripShutter(hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int) -> CGFloat {
+    static func sideStripShutter(
+        hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int, lensesGap: CGFloat = 0
+    ) -> CGFloat {
         guard stripHeight > 0, upperHeight > 0, upperCount > 0 else { return sideStripShutter }
         // One space after every control above the shutter and after the shutter; the part under
         // it holds its own.
-        let spaces = CGFloat(upperCount + 2) * sideStripLeastGap
+        let spaces = CGFloat(upperCount + 2) * sideStripLeastGap + max(lensesGap - sideStripLeastGap, 0)
         let needed = upperHeight + spaces + sideStripShutter + sideStripLowerHeight(hasPause: hasPause, gap: sideStripLeastGap)
         return min(max(sideStripShutter - max(needed - stripHeight, 0), sideStripSmallestShutter), sideStripShutter)
     }
 
     /// The height of the column's part under the shutter in a side strip, in points: Last Photo,
     /// the Photo and Video button and Switch Camera, and where Video has a pause, Pause above
-    /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:lensesGap:most:)``).
+    /// them, each `gap` apart (``sideStripGap(hasPause:stripHeight:upperHeight:upperCount:lensesGap:leastLensesGap:most:)``).
     /// It is kept in every state of a mode (ready, recording, controls hidden), so the shutter
     /// never moves there.
     ///
@@ -192,12 +197,14 @@ enum CameraLayout: Equatable {
     ///   - lensesGap: The fixed space between the lenses and Manual Controls, in points, where it
     ///     takes no share of the free height, so that the others are even: in a taller column.
     ///     Zero where it counts as one of the shared spaces, as in a strip.
+    ///   - leastLensesGap: The same space in a strip, in points: it counts as one of the shared spaces
+    ///     while an even share is at least as much, and is taken off first where a share would be less.
     ///   - most: The most space, in points: 16, or ``tallStripMostGap`` in a taller column.
     /// - Returns: The space, between 4 points and `most`; before the strip is measured, 4 with
     ///   Pause and 8 without.
     static func sideStripGap(
         hasPause: Bool, stripHeight: CGFloat, upperHeight: CGFloat, upperCount: Int, lensesGap: CGFloat = 0,
-        most: CGFloat = sideStripMostGap
+        leastLensesGap: CGFloat = 0, most: CGFloat = sideStripMostGap
     ) -> CGFloat {
         guard stripHeight > 0, upperHeight > 0, upperCount > 0 else {
             return hasPause ? sideStripLeastGap : NopeSpace.xs
@@ -207,7 +214,8 @@ enum CameraLayout: Equatable {
         // taken off first where it is fixed.
         let count = CGFloat(upperCount + 4 + (hasPause ? 1 : 0) - (lensesGap > 0 ? 1 : 0))
         let free = stripHeight - upperHeight - lensesGap - sideStripShutter - lower
-        return min(max(free / count, sideStripLeastGap), max(most, sideStripLeastGap))
+        let share = free / count < leastLensesGap ? (free - leastLensesGap) / (count - 1) : free / count
+        return min(max(share, sideStripLeastGap), max(most, sideStripLeastGap))
     }
 
     /// Whether a window is regular in both size classes: a full-size iPad window, or the

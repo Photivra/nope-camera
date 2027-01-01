@@ -2388,7 +2388,7 @@ struct CameraReadyView: View {
     }
 
     /// The space between a side strip's controls: its free height shared evenly
-    /// (``CameraLayout/sideStripGap(hasPause:stripHeight:upperHeight:upperCount:lensesGap:most:)``), from the
+    /// (``CameraLayout/sideStripGap(hasPause:stripHeight:upperHeight:upperCount:lensesGap:leastLensesGap:most:)``), from the
     /// ready camera's controls, so it is the same while recording and with the controls hidden.
     private var sideStripGap: CGFloat {
         let hasLenses = LensButtons.isShown(shownLenses)
@@ -2401,6 +2401,7 @@ struct CameraReadyView: View {
             // The open iPhone Duo, turned, has more height than a strip: its controls stand
             // further apart, still evenly.
             lensesGap: isTurnedDuoColumn && hasLenses ? sideStripLensesGap : 0,
+            leastLensesGap: !isTurnedDuoColumn && hasLenses ? sideStripLensesGap : 0,
             most: isTurnedDuoColumn ? CameraLayout.tallStripMostGap : CameraLayout.sideStripMostGap)
     }
 
@@ -2440,7 +2441,7 @@ struct CameraReadyView: View {
         return CameraLayout.sideStripShutter(
             hasPause: showsPauseButton, stripHeight: sideStripHeight,
             upperHeight: columnLensesHeight > 0 ? lenses + 2 * NopeSize.minTarget : 0,
-            upperCount: hasLenses ? 4 : 3)
+            upperCount: hasLenses ? 4 : 3, lensesGap: hasLenses ? sideStripLensesGap : 0)
     }
 
     /// Whether the column shows the Photo and Video button and Switch Camera: in a side strip not

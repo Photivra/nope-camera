@@ -279,6 +279,29 @@ struct CameraLayoutTests {
         #expect(CameraLayout.sideStripSmallestShutter == 45)
     }
 
+    /// The closed iPhone Duo's strip, 496 points, in Photo with three lenses: 264 points of controls above
+    /// the shutter, 8 fixed between the lenses and Manual Controls. Each control's height and every space
+    /// together fill the strip and don't pass it; they passed it by 4 points, which Manual Controls lost.
+    @Test func aSideStripsControlsFitBesideTheLensesFixedSpace() {
+        let strip: CGFloat = 496
+        for upper in stride(from: CGFloat(200), through: 272, by: 4) {
+            let gap = CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: upper, upperCount: 4, leastLensesGap: 8)
+            let shutter = CameraLayout.sideStripShutter(hasPause: false, stripHeight: strip, upperHeight: upper, upperCount: 4, lensesGap: 8)
+            // Settings, lenses, 8 points, Manual Controls and Q; the shutter; the part under it; the space under that.
+            let needed = upper + 8 + 3 * gap + shutter + CameraLayout.sideStripLowerHeight(hasPause: false, gap: gap) + gap
+            #expect(needed <= strip + 0.001, "\(upper): \(needed)")
+        }
+        #expect(CameraLayout.sideStripShutter(hasPause: false, stripHeight: strip, upperHeight: 264, upperCount: 4, lensesGap: 8) == 56)
+        // 236 above it: an even share is 7.5, so the lenses' 8 come off first and the other seven share 52.
+        #expect(
+            CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: 236, upperCount: 4, leastLensesGap: 8) == 52.0 / 7)
+        // Two lenses: the share is over 8, as before.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: 220, upperCount: 4, leastLensesGap: 8) == 9.5)
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: 232, upperCount: 4, leastLensesGap: 8) == 8)
+        // With Pause the fixed space is the least one.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: strip, upperHeight: 220, upperCount: 4, lensesGap: 4) == 56)
+    }
+
     @Test func wideSpaceOrFullIPadUsesTheColumn() {
         let landscape = CGSize(width: 874, height: 402)
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: false, isRegularSize: false) == .column)
