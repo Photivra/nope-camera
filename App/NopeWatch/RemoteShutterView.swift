@@ -40,6 +40,19 @@ struct RemoteShutterView: View {
     /// Whether the screen is as narrow as the 40 mm watch's, measured from the column.
     @State private var isSmallestWatch = false
 
+    /// The warning that didn't fit above the bottom bar at the default spacing, and the text size it
+    /// was measured at, or `nil` while every one fits. It is kept while that warning shows, so the
+    /// tighter column that then fits doesn't switch back.
+    @State private var tooTallWarning: MeasuredWarning?
+
+    /// A warning at a text size, whose column was measured.
+    private struct MeasuredWarning: Equatable {
+        /// What the watch shows.
+        let display: WatchRemote.Display
+        /// The text size.
+        let textSize: DynamicTypeSize
+    }
+
     #if DEBUG
     /// Debug builds only: how the column fits the screen, for the UI tests.
     @State private var columnFit: ColumnFit?
@@ -183,6 +196,12 @@ struct RemoteShutterView: View {
                 ColumnFit(geometry)
             } action: { _, fit in
                 isSmallestWatch = CGFloat(fit.width) <= Self.smallestWatchWidth
+                // With Try Again's row the column scrolls by design, so it isn't judged. Nor is it
+                // before the first real layout: at launch the first geometry has a visible height
+                // of 0, in which no warning fits.
+                if allowsCompactFit, !remote.hasStoppedAsking, fit.visibleHeight > 0, !fit.fits {
+                    tooTallWarning = MeasuredWarning(display: remote.display, textSize: dynamicTypeSize)
+                }
                 #if DEBUG
                 columnFit = fit
                 #endif
@@ -211,11 +230,19 @@ struct RemoteShutterView: View {
     /// points tall, so the state fits above the bottom bar; if it still doesn't, the rest
     /// scrolls. The phone out of reach during a burst takes it on every watch (the owner,
     /// 2026-12-06): its three-line instruction made the column 162 points in 151 on 46 mm at
-    /// the xLarge text size.
+    /// the xLarge text size. So does any other warning that was measured too tall: "Camera access
+    /// needed" made the column 142 points in 135 on 42 mm, 142 in 131 on 41 mm and 146 in 140 on
+    /// 44 mm.
     private var isCompact: Bool {
         let isBurstOutOfReach = remote.display == .phoneNotReachableDuringBurst
-        return (isSmallestWatch || isBurstOutOfReach) && !isAccessibilitySize && instruction != nil
-            && !remote.isMainActionEnabled
+        let isTooTall = tooTallWarning == MeasuredWarning(display: remote.display, textSize: dynamicTypeSize)
+        return allowsCompactFit && (isSmallestWatch || isBurstOutOfReach || isTooTall)
+    }
+
+    /// Whether the state may take the compact fit: a main button that can't be used and an
+    /// instruction, at the default text sizes.
+    private var allowsCompactFit: Bool {
+        !isAccessibilitySize && instruction != nil && !remote.isMainActionEnabled
     }
 
     /// Whether the column ends in rows: Try Again, once the watch stopped asking the phone
