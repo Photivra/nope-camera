@@ -839,8 +839,10 @@ struct VideoFormatStatus: View {
     }
 }
 
-/// The row along the picture's lower edge on an iPhone held sideways in Video: the sound meter, or "No
-/// sound", and beside it the format line's values (issue #425; the maintainer's decision of 2026-12-29).
+/// The row of the sound meter, or "No sound", and beside it the format line's values (issue #425; the
+/// maintainer's decision of 2026-12-29): along the picture's lower edge on an iPhone held sideways
+/// with a video in an exact 4:3, and under the status at the top of a video as wide as the screen,
+/// upright and held sideways (the maintainer's decision of 2027-01-02).
 ///
 /// The meter keeps its size and the line gets the rest of the row. Where its values don't fit on one
 /// line, as with larger text or a long name, they wrap beside the meter and the row grows upwards; no

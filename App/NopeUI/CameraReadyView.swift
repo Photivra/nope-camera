@@ -1215,13 +1215,13 @@ struct CameraReadyView: View {
             lensRowInset: (wideVideoLensRowHeight - lensControlsHeight) / 2, smallestGap: NopeSpace.xs)
     }
 
-    /// How much further than the rows' own 8 points the sound meter's row is from the picture's
-    /// lower edge as held sideways, on a wide video, in points
-    /// (``VideoPictureFrame/meterRowLift(lensButtonGap:overlayMargin:)``).
-    private var wideVideoMeterRowLift: CGFloat {
+    /// How much further than its own 8 points the bottom stack, with the manual readouts lowest,
+    /// is from the picture's lower edge as held sideways, on a wide video, in points
+    /// (``VideoPictureFrame/bottomStackLift(lensButtonGap:overlayMargin:)``).
+    private var wideVideoBottomStackLift: CGFloat {
         guard fillsWidthWithVideo else { return 0 }
         let lensRowInset = (wideVideoLensRowHeight - lensControlsHeight) / 2
-        return VideoPictureFrame.meterRowLift(
+        return VideoPictureFrame.bottomStackLift(
             lensButtonGap: wideVideoLensRowLiesUnderPicture ? 0 : lensRowInset + wideVideoLensRowLift - wideVideoShutterRowUnderPicture,
             overlayMargin: NopeSpace.xs)
     }
@@ -2745,10 +2745,10 @@ struct CameraReadyView: View {
                         if !columnStatusLiesOutside { columnStatus } else if columnMeterOnPicture { soundStatus }
                     } else if fillsWidthWithVideo {
                         // A wide video's picture starts at the top of the space, so the status is on
-                        // it. Upright, the sound meter and the format line are under it as one row;
-                        // held sideways they are at the picture's lower edge as held, in the bottom
-                        // stack (the maintainer's decision of 2026-12-29: "Move audio and fps overlays
-                        // to bottom of screen"; issue #439). The lens row has the picture's other end.
+                        // it, with the sound meter and the format line under it as one row, upright
+                        // and held sideways (the maintainer's decision of 2027-01-02: "Move the sound
+                        // meter row to top", which replaces the row at the lower edge of 2026-12-29;
+                        // issue #439). The lens row has the picture's other end.
                         VStack(alignment: .leading, spacing: wideVideoStatusRowGap) {
                             // Each row is here only where the space above the picture doesn't
                             // hold it (``wideVideoRowsAbovePicture``).
@@ -2882,12 +2882,13 @@ struct CameraReadyView: View {
     }
 
     /// Whether the sound meter, with the format line beside it, is at the end of the picture's bottom
-    /// stack: on an iPhone held sideways, where that is the bar below the picture, or its lower edge. In
-    /// its upright corner the meter lay on the status, which is on the picture then. So it is with a
-    /// video as wide as the screen too (the maintainer's decision of 2026-12-29; issue #439): held
-    /// upright, that video has the meter under the status at the picture's top.
+    /// stack: on an iPhone held sideways with a video in an exact 4:3, at the picture's lower edge. In
+    /// its upright corner the meter lay on the status, which is on the picture then. A video as wide
+    /// as the screen has the meter's row under the status at the picture's top, upright and held
+    /// sideways (the maintainer's decision of 2027-01-02: "Move the sound meter row to top"; issue
+    /// #439), so the manual readouts alone have the lower edge.
     private var showsMeterInBottomStack: Bool {
-        rotation.isSideways && layout == .stacked
+        rotation.isSideways && layout == .stacked && !fillsWidthWithVideo
     }
 
     /// The sound meter, or "No sound". On the picture's lower edge a clipped meter's target grows
@@ -2956,13 +2957,6 @@ struct CameraReadyView: View {
                         // Only text while a recording is under way: a tap there focuses, as beside it.
                         .allowsHitTesting(!model.video.state.isActive)
                 }
-                // Started sideways, the row under a wide video's status was never shown: this one's
-                // height, the same where neither wraps, stands for it, so the picture is at its
-                // place before the iPhone is first held upright.
-                .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
-                    guard !model.video.state.isActive, wideMeterRowRestingHeight.height(at: textSize) == 0 else { return }
-                    wideMeterRowRestingHeight.set(height, at: textSize)
-                }
             }
             if isColumn { columnRowOnPicture }
             // Right above the row of its control, whatever else is on the picture.
@@ -2979,9 +2973,9 @@ struct CameraReadyView: View {
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
-        // On a wide video as far from the picture's edge as the lens buttons are from its end, so
-        // both keep the same room from the red frame of a recording.
-        .padding(.bottom, showsVideoReadings && showsMeterInBottomStack ? wideVideoMeterRowLift : 0)
+        // On a wide video held sideways as far from the picture's edge as the lens buttons are from
+        // its end, so both keep the same room from the red frame of a recording.
+        .padding(.bottom, rotation.isSideways ? wideVideoBottomStackLift : 0)
     }
 
     /// Whether the row of manual readouts is on the picture.

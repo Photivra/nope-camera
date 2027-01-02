@@ -9096,8 +9096,8 @@ too, not on a device. On an iPhone, in Video with a 16:9 format:
    an iPhone with a Home button it is narrower, about seven eighths of the width, with an even margin on
    both sides.
 2. The format and the pills are on the picture's top. Upright, the sound meter with the size, the frame
-   rate and the time left is under them; held sideways it is at the picture's lower edge as held, under
-   the manual readouts, and stops before the lens row. Each has its backing and reads over a bright scene and a dark one.
+   rate and the time left is under them; held sideways it is under them too, at the picture's top as held,
+   and only the manual readouts are at its lower edge. Each has its backing and reads over a bright scene and a dark one.
    With open gate, upright, the picture is above the lens row with as much black to the lens buttons as above the format, and the format is above it where the space
    holds it with 8 points free. Held sideways the picture, the lens buttons and the shutter stay where they
    are upright, in Photo too (`testNothingMovesWhenTheIPhoneIsTurned`). Nothing changes place when a

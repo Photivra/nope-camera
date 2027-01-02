@@ -494,11 +494,12 @@ extension NopeAppUITests {
             // The size, the frame rate and the time left are beside the meter (issue #425).
             XCTAssertFalse(
                 frame("soundMeter").intersects(frame("videoFormatLine")), "the line covers the meter, \(orientation.rawValue)")
-            // The format is at the picture's top as held, the meter and the line at its lower edge.
+            // The format is at the picture's top as held, and the meter and the line are there with
+            // it (the maintainer's decision of 2027-01-02), not at its lower edge.
             let formatIsLeft = frame("videoFormatStatus").midX < area.frame.midX
             for identifier in ["soundMeter", "videoFormatLine"] {
-                XCTAssertNotEqual(
-                    frame(identifier).midX < area.frame.midX, formatIsLeft, "\(identifier) is at the top, \(orientation.rawValue)")
+                XCTAssertEqual(
+                    frame(identifier).midX < area.frame.midX, formatIsLeft, "\(identifier) is at the lower edge, \(orientation.rawValue)")
             }
         }
         tapNearLowerEdge(app.buttons["Stop Recording"])

@@ -426,10 +426,10 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.isNewFrame(CGRect(x: frame.minX, y: frame.minY, width: frame.width, height: 781), after: frame))
     }
 
-    @Test func theMeterRowIsAsFarFromTheEdgeAsTheLensButtons() {
-        #expect(abs(VideoPictureFrame.meterRowLift(lensButtonGap: 21.4, overlayMargin: 8) - 13.4) < 0.01)
-        #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 8, overlayMargin: 8) == 0)
-        #expect(VideoPictureFrame.meterRowLift(lensButtonGap: 0, overlayMargin: 8) == 0)
+    @Test func theBottomStackIsAsFarFromTheEdgeAsTheLensButtons() {
+        #expect(abs(VideoPictureFrame.bottomStackLift(lensButtonGap: 21.4, overlayMargin: 8) - 13.4) < 0.01)
+        #expect(VideoPictureFrame.bottomStackLift(lensButtonGap: 8, overlayMargin: 8) == 0)
+        #expect(VideoPictureFrame.bottomStackLift(lensButtonGap: 0, overlayMargin: 8) == 0)
     }
 
     /// The rows beside the column's picture count as 44 points until they are measured, and as the taller
