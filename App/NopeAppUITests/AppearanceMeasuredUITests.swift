@@ -20,7 +20,11 @@ extension NopeAppUITests {
     @MainActor
     func themePixels(_ app: XCUIApplication, in frame: CGRect) -> (bytes: [UInt8], width: Int, height: Int)? {
         let appFrame = app.frame
-        guard !frame.isEmpty, appFrame.width > 0, let whole = XCUIScreen.main.screenshot().image.cgImage else { return nil }
+        // `XCUIScreen.main` is an iPhone Duo's outer display, which is dark while it is open.
+        let screens = XCUIScreen.screens
+        let isOpen = screens.count > 1 && Self.isOpenDuo(displays: screens.count, window: app.windows.firstMatch.frame.size) == true
+        let screen = isOpen ? screens.last ?? .main : .main
+        guard !frame.isEmpty, appFrame.width > 0, let whole = screen.screenshot().image.cgImage else { return nil }
         let cut = Self.screenshotCut(
             of: frame, in: appFrame, screenshotWidth: CGFloat(whole.width), screenshotHeight: CGFloat(whole.height),
             orientation: XCUIDevice.shared.orientation)

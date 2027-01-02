@@ -27,8 +27,9 @@ extension NopeAppUITests {
 
         let dismiss = app.buttons["Dismiss"]
         XCTAssertTrue(dismiss.exists)
-        XCTAssertGreaterThanOrEqual(dismiss.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44)
+        // A frame is the difference of two screen positions, so 44 points can read 43.99999999999994.
+        XCTAssertGreaterThanOrEqual(dismiss.frame.width, 44 - 0.01)
+        XCTAssertGreaterThanOrEqual(dismiss.frame.height, 44 - 0.01)
         dismiss.tap()
         XCTAssertTrue(hint.waitForNonExistence(timeout: 2))
         XCTAssertFalse(hint.appears(timeout: 3), "stays closed while the light still flickers")
