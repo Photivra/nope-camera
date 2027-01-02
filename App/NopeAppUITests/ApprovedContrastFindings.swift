@@ -93,7 +93,7 @@ extension NopeAppUITests {
     /// The contrast of a text in the display that shows the app's window, or `nil` if it can't be measured.
     /// `XCUIScreen.main` is the outer display, which is dark while the iPhone is open.
     @MainActor
-    private func contrastOnTheDuo(_ frame: CGRect, window: CGRect) -> Double? {
+    func contrastOnTheDuo(_ frame: CGRect, window: CGRect) -> Double? {
         guard let picture = pictureOfTheDisplay(showing: window.size, isUpsideDown: false), window.width > 0 else { return nil }
         let scale = CGFloat(picture.width) / window.width
         let cut = CGRect(
