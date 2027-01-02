@@ -191,6 +191,8 @@ struct NopeSkinTests {
         let dark = NopeSkinPalette(Self.body, theme: .white)
         #expect(light.recess == Self.body.recess.lightText)
         #expect(dark.recess == Self.body.recess.darkText)
+        #expect(light.shadow == Self.body.shadow.lightText)
+        #expect(dark.shadow == Self.body.shadow.darkText)
         #expect(light.edge == Self.body.edge.lightText)
         #expect(dark.edge == Self.body.edge.darkText)
         #expect(light.well == Self.body.well.lightText)
