@@ -8,11 +8,11 @@ lighten what is under them, black ones darken it, and their alpha says by how mu
 them at a few percent over a theme's color (App/NopeUI/Configs/SkinConfig.swift).
 
   SkinBrushed  brushed metal: 1536 x 384 pixels, 512 x 128 points
-  SkinCrinkle  crinkle paint: 768 x 768 pixels, 256 x 256 points
+  SkinLeather  pebbled leather: 768 x 768 pixels, 256 x 256 points
   SkinSpun     metal brushed in circles, for the shutter: 240 x 240 pixels, 80 x 80 points
 
-The first two repeat without a seam. Everything is drawn from fixed seeds, in whole numbers up to
-the last step, so every run on every computer gives the same pixels. --check draws them again and
+The first two repeat without a seam. Everything is drawn from fixed seeds, in whole numbers,
+or with arithmetic and square roots only, so every run on every computer gives the same pixels. --check draws them again and
 compares the pixels, not the files, because compressed bytes may differ between versions of zlib.
 Uses the standard library only and makes no network request. Run with python3 -I.
 """
@@ -92,22 +92,126 @@ def amounts(rows, limit=LIMIT):
     """Each value as an amount from -248 to 248: shade below zero, light above it."""
     flat = [value for row in rows for value in row]
     unit = deviation(flat) * limit
+    return in_steps([[value / unit for value in row] for row in rows])
+
+
+def in_steps(rows):
+    """Each value as an amount, where one is full light and minus one full shade."""
     top = 255 // STEP
-    return [[max(-top, min(top, math.floor(value / unit * top + 0.5))) * STEP for value in row] for row in rows]
+    return [[max(-top, min(top, math.floor(value * top + 0.5))) * STEP for value in row] for row in rows]
 
 
-def crinkle():
-    """Small folds lit from above and a little from the left."""
-    size = 768
-    rows = noise(4, size, size)
-    fine, coarse = smoothed(rows, 4.4), smoothed(rows, 10.1)
-    folds = [[a - b for a, b in zip(one, other)] for one, other in zip(fine, coarse)]
+def shorter(offset, size):
+    """The shorter way from one place to another on a surface whose ends meet."""
+    return (offset + size / 2) % size - size / 2
+
+
+def pebble_middles(seed, size, cells):
+    """One place in each square of a grid, moved twice toward the middle of what is nearest to it.
+
+    The moves make the pebbles about the same size, without lining them up.
+    """
+    draw = random.Random(seed)
+    step = size / cells
+    middles = [((column + draw.random()) * step, (row + draw.random()) * step) for row in range(cells) for column in range(cells)]
+    for _ in range(2):
+        middles = evened(middles, size, cells)
+    return middles
+
+
+def evened(middles, size, cells):
+    """Each place moved to the middle of the surface that is nearest to it."""
+    sums = [[0.0, 0.0, 0] for _ in middles]
+    for y in range(0, size, 3):
+        for x in range(0, size, 3):
+            ways = []
+            for index in squares_around(y * cells // size, x * cells // size, cells):
+                right, down = shorter(x - middles[index][0], size), shorter(y - middles[index][1], size)
+                ways.append((right * right + down * down, index, right, down))
+            _, index, right, down = min(ways)
+            sums[index][0] += right
+            sums[index][1] += down
+            sums[index][2] += 1
+    return [((x + right / max(count, 1)) % size, (y + down / max(count, 1)) % size)
+            for (x, y), (right, down, count) in zip(middles, sums)]
+
+
+def squares_around(row, column, cells):
+    """The numbers of a square of a grid and of the two rows of squares around it; the grid's ends meet."""
+    return [(row + down) % cells * cells + (column + right) % cells for down in range(-2, 3) for right in range(-2, 3)]
+
+
+def pebble_borders(middles, size, cells):
+    """For each pebble, its neighbors: their number, the direction to them, and half the way there."""
+    found = []
+    for index, (x, y) in enumerate(middles):
+        around = []
+        for other in squares_around(index // cells, index % cells, cells):
+            if other != index:
+                right, down = shorter(middles[other][0] - x, size), shorter(middles[other][1] - y, size)
+                way = math.sqrt(right * right + down * down)
+                around.append((other, right / way, down / way, way / 2))
+        found.append(around)
+    return found
+
+
+def crease_distance(x, y, start, middles, borders, size):
+    """The pebble a place lies on, and how far it is from the crease around it, in pixels.
+
+    Near a corner all of its creases count, so the corners are round. Uses only arithmetic and
+    square roots, which every computer rounds alike.
+    """
+    pebble = start
+    while True:
+        right, down = shorter(x - middles[pebble][0], size), shorter(y - middles[pebble][1], size)
+        total, least, beyond = 0.0, 0.0, None
+        for other, across, along, half in borders[pebble]:
+            distance = half - right * across - down * along
+            if distance < least:
+                least, beyond = distance, other
+            square = distance * distance if distance > 0.3 else 0.09
+            total += 1 / (square * square)
+        if beyond is None:
+            return pebble, 1 / math.sqrt(math.sqrt(total))
+        pebble = beyond
+
+
+def leather(size=768, cells=28):
+    """Rounded pebbles packed together, with creases between them, lit from above and a little from the left."""
+    step = size / cells
+    middles = pebble_middles(5, size, cells)
+    borders = pebble_borders(middles, size, cells)
+    draw = random.Random(6)
+    heights = [0.75 + 0.5 * draw.random() for _ in middles]
+    # Two slow waves bend the creases.
+    bends = []
+    for seed in (7, 8):
+        rows = smoothed(noise(seed, size, size), 0.4 * step)
+        unit = deviation([value for row in rows for value in row]) / (0.13 * step)
+        bends.append([[value / unit for value in row] for row in rows])
+    domes, creases, pebble = [], [], 0
+    for y, (rights, downs) in enumerate(zip(*bends)):
+        dome, crease = [], []
+        for x, (right, down) in enumerate(zip(rights, downs)):
+            pebble, distance = crease_distance(x + right, y + down, pebble, middles, borders, size)
+            share = distance / step
+            rise = min(1.0, share / 0.45)
+            dome.append(int(65536 * heights[pebble] * math.sqrt(rise * (2 - rise))))
+            near = (share / 0.085) ** 2
+            crease.append(1 / (1 + near * near))
+        domes.append(dome)
+        creases.append(crease)
+    domes = smoothed(domes, 1.2)
     lit = []
-    for index, row in enumerate(folds):
-        above = folds[index - 1]
-        left = row[-1:] + row[:-1]
-        lit.append([5 * (up - here) + 2 * (beside - here) for here, up, beside in zip(row, above, left)])
-    return amounts(lit)
+    for index, row in enumerate(domes):
+        above, below = domes[index - 1], domes[(index + 1) % size]
+        before, after = row[-1:] + row[:-1], row[1:] + row[:1]
+        lit.append([(down - up) + 0.45 * (right - left) for up, down, left, right in zip(above, below, before, after)])
+    unit = deviation([value for row in lit for value in row])
+    # A pebble's top is a little lighter than the theme's color, and a crease is the darkest.
+    shares = [[(0.28 + 0.4 * value / unit) * (1 - crease) - crease for value, crease in zip(row, other)]
+              for row, other in zip(lit, creases)]
+    return in_steps(shares)
 
 
 def brushed():
@@ -139,7 +243,7 @@ def spun():
     return amounts(rows, METAL_LIMIT)
 
 
-TEXTURES = {"SkinBrushed": brushed, "SkinCrinkle": crinkle, "SkinSpun": spun}
+TEXTURES = {"SkinBrushed": brushed, "SkinLeather": leather, "SkinSpun": spun}
 
 
 def chunk(name, data):

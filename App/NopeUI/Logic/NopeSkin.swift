@@ -85,8 +85,8 @@ enum NopeSkinTexture: String, CaseIterable, Sendable {
     /// Metal brushed in one direction.
     case brushed = "SkinBrushed"
 
-    /// Crinkle paint.
-    case crinkle = "SkinCrinkle"
+    /// Pebbled leather.
+    case leather = "SkinLeather"
 
     /// Metal brushed in circles, for a disc.
     case spun = "SkinSpun"

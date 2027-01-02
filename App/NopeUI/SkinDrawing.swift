@@ -237,7 +237,7 @@ extension NopeSkinTexture {
     var size: CGSize {
         switch self {
         case .brushed: CGSize(width: 512, height: 128)
-        case .crinkle: CGSize(width: 256, height: 256)
+        case .leather: CGSize(width: 256, height: 256)
         case .spun: CGSize(width: 80, height: 80)
         }
     }
