@@ -529,6 +529,16 @@ extension NopeAppUITests {
                 XCTAssertTrue(shutter.appears(timeout: 10), context)
                 settle()
                 let picture = app.otherElements["Viewfinder"].firstMatch
+                // The change to Video moves the picture calmly to its place, longer than `settle()` on a slow
+                // Mac: read there, it was 23 points short of it (open gate, GitHub's iPhone 18 Pro).
+                var last = CGRect.null
+                XCTAssertTrue(
+                    waitUntil(timeout: .seconds(15)) {
+                        let before = last
+                        last = picture.frame
+                        settle()
+                        return before == last && picture.frame == last
+                    }, "the picture doesn't come to rest, \(context)")
                 let places = [picture.frame, shutter.frame, mode.frame]
                 for turned in [UIDeviceOrientation.landscapeRight, .portrait, .landscapeLeft] {
                     XCUIDevice.shared.orientation = turned
