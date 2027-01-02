@@ -78,8 +78,14 @@ enum CameraLayout: Equatable {
     /// - Parameter trailingInset: The safe area's trailing inset, in points.
     /// - Returns: `true` when the strip holds the controls.
     static func hasSideStrip(trailingInset: CGFloat) -> Bool {
-        trailingInset >= NopeSize.shutter + 2 * NopeSpace.xxs
+        trailingInset >= sideStripWidth
     }
+
+    /// The width of a strip of controls, in points: the shutter's 76 with 4 on each side, 84, which
+    /// is the iPhone Duo's strip beside its safe area. The column of the open iPhone Duo, turned,
+    /// is this wide too (the maintainer's decision of 2027-01-02), so its picture has the rest of
+    /// the width: it was 120 points, as on an iPad.
+    static var sideStripWidth: CGFloat { NopeSize.shutter + 2 * NopeSpace.xxs }
 
     /// The lower edge of the clock's area on the iPhone Duo's outer display, in points, as iOS reports it
     /// (read in the Simulator, 2026-12-29).

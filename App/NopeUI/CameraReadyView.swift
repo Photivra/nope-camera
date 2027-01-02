@@ -1735,8 +1735,8 @@ struct CameraReadyView: View {
     /// iPhone Duo closed, and open like a book), and on the open iPhone Duo, turned, which has
     /// no strip beside its safe area but nearly the closed display's shape (the maintainer's
     /// decision of 2026-12-30, of the turned pose's pictures under the closed one's: "can this
-    /// bottom row just match the top row?"). There the column keeps its own width and stands
-    /// inside the safe area, under the clock's band.
+    /// bottom row just match the top row?"). There the column is as wide as a strip
+    /// (``CameraLayout/sideStripWidth``) and stands inside the safe area, under the clock's band.
     private var hasStripColumn: Bool { hasSideStrip || isTurnedDuoColumn }
 
     /// Whether the column's controls are spaced and sized as a side strip's: in one
@@ -2001,10 +2001,13 @@ struct CameraReadyView: View {
         // In a side strip the column is as wide as the strip, with no margin of its own, and
         // starts right under the clock's 8 points: at 16 points above and below, the lenses and
         // Manual Controls had 60 points of the 140 they need (iPhone Duo Simulator, closed).
-        .frame(minWidth: hasSideStrip ? nil : NopeSize.column)
+        .frame(minWidth: hasStripColumn ? nil : NopeSize.column)
+        // On the open iPhone Duo, turned, the column is as wide as the closed one's strip, and the
+        // picture has the 36 points more (``CameraLayout/sideStripWidth``).
+        .frame(width: isTurnedDuoColumn ? CameraLayout.sideStripWidth : nil)
         .padding(.top, spacesColumnAsStrip ? 0 : NopeSpace.m)
         .padding(.bottom, spacesColumnAsStrip ? sideStripGap : NopeSpace.m)
-        .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
+        .padding(.horizontal, hasStripColumn ? 0 : NopeSpace.xs)
         // At a start in clean view the lenses and Manual Controls were never shown. Laid out once, not
         // drawn, they give the strip its spaces, so the shutter is where it is with the controls: on the
         // open iPhone Duo, turned, it was 200 points lower, and moved when they came.
