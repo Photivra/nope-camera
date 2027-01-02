@@ -360,6 +360,10 @@ struct ShutterStyle: ButtonStyle {
                     disc(isHeld: showsHeld && configuration.isPressed, color: isEnabled ? NopeColor.selectedFill : color)
                 }
             }
+            // The button's own circle, for touches and for assistive technologies: a skin's ring is drawn
+            // 4 points past it, and without this the element was that much larger on every side (iPad
+            // Air 11-inch Simulator, iOS 27.2; `testCameraColumnGivesTheShutterRoom`).
+            .contentShape([.interaction, .accessibility], Circle())
             .onChange(of: configuration.isPressed) { _, isPressed in onPressChange(isPressed) }
     }
 
