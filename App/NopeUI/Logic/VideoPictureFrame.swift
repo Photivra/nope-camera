@@ -366,9 +366,11 @@ enum VideoPictureFrame {
     /// A video that is as wide as the space first keeps the room, which costs it nothing (16:9 on
     /// an iPad held sideways).
     ///
-    /// Worked out from the 11-inch iPad's space beside its column, 736 × 1166 points: a 16:9
-    /// video upright is 656 × 1166 without the room, and 586 × 1041 was measured with it (iOS 27.2
-    /// Simulator).
+    /// Measured in the iOS 27.2 Simulator, a 16:9 video upright with the room and without it: iPad
+    /// mini 556 × 989 and 619 × 1101 points, 11-inch iPad Pro 586 × 1041 and 649 × 1153, 13-inch
+    /// 684 × 1216 and 742 × 1319. Open gate upright on the 13-inch iPad is as tall as the space with
+    /// the room too, so it goes from 871 × 1216 to 912 × 1274; on the smaller iPads it is as wide
+    /// as the space first and keeps the room.
     ///
     /// - Parameters:
     ///   - area: The space beside the column, in points.

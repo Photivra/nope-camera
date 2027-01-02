@@ -527,10 +527,11 @@ extension NopeAppUITests {
         func frame(_ identifier: String) -> CGRect {
             app.descendants(matching: .any)[identifier].firstMatch.frame
         }
-        // The safe area's height: the window's, less the status bar and the Home indicator (24 and 20
-        // points on an iPad without a Home button), so 50 points cover both on every iPad.
+        // The height the camera has: the window's, less 32 points above the picture and 25 under it
+        // (57 measured on four iPads, iOS 27.2 Simulator). With the rows above and under the picture it
+        // was 169 points or more short of the window, so 60 tells the two apart on every iPad.
         XCTAssertTrue(
-            waitUntil(timeout: .seconds(10)) { area.frame.height >= window.height - 50 }, "\(area.frame) in \(window)")
+            waitUntil(timeout: .seconds(10)) { area.frame.height >= window.height - 60 }, "\(area.frame) in \(window)")
         XCTAssertEqual(area.frame.height / area.frame.width, 16.0 / 9.0, accuracy: 0.02)
         XCTAssertLessThanOrEqual(area.frame.maxY, window.maxY, "the picture leaves the window")
         XCTAssertGreaterThanOrEqual(area.frame.minY, window.minY, "the picture leaves the window")
