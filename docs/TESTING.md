@@ -2643,6 +2643,20 @@ and docs. This is a one-time exception (AGENTS.md):
   taller row on 2026-12-13: the wording and the layout stay, and the test's limit is 780 points,
   the height measured, so a row that grows again still fails.
 
+### The summary's audit before the list's end
+
+`testTheSummaryNamesAnEntryTheAppDoesNotRecognize` failed on GitHub on 2027-01-02 (run 53343746971, iPhone
+18 Pro Simulator, iOS 27.2; it passed on iPad) with "Text clipped" on Continue, three audits in a row. The
+recording shows the button whole before and between the audits. The list was scrolled to its end, with Continue's
+lower edge at about 768 of 874 points. The audit enlarges the text, which pushes the last rows past the lower edge;
+it then left the list about 95 points higher, so the finding was placed at 673 points, above the bottom fifth
+where such a finding is set aside.
+
+The test now scrolls in steps of 60 points and stops as soon as the whole Not recognized row is on screen, before
+the list's end. No finding is set aside for it. The row is then low on an iPhone's screen, where a "Text
+clipped" finding doesn't count; in the failed run the same audit checked it higher up, at 682 points, and
+reported nothing on it.
+
 ### Audit coverage
 
 Every accessibility audit the UI tests run is one row of the table below: the screen or sheet,
@@ -4051,6 +4065,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Without Optional Details | not shared: the copy couldn't be made | default | left to right | dark | iPhone | all but Dynamic Type (test choice) | `NopeAppUITests/testACopyThatCantBeMadeOrCheckedSharesNothing` |
 | Without Optional Details | summary scrolled to What Stays | default | left to right | Night Mode | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Without Optional Details | summary scrolled to What Stays | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testWithoutOptionalDetailsShowsTheSummaryAndSharesTheCopy` |
+| Without Optional Details | summary scrolled to Not recognized | default | left to right | dark | both | all but Dynamic Type (test choice), contrast (after a scroll) | `NopeAppUITests/testTheSummaryNamesAnEntryTheAppDoesNotRecognize` |
 | Without Optional Details | summary scrolled to What Stays | default | right to left | dark | both | all but Dynamic Type (default size), contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Without Optional Details | summary scrolled to What Stays | largest | left to right | dark | both | all but contrast (after a scroll) | `NopeAppUITests/testShareScreensInNightModeAtTheLargestTextSizeAndRightToLeft` |
 | Watch › Delay | default | default | left to right | dark | watch | all | `NopeWatchUITests/testTheDelayIsAPushedList` |
