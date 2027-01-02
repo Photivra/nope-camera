@@ -1609,7 +1609,10 @@ struct CameraReadyView: View {
                 // Nothing stands above this picture (an iPhone Duo open and turned, or closed
                 // and held sideways): the app's name can.
                 if !columnStatusLiesOutside {
-                    bandMark(margin: NopeSkinLayout.bandMarkMargin(height: columnSpaceBesidePicture + topInset + columnPictureDrop))
+                    bandMark(
+                        margin: NopeSkinLayout.bandMarkMargin(
+                            height: NopeSkinLayout.bandHeight(
+                                space: columnSpaceBesidePicture + columnPictureDrop, inset: topInset, holdsStatusBar: offersPopovers)))
                         // Clear of the strip, which starts at the picture's edge on an iPhone Duo: the
                         // name's period touched it (closed, held sideways; iOS 27.2 Simulator).
                         .padding(.trailing, NopeSkinLayout.bandMarkInset(touchesGrip: columnPictureKeepsLeadingEdge))
@@ -2057,6 +2060,11 @@ struct CameraReadyView: View {
             statusLineContent
                 .hidden()
                 .accessibilityHidden(true)
+                .overlay {
+                    // The app's name stays in the camera's body where it is with the iPhone upright
+                    // (issue #449). The pills are on the picture now, so the whole row is free.
+                    if !model.video.isOn { SkinMarkSlot(width: NopeSkinLayout.lineMarkWidth) }
+                }
         } else {
             statusLineContent
                 .clearOfWindowButtons(windowButtons, cameraWidth: size.width)

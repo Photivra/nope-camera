@@ -107,6 +107,12 @@ struct NopeSkinLayoutTests {
         #expect(NopeSkinLayout.bandMarkMargin(height: 0) == nil)
     }
 
+    @Test func theStatusBarsRowIsNotPartOfTheBand() {
+        // An iPhone Duo's band reaches to the screen's edge; an iPad's starts under the time.
+        #expect(NopeSkinLayout.bandHeight(space: 24, inset: 32, holdsStatusBar: false) == 56)
+        #expect(NopeSkinLayout.bandHeight(space: 24, inset: 32, holdsStatusBar: true) == 24)
+    }
+
     @Test func aMarkInABandStaysClearOfTheGrip() {
         #expect(NopeSkinLayout.bandMarkInset(touchesGrip: true) == NopeSpace.xs)
         // The plate goes on for the column's margin after the picture.

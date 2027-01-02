@@ -36,6 +36,20 @@ struct NopeSkinLayout: Equatable, Sendable {
     /// The least space above and under the app's name in a band, in points.
     static let leastBandMargin: CGFloat = 12
 
+    /// The height a band above a picture beside a column offers the app's name, in points.
+    ///
+    /// - Parameters:
+    ///   - space: The space between the safe area's upper edge and the picture, in points.
+    ///   - inset: The safe area's inset above it, in points.
+    ///   - holdsStatusBar: Whether the system's time and signal bars are in that inset, above the
+    ///     picture, as on an iPad: the name was right beside the signal bars there (13-inch iPad,
+    ///     upright, an open gate video; iOS 27.2 Simulator). On an iPhone Duo they are above the
+    ///     controls.
+    /// - Returns: The height, in points.
+    static func bandHeight(space: CGFloat, inset: CGFloat, holdsStatusBar: Bool) -> CGFloat {
+        holdsStatusBar ? space : space + inset
+    }
+
     /// The space above and under the app's name in the middle of a band.
     ///
     /// - Parameter height: The band's height, in points.
