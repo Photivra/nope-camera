@@ -347,6 +347,24 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8) == 0)
     }
 
+    /// The closed iPhone Duo: 382 points beside the strip, 644 inside the safe area, 34 under it.
+    @Test func aStripVideoAsTallAsTheSafeAreaHasTheInset() {
+        func reach(_ width: CGFloat, _ height: CGFloat, _ ratio: CGFloat, _ inset: CGFloat) -> CGFloat {
+            VideoPictureFrame.stripVideoReach(areaWidth: width, safeHeight: height, videoRatio: ratio, bottomInset: inset)
+        }
+        // 16:9 upright is 679 points tall at the space's width: taller than the safe area.
+        #expect(reach(382, 644, 9.0 / 16, 34) == 34)
+        // Open gate (533 points) and a photo (509) are as wide as the space first.
+        #expect(reach(382, 644, 1 / 1.397, 34) == 0)
+        #expect(reach(382, 644, 3.0 / 4, 34) == 0)
+        // Exactly as tall as the safe area: nothing to gain.
+        #expect(reach(360, 640, 9.0 / 16, 34) == 0)
+        #expect(reach(382, 644, 9.0 / 16, 0) == 0)
+        #expect(reach(0, 644, 9.0 / 16, 34) == 0)
+        #expect(reach(382, 0, 9.0 / 16, 34) == 0)
+        #expect(reach(382, 644, 0, 34) == 0)
+    }
+
     /// A space beside the column about the size of an 11-inch iPad's: 736 × 1166 points upright and
     /// 1112 × 790 sideways (round numbers, not the measured ones).
     @Test func aColumnVideoKeepsNoRoomWhereItWouldBeSmaller() {
