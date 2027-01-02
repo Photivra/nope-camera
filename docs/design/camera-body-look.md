@@ -20,7 +20,7 @@ A person who updates keeps the flat screen until they turn the look on: the app 
 ## 2. The surfaces
 
 - **The plate** is brushed metal: everything outside the picture that isn't the main controls' area.
-- **The grip** is the texture: the rows under the picture on an upright iPhone, and the column beside the picture on an iPad and an iPhone Duo. The texture is pebbled leather: rounded pebbles about 9 points wide, packed together, with darker creases between them. The only text directly on it is Video's format line on an upright iPhone.
+- **The grip** is the texture: the rows under the picture on an upright iPhone, and the column beside the picture on an iPad and an iPhone Duo. The texture is pebbled leather: rounded pebbles about 7.5 points wide, packed together, with darker creases between them. The only text directly on it is Video's format line on an upright iPhone.
 - **The picture, and everything over it, stays flat**, selected controls included.
 - An iPhone held sideways is the upright screen turned, so its surfaces turn with it.
 

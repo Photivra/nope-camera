@@ -176,7 +176,7 @@ def crease_distance(x, y, start, middles, borders, size):
         pebble = beyond
 
 
-def leather(size=768, cells=28):
+def leather(size=768, cells=34):
     """Rounded pebbles packed together, with creases between them, lit from above and a little from the left."""
     step = size / cells
     middles = pebble_middles(5, size, cells)

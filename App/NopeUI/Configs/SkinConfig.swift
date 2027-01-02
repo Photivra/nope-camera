@@ -29,7 +29,7 @@ extension NopeSkin {
         materials: NopeSkinMaterials(
             standardBody: NopeRGB(hex: 0x0B0B0B),
             plate: NopeSkinGrain(.brushed, width: 512, strength: NopeSkinPair(lightText: 0.06, darkText: 0.08)),
-            grip: NopeSkinGrain(.leather, width: 256, strength: NopeSkinPair(lightText: 0.13, darkText: 0.13)),
+            grip: NopeSkinGrain(.leather, width: 256, strength: NopeSkinPair(lightText: 0.1, darkText: 0.1)),
             plateRange: 0.07,
             plateTowardText: [
                 NopeSkinShade(0.14, 0), NopeSkinShade(0.36, 1), NopeSkinShade(0.6, 0), NopeSkinShade(0.78, 0),
