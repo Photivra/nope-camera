@@ -2784,8 +2784,6 @@ struct CameraReadyView: View {
                     if !isQuickMenuOpen {
                         if isColumn {
                             pictureBottomStack(isColumn: true)
-                                // Above the Home indicator where the picture reaches under it.
-                                .padding(.bottom, columnPictureInsetReach)
                                 .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
                                 // The manual controls may be wider than the rest.
                                 .modifier(ManualControlsWidth())
@@ -2799,20 +2797,25 @@ struct CameraReadyView: View {
 
     /// What covers the picture's edges, which ``PictureOverlay`` keeps clear of, in the layout's
     /// direction: in the stacked layout the part of the picture under the lens row and drive
-    /// strip (``rowsOverPicture``); while Q's panel is open, the part it covers, measured: from
+    /// strip (``rowsOverPicture``); in the column layout the Home indicator's inset where a video
+    /// reaches into it; while Q's panel is open, the part it covers, measured: from
     /// its leading edge on beside the column (``VideoPictureFrame/panelInset(picture:panel:isRightToLeft:)``),
     /// or its height over the lower edge (stacked, sideways). Aids and
     /// pills move clear of the panel or are removed, so nothing is left under it.
     ///
     /// - Parameter isColumn: Whether this is the column layout.
     private func pictureInsets(isColumn: Bool) -> EdgeInsets {
-        var insets = EdgeInsets(top: 0, leading: 0, bottom: isColumn ? 0 : rowsOverPicture, trailing: 0)
+        // Beside a side strip a video may reach under the Home indicator (``columnPictureInsetReach``):
+        // that edge of the screen is kept clear however the iPhone is held. As padding on the bottom
+        // stack it was at the text's lower edge as held, 42 points from it with the closed iPhone Duo
+        // on its side (iOS 27.2 Simulator).
+        var insets = EdgeInsets(top: 0, leading: 0, bottom: isColumn ? columnPictureInsetReach : rowsOverPicture, trailing: 0)
         guard isQuickMenuOpen, let panel = quickPanelFrame else { return insets }
         let covered = pictureFrame.intersection(panel)
         guard !covered.isNull, covered.width > 0, covered.height > 0 else { return insets }
         if isColumn, keepsNoticesOverPanel {
             // The rows keep their width over the panel, so the warnings stay as they were.
-            insets.bottom = pictureFrame.maxY - max(panel.minY, pictureFrame.minY)
+            insets.bottom = max(insets.bottom, pictureFrame.maxY - max(panel.minY, pictureFrame.minY))
         } else if isColumn {
             insets.trailing = VideoPictureFrame.panelInset(
                 picture: pictureFrame, panel: panel, isRightToLeft: layoutDirection == .rightToLeft)
