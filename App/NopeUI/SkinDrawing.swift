@@ -216,6 +216,20 @@ extension GraphicsContext {
         fill(gap, with: .color(Self.tone(recess.gapAmount)))
     }
 
+    /// Draws the shade under a face that lies on top of its track.
+    ///
+    /// - Parameters:
+    ///   - shadow: The shade.
+    ///   - shape: The face's shape.
+    ///   - box: The face's box.
+    func drawShadow(_ shadow: NopeSkinShadow, under shape: some InsettableShape, in box: CGRect) {
+        let shade = shape.inset(by: shadow.offset / 2).path(in: box).offsetBy(dx: 0, dy: shadow.offset)
+        drawLayer { layer in
+            layer.addFilter(.blur(radius: shadow.blur / 2))
+            layer.fill(shade, with: .color(Self.tone(shadow.amount)))
+        }
+    }
+
     /// Draws a well.
     ///
     /// - Parameters:
@@ -288,7 +302,7 @@ enum SkinTextures {
 /// How far a drawing reaches past the control it is behind, in points: more than any recess or well.
 private let reach: CGFloat = 4
 
-/// The metal face of a button, set flush into the body.
+/// The metal face of a button: set flush into the body, or on top of the track it lies in.
 struct SkinFace<S: InsettableShape>: View {
     /// The skin's colors.
     let palette: NopeSkinPalette
@@ -299,29 +313,38 @@ struct SkinFace<S: InsettableShape>: View {
     /// Whether the button is selected: in the metal's color, else in the theme's button fill.
     let isSelected: Bool
 
+    /// Whether the button lies on top of a track: it meets the track with no gap around it.
+    let isOnTrack: Bool
+
     /// Creates a face.
     ///
     /// - Parameters:
     ///   - palette: The skin's colors.
     ///   - shape: The button's shape.
     ///   - isSelected: Whether the button is selected.
-    init(palette: NopeSkinPalette, shape: S, isSelected: Bool) {
+    ///   - isOnTrack: Whether the button lies on top of a track. Defaults to `false`: it is set into the body.
+    init(palette: NopeSkinPalette, shape: S, isSelected: Bool, isOnTrack: Bool = false) {
         self.palette = palette
         self.shape = shape
         self.isSelected = isSelected
+        self.isOnTrack = isOnTrack
     }
 
-    /// The face in its recess, past the button's own frame.
+    /// The face with its recess or its shadow, past the button's own frame.
     var body: some View {
-        let (palette, shape, isSelected) = (palette, shape, isSelected)
+        let (palette, shape, isSelected, isOnTrack) = (palette, shape, isSelected, isOnTrack)
         let grain = SkinTextures.image(palette.materials.metalGrain.texture)
         Canvas { context, size in
             let box = CGRect(origin: .zero, size: size).insetBy(dx: reach, dy: reach)
             let scale = context.environment.displayScale
             let materials = palette.materials
-            let gap = NopeSkinPixels.length(palette.recess.gap, scale: scale)
-            context.drawRecess(palette.recess, gap: shape.inset(by: -gap).path(in: box))
             let face = shape.path(in: box)
+            if isOnTrack {
+                context.drawShadow(palette.shadow, under: shape, in: box)
+            } else {
+                let gap = NopeSkinPixels.length(palette.recess.gap, scale: scale)
+                context.drawRecess(palette.recess, gap: shape.inset(by: -gap).path(in: box))
+            }
             context.fill(face, with: .color(NopeColor.swatch(isSelected ? palette.metal : palette.idle)))
             context.drawLight(isSelected ? materials.selectedLight : materials.idleLight, in: face, across: box)
             context.drawGrain(

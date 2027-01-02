@@ -84,6 +84,9 @@ extension NopeSkin {
                 darkText: NopeSkinRecess(
                     gap: 1, gapAmount: -0.44, shadeOffset: 0.7, shadeBlur: 0.6, shadeAmount: -0.333, lightOffset: 0.9,
                     lightAmount: 1)),
+            shadow: NopeSkinPair(
+                lightText: NopeSkinShadow(offset: 1.6, blur: 1.6, amount: -0.5),
+                darkText: NopeSkinShadow(offset: 1.6, blur: 1.6, amount: -0.25)),
             well: NopeSkinPair(
                 lightText: NopeSkinWell(
                     margin: 1.4, amount: -0.4, innerShade: -0.467, innerShadeOffset: 0.8, innerShadeBlur: 1, lightAmount: 0.122,

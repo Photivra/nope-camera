@@ -31,7 +31,7 @@ Where the plate ends there is a polished line and a dark gap, 0.67 points each (
 ## 3. The controls on the body
 
 - A button is a brushed-metal face in a recess of 1 point, with an even edge. Selected, it has the metal's color; otherwise the theme's button fill, brushed at half strength.
-- The lenses and the drive modes lie in a track. Only the selected one has a face.
+- The lenses and the drive modes lie in a track. Only the selected one has a face. It lies on top of the track: its edge meets the track with no gap, and a soft shadow shows under its lower edge (the maintainer's decision of 2027-01-02).
 - The shutter has a metal ring and a disc brushed in circles. The record disc stays flat red in the metal ring; recorded in the theme's color, it is metal.
 - A disabled control keeps the flat disabled colors.
 - Nothing follows the device's motion, and nothing is animated that wasn't before.

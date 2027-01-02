@@ -113,14 +113,19 @@ struct NopeControlAppearance: Equatable {
         /// Whether the face has the metal's color, else the theme's button fill.
         let isSelected: Bool
 
+        /// Whether the face lies on top of a track, with no gap around it, else it is set into the body.
+        let isOnTrack: Bool
+
         /// Creates a face.
         ///
         /// - Parameters:
         ///   - palette: The skin's colors.
         ///   - isSelected: Whether the face has the metal's color, else the theme's button fill.
-        init(palette: NopeSkinPalette, isSelected: Bool) {
+        ///   - isOnTrack: Whether the face lies on top of a track.
+        init(palette: NopeSkinPalette, isSelected: Bool, isOnTrack: Bool) {
             self.palette = palette
             self.isSelected = isSelected
+            self.isOnTrack = isOnTrack
         }
     }
 
@@ -165,7 +170,8 @@ struct NopeControlAppearance: Equatable {
         var appearance = NopeControlAppearance(
             fill: fill, label: isMetal ? engraving : label, secondaryLabel: isMetal ? engraving : secondaryLabel, outline: outline,
             outlineWidth: outlineWidth)
-        appearance.face = Face(palette: skin, isSelected: isMetal)
+        // A choice without a fill of its own is a word or a lens in a track (issue #449).
+        appearance.face = Face(palette: skin, isSelected: isMetal, isOnTrack: idleFill.isUnfilled)
         return appearance
     }
 
@@ -360,7 +366,7 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
     /// - Parameter content: The content.
     @ViewBuilder private func filled(_ content: Content) -> some View {
         if let face = appearance.face {
-            content.background { SkinFace(palette: face.palette, shape: shape, isSelected: face.isSelected) }
+            content.background { SkinFace(palette: face.palette, shape: shape, isSelected: face.isSelected, isOnTrack: face.isOnTrack) }
         } else {
             flat(content)
         }

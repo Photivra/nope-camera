@@ -71,12 +71,41 @@ struct SkinDrawingTests {
     @Test func aSelectedControlIsMetalWithAReadableLabel() {
         let palette = Self.palette(.blue)
         let selected = flat(selected: true).onSkin(palette, isSelected: true, idleFill: .none, isEnabled: true)
-        #expect(selected.face == .init(palette: palette, isSelected: true))
+        #expect(selected.face == .init(palette: palette, isSelected: true, isOnTrack: true))
         #expect(selected.label == NopeColor.swatch(palette.engraving))
         #expect(selected.secondaryLabel == NopeColor.swatch(palette.engraving))
         let filled = flat(prominence: .filled)
             .onSkin(palette, isSelected: false, idleFill: .control, prominence: .filled, isEnabled: true)
         #expect(filled.face?.isSelected == true)
+    }
+
+    /// A selected word or lens lies on top of its track; every other button is set into the body.
+    @Test func onlyAChoiceInATrackLiesOnTop() {
+        func isOnTrack(_ fill: NopeIdleFill) -> Bool? {
+            flat(selected: true, fill: fill).onSkin(Self.palette(), isSelected: true, idleFill: fill, isEnabled: true).face?.isOnTrack
+        }
+        #expect(isOnTrack(.none) == true)
+        #expect(isOnTrack(.group) == true)
+        #expect(isOnTrack(.control) == false)
+        #expect(isOnTrack(.tile) == false)
+    }
+
+    /// Above it a face on top of its track leaves the ground as it is, within the 2 of 255 steps that the
+    /// blur of the shadow under it may leave: no gap and no dark line. One set into the body has both.
+    @Test(arguments: [NopeTheme.standard, .white]) func aFaceOnTopOfItsTrackHasNoGapAboveIt(theme: NopeTheme) throws {
+        func pixels(isOnTrack: Bool) throws -> DrawnPixels {
+            try DrawnPixels(
+                of: SkinFace(palette: Self.palette(theme), shape: Rectangle(), isSelected: true, isOnTrack: isOnTrack)
+                    .frame(width: 20, height: 20).padding(6).background(Color.gray))
+        }
+        let ground = try DrawnPixels(of: Color.gray.frame(width: 32, height: 32))
+        // The rows above the face: 6 of 32 points.
+        let above = ground.bytes.count * 6 / 32
+        func largestChange(isOnTrack: Bool) throws -> Int {
+            try zip(pixels(isOnTrack: isOnTrack).bytes.prefix(above), ground.bytes).map { abs(Int($0) - Int($1)) }.max() ?? 0
+        }
+        #expect(try largestChange(isOnTrack: true) <= 2)
+        #expect(try largestChange(isOnTrack: false) > 20)
     }
 
     @Test(arguments: [NopeIdleFill.control, .tile])

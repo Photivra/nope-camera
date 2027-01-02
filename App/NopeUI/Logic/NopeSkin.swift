@@ -140,7 +140,7 @@ struct NopeSkinMetal: Equatable, Sendable {
     }
 }
 
-/// The recess every control is set into: a gap around its face, shade on the upper lip and light
+/// The recess a control is set into, but not one on top of its track (``NopeSkinShadow``): a gap around its face, shade on the upper lip and light
 /// on the lower one. Lengths are in points, amounts as in ``NopeSkinShade``.
 struct NopeSkinRecess: Equatable, Sendable {
     /// The gap's width.
@@ -185,6 +185,32 @@ struct NopeSkinRecess: Equatable, Sendable {
         self.shadeAmount = shadeAmount
         self.lightOffset = lightOffset
         self.lightAmount = lightAmount
+    }
+}
+
+/// The soft shade under a face that lies on top of its track, such as the selected lens. Lengths are
+/// in points, the amount as in ``NopeSkinShade``.
+struct NopeSkinShadow: Equatable, Sendable {
+    /// How far down the shade is moved. It is smaller than the face by half of that on every side, so it
+    /// shows under the lower edge and hardly beside the face: a shade all around looks like a gap.
+    let offset: Double
+
+    /// How soft it is.
+    let blur: Double
+
+    /// The shade.
+    let amount: Double
+
+    /// Creates a shadow.
+    ///
+    /// - Parameters:
+    ///   - offset: How far down the shade is moved.
+    ///   - blur: How soft it is.
+    ///   - amount: The shade.
+    init(offset: Double, blur: Double, amount: Double) {
+        self.offset = offset
+        self.blur = blur
+        self.amount = amount
     }
 }
 
@@ -352,6 +378,9 @@ struct NopeSkinMaterials: Equatable, Sendable {
     /// The recess around a control.
     var recess: NopeSkinPair<NopeSkinRecess>
 
+    /// The shade under a face that lies on top of its track.
+    var shadow: NopeSkinPair<NopeSkinShadow>
+
     /// The well of a group of options.
     var well: NopeSkinPair<NopeSkinWell>
 
@@ -384,6 +413,7 @@ struct NopeSkinMaterials: Equatable, Sendable {
     ///   - selectedEdgeMetal: How much of a selected face's edge is the metal's own color.
     ///   - idleEdgeText: How much of an unselected face's edge is the text color.
     ///   - recess: The recess around a control.
+    ///   - shadow: The shade under a face that lies on top of its track.
     ///   - well: The well of a group of options.
     ///   - edge: The plate's edge.
     ///   - mark: The app's name in the plate, or `nil` for a skin without it.
@@ -393,7 +423,8 @@ struct NopeSkinMaterials: Equatable, Sendable {
         selectedLight: [NopeSkinShade], idleGrainShare: Double, idleLight: [NopeSkinShade], discTexture: NopeSkinTexture,
         discLight: [NopeSkinShade], discLightStart: Double, faceEdge: Double, selectedEdgeOpacity: Double,
         selectedEdgeMetal: NopeSkinPair<Double>, idleEdgeText: Double, recess: NopeSkinPair<NopeSkinRecess>,
-        well: NopeSkinPair<NopeSkinWell>, edge: NopeSkinPair<NopeSkinEdge>, mark: NopeSkinPair<NopeSkinMark>?
+        shadow: NopeSkinPair<NopeSkinShadow>, well: NopeSkinPair<NopeSkinWell>, edge: NopeSkinPair<NopeSkinEdge>,
+        mark: NopeSkinPair<NopeSkinMark>?
     ) {
         self.standardBody = standardBody
         self.plate = plate
@@ -415,6 +446,7 @@ struct NopeSkinMaterials: Equatable, Sendable {
         self.selectedEdgeMetal = selectedEdgeMetal
         self.idleEdgeText = idleEdgeText
         self.recess = recess
+        self.shadow = shadow
         self.well = well
         self.edge = edge
         self.mark = mark
@@ -618,6 +650,9 @@ struct NopeSkinPalette: Equatable, Sendable {
 
     /// What a control is set into in this theme.
     var recess: NopeSkinRecess { materials.recess.value(isTextLight: isTextLight) }
+
+    /// The shade under a face that lies on top of its track in this theme.
+    var shadow: NopeSkinShadow { materials.shadow.value(isTextLight: isTextLight) }
 
     /// The well of a group of options in this theme.
     var well: NopeSkinWell { materials.well.value(isTextLight: isTextLight) }
