@@ -9074,9 +9074,9 @@ too, not on a device. On an iPhone, in Video with a 16:9 format:
    rate and the time left is under them; held sideways it is at the picture's lower edge as held, under
    the manual readouts, and stops before the lens row. Each has its backing and reads over a bright scene and a dark one.
    With open gate, upright, the picture is above the lens row with as much black to the lens buttons as above the format, and the format is above it where the space
-   holds it with 8 points free; held sideways the picture is centered in the empty space, and so is a
-   photo's picture as far as the empty status line lets it move. Nothing changes place when a recording
-   starts or when the iPhone is turned during one.
+   holds it with 8 points free. Held sideways the picture, the lens buttons and the shutter stay where they
+   are upright, in Photo too (`testNothingMovesWhenTheIPhoneIsTurned`). Nothing changes place when a
+   recording starts or when the iPhone is turned during one.
 3. The lens row and, with Manual Controls on, the readouts lie on the picture's end, each control on its
    own backing, with the picture showing between them. The shutter, Last Photo and Q are never on the
    picture: their row is under it, about midway between the picture's end and the Home indicator, and

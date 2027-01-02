@@ -505,6 +505,45 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
+    /// Turning the iPhone moves neither the picture nor the shutter, the lens row's buttons or Last Photo:
+    /// in Photo, 16:9 and open gate video, and whichever way it was held at the start (the maintainer's
+    /// decision of 2027-01-02). A UI test, because only the running app is turned; the places themselves
+    /// are unit tested (`VideoPictureFrameTests`).
+    @MainActor
+    func testNothingMovesWhenTheIPhoneIsTurned() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPad's window turns for real")
+        try XCTSkipIf(isIPhoneDuoSimulator, "the iPhone Duo Simulator doesn't pass the turn to the app")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let cases: [(name: String, isVideo: Bool, arguments: [String])] = [
+            ("Photo", false, []), ("16:9", true, []), ("open gate", true, ["-NopeSimulatedOpenGate"]),
+        ]
+        for (name, isVideo, arguments) in cases {
+            for start in [UIDeviceOrientation.portrait, .landscapeLeft] {
+                let context = "\(name), started \(start == .portrait ? "upright" : "sideways")"
+                XCUIDevice.shared.orientation = start
+                let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+                let mode = app.buttons["cameraModeButton"]
+                XCTAssertTrue(mode.appears(timeout: 20), context)
+                if isVideo { mode.tap() }
+                let shutter = app.buttons[isVideo ? "Record" : "Take Photo"]
+                XCTAssertTrue(shutter.appears(timeout: 10), context)
+                settle()
+                let picture = app.otherElements["Viewfinder"].firstMatch
+                let places = [picture.frame, shutter.frame, mode.frame]
+                for turned in [UIDeviceOrientation.landscapeRight, .portrait, .landscapeLeft] {
+                    XCUIDevice.shared.orientation = turned
+                    settle()
+                    for (part, place) in zip([("the picture", picture), ("the shutter", shutter), ("the lens row", mode)], places) {
+                        let frame = part.1.frame
+                        XCTAssertEqual(frame.midX, place.midX, accuracy: 1, "\(part.0), \(context), \(turned.rawValue): \(place) to \(frame)")
+                        XCTAssertEqual(frame.midY, place.midY, accuracy: 1, "\(part.0), \(context), \(turned.rawValue): \(place) to \(frame)")
+                    }
+                }
+                app.terminate()
+            }
+        }
+    }
+
     /// Save To asks for drives only from its button, then lists the drive; with it chosen, the
     /// format line names it, before and while recording (issue #251). The rules are unit tested
     /// (`ExternalDriveTests`, `ExternalDriveTextTests`); this checks that the page, the camera and the
