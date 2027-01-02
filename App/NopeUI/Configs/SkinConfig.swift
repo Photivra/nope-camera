@@ -28,8 +28,8 @@ extension NopeSkin {
         .cameraBody,
         materials: NopeSkinMaterials(
             standardBody: NopeRGB(hex: 0x0B0B0B),
-            plate: NopeSkinGrain(.brushed, width: 512, strength: NopeSkinPair(lightText: 0.06, darkText: 0.08)),
-            grip: NopeSkinGrain(.leather, width: 256, strength: NopeSkinPair(lightText: 0.1, darkText: 0.1)),
+            plate: NopeSkinGrain(.brushed, width: 512, strength: NopeSkinPair(lightText: 0.046, darkText: 0.062)),
+            grip: NopeSkinGrain(.leather, width: 256, strength: NopeSkinPair(lightText: 0.078, darkText: 0.078)),
             plateRange: 0.07,
             plateTowardText: [
                 NopeSkinShade(0.14, 0), NopeSkinShade(0.36, 1), NopeSkinShade(0.6, 0), NopeSkinShade(0.78, 0),
@@ -57,7 +57,7 @@ extension NopeSkin {
                     ring: [NopeRGB(hex: 0xF4F6F8), NopeRGB(hex: 0x9AA0A9), NopeRGB(hex: 0xC9CED6)]),
             ],
             metalRange: NopeSkinPair(lightText: 0.19, darkText: 0.18),
-            metalGrain: NopeSkinGrain(.brushed, width: 300, strength: NopeSkinPair(lightText: 0.1, darkText: 0.09)),
+            metalGrain: NopeSkinGrain(.brushed, width: 300, strength: NopeSkinPair(lightText: 0.078, darkText: 0.07)),
             selectedLight: [
                 NopeSkinShade(0, 0), NopeSkinShade(0.34, 0.094), NopeSkinShade(0.58, 0), NopeSkinShade(0.78, -0.047),
                 NopeSkinShade(0.92, 0.055), NopeSkinShade(1, 0),
