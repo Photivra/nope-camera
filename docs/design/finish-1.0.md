@@ -208,10 +208,12 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   had 3. Worked out, not measured. They are never nearer than 8 points, as every control on the picture
   is from its edges, so a recording's red frame (4 points, inside the edge) has clear picture between
   itself and them: 8 points at 375 × 667, where they had 6.
-- **Held sideways, the sound meter and the format line are at the picture's lower edge as held** (the
-  maintainer's decision of 2026-12-29), in the bottom stack under the manual readouts, as with a 4:3
-  video, as far from that edge as the lens buttons are from the picture's end. The format and the pills
-  stay at the top. Upright, they stay under the format.
+- **Held sideways, the sound meter and the format line are at the picture's top as held, under the
+  format** (the maintainer's decision of 2027-01-02: "Move the sound meter row to top"), as they are
+  upright. It replaces the decision of 2026-12-29, which had them at the picture's lower edge as held,
+  in the bottom stack. The manual readouts alone have that edge now, as far from it as the lens buttons
+  are from the picture's end (`VideoPictureFrame.bottomStackLift`). A video in an exact 4:3, which
+  keeps the photo's picture area, still has the row at its lower edge. Not compiled or run yet.
 - **iPad and the column layout: beside the picture where there is room** (the maintainer's decision of
   2026-12-29). In Video, where the space above and under the picture holds the status and the format line
   with 8 points from the picture, the status is above the picture as one row (format, sound meter,

@@ -213,16 +213,17 @@ enum VideoPictureFrame {
         return min(max(even, least), max(reach, 0))
     }
 
-    /// How much further from the picture's edge than the overlay's own margin the sound meter's
-    /// row is, held sideways on a wide video, in points: so that it is as far from that edge as
-    /// the lens buttons are from the picture's end, and both keep the same room from the red
-    /// frame of a recording (the maintainer's decision of 2026-12-29).
+    /// How much further from the picture's edge than the overlay's own margin the bottom stack,
+    /// with the manual readouts lowest, is held sideways on a wide video, in points: so that it is
+    /// as far from that edge as the lens buttons are from the picture's end, and both keep the same
+    /// room from the red frame of a recording (the maintainer's decision of 2026-12-29, made for
+    /// the sound meter's row, which was the stack's lowest until 2027-01-02).
     ///
     /// - Parameters:
     ///   - lensButtonGap: The lens buttons' distance from the picture's end, in points.
-    ///   - overlayMargin: The margin the row already has from the picture's edge, in points.
-    /// - Returns: The lift; zero where the row's own margin is as much or more.
-    static func meterRowLift(lensButtonGap: CGFloat, overlayMargin: CGFloat) -> CGFloat {
+    ///   - overlayMargin: The margin the stack already has from the picture's edge, in points.
+    /// - Returns: The lift; zero where the stack's own margin is as much or more.
+    static func bottomStackLift(lensButtonGap: CGFloat, overlayMargin: CGFloat) -> CGFloat {
         max(lensButtonGap - overlayMargin, 0)
     }
 
