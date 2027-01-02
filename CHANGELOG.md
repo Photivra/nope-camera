@@ -297,6 +297,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Dependencies: swift-crypto 5.4.0 (was 4.5.2) and swift-certificates 1.23.1 (was 1.21.1), the versions that fix five published advisories, with c2pa-swift-offline 1.0.2, which uses the same versions. swift-asn1 stays at 1.7.4 (#409).
 
 ### Fixed
+- With only JPEG chosen and every optional detail off, a lens without RAW saved no photo (in development for 1.3.0; measured on an iPad, 9th generation, iPadOS 27.3.1, where both cameras' JPEGs were refused). A HEIF or JPEG the camera made that holds an entry the switches leave out now gets its metadata written again, around the unchanged picture, and is checked once more; it is saved only when that copy passes. Not yet run on a device.
 - In an iPad window whose buttons covered the start of the format line, the line now starts beside them, with Video's sound meter. Where they don't cover it, and in full screen, nothing changes.
 - With the controls hidden, a warning or a banner in the same place also starts beside the window's buttons.
 - At the accessibility text sizes the first line of the camera's list starts beside the window's buttons too, and stays there while the list scrolls. The messages that weren't shown took 24 points above the picture there; they take none again.

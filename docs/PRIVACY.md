@@ -122,6 +122,13 @@ for any user-facing claim comes from
   a file with complete protection can't be written while the device is locked, so a pair taken
   with the Lock Screen camera, or still saving after the screen locked, would be split into two
   photos, and a JPEG couldn't be saved. It exists only for the moment the save takes.
+- **The camera's own HEIF or JPEG:** on a lens without RAW the system writes the file. If the
+  read-back finds an entry in it that the switches leave out, its metadata is written again from
+  the allowlist around the unchanged picture, and that copy is read back. It is saved only when it
+  passes and its picture is the camera's, byte for byte; otherwise the photo isn't saved
+  (`PhotoSaver.cleaned`). Such a copy never holds a location, also with Location on,
+  and lacks the two version numbers `ExifVersion` and `FlashpixVersion`, which the system's copy
+  leaves out.
 - **Signing:** every file is signed with Content Credentials when the signature switch is on
   (off by default, issue #80), and the screen says "Saved and signed." With it off, the screen
   says "Saved. Not signed: signing is off in Settings." If signing fails, the photo is saved
