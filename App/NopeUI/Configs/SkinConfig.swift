@@ -22,14 +22,14 @@ extension NopeSkin {
     /// The flat screen: no materials.
     static let flat = NopeSkin(.flat, materials: nil)
 
-    /// Camera Body Look: brushed metal around the picture, crinkle paint under the main controls,
+    /// Camera Body Look: brushed metal around the picture, pebbled leather under the main controls,
     /// and metal buttons set flush into it.
     static let cameraBody = NopeSkin(
         .cameraBody,
         materials: NopeSkinMaterials(
             standardBody: NopeRGB(hex: 0x0B0B0B),
             plate: NopeSkinGrain(.brushed, width: 512, strength: NopeSkinPair(lightText: 0.06, darkText: 0.08)),
-            grip: NopeSkinGrain(.crinkle, width: 256, strength: NopeSkinPair(lightText: 0.13, darkText: 0.13)),
+            grip: NopeSkinGrain(.leather, width: 256, strength: NopeSkinPair(lightText: 0.13, darkText: 0.13)),
             plateRange: 0.07,
             plateTowardText: [
                 NopeSkinShade(0.14, 0), NopeSkinShade(0.36, 1), NopeSkinShade(0.6, 0), NopeSkinShade(0.78, 0),

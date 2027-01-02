@@ -53,12 +53,49 @@ class Drawing(unittest.TestCase):
         self.assertEqual(textures.amounts(rows, textures.METAL_LIMIT)[0][3], 248)
 
     def test_each_texture_has_its_size_in_points_at_three_pixels(self):
-        sizes = {"SkinBrushed": (512, 128), "SkinCrinkle": (256, 256), "SkinSpun": (80, 80)}
+        sizes = {"SkinBrushed": (512, 128), "SkinLeather": (256, 256), "SkinSpun": (80, 80)}
         self.assertEqual(set(sizes), set(textures.TEXTURES))
         for name, (width, height) in sizes.items():
             data = (pathlib.Path(textures.CATALOG) / f"{name}.imageset" / f"{name}.png").read_bytes()
             rows = textures.read(data)
             self.assertEqual((len(rows[0]), len(rows)), (width * textures.SCALE, height * textures.SCALE), name)
+
+    def test_the_shorter_way_crosses_the_edge(self):
+        self.assertEqual([textures.shorter(offset, 12) for offset in (1, 11, -11)], [1, -1, 1])
+
+    def test_a_place_between_two_pebbles_is_on_the_crease(self):
+        middles = [((column + 0.5) * 10, (row + 0.5) * 10) for row in range(5) for column in range(5)]
+        borders = textures.pebble_borders(middles, 50, 5)
+        self.assertEqual({len(around) for around in borders}, {24})
+        # Found from any pebble, here the farthest one.
+        pebble, middle = textures.crease_distance(5, 5, 12, middles, borders, 50)
+        _, edge = textures.crease_distance(9.9, 5, 0, middles, borders, 50)
+        self.assertEqual(pebble, 0)
+        self.assertLess(edge, 0.5)
+        self.assertGreater(middle, 3)
+        self.assertLess(middle, 5)
+
+    def test_pebbles_are_evened_out_and_stay_on_the_surface(self):
+        middles = textures.pebble_middles(5, 90, 6)
+        self.assertEqual(middles, textures.pebble_middles(5, 90, 6))
+        self.assertEqual(len(middles), 36)
+        self.assertTrue(all(0 <= x < 90 and 0 <= y < 90 for x, y in middles))
+        nearest = [min(around, key=lambda each: each[3])[3] for around in textures.pebble_borders(middles, 90, 6)]
+        self.assertGreater(min(nearest), 2)
+
+    def test_leather_has_light_pebbles_and_dark_creases_and_repeats_without_a_seam(self):
+        rows = textures.leather(size=120, cells=6)
+        flat = [value for row in rows for value in row]
+        self.assertEqual(min(flat), -248)
+        self.assertGreater(max(flat), 120)
+        self.assertGreater(sum(value > 0 for value in flat), len(flat) / 3)
+
+        def change(one, other):
+            return sum(abs(a - b) for a, b in zip(one, other)) / len(one)
+
+        for lines in (rows, textures.turned(rows)):
+            inside = [change(one, other) for one, other in zip(lines, lines[1:])]
+            self.assertLessEqual(change(lines[-1], lines[0]), max(inside))
 
     def test_the_rings_are_the_same_on_both_sides(self):
         rows = textures.spun()
