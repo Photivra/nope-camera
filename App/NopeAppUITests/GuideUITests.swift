@@ -31,7 +31,7 @@ extension NopeAppUITests {
     static let lastPage = 8
 
     /// The last page's text (string 211).
-    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings."
+    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and turns the camera's metal body on or off. Everything else is in Settings."
 
     /// The index of Hide the Controls in ``guideTitles`` (issue #174): page 5.
     static let hideControlsPage = 4
@@ -472,7 +472,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Quick Start"].exists, "the guide's title isn't Quick Start")
         moveToGuidePage(app, Self.lastPage)
         let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
-        let text = app.staticTexts[Self.lastPageText]
+        // By its label: XCTest looks up an identifier of at most 128 characters.
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.lastPageText)).firstMatch
         XCTAssertTrue(text.exists, "the last page's text isn't string 211")
         let openHelp = app.buttons["guide.link"]
         XCTAssertTrue(openHelp.label.hasPrefix("Open Help"), openHelp.label)

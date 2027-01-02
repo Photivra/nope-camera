@@ -2700,6 +2700,7 @@ used); the device `iPhone`, `iPad`, `both` or
 <!-- audit-coverage:start -->
 | Screen | State | Text size | Layout | Appearance | Device | Checks | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Appearance | Camera Body Look on | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testCameraBodyLookIsTurnedOffInAppearance` |
 | Appearance | after choosing each theme in turn | default | left to right | Gray | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceTileOpensTheSheetAndEveryThemeCanBeChosen` |
 | Appearance | Custom picked after Green with the sheet open, scrolled to the color rows | default | left to right | Custom | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowACustomColorPickedInTheSheet` |
 | Appearance | Standard chosen after Green with the sheet open, scrolled to the color rows | default | left to right | dark | both | all but Dynamic Type (test choice) | `NopeAppUITests/testAppearanceColorRowsFollowAThemeChosenInTheSheet` |
@@ -2744,6 +2745,14 @@ used); the device `iPhone`, `iPad`, `both` or
 | Button Gallery | top | default | right to left | dark | both | contrast only | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | top | largest | left to right | dark | both | all but contrast (contrast-only audit follows) | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
 | Button Gallery | top | largest | left to right | dark | both | contrast only | `NopeAppUITests/testButtonTypesPassAccessibilityAudits` |
+| Camera | Camera Body Look, held sideways | default | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookSideways` |
+| Camera | Camera Body Look, Video | default | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookInVideo` |
+| Camera | Camera Body Look | largest | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookAtTheLargestTextSize` |
+| Camera | Camera Body Look | default | left to right | Blue | both | all | `NopeAppUITests/testCameraBodyLookInAColor` |
+| Camera | Camera Body Look | default | left to right | Dark Purple | both | all | `NopeAppUITests/testCameraBodyLookInADarkColor` |
+| Camera | Camera Body Look | default | left to right | White | both | all | `NopeAppUITests/testCameraBodyLookInWhite` |
+| Camera | Camera Body Look | default | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookInStandard` |
+| Camera | Camera Body Look off | default | left to right | dark | both | all | `NopeAppUITests/testCameraBodyLookIsTurnedOffInAppearance` |
 | Camera | after a photo | default | left to right | dark | iPhone | all | `NopeAppUITests/testStackedLayoutRowOrder` |
 | Camera | after a photo, not signed (signing off) | default | left to right | dark | both | all | `NopeAppUITests/testNotSignedOnlyWhenSigningFailed` |
 | Camera | after a photo, saved, Last Photo shown | default | left to right | dark | both | all | `NopeAppUITests/testOpenPhotosBeforeTheFirstPhoto` |
@@ -6020,6 +6029,22 @@ One committed test starts that audit on an open iPhone Duo: `testManualDialForEa
 dial. It fails there with "Audit failed to complete in time" when it comes to White Balance, and passes
 elsewhere. `testWhiteBalanceIsMeasuredFromAGrayCard` and `testManualControlsNightMode` also audit with this dial
 open and finished there (2027-01-01). The check stays in the test.
+
+##### The camera list's place at the largest text size
+
+The contrast check also doesn't finish at one place of the camera's list at the largest text size, found in
+`testLightMeterAtTheLargestTextSize` (iPhone 18 Pro Simulator, iOS 27.2, 2027-01-01). With the name "Aperture"
+85 to 86 points below the top of the screen it ran into the 15 seconds, with Camera Body Look (at 85.0 and 85.3)
+and without it (at 86.0), so the look isn't the cause; without the look it was watched for 2 minutes 45 seconds
+and hadn't ended. At the other places tried, from 101 points to above the screen, it took 0.30 to 0.45 seconds
+either way, and at the top of the list 0.26 to 0.38 seconds. Why it doesn't finish at that place isn't known.
+
+`auditScrollingScreen(_:)` scrolls until the shutter stops moving, but at that text size the shutter is pinned and
+never moves, so the test was left in the middle of the list, at a place that differed by some points between runs.
+It now scrolls until the list itself stops moving, and the audit, with the same checks and time limit, runs at the
+top. The other callers of `auditScrollingScreen(_:)` are unchanged.
+
+##### After an audit that timed out
 
 XCTest gives up after 15 seconds, but the audit itself goes on in the Simulator's `testmanagerd`: a sample
 showed it counting the colors of a picture (`AXAuditContrastDetectionManager`). After several such audits that

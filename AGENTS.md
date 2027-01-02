@@ -237,6 +237,8 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     themes are the exception: they set the background and the text color of the app's own
     screens through the design tokens. What iOS draws (menus, alerts, the share sheet, the
     keyboard) keeps the system's look.
+    The camera body look is a second exception: on the camera screen only, it draws texture,
+    metal and inset edges on the app's own backgrounds and button styles.
 - **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
   machine-learning model. App code doesn't import or link Core ML, Vision, Natural Language,
   Speech, Sound Analysis, Create ML or Foundation Models. Changing this needs the maintainer's

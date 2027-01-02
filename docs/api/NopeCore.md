@@ -586,7 +586,8 @@ case withSettings
 
 Kept as the package's settings are: saved in presets and applied with them, returned to its
 default by Factory Defaults, and part of the copy the Lock Screen camera gets. A preset
-saved before the setting existed returns it to its default when applied.
+saved before the setting existed returns it to its default when applied, or leaves it as it is
+with ``SettingsPresets/olderPresetsKeep(_:)``.
 
 Keep these values small: Apple allows the Lock Screen camera's whole copy 4 KB
 (``NopeSettingsSnapshot/appContextLimit``), and a copy that is larger isn't sent.
@@ -49989,6 +49990,21 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 The stored values of the app's own settings (``AppSetting``), by key, in their stored form.
 Read and changed through ``value(of:)``, ``setValue(_:of:)`` and ``resetValue(of:)``.
 
+## `NopeSettings/appValues(withKeys:missingFrom:)`
+
+internal, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+@MainActor func appValues(withKeys keys: some Sequence<String>, missingFrom snapshot: NopeSettingsSnapshot) -> [String : Data]
+```
+
+The stored values of some of the app's own settings that a snapshot doesn't hold.
+
+- Parameters:
+  - keys: The settings' keys.
+  - snapshot: The snapshot. One that can't be read holds none.
+- Returns: The values, by key, without the settings that have none stored.
+
 ## `NopeSettings/appearance`
 
 public, declared in `Sources/NopeCore/NopeSettings.swift`
@@ -52310,6 +52326,18 @@ internal, declared in `Sources/NopeCore/NopeSettings.swift`
 Writes the look (``appearance`` and ``customColors``) to the store even where it is still
 the default, so a preset saved now holds it: a preset without it is one from before 1.1.0,
 which leaves the look as it is (``SettingsPresets``).
+
+## `NopeSettings/storeMissingAppValues(_:)`
+
+internal, declared in `Sources/NopeCore/AppSetting.swift`
+
+```swift
+@MainActor func storeMissingAppValues(_ values: [String : Data])
+```
+
+Writes values of the app's own settings that have none stored.
+
+- Parameter values: The values in their stored form, by key.
 
 ## `NopeSettings/storeRememberedDrive(_:changedFrom:)`
 
@@ -69342,6 +69370,9 @@ presets and applied with them, also through an assistant. A preset saved before 
 holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
 two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
 
+The app's own settings (``AppSetting``) are applied as their scope says. One the app named
+with ``olderPresetsKeep(_:)`` stays as it is when the preset was saved before it existed.
+
 The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
 and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
 are; Factory Defaults returns every overlay to the app's place (issue #259).
@@ -69489,6 +69520,29 @@ public, declared in `Sources/NopeCore/SettingsPresets.swift`
 The longest name a preset may have, in characters: the app's
 ``DriveOptions/maximumPresetNameLength``, from the settings' configuration (decision 211,
 item A17).
+
+## `SettingsPresets/olderPresetsKeep(_:)`
+
+public, declared in `Sources/NopeCore/SettingsPresets.swift`
+
+```swift
+@MainActor func olderPresetsKeep<Value>(_ setting: AppSetting<Value>) where Value : Decodable, Value : Encodable, Value : Sendable
+```
+
+Says that a preset saved before one of the app's own settings existed leaves that setting as
+it is, as an older preset leaves the look. Without this it returns the setting to its default.
+
+Call it once for each such setting, right after creating the presets and before one is saved
+or applied: a preset saved from then on holds the setting even while it is at its default, so
+applying it brings the default back. Factory Defaults still returns the setting to its default.
+
+```swift
+let presets = SettingsPresets(settings: settings)
+presets.olderPresetsKeep(.finish)
+```
+
+- Parameter setting: The setting. One kept on its own (``AppSettingScope/onItsOwn``) is in no
+  preset, so nothing changes for it.
 
 ## `SettingsPresets/preset(withID:)`
 

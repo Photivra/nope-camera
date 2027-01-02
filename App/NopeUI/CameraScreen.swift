@@ -55,6 +55,9 @@ public struct CameraScreen<Viewfinder: View>: View {
     /// #177).
     @State private var heldTextSize: DynamicTypeSize?
 
+    /// Whether Increase Contrast is on, which draws the flat screen whatever the skin.
+    @Environment(\.colorSchemeContrast) private var contrast
+
     /// The window's text size.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -217,6 +220,12 @@ public struct CameraScreen<Viewfinder: View>: View {
                 .accessibilityHidden(true)
             }
         }
+        // The camera's body, where a skin is chosen (issue #449): behind the picture and the controls.
+        .backgroundPreferenceValue(ViewfinderFrame.self) { picture in
+            if let skin { SkinBody(palette: skin, picture: picture) }
+        }
+        .environment(\.cameraSkin, skin)
+        .environment(\.showsSkinMark, settings.value(of: .showsSkinMark))
         // Before the background, which stays while the window lies on its side for a sheet.
         .modifier(HidesCameraInSidewaysWindow())
         // Black in every state, without waiting for the window's dark style, so the first frame
@@ -352,6 +361,13 @@ public struct CameraScreen<Viewfinder: View>: View {
     private var bars: SystemBarsRule.Bars {
         SystemBarsRule.bars(
             on: SystemBarsRule.screen(for: model.state), isCleanView: model.isCleanView, isNightMode: settings.isNightModeOn)
+    }
+
+    /// The skin the screen is drawn with in the theme drawn now, or `nil` while it is flat.
+    private var skin: NopeSkinPalette? {
+        NopeSkinState.palette(
+            of: settings.value(of: .skin), theme: NopeTheme.resolved(chosen: settings.theme, isNightMode: settings.isNightModeOn),
+            isNightMode: settings.isNightModeOn, increaseContrast: contrast == .increased)
     }
 
     /// Whether the viewfinder is drawn in night mode's red, through the app's red table: night mode

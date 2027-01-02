@@ -219,6 +219,7 @@
 			membershipExceptions = (
 				Brand.xcconfig,
 				README.md,
+				SkinConfig.swift,
 			);
 			target = A10000000000000000000401 /* NopeApp */;
 		};
@@ -227,6 +228,7 @@
 			membershipExceptions = (
 				Brand.xcconfig,
 				README.md,
+				SkinConfig.swift,
 			);
 			target = A10000000000000000000403 /* NopeCaptureExtension */;
 		};
@@ -235,6 +237,7 @@
 			membershipExceptions = (
 				Brand.xcconfig,
 				README.md,
+				SkinConfig.swift,
 			);
 			target = A10000000000000000000404 /* NopeControls */;
 		};
@@ -243,6 +246,7 @@
 			membershipExceptions = (
 				Brand.xcconfig,
 				README.md,
+				SkinConfig.swift,
 			);
 			target = E10000000000000000000402 /* NopeAppUnitTests */;
 		};

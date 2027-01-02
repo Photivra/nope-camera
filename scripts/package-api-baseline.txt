@@ -5925,6 +5925,7 @@ NopeCore	SettingsPresets/init(settings:pictureStyles:)	@MainActor init(settings:
 NopeCore	SettingsPresets/isApplying	@MainActor var isApplying: Bool { get set }
 NopeCore	SettingsPresets/lastResult	@MainActor var lastResult: PresetApplyResult? { get set }
 NopeCore	SettingsPresets/maximumNameLength	@MainActor var maximumNameLength: Int { get }
+NopeCore	SettingsPresets/olderPresetsKeep(_:)	@MainActor func olderPresetsKeep<Value>(_ setting: AppSetting<Value>) where Value : Decodable, Value : Encodable, Value : Sendable
 NopeCore	SettingsPresets/preset(withID:)	@MainActor func preset(withID id: UUID) -> SettingsPreset?
 NopeCore	SettingsPresets/problem(withName:renaming:)	@MainActor func problem(withName name: String, renaming id: UUID? = nil) -> PresetNameProblem?
 NopeCore	SettingsPresets/reload()	@discardableResult @MainActor func reload() -> Bool

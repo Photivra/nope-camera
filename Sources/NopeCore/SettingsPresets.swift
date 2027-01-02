@@ -290,6 +290,10 @@ public final class SettingsPresets {
     /// without them.
     private let pictureStyles: PictureStyles?
 
+    /// The app's own settings that a preset saved before them leaves as they are
+    /// (``olderPresetsKeep(_:)``): each key, with the default's stored form.
+    private var appSettingsOlderPresetsKeep: [String: Data] = [:]
+
     /// Loads the saved presets from the settings' store.
     ///
     /// - Parameters:
@@ -299,6 +303,25 @@ public final class SettingsPresets {
         self.settings = settings
         self.pictureStyles = pictureStyles
         saved = Self.usablePresets(in: settings)
+    }
+
+    /// Says that a preset saved before one of the app's own settings existed leaves that setting as
+    /// it is, as an older preset leaves the look. Without this it returns the setting to its default.
+    ///
+    /// Call it once for each such setting, right after creating the presets and before one is saved
+    /// or applied: a preset saved from then on holds the setting even while it is at its default, so
+    /// applying it brings the default back. Factory Defaults still returns the setting to its default.
+    ///
+    /// ```swift
+    /// let presets = SettingsPresets(settings: settings)
+    /// presets.olderPresetsKeep(.finish)
+    /// ```
+    ///
+    /// - Parameter setting: The setting. One kept on its own (``AppSettingScope/onItsOwn``) is in no
+    ///   preset, so nothing changes for it.
+    public func olderPresetsKeep<Value>(_ setting: AppSetting<Value>) {
+        guard setting.scope == .withSettings else { return }
+        appSettingsOlderPresetsKeep[setting.key] = setting.encoded(setting.defaultValue)
     }
 
     /// Reads the saved presets from the store again, for an app whose store changed without this
@@ -384,6 +407,8 @@ public final class SettingsPresets {
         // The look is written even while it is the default, so this preset holds it and isn't
         // taken for one from before 1.1.0 (docs/design/release-1.1.md, 13.5).
         settings.storeLook()
+        // The same for the app's own settings that older presets leave as they are.
+        settings.storeMissingAppValues(appSettingsOlderPresetsKeep)
         // The camera's Timer and Burst choices, which the app stores as they change, are stored
         // now too, so the preset holds the camera's own, with the delay even at its default
         // (issue #265).
@@ -445,6 +470,9 @@ public final class SettingsPresets {
     /// presets and applied with them, also through an assistant. A preset saved before 1.1.0
     /// holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
     /// two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+    ///
+    /// The app's own settings (``AppSetting``) are applied as their scope says. One the app named
+    /// with ``olderPresetsKeep(_:)`` stays as it is when the preset was saved before it existed.
     ///
     /// The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
     /// and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
@@ -509,12 +537,15 @@ public final class SettingsPresets {
         let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
         let keepsOverlayPlaces = choice != .factoryDefaults && !NopeSettings.holdsOverlayPlaces(preset.settings)
         let keepsVideo = choice != .factoryDefaults && !NopeSettings.holdsVideo(preset.settings)
+        let keptAppValues =
+            choice == .factoryDefaults
+            ? [:] : settings.appValues(withKeys: appSettingsOlderPresetsKeep.keys, missingFrom: preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
                 keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
                 keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces,
-                keepsVideo: keepsVideo)
+                keepsVideo: keepsVideo, keptAppValues: keptAppValues)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
@@ -600,13 +631,15 @@ public final class SettingsPresets {
     ///     before 1.2.0 (issue #259). Undo always returns the places it held.
     ///   - keepsVideo: Whether the video choices, the mode and the modes offered stay as they are:
     ///     for a preset from before 1.3.0.
+    ///   - keptAppValues: The app's own settings that stay as they are, by key: those a preset from
+    ///     before them doesn't hold (``olderPresetsKeep(_:)``).
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
         keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false,
-        keepsOverlayPlaces: Bool = false, keepsVideo: Bool = false
+        keepsOverlayPlaces: Bool = false, keepsVideo: Bool = false, keptAppValues: [String: Data] = [:]
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
@@ -625,6 +658,7 @@ public final class SettingsPresets {
         let overlayPlaces = settings.overlays.places
         let video = (settings: settings.video, mode: settings.cameraMode, offer: settings.cameraModeOffer)
         guard settings.apply(preset.settings) else { return nil }
+        settings.storeMissingAppValues(keptAppValues)
         if keepsOverlayPlaces { settings.setOverlayPlaces(overlayPlaces) }
         if keepsVideo {
             settings.setVideo(video.settings)

@@ -300,6 +300,21 @@ struct ShutterStyle: ButtonStyle {
     /// Whether the record button has the theme's color now.
     private var recordsInThemeColor: Bool { NopeColor.recordsInThemeColor(choosesThemeColor) }
 
+    /// The skin of this part of the screen.
+    @ControlSkin private var bodySkin
+
+    /// The skin the shutter is drawn with: none while a photo can't be taken, which the flat disabled
+    /// color shows.
+    private var skin: NopeSkinPalette? { isEnabled ? bodySkin : nil }
+
+    /// The color of a word or symbol on the disc.
+    ///
+    /// - Parameter isOnMetal: Whether the disc is a skin's metal.
+    private func ink(isOnMetal: Bool) -> Color {
+        if isOnMetal, let skin { return NopeColor.swatch(skin.engraving) }
+        return isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel
+    }
+
     /// The pixels in a point.
     @Environment(\.displayScale) private var displayScale
 
@@ -336,8 +351,12 @@ struct ShutterStyle: ButtonStyle {
         configuration.label
             .overlay {
                 ZStack {
-                    Circle().strokeBorder(color, lineWidth: NopeSize.shutterRing)
-                    Circle().strokeBorder(NopeColor.hairline.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
+                    if let skin {
+                        SkinShutterRing(palette: skin)
+                    } else {
+                        Circle().strokeBorder(color, lineWidth: NopeSize.shutterRing)
+                        Circle().strokeBorder(NopeColor.hairline.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
+                    }
                     disc(isHeld: showsHeld && configuration.isPressed, color: isEnabled ? NopeColor.selectedFill : color)
                 }
             }
@@ -357,6 +376,23 @@ struct ShutterStyle: ButtonStyle {
         isEnabled ? NopeColor.label : NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
     }
 
+    /// The shutter's own disc: the skin's metal brushed in circles, or the color.
+    ///
+    /// - Parameter color: The flat disc's color.
+    @ViewBuilder private func plainDisc(color: Color) -> some View {
+        if let skin { SkinShutterDisc(palette: skin) } else { Circle().fill(color) }
+    }
+
+    /// A shape inside the ring: a face of the skin's metal, or the color.
+    ///
+    /// - Parameters:
+    ///   - shape: The shape.
+    ///   - color: The flat color.
+    ///   - isMetal: Whether a skin draws it in metal.
+    @ViewBuilder private func mark<S: InsettableShape>(_ shape: S, color: Color, isMetal: Bool) -> some View {
+        if isMetal, let skin { SkinFace(palette: skin, shape: shape, isSelected: true) } else { shape.fill(color) }
+    }
+
     /// The disc inside the ring, for the face.
     ///
     /// - Parameters:
@@ -366,44 +402,47 @@ struct ShutterStyle: ButtonStyle {
         switch face {
         case .photo:
             let side = isHeld ? NopeSize.shutterDiscHeld : NopeSize.shutterDisc
-            Circle().fill(color)
+            plainDisc(color: color)
                 .frame(width: side, height: side)
         case .timer(let seconds):
-            Circle().fill(color)
+            plainDisc(color: color)
                 .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
                 .overlay {
                     // The number is the delay in the person's numbering system.
                     Text(seconds, format: .number)
                         .font(NopeFont.q.monospacedDigit())
-                        .foregroundStyle(NopeColor.selectedLabel)
+                        .foregroundStyle(skin.map { NopeColor.swatch($0.engraving) } ?? NopeColor.selectedLabel)
                         .minimumScaleFactor(0.5)
                         .accessibilityHidden(true)
                 }
         case .stop:
-            RoundedRectangle(cornerRadius: NopeRadius.small / 2)
-                .fill(color)
+            mark(RoundedRectangle(cornerRadius: NopeRadius.small / 2), color: color, isMetal: true)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
         case .record(let isTimeLapse):
-            Circle().fill(isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color)
+            // Red stays flat; the theme's color is the metal's (issue #449).
+            mark(
+                Circle(), color: isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color,
+                isMetal: recordsInThemeColor)
                 .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
                 .overlay {
                     if isTimeLapse {
                         Image(systemName: "timelapse")
                             .font(NopeFont.q)
-                            .foregroundStyle(isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel)
+                            .foregroundStyle(ink(isOnMetal: recordsInThemeColor))
                             .accessibilityHidden(true)
                     } else if isNightMode || recordsInThemeColor {
                         // Without red of its own, a word tells the disc from the shutter's.
                         Text(verbatim: VideoText.rec)
                             .font(NopeFont.status)
-                            .foregroundStyle(isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel)
+                            .foregroundStyle(ink(isOnMetal: recordsInThemeColor))
                             .minimumScaleFactor(0.5)
                             .accessibilityHidden(true)
                     }
                 }
         case .stopRecording:
-            RoundedRectangle(cornerRadius: NopeRadius.small / 2)
-                .fill(isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color)
+            mark(
+                RoundedRectangle(cornerRadius: NopeRadius.small / 2),
+                color: isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color, isMetal: recordsInThemeColor)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
         case .savingRecording, .waitingToRecord:
             // In the text color, not the dimmed one: it is the sign that the app is still at work.

@@ -70,7 +70,9 @@ struct LockedCameraView: View {
                     // No copy yet (the app hasn't run since it was installed), or one that
                     // can't be read: the first-launch settings, every optional detail removed and
                     // signing off (issue #134).
-                    settings.applyLockScreenCopy(try? await OpenCameraIntent.appContext?.snapshot)
+                    let copy = try? await OpenCameraIntent.appContext?.snapshot
+                    settings.applyLockScreenCopy(copy)
+                    settings.keepsTheFlatScreen(ofAnEarlierCopy: copy)
                     hasSettings = true
                 }
         }

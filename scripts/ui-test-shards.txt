@@ -992,3 +992,11 @@
 2 6 ApprovedDuoTextFindingsTests/testOnlyTheWholeAssistantsTextOnAClosedDuoIsSetAside 2e 2e
 2 6 ApprovedDuoTextFindingsTests/testOnlyOneUnnamedFindingBesideWatchHapticsOnAnOpenDuoIsSetAside 2e 2e
 2 6 ApprovedDuoTextFindingsTests/testOnlyThePictureHeadingOnAClosedDuoIsSetAside 2e 2e
+1 1 NopeAppUITests/testCameraBodyLookInStandard 40e 45e
+2 2 NopeAppUITests/testCameraBodyLookInWhite 40e 45e
+3 3 NopeAppUITests/testCameraBodyLookInAColor 40e 45e
+4 4 NopeAppUITests/testCameraBodyLookInADarkColor 40e 45e
+5 5 NopeAppUITests/testCameraBodyLookIsTurnedOffInAppearance 40e 45e
+6 6 NopeAppUITests/testCameraBodyLookSideways 45e 45e
+7 7 NopeAppUITests/testCameraBodyLookInVideo 50e 50e
+8 5 NopeAppUITests/testCameraBodyLookAtTheLargestTextSize 50e 50e

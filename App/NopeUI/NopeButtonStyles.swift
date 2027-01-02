@@ -101,6 +101,29 @@ struct NopeControlAppearance: Equatable {
     /// The outline's width, in points: ``NopeSize/outline`` (1).
     let outlineWidth: CGFloat
 
+    /// The metal face a skin draws in place of the fill (``onSkin(_:isSelected:idleFill:isDestructive:prominence:isEnabled:)``),
+    /// or `nil` for the fill.
+    private(set) var face: Face?
+
+    /// A metal face of a skin.
+    struct Face: Equatable {
+        /// The skin's colors.
+        let palette: NopeSkinPalette
+
+        /// Whether the face has the metal's color, else the theme's button fill.
+        let isSelected: Bool
+
+        /// Creates a face.
+        ///
+        /// - Parameters:
+        ///   - palette: The skin's colors.
+        ///   - isSelected: Whether the face has the metal's color, else the theme's button fill.
+        init(palette: NopeSkinPalette, isSelected: Bool) {
+            self.palette = palette
+            self.isSelected = isSelected
+        }
+    }
+
     /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
     /// to get the one the design gives a state.
     ///
@@ -116,6 +139,34 @@ struct NopeControlAppearance: Equatable {
         self.secondaryLabel = secondaryLabel
         self.outline = outline
         self.outlineWidth = outlineWidth
+    }
+
+    /// This appearance on the camera's body: a metal face where the flat look has a button's fill, with
+    /// a label readable on it. A disabled control, a destructive one, and one without a fill of its own
+    /// stay as they are.
+    ///
+    /// - Parameters:
+    ///   - skin: The skin the control is drawn with, or `nil` for the flat look.
+    ///   - isSelected: Whether the control is selected or on.
+    ///   - idleFill: What the control is filled with when it isn't selected.
+    ///   - isDestructive: Whether the label is a destructive action.
+    ///   - prominence: How strongly the control is drawn when it isn't selected. A filled one has the
+    ///     metal's color.
+    ///   - isEnabled: Whether the control is drawn as enabled.
+    /// - Returns: The appearance.
+    func onSkin(
+        _ skin: NopeSkinPalette?, isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false,
+        prominence: NopeControlProminence = .standard, isEnabled: Bool
+    ) -> NopeControlAppearance {
+        guard let skin, isEnabled else { return self }
+        let isMetal = isSelected || prominence == .filled
+        guard isMetal || (!isDestructive && (idleFill == .control || idleFill == .tile)) else { return self }
+        let engraving = NopeColor.swatch(skin.engraving)
+        var appearance = NopeControlAppearance(
+            fill: fill, label: isMetal ? engraving : label, secondaryLabel: isMetal ? engraving : secondaryLabel, outline: outline,
+            outlineWidth: outlineWidth)
+        appearance.face = Face(palette: skin, isSelected: isMetal)
+        return appearance
     }
 
     /// The appearance of a control.
@@ -308,6 +359,17 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
     ///
     /// - Parameter content: The content.
     @ViewBuilder private func filled(_ content: Content) -> some View {
+        if let face = appearance.face {
+            content.background { SkinFace(palette: face.palette, shape: shape, isSelected: face.isSelected) }
+        } else {
+            flat(content)
+        }
+    }
+
+    /// The content with its flat fill behind it.
+    ///
+    /// - Parameter content: The content.
+    @ViewBuilder private func flat(_ content: Content) -> some View {
         switch appearance.fill {
         // A button that isn't selected follows Overlay Opacity where it lies on the picture itself
         // (issue #446); a selected or disabled one keeps its solid fill.
@@ -423,6 +485,9 @@ struct NopeIconButtonStyle: ButtonStyle {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -458,6 +523,8 @@ struct NopeIconButtonStyle: ButtonStyle {
             isSelected: isSelected, idleFill: idleFill, isDestructive: configuration.role == .destructive,
             prominence: prominence, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
+            .onSkin(skin, isSelected: isSelected, idleFill: idleFill, isDestructive: configuration.role == .destructive, prominence: prominence,
+                isEnabled: isDrawnEnabled)
         configuration.label
             .foregroundStyle(appearance.label)
             .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
@@ -532,6 +599,9 @@ struct NopeCapsuleStyle: ButtonStyle {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -579,6 +649,9 @@ struct NopeCapsuleStyle: ButtonStyle {
             isDestructive: role == .destructive || configuration.role == .destructive,
             prominence: prominence, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
+            .onSkin(
+                skin, isSelected: isSelected, idleFill: idleFill,
+                isDestructive: role == .destructive || configuration.role == .destructive, prominence: prominence, isEnabled: isDrawnEnabled)
         configuration.label
             .font(isCompact ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(appearance.label)
@@ -642,6 +715,9 @@ struct NopeTileStyle: ButtonStyle {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -662,6 +738,7 @@ struct NopeTileStyle: ButtonStyle {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isOn, idleFill: .tile, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
+            .onSkin(skin, isSelected: isOn, idleFill: .tile, isEnabled: isDrawnEnabled)
         let shape = RoundedRectangle(cornerRadius: NopeRadius.small)
         configuration.label
             .foregroundStyle(appearance.label)
@@ -789,6 +866,9 @@ struct NopePillLook<Content: View>: View {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the look.
     ///
     /// - Parameters:
@@ -808,6 +888,7 @@ struct NopePillLook<Content: View>: View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isEnabled: isDrawnEnabled,
             isNightMode: isNightMode, increaseContrast: contrast == .increased)
+            .onSkin(skin, isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isEnabled: isDrawnEnabled)
         label
             .labelStyle(NopePillLabelStyle())
             .font(NopeFont.pill)

@@ -488,7 +488,20 @@ extension NopeAppUITests {
         XCTAssertTrue(row.exists, "no meter row with a manual ISO")
         XCTAssertNotNil(waitForLabel(row, containing: [Self.scaleOver, Self.scaleUnder]))
         XCTAssertFalse(meterScale(app).exists, "the scale shows beside the list")
-        try auditScrollingScreen(app)
+        // At the top of the list, found by a row that scrolls: the shutter is pinned at this size and
+        // never moves, so watching it stops in the middle of the list, where the contrast check doesn't
+        // finish at one place (docs/TESTING.md, "The camera list's place at the largest text size").
+        let scrolling = app.staticTexts["Aperture"].firstMatch
+        var isAtTop = false, swipes = 0
+        while !isAtTop && swipes < 10 {
+            let before = scrolling.frame.minY
+            app.asHeld.swipeDown()
+            settle()
+            isAtTop = scrolling.frame.minY == before
+            swipes += 1
+        }
+        XCTAssertTrue(isAtTop, "the list still moves after \(swipes) swipes")
+        try auditScrollingScreen(app, watching: scrolling)
         openManualTools(app)
         let lightMeter = app.buttons["manualTools.lightMeter"]
         scrollUntilHittable(app, lightMeter)

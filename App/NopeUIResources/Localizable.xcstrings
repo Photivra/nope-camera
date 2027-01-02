@@ -2792,8 +2792,8 @@
       "comment" : "Page 6 of the Quick Start guide. Auto and Manual are the words the Manual Controls button shows on the camera, or the letters A and M where the row has no room for a word; use the same translations and keep the letters.",
       "extractionState" : "manual"
     },
-    "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings." : {
-      "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu.",
+    "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and turns the camera's metal body on or off. Everything else is in Settings." : {
+      "comment" : "Page 9, the last page, of the Quick Start guide. Q is the letter on the button, the same in every language; Quick Menu is the button's name; Appearance is the name of the Quick Menu's last tile, which opens the color themes: use the same translation; Settings is the app's settings screen. Describe Q only as a button that opens the menu. The metal body is Camera Body Look, a switch in Appearance. Approved by the maintainer, 2027-01-01 (issue #449).",
       "extractionState" : "manual"
     },
     "Tap Switch to Video, then press the shutter to record, and again to stop. The format at the top says what is recorded; tap it to change it. ProRes files are large; choose HEVC · Processed for small ones." : {
@@ -4639,6 +4639,10 @@
       "comment" : "Title when camera access was declined.",
       "extractionState" : "manual"
     },
+    "Camera Body Look" : {
+      "comment" : "Switch at the top of the Appearance sheet and its Voice Control name: the camera screen looks like a camera's body, with brushed metal and a texture. Approved by the maintainer, 2027-01-01.",
+      "extractionState" : "manual"
+    },
     "Cancel Timer" : {
       "comment" : "Button that stops the self-timer without taking a photo.",
       "extractionState" : "manual"
@@ -5135,6 +5139,10 @@
     },
     "In Q" : {
       "comment" : "Settings search: where a camera control is, for a control that is a tile in the Quick Menu, for example Flash. Q is the letter on the Quick Menu button beside the shutter: keep \"Q\" unchanged.",
+      "extractionState" : "manual"
+    },
+    "In Q, under Appearance" : {
+      "comment" : "Settings search: where a camera control is, for Camera Body Look, a switch in the Appearance sheet, which the last tile of the Quick Menu opens. Q is the letter on the Quick Menu button beside the shutter: keep \"Q\" unchanged. Appearance is the tile's name: use the same translation.",
       "extractionState" : "manual"
     },
     "In Settings" : {
@@ -6549,6 +6557,10 @@
       "comment" : "Explanation of the Storage Full warning on the camera: saving another photo would fail until the person frees storage.",
       "extractionState" : "manual"
     },
+    "The nope. mark etched into the metal, where there is room." : {
+      "comment" : "Explains the Show Logo switch in the Appearance sheet. nope. is the app's name: keep it unchanged, with its period. Approved by the maintainer, 2027-01-01.",
+      "extractionState" : "manual"
+    },
     "The sound clipped." : {
       "comment" : "VoiceOver announcement on the camera in Video, once, when the sound was too loud to record and the sound level meter starts to show Clipped. Clipped is the usual term in sound recording.",
       "extractionState" : "manual"
@@ -7669,6 +7681,10 @@
         }
       }
     },
+    "Show Logo" : {
+      "comment" : "Switch in the Appearance sheet and its Voice Control name, shown only while Camera Body Look is on: the app's wordmark is etched into the metal. Approved by the maintainer, 2027-01-01.",
+      "extractionState" : "manual"
+    },
     "One photo for each press." : {
       "comment" : "Shooting Modes page in Settings: what the Single mode does (issue #172).",
       "extractionState" : "manual"
@@ -8041,6 +8057,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "light meter, exposure meter, calibrate, calibration, match your meter, match, offset, adjust, compare, film"
+          }
+        }
+      }
+    },
+    "Search keywords: Camera Body Look" : {
+      "comment" : "Settings search keywords for the Camera Body Look switch in the Appearance sheet, separated by commas. Not shown on screen.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skin, metal, steel, brushed, texture, leather, retro, logo, theme, appearance"
           }
         }
       }
@@ -8475,6 +8502,10 @@
     },
     "With a LUT and Also Save Unmodified on, 4K records at up to 30 fps." : {
       "comment" : "Under Frame Rate on the Format page of the video settings, while faster rates are dimmed (issue #22): why. Also Save Unmodified is the switch's name. The device can't encode two 4K videos at once at a faster rate. Approved by the maintainer, 2026-12-31.",
+      "extractionState" : "manual"
+    },
+    "Brushed metal, a textured body and buttons set into it, in your theme's colors. It changes only how the camera screen looks." : {
+      "comment" : "Explains the Camera Body Look switch in the Appearance sheet. The theme is the color theme chosen below it. Approved by the maintainer, 2027-01-01.",
       "extractionState" : "manual"
     }
   },

@@ -8,8 +8,9 @@ import XCTest
 /// the button's hint is checked by `LensNoRAWHintTests` and on the manual accessibility pass.
 ///
 /// The simulated backend's telephoto (`slowSaving`) is a 5× lens without Bayer RAW. The item is
-/// measured from the screen with the lens selected, so the item is filled white and its text is
-/// black: the item's frame is the white fill, and the text is the dark ink inside it. Each launch
+/// measured from the screen with the lens selected, so the item is selected steel (Camera Body Look,
+/// issue #449) and its text is black: the item's frame is the steel, and the text is the dark ink
+/// inside it. A lens that isn't selected has no steel, so it can't be measured. Each launch
 /// also runs the accessibility audit, with the clipped-text check, in each orientation.
 extension NopeAppUITests {
     /// `NopeSize.minTarget`: the lens group's thickness may not pass it.
@@ -35,8 +36,11 @@ extension NopeAppUITests {
     /// What the screen shows of the selected item, in points from the top left of the button's
     /// frame.
     struct NoRAWItem {
-        /// The white fill: the item's visible frame.
+        /// The steel: the item's visible frame.
         var fill: CGRect
+
+        /// The median color of the steel between its edges, without the text.
+        var color: (red: Int, green: Int, blue: Int)
 
         /// The text's ink inside the fill.
         var ink: CGRect
@@ -69,8 +73,8 @@ extension NopeAppUITests {
         app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
-    /// Measures the selected lens item from a screenshot of its button: the white fill, the dark
-    /// text inside it (only between the fill's first and last white pixel of each pixel row, so a
+    /// Measures the selected lens item from a screenshot of its button: the steel, the dark
+    /// text inside it (only between the steel's first and last light pixel of each pixel row, so a
     /// rounded corner's background isn't taken for text), and the lines of text along `axis`.
     ///
     /// - Parameters:
@@ -102,26 +106,33 @@ extension NopeAppUITests {
             return true
         }
         guard drawn else { return nil }
-        func isWhite(_ x: Int, _ y: Int) -> Bool {
+        // As light as the darkest brushing of selected steel, `#D6D9DD` less 16%; the metal of a lens
+        // that isn't selected is a dark gray.
+        func isSteel(_ x: Int, _ y: Int) -> Bool {
             let offset = (y * width + x) * 4
-            return bytes[offset] > 235 && bytes[offset + 1] > 235 && bytes[offset + 2] > 235
+            return min(bytes[offset], bytes[offset + 1], bytes[offset + 2]) >= 179
         }
         func isInk(_ x: Int, _ y: Int) -> Bool {
             let offset = (y * width + x) * 4
             return max(bytes[offset], bytes[offset + 1], bytes[offset + 2]) < 110
         }
         var fill = CGRect.null, ink = CGRect.null
+        var steel: [UInt8] = []
         var inkAlong = [Bool](repeating: false, count: linesAlongX ? width : height)
         for y in 0..<height {
-            let whites = (0..<width).filter { isWhite($0, y) }
-            guard let first = whites.first, let last = whites.last else { continue }
+            let light = (0..<width).filter { isSteel($0, y) }
+            guard let first = light.first, let last = light.last else { continue }
             fill = fill.union(CGRect(x: first, y: y, width: last - first + 1, height: 1))
-            for x in first...last where isInk(x, y) {
+            for x in first...last {
+                guard isInk(x, y) else {
+                    steel += bytes[(y * width + x) * 4..<(y * width + x + 1) * 4]
+                    continue
+                }
                 ink = ink.union(CGRect(x: x, y: y, width: 1, height: 1))
                 inkAlong[linesAlongX ? x : y] = true
             }
         }
-        guard !fill.isNull, !ink.isNull else { return nil }
+        guard !fill.isNull, !ink.isNull, let color = MeasuredContrast.medianColor(ofRGBA: steel) else { return nil }
         // Lines: runs of ink separated by at least the line gap of empty pixels.
         let gap = Int((Self.noRAWLineGap * scale).rounded(.up))
         var lines = 0, empty = Int.max
@@ -136,7 +147,7 @@ extension NopeAppUITests {
         let points = { (rect: CGRect) in
             CGRect(x: rect.minX / scale, y: rect.minY / scale, width: rect.width / scale, height: rect.height / scale)
         }
-        return NoRAWItem(fill: points(fill), ink: points(ink), lines: lines)
+        return NoRAWItem(fill: points(fill), color: color, ink: points(ink), lines: lines)
     }
 
     /// The app's picture as it is held. On an iPhone Duo `XCUIApplication.screenshot()` gives the outer
@@ -180,7 +191,9 @@ extension NopeAppUITests {
         guard let item = noRAWItem(app, in: telephoto.frame, linesAlongX: sideways, context) else {
             return XCTFail("\(context): the selected item couldn't be measured", file: file, line: line)
         }
-        NSLog("%@: item %@, text %@, %d lines", context, "\(item.fill)", "\(item.ink)", item.lines)
+        NSLog("%@: item %@ %@, text %@, %d lines", context, "\(item.fill)", "\(item.color)", "\(item.ink)", item.lines)
+        XCTAssertTrue(
+            MeasuredContrast.isMetal(item.color, Self.steel), "\(context): selected steel, not \(item.color)", file: file, line: line)
         // The iPhone's lens row runs along x upright and sideways, and its items are turned; a column's
         // items aren't. Either way the item is 36 points high on screen.
         XCTAssertEqual(
@@ -240,6 +253,7 @@ extension NopeAppUITests {
         guard let row = noRAWItem(app, in: telephoto.frame, linesAlongX: false, "largest") else {
             return XCTFail("the selected lens row couldn't be measured")
         }
+        XCTAssertTrue(MeasuredContrast.isMetal(row.color, Self.steel), "selected steel, not \(row.color)")
         let inner = row.fill.insetBy(dx: Self.noRAWInnerSpace, dy: Self.noRAWInnerSpace)
         XCTAssertTrue(inner.contains(row.ink), "the text \(row.ink) isn't inside the row \(row.fill)")
         XCTAssertEqual(row.lines, 2, "the row has more than its name and magnification")

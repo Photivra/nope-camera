@@ -63,7 +63,16 @@ struct NopeApp: App {
 
     /// The presets object, created once so the Apply Preset action lists and applies the same
     /// presets the camera screen shows (``ApplyPresetIntent``).
-    private static let sharedPresets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
+    private static let sharedPresets = makePresets()
+
+    /// Creates the presets, and says which of the app's own settings older ones leave as they are.
+    ///
+    /// - Returns: The presets.
+    private static func makePresets() -> SettingsPresets {
+        let presets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
+        presets.olderPresetsKeepTheSkin()
+        return presets
+    }
 
     /// Requests from Siri and Shortcuts (issue #62), which the camera screen serves.
     private static let shortcuts = ShortcutInbox()
@@ -678,6 +687,8 @@ struct NopeApp: App {
         #if DEBUG
         if let store = SimulatedCameraLaunch.settingsStore() { return store }
         #endif
+        // Before the store is prepared, which makes a new install look like an update (issue #449).
+        if let shared = SharedSettings.store() { NopeStoredDataUpdates.run(in: UserDefaultsSettingsStore(shared)) }
         return SharedSettings.appStore()
     }
 

@@ -115,6 +115,8 @@ case_tree pass "interface clamps a picked color" App/NopeUI/V.swift "let rgb = N
 case_tree pass "interface draws a swatch" App/NopeUI/V.swift "Rectangle().fill(NopeColor.swatch(theme.background))"
 case_tree pass "the tokens write colors" App/NopeUI/DesignTokens.swift "static var label: Color { .white }"
 case_tree pass "the themes write colors" App/NopeUI/Logic/NopeTheme.swift "public static let red = NopeRGB(hex: 0xA3120F)"
+case_tree pass "the skins' metals write colors" App/NopeUI/Configs/SkinConfig.swift "let steel = NopeRGB(hex: 0xD6D9DD)"
+case_tree fail "another configuration file writes a color" App/NopeUI/Configs/CaptureConfig.swift "let steel = NopeRGB(hex: 0xD6D9DD)"
 case_tree fail "another logic file writes a color" App/NopeUI/Logic/HelpScreen.swift "let c = NopeRGB(hex: 0xA3120F)"
 case_tree pass "a CameraColor is not a Color initializer" App/NopeUI/V.swift "CameraColor(NopeColor.fact)"
 case_tree fail "interface lists colors" App/NopeUI/V.swift "let colors: [Color] = [.black, .clear]"
