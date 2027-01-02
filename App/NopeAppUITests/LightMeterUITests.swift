@@ -1091,12 +1091,13 @@ extension NopeAppUITests {
 
     /// Where the page can be seen: the list, whose edges cut its rows, below the title bar, which the
     /// list goes on behind. On iPad it ends above the window's edge, in a popover and in Night Mode's
-    /// sheet, which isn't one.
+    /// sheet, which isn't one. Measured from ``XCUIApplication/asHeld``: the app's own frame cut off the
+    /// signs at the trailing end on an iPhone Duo open like a book.
     @MainActor
     private func visiblePage(_ app: XCUIApplication) -> CGRect {
         let list = app.collectionViews.firstMatch, bar = app.navigationBars.firstMatch
-        guard list.exists else { return app.frame }
-        let page = list.frame.intersection(app.frame)
+        guard list.exists else { return app.asHeld.frame }
+        let page = list.frame.intersection(app.asHeld.frame)
         guard bar.exists, bar.frame.intersects(page), bar.frame.maxY < page.maxY else { return page }
         return CGRect(x: page.minX, y: bar.frame.maxY, width: page.width, height: page.maxY - bar.frame.maxY)
     }
@@ -1122,7 +1123,7 @@ extension NopeAppUITests {
     @MainActor
     private func dragPage(_ app: XCUIApplication, by distance: CGFloat) {
         let page = visiblePage(app)
-        let start = app.coordinate(withNormalizedOffset: .zero)
+        let start = app.asHeld.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: page.midX, dy: page.midY - distance / 2))
         start.press(
             forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),

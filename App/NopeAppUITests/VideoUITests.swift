@@ -1595,7 +1595,8 @@ extension NopeAppUITests {
         clipNames.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0)).withOffset(CGVector(dx: -46, dy: 25)).tap()
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { clipNames.value as? String == "1" }, "Clip Names didn't turn on")
         let take = app.steppers.matching(NSPredicate(format: "label CONTAINS %@", "Take")).firstMatch
-        for _ in 0..<4 where !take.exists { app.swipeUp() }
+        // In steps, not swipes: four swipes run past the row on an iPhone Duo open like a book.
+        scrollSettings(app, to: take)
         XCTAssertTrue(take.exists, "Take shows once Clip Names is on")
         assertStepperSignsAreSeen(app, in: take, "Take, Night Mode")
     }
