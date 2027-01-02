@@ -288,6 +288,9 @@ struct DriveStrip: View {
     /// The strip.
     var body: some View {
         content
+            // The container is as large as the words' row: the track a skin draws behind them reaches past
+            // it, and made the container 20 points wider and 8 higher (iPhone 18 Pro Simulator, iOS 27.2).
+            .contentShape(.accessibility, .rect)
             .accessibilityElement(children: .contain)
             // For the UI tests that measure the strip against the mode card above it.
             .accessibilityIdentifier("driveStrip")
