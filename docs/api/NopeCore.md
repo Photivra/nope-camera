@@ -57731,6 +57731,17 @@ keeps unrecognized entries let pass (``UnrecognizedEntries/kept``).
 - Returns: The identifiers of those entries, as ``MetadataComparison`` names its items; empty
   under a policy that refuses them, whose files hold none.
 
+## `PhotoDetails/unrecognizedEntryNames`
+
+public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
+
+```swift
+var unrecognizedEntryNames: [String] { get }
+```
+
+The names of the entries the app doesn't recognize in any of the photo's files, once each, in
+file order: what a note after saving and the details' summary count.
+
 ## `PhotoDetails/unrecognizedEntryNames(in:plan:)`
 
 internal, declared in `Sources/NopeCore/PhotoDetails.swift`
@@ -57746,17 +57757,6 @@ the photo's details show them.
   - checked: The file with its read-back.
   - plan: The plan it was written with.
 - Returns: The names, once each, in file order; empty when every entry is recognized.
-
-## `PhotoDetails/unrecognizedEntryNames`
-
-public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
-
-```swift
-var unrecognizedEntryNames: [String] { get }
-```
-
-The names of the entries the app doesn't recognize in any of the photo's files, once each, in
-file order: what a note after saving and the details' summary count.
 
 ## `PhotoDetails/value(_:in:directory:)`
 
