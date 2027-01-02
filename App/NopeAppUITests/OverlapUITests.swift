@@ -261,11 +261,9 @@ final class OverlapUITests: XCTestCase {
         NSLog(
             "Aids with the dial and the card, %@: %@; removed: %@", name, squeezed.sorted().joined(separator: ", "),
             removed.sorted().joined(separator: ", "))
-        if statusBarFrame().map(Self.isBesideThePicture) == true, !app.isOnTheOpenDuoLikeABook {
-            // The closed iPhone Duo, with the controls beside the picture: there is room for the dial,
-            // the card and every aid (measured on its Simulator, iOS 27.2), so none may leave.
-            XCTAssertEqual(removed, [], "\(name): an aid left though the closed iPhone Duo has room")
-        } else if isPad, min(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) >= 1000 {
+        // The closed iPhone Duo follows an iPhone's rule: with the White Balance dial open 136 points are
+        // free above it and the readout needs 143 (default text size, iOS 27.2 Simulator).
+        if isPad, min(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) >= 1000 {
             XCTAssertEqual(removed, [], "\(name): an aid left though the 13-inch iPad has room")
         } else if needsRoom {
             XCTAssertFalse(removed.isEmpty, "\(name): no aid made room for the dial and the card: \(squeezed.sorted())")

@@ -393,8 +393,22 @@ extension NopeAppUITests {
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15), "the summary wasn't shown")
-        let entry = revealShareElement(app, "share.summary.notRecognized")
-        XCTAssertTrue(entry.exists)
+        // In small steps from the row two above it, so the list stops before its end. At the end the
+        // audit's enlarged text pushed Continue past the lower edge and left the list 95 points higher
+        // than it found it, so the finding named a place where the whole button had not been
+        // (docs/TESTING.md, "The summary's audit before the list's end").
+        revealShareElement(app, "share.fileName")
+        let entry = shareElement(app, "share.summary.notRecognized")
+        let window = app.windows.firstMatch.frame
+        var steps = 0
+        while !(entry.exists && entry.isHittable && window.contains(entry.frame)) && steps < 12 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            steps += 1
+        }
+        XCTAssertTrue(entry.exists && window.contains(entry.frame), "the whole row isn't on screen")
         XCTAssertTrue(self.row(entry, shows: "Not recognized"), entry.label)
         XCTAssertTrue(self.row(entry, shows: "primary 0xC7FF"), entry.label)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
