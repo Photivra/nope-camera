@@ -118,6 +118,9 @@ struct NopeApp: App {
     /// launches the app is delivered.
     /// Empties the app's temporary folders (``TemporaryFiles/sweep()``), before the camera starts.
     init() {
+        #if DEBUG
+        LookSpeedLaunch.prepare(Self.sharedSettings)
+        #endif
         let settings = Self.sharedSettings
         let shortcuts = Self.shortcuts
         AppDependencyManager.shared.add(dependency: settings)
@@ -185,6 +188,12 @@ struct NopeApp: App {
             case .none where NoticeGallery.isRequested:
                 // UI tests only: every notice form (`-NopeNoticeGallery`, issue #221).
                 NoticeGallery()
+            case .none where FrameRateTestScreen.isRequested:
+                // One device check only: the cameras' real frame rates (`-NopeFrameRateTest`).
+                FrameRateTestScreen()
+            case .none where SpeedTestScreen.isRequested:
+                // One device check only: drawing and encoding made frames (`-NopeSpeedTest`).
+                SpeedTestScreen()
             case .none where TextRuleGallery.isRequested:
                 // UI tests only: whole and broken texts (`-NopeTextRuleGallery`).
                 TextRuleGallery()
@@ -192,6 +201,8 @@ struct NopeApp: App {
                 cameraScreen
                     // Device checks only: the entry sweep (`-NopeDeviceSweep`).
                     .modifier(RunsDeviceSweep(model: model, settings: settings, pictureStyles: pictureStyles))
+                    // One device check only: the look's speed (`-NopeLookSpeedTest`).
+                    .modifier(RunsLookSpeedTest(model: model, settings: settings, pictureStyles: pictureStyles))
             }
             #else
             cameraScreen

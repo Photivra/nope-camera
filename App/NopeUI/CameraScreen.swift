@@ -303,6 +303,9 @@ public struct CameraScreen<Viewfinder: View>: View {
             settingsNavigation.open(.pictureStyles)
             showsSettings = true
         }
+        #if DEBUG
+        .modifier(AnswersLookSpeedTaps { if $0 == .closeSettings { showsSettings = false } })
+        #endif
         .modifier(OpensSettingsAtLaunch(navigation: settingsNavigation, isShown: $showsSettings))  // UI tests: `-NopeSimulatedSettingsPage` (issue #157)
         // Open Assistant Access, from Shortcuts or the off answer, opens Settings at the page.
         .onChange(of: assistantSession?.opensSettingsPage, initial: true) { _, opens in

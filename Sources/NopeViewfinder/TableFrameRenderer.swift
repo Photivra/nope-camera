@@ -163,18 +163,45 @@ final class TableFrameRenderer: TableFrameReceiving, @unchecked Sendable {
         guard let due else { return }
         let area = due.area
         // With no table, the frame is drawn as it is, read the way the input says.
+        #if DEBUG
+        let began = ProcessInfo.processInfo.systemUptime
+        #endif
         let look = currentCube()
         let (drawer, number) = self.drawer.withLock { ($0.value, $0.number) }
         guard look != nil || drawsWithoutTable, let colorSpace, let drawable = layer.nextDrawable(),
             let commandBuffer = drawer.queue.makeCommandBuffer()
-        else { return }
+        else {
+            #if DEBUG
+            PreviewMeter.note { $0.withoutDrawable += 1 }
+            #endif
+            return
+        }
         let image = TableFrameGeometry.image(for: frame, cube: look?.cube, input: look?.input ?? due.input, area: area)
         drawer.context.render(
             image, to: drawable.texture, commandBuffer: commandBuffer, bounds: CGRect(origin: .zero, size: area),
             colorSpace: colorSpace)
         commandBuffer.present(drawable)
         commandBuffer.addCompletedHandler(completion(of: number))
+        #if DEBUG
+        #if !targetEnvironment(simulator)
+        drawable.addPresentedHandler { shown in
+            let time = shown.presentedTime
+            if time > 0 { PreviewMeter.note { $0.shown.append(time) } }
+        }
+        #endif
+        commandBuffer.addCompletedHandler { buffer in
+            let busy = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+            PreviewMeter.note { $0.graphics.append(busy) }
+        }
+        #endif
         commandBuffer.commit()
+        #if DEBUG
+        let busy = (ProcessInfo.processInfo.systemUptime - began) * 1000
+        PreviewMeter.note {
+            $0.times.append(began)
+            $0.drawing.append(busy)
+        }
+        #endif
     }
 
     /// What to do when a frame's command buffer has ended.

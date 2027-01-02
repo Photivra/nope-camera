@@ -20,14 +20,14 @@ extension AppSetting where Value == Bool {
 extension NopeSettings {
     /// Whether Camera Body Look is on: a skin other than the flat screen is chosen, and this version
     /// knows it. Night Mode and Increase Contrast draw the flat screen while it stays on.
-    var usesCameraBodyLook: Bool {
+    public var usesCameraBodyLook: Bool {
         NopeSkin.named(value(of: .skin)).materials != nil
     }
 
     /// Turns Camera Body Look on or off, and saves the change.
     ///
     /// - Parameter isOn: Whether the camera screen is drawn as a camera's body.
-    func setUsesCameraBodyLook(_ isOn: Bool) {
+    public func setUsesCameraBodyLook(_ isOn: Bool) {
         setValue(isOn ? .cameraBody : .flat, of: .skin)
     }
 

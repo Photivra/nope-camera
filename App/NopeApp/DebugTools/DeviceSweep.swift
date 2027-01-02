@@ -4,7 +4,8 @@
 // checks each file as the app does, and keeps none of them. Release builds contain none of this.
 
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
+import NopeUI
 import SwiftUI
 import UIKit
 import os
@@ -21,8 +22,22 @@ enum DeviceSweepLaunch {
     /// for the location once.
     static let locationArgument = "-NopeDeviceSweepLocation"
 
-    /// Whether this launch is a sweep.
-    static let isRequested = ProcessInfo.processInfo.arguments.contains(argument)
+    /// Records real videos in 4K with a LUT and Also Save Unmodified instead, and counts the lost frames:
+    /// `-NopeRecordingTest`. Its report is `Documents/RecordingTest/report.json`.
+    static let recordingArgument = "-NopeRecordingTest"
+
+    /// Draws the flat camera screen, as a person who updates has it: `-NopeDeviceSweepFlat`. Without it a
+    /// sweep or recording test runs with Camera Body Look on. The settings are put back at the end.
+    static let flatArgument = "-NopeDeviceSweepFlat"
+
+    /// Whether this run draws the flat camera screen.
+    static let isFlat = ProcessInfo.processInfo.arguments.contains(flatArgument)
+
+    /// Whether this launch is a sweep or the recording test. Neither puts anything in Photos.
+    static let isRequested = ProcessInfo.processInfo.arguments.contains(argument) || isRecordingTest
+
+    /// Whether this launch is the recording test.
+    static let isRecordingTest = ProcessInfo.processInfo.arguments.contains(recordingArgument)
 
     /// Whether this sweep is the short one.
     static let isShort = ProcessInfo.processInfo.arguments.contains(shortArgument)
@@ -73,12 +88,25 @@ struct DeviceSweepRow: Codable {
     /// The frames missing from a video, where the app could tell.
     var droppedFrames: Int?
 
+    /// Which of two files the count is of, when they differ, and how long the recording ran, in seconds.
+    var droppedFramesFile: String?
+    var seconds: Double?
+
+    /// How long the save took after the stop, in seconds, and the heat before and after: 0 nominal, 1 fair,
+    /// 2 serious, 3 critical.
+    var savingSeconds: Double?
+    var heatBefore: Int?
+    var heatAfter: Int?
+
     /// What a video was recorded in: its format, size and frame rate, and what became of the LUT and
     /// the signature.
     var recorded: String?
 
     /// Whether the save left no picture for Last Photo.
     var hasNoPicture = false
+
+    /// How the screen kept up while it recorded, in the recording test.
+    var screen: ScreenSpeed?
 }
 
 /// The sweep's report, `Documents/DeviceSweep/report.json`, written again after every row, so a run
@@ -90,6 +118,13 @@ struct DeviceSweepReport: Codable {
     /// The iOS version and build.
     let system: String
 
+    /// The word this launch gave the run (`-NopeDeviceSweepRun <word>`), so that a report from before isn't
+    /// taken for this run's.
+    var run = UserDefaults.standard.string(forKey: "NopeDeviceSweepRun") ?? ""
+
+    /// Whether Camera Body Look was on.
+    var hasCameraBodyLook: Bool?
+
     /// Whether the sweep ended by itself: after every run, or because the camera didn't start.
     var isFinished = false
 
@@ -97,8 +132,8 @@ struct DeviceSweepReport: Codable {
     var rows: [DeviceSweepRow] = []
 
     /// The report's file. Removing the app removes it.
-    static let file = URL.documentsDirectory.appending(path: "DeviceSweep", directoryHint: .isDirectory)
-        .appending(path: "report.json")
+    static let file = URL.documentsDirectory.appending(path: DeviceSweepLaunch.isRecordingTest ? "RecordingTest" : "DeviceSweep", directoryHint: .isDirectory)
+        .appending(path: DeviceSweepLaunch.isFlat ? "report-flat.json" : "report.json")
 
     /// Writes the report.
     func write() {
@@ -172,6 +207,10 @@ final class DeviceSweep {
         let before = try? settings.makeSnapshot()
         let mode = settings.cameraMode
         let styleBefore = settings.save.chosenPictureStyle
+        let lookBefore = settings.usesCameraBodyLook
+        settings.setUsesCameraBodyLook(!DeviceSweepLaunch.isFlat)
+        report.hasCameraBodyLook = settings.usesCameraBodyLook
+        defer { settings.setUsesCameraBodyLook(lookBefore) }
         if model.state == .needsPermission { await model.send(.requestPermission) }
         guard await waits(until: { self.model.capabilities != nil }), let lenses = model.capabilities?.lenses else {
             add(DeviceSweepRow(run: "camera", hasEveryDetail: false, result: "the camera didn't start"))
@@ -180,16 +219,10 @@ final class DeviceSweep {
         }
         let lensBefore = model.selectedLensID
         let style = importedStyle()
-        for hasEveryDetail in [false, true] {
-            setDetails(hasEveryDetail)
-            settings.setChosenPictureStyle(nil)
-            settings.setCameraMode(.photo)
-            for lens in lenses { await takePhotos(on: lens, hasEveryDetail: hasEveryDetail) }
-            settings.setCameraMode(.video)
-            guard await waits(until: { self.model.video.isOn }) else { continue }
-            for lens in lenses {
-                await recordVideos(on: lens, isMain: lens.kind == .wide, style: style, hasEveryDetail: hasEveryDetail)
-            }
+        if DeviceSweepLaunch.isRecordingTest {
+            await recordForFrames(lenses, style: style)
+        } else {
+            await sweep(lenses, style: style)
         }
         if let before { settings.apply(before) }
         settings.setChosenPictureStyle(styleBefore)
@@ -201,6 +234,46 @@ final class DeviceSweep {
         if let style { pictureStyles.delete(style) }
         report.isFinished = true
         finish()
+    }
+
+    /// The recording test: 4K at 30 fps on the main lens, first with the LUT alone, then with the unmodified
+    /// video too, three times for 20 seconds and once for a minute.
+    private func recordForFrames(_ lenses: [Lens], style: PictureStyleID?) async {
+        guard let lens = lenses.first(where: { $0.kind == .wide }) ?? lenses.first, let style else {
+            return add(DeviceSweepRow(run: "recording test", hasEveryDetail: false, result: "no lens or no LUT"))
+        }
+        settings.setCameraMode(.video)
+        guard await waits(until: { self.model.video.isOn }) else {
+            return add(DeviceSweepRow(run: "recording test", hasEveryDetail: false, result: "Video didn't start"))
+        }
+        await model.send(.selectLens(lens.id))
+        settings.setChosenPictureStyle(style)
+        var video = Self.plainVideo(settings.video, hasEveryDetail: false)
+        video.format = .standard
+        video.resolution = .uhd4K
+        // With the look off only the two short cases, to compare them with the look on.
+        let cases = [(false, 20), (true, 20), (true, 20), (true, 20), (true, 60)]
+        for (savesBoth, seconds) in DeviceSweepLaunch.isFlat ? Array(cases.prefix(2)) : cases {
+            video.alsoSavesUnmodified = savesBoth
+            await record(
+                video, on: lens, run: "4K, LUT\(savesBoth ? " and unmodified" : " only"), \(seconds) s", hasEveryDetail: false,
+                length: .seconds(seconds))
+        }
+    }
+
+    /// The entry sweep's photos and videos.
+    private func sweep(_ lenses: [Lens], style: PictureStyleID?) async {
+        for hasEveryDetail in [false, true] {
+            setDetails(hasEveryDetail)
+            settings.setChosenPictureStyle(nil)
+            settings.setCameraMode(.photo)
+            for lens in lenses { await takePhotos(on: lens, hasEveryDetail: hasEveryDetail) }
+            settings.setCameraMode(.video)
+            guard await waits(until: { self.model.video.isOn }) else { continue }
+            for lens in lenses {
+                await recordVideos(on: lens, isMain: lens.kind == .wide, style: style, hasEveryDetail: hasEveryDetail)
+            }
+        }
     }
 
     // MARK: - Photos
@@ -283,7 +356,9 @@ final class DeviceSweep {
 
     /// Records one video, waits for its save, and reports it. A detail the app would ask about is
     /// answered with Delete Video, after its name is written down.
-    private func record(_ video: VideoSettings, on lens: Lens, run: String, hasEveryDetail: Bool) async {
+    private func record(
+        _ video: VideoSettings, on lens: Lens, run: String, hasEveryDetail: Bool, length: Duration = recordingLength
+    ) async {
         settings.setVideo(video)
         await prepare(run)
         var row = DeviceSweepRow(run: run, hasEveryDetail: hasEveryDetail, result: "no result")
@@ -295,9 +370,16 @@ final class DeviceSweep {
             return add(row)
         }
         let last = model.sessionPhotos.photos.last?.id
+        row.heatBefore = ProcessInfo.processInfo.thermalState.rawValue
+        let clock = ContinuousClock()
         await model.send(.video(.startRecording))
-        try? await Task.sleep(for: video.isTimeLapse ? Self.recordingLength * 3 : Self.recordingLength)
+        let started = clock.now
+        let speed = DeviceSweepLaunch.isRecordingTest ? ScreenSpeedMeter() : nil
+        try? await Task.sleep(for: video.isTimeLapse ? length * 3 : length)
+        row.screen = speed?.end()
         await model.send(.video(.stopRecording))
+        row.seconds = (clock.now - started) / .seconds(1)
+        let stopped = clock.now
         _ = await waits(until: {
             if self.model.video.heldDetails != nil { return true }
             return self.hasRecordingEnded
@@ -307,10 +389,13 @@ final class DeviceSweep {
             await model.send(.video(.answerHeldRecording(keep: false)))
             _ = await waits(until: { self.hasRecordingEnded })
         }
+        row.savingSeconds = (clock.now - stopped) / .seconds(1)
+        row.heatAfter = ProcessInfo.processInfo.thermalState.rawValue
         switch model.video.state {
         case .saved(let recording):
             row.result = "saved"
             row.droppedFrames = recording.droppedFrames
+            row.droppedFramesFile = recording.droppedFramesFile.map { "\($0)" }
             row.recorded =
                 "\(recording.plan.format), \(recording.plan.option.dimensions.width) × \(recording.plan.option.dimensions.height), "
                 + "\(recording.plan.frameRate.description) fps, LUT \(recording.style), unmodified \(recording.unmodified), "
