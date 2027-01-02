@@ -173,11 +173,11 @@ extension GraphicsContext {
     ///
     /// - Parameters:
     ///   - grain: The texture and its size.
+    ///   - image: The texture's picture (``SkinTextures/image(_:)``).
     ///   - strength: How strongly, as an opacity.
     ///   - path: What it is drawn in.
     ///   - origin: Where its first repeat starts.
-    func drawGrain(_ grain: NopeSkinGrain, strength: Double, in path: Path, from origin: CGPoint) {
-        let image = Image(grain.texture.rawValue, bundle: .module)
+    func drawGrain(_ grain: NopeSkinGrain, image: Image, strength: Double, in path: Path, from origin: CGPoint) {
         var context = self
         context.opacity = strength
         context.fill(path, with: .tiledImage(image, origin: origin, scale: grain.width / grain.texture.size.width))
@@ -243,6 +243,48 @@ extension NopeSkinTexture {
     }
 }
 
+/// The textures' pictures, each decoded once and kept while the app runs.
+///
+/// A picture looked up in the asset catalog at each draw was decoded again at every turn and mode
+/// change, and twice as Settings opened: 5 to 13 ms of the main thread (iOS 27.2 Simulator). Kept,
+/// the three take 4.9 MB; with the look off none is loaded.
+@MainActor
+enum SkinTextures {
+    /// The pixels in a point of the pictures in the asset catalog.
+    static let scale: CGFloat = 3
+
+    /// The pictures decoded so far.
+    private static var kept: [NopeSkinTexture: Image] = [:]
+
+    /// A texture's picture.
+    ///
+    /// - Parameter texture: The texture.
+    /// - Returns: The kept picture, or the asset catalog's should it not be decoded.
+    static func image(_ texture: NopeSkinTexture) -> Image {
+        if let image = kept[texture] { return image }
+        let image = decoded(texture).map { Image(decorative: $0, scale: scale) } ?? Image(texture.rawValue, bundle: .module)
+        kept[texture] = image
+        return image
+    }
+
+    /// Decodes a texture, pixel for pixel, into a bitmap in memory, in the order of bytes that the
+    /// graphics system uses itself.
+    ///
+    /// - Parameter texture: The texture.
+    /// - Returns: The bitmap, or `nil` when it can't be made.
+    static func decoded(_ texture: NopeSkinTexture) -> CGImage? {
+        let renderer = ImageRenderer(content: Image(texture.rawValue, bundle: .module))
+        renderer.scale = scale
+        guard let drawn = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: drawn.width, height: drawn.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        context.draw(drawn, in: CGRect(x: 0, y: 0, width: drawn.width, height: drawn.height))
+        return context.makeImage()
+    }
+}
+
 /// How far a drawing reaches past the control it is behind, in points: more than any recess or well.
 private let reach: CGFloat = 4
 
@@ -272,6 +314,7 @@ struct SkinFace<S: InsettableShape>: View {
     /// The face in its recess, past the button's own frame.
     var body: some View {
         let (palette, shape, isSelected) = (palette, shape, isSelected)
+        let grain = SkinTextures.image(palette.materials.metalGrain.texture)
         Canvas { context, size in
             let box = CGRect(origin: .zero, size: size).insetBy(dx: reach, dy: reach)
             let scale = context.environment.displayScale
@@ -282,7 +325,7 @@ struct SkinFace<S: InsettableShape>: View {
             context.fill(face, with: .color(NopeColor.swatch(isSelected ? palette.metal : palette.idle)))
             context.drawLight(isSelected ? materials.selectedLight : materials.idleLight, in: face, across: box)
             context.drawGrain(
-                materials.metalGrain,
+                materials.metalGrain, image: grain,
                 strength: palette.strength(of: materials.metalGrain) * (isSelected ? 1 : materials.idleGrainShare), in: face,
                 from: box.origin)
             let edge = NopeSkinPixels.length(materials.faceEdge, scale: scale)
@@ -391,6 +434,7 @@ struct SkinShutterDisc: View {
     /// The disc in its recess.
     var body: some View {
         let palette = palette
+        let grain = SkinTextures.image(palette.materials.discTexture)
         Canvas { context, size in
             let box = CGRect(origin: .zero, size: size).insetBy(dx: reach, dy: reach)
             let scale = context.environment.displayScale
@@ -407,6 +451,7 @@ struct SkinShutterDisc: View {
                     angle: .degrees(materials.discLightStart - 90)))
             context.drawGrain(
                 NopeSkinGrain(materials.discTexture, width: box.width, strength: materials.metalGrain.strength),
+                image: grain,
                 strength: palette.strength(of: materials.metalGrain), in: face, from: box.origin)
             let edge = NopeSkinPixels.length(materials.faceEdge, scale: scale)
             context.stroke(
@@ -481,17 +526,22 @@ struct SkinBodyCanvas: View, Equatable {
     /// The plate, the grip over it and the lines where they meet.
     var body: some View {
         let (palette, layout) = (palette, layout)
+        let plateGrain = SkinTextures.image(palette.materials.plate.texture)
+        let gripGrain = SkinTextures.image(palette.materials.grip.texture)
         Canvas { context, size in
             let scale = context.environment.displayScale
             let materials = palette.materials
             let whole = Path(CGRect(origin: .zero, size: size))
             context.fill(whole, with: .color(NopeColor.swatch(palette.body)))
             let plate = Path(layout.plate)
-            context.drawGrain(materials.plate, strength: palette.strength(of: materials.plate), in: plate, from: .zero)
+            context.drawGrain(
+                materials.plate, image: plateGrain, strength: palette.strength(of: materials.plate), in: plate, from: .zero)
             for light in palette.plateLight { context.drawLight(light, in: plate, across: layout.plate) }
             let grip = Path(layout.grip)
             context.fill(grip, with: .color(NopeColor.swatch(palette.body)))
-            context.drawGrain(materials.grip, strength: palette.strength(of: materials.grip), in: grip, from: layout.grip.origin)
+            context.drawGrain(
+                materials.grip, image: gripGrain, strength: palette.strength(of: materials.grip), in: grip,
+                from: layout.grip.origin)
             for join in layout.joins { Self.draw(join, palette: palette, scale: scale, in: context) }
         }
     }
