@@ -249,12 +249,9 @@ enum VideoPictureFrame {
     ///   - height: The part's measured height, in points; zero before it is measured.
     ///   - space: The space beside the picture, in points.
     ///   - margin: The space kept between the part and the picture.
-    ///   - isSideways: Whether the person holds an iPhone whose screen doesn't turn on its side:
-    ///     what lies on the picture turns upright there as one unit, and a row beside the picture
-    ///     would not, so the part stays on the picture. `false` by default.
-    /// - Returns: `false` where there is no such space, or it is too small, and held sideways.
-    static func liesOutsidePicture(height: CGFloat, space: CGFloat, margin: CGFloat, isSideways: Bool = false) -> Bool {
-        !isSideways && space > 0 && space >= height + margin
+    /// - Returns: `false` where there is no such space, or it is too small.
+    static func liesOutsidePicture(height: CGFloat, space: CGFloat, margin: CGFloat) -> Bool {
+        space > 0 && space >= height + margin
     }
 
     /// The empty space a wide video's picture leaves between itself and the lens row under it, in
@@ -285,27 +282,18 @@ enum VideoPictureFrame {
     /// all the space on the picture's sides (the maintainer's request of 2026-12-30: "as space
     /// allows rows can get more proportional breathing room on all layouts"). The picture's
     /// place follows from the space the rise leaves
-    /// (``pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
+    /// (``pictureDrop(space:rowsHeight:lensButtonInset:)``).
     ///
     /// - Parameters:
     ///   - space: The empty space the picture and the rows leave
     ///     (``spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
-    ///   - rowsHeight: The height the status's rows above the picture take; used upright only.
-    ///   - topInset: The safe area's inset above the camera's space; used sideways only, where
-    ///     it is black the eye adds to the far side.
+    ///   - rowsHeight: The height the status's rows above the picture take.
     ///   - lensButtonInset: How far inside their row the lens buttons begin, in points.
     ///   - shutterGap: The black between the lens buttons and the shutter before any rise, in
     ///     points.
-    ///   - isSideways: Whether the iPhone is held sideways.
     /// - Returns: The rise, from zero to the whole space.
-    static func lensRowRise(
-        space: CGFloat, rowsHeight: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, shutterGap: CGFloat, isSideways: Bool
-    ) -> CGFloat {
-        let farSide = isSideways ? topInset : -rowsHeight
-        let evenShare = (space + farSide + lensButtonInset + shutterGap) / 3
-        // Sideways the black around the clock can be more than a third of it all, and the picture
-        // can't move into it: the space is then shared by the lens buttons' two sides alone.
-        let share = isSideways ? min(evenShare, (space + lensButtonInset + shutterGap) / 2) : evenShare
+    static func lensRowRise(space: CGFloat, rowsHeight: CGFloat, lensButtonInset: CGFloat, shutterGap: CGFloat) -> CGFloat {
+        let share = (space - rowsHeight + lensButtonInset + shutterGap) / 3
         return min(max(share - shutterGap, 0), max(space, 0))
     }
 
@@ -314,30 +302,22 @@ enum VideoPictureFrame {
     /// they leave is shared: as much black above the first row as between the picture and the
     /// lens buttons, so the picture isn't pressed against the lens row under a band of empty
     /// space (the maintainer's request of 2026-12-30: "even the spacing out"). Held sideways the
-    /// status lies on the picture, so the picture is centered between the lens row and the
-    /// screen's far edge as the eye sees it: the black above the camera's space, around the clock,
-    /// counts as part of the far side (the maintainer's request of 2026-12-30: the empty space
-    /// left and right of an open gate picture held sideways "is proportional").
+    /// status lies on the picture, which keeps its place: it doesn't move when the iPhone is turned
+    /// (the maintainer's decision of 2027-01-02, in place of a centered place of its own held
+    /// sideways).
     ///
     /// - Parameters:
     ///   - space: The space above the picture when it stands on the lens row
     ///     (``spaceAbovePicture(pictureHeight:spaceHeight:lensRowHeight:shutterRowHeight:lensRowUnderPicture:)``).
     ///   - rowsHeight: The height the status's rows above the picture take with their gaps, down
-    ///     to the picture (``heightOfRowsAbovePicture(heights:count:gap:)``); used upright only.
-    ///   - topInset: The safe area's inset above the camera's space, in points; used sideways only.
+    ///     to the picture (``heightOfRowsAbovePicture(heights:count:gap:)``).
     ///   - lensButtonInset: How far inside their row the lens buttons begin, in points: black the
     ///     eye adds to the lens row's side (6 points measured in the Simulator, where the black
     ///     was that much wider on that side without it).
-    ///   - isSideways: Whether the iPhone is held sideways.
-    /// - Returns: The drop that leaves as much black on both sides: upright never more than the whole space, where the
-    ///   picture stands on the lens row; sideways from zero to the whole space.
-    static func pictureDrop(
-        space: CGFloat, rowsHeight: CGFloat, topInset: CGFloat, lensButtonInset: CGFloat, isSideways: Bool
-    ) -> CGFloat {
-        guard isSideways else {
-            return min((space + rowsHeight + lensButtonInset) / 2, space)
-        }
-        return min(max((space + lensButtonInset - topInset) / 2, 0), space)
+    /// - Returns: The drop that leaves as much black on both sides, never more than the whole
+    ///   space, where the picture stands on the lens row.
+    static func pictureDrop(space: CGFloat, rowsHeight: CGFloat, lensButtonInset: CGFloat) -> CGFloat {
+        min((space + rowsHeight + lensButtonInset) / 2, space)
     }
 
     /// The height the status's rows above a wide video's picture take, in points: each row with
@@ -346,7 +326,7 @@ enum VideoPictureFrame {
     /// - Parameters:
     ///   - heights: The rows' measured heights from the top, in points.
     ///   - count: How many of them lie above the picture
-    ///     (``rowsAbovePicture(heights:space:gap:margin:isSideways:)``).
+    ///     (``rowsAbovePicture(heights:space:gap:margin:)``).
     ///   - gap: The gap between rows, and from the last row to the picture, in points.
     /// - Returns: The height, zero when no row lies above the picture.
     static func heightOfRowsAbovePicture(heights: [CGFloat], count: Int, gap: CGFloat) -> CGFloat {
@@ -484,11 +464,9 @@ enum VideoPictureFrame {
     ///   - space: The space above the picture, in points.
     ///   - gap: The gap between rows, and from the last row to the picture, in points.
     ///   - margin: The space left free above the first row, in points.
-    ///   - isSideways: Whether the iPhone is held sideways: what lies on the picture turns upright
-    ///     there and a row above it would not, so none lies above.
     /// - Returns: The number of rows above the picture, from zero to `heights.count`.
-    static func rowsAbovePicture(heights: [CGFloat], space: CGFloat, gap: CGFloat, margin: CGFloat, isSideways: Bool) -> Int {
-        guard !isSideways, space > 0 else { return 0 }
+    static func rowsAbovePicture(heights: [CGFloat], space: CGFloat, gap: CGFloat, margin: CGFloat) -> Int {
+        guard space > 0 else { return 0 }
         var used = margin
         var count = 0
         for height in heights {

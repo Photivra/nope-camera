@@ -77,6 +77,70 @@ extension NopeAppUITests {
         try audit(app)
     }
 
+    /// The row of manual controls is the lowest thing over the picture, in Photo and Video, upright and
+    /// held sideways (the maintainer's decision of 2027-01-02). A UI test, because the order is the
+    /// running app's layout, which holds no logic of its own.
+    @MainActor
+    func testTheManualRowIsTheLowestOverlay() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("manual", extraArguments: Self.manualControlsOn + ["-NopeSimulatedVideo"])
+        let more = manualToolsButton(app)
+        XCTAssertTrue(more.appears(timeout: 20))
+        let picture = app.otherElements["Viewfinder"].firstMatch
+        /// An element's frame where it is on the picture, or `nil`.
+        func frameOnPicture(_ identifier: String) -> CGRect? {
+            let element = app.descendants(matching: .any)[identifier].firstMatch
+            guard element.exists, picture.frame.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) else { return nil }
+            return element.frame
+        }
+        // Photo: the drive strip, where it is on the picture and not in a row of its own under it.
+        if app.buttons["Take Photo"].frame.minX >= picture.frame.maxX - 0.5, let strip = frameOnPicture("driveStrip") {
+            XCTAssertLessThanOrEqual(strip.maxY, more.frame.minY + 0.5, "the drive strip is under the manual controls")
+        }
+        // An open dial is right above its row, with the drive strip above the dial.
+        let dial = app.descendants(matching: .any)["controlDial"].firstMatch
+        readout(app, "ISO").tap()
+        XCTAssertTrue(dial.appears(timeout: 5))
+        settle()
+        XCTAssertEqual(dial.frame.maxY, more.frame.minY, accuracy: 9, "something is between the dial and its row")
+        readout(app, "ISO").tap()
+        XCTAssertTrue(dial.waitForNonExistence(timeout: 5))
+        app.buttons["cameraModeButton"].tap()
+        XCTAssertTrue(app.buttons["Record"].appears(timeout: 10))
+        settle()
+        for identifier in ["soundMeter", "videoFormatLine"] {
+            guard let frame = frameOnPicture(identifier) else { continue }
+            XCTAssertLessThanOrEqual(frame.maxY, more.frame.minY + 0.5, "\(identifier) is under the manual controls")
+        }
+        keepScreenshot("manual-row-lowest-video")
+        // An iPad's window turns for real, and the iPhone Duo Simulator doesn't pass the turn to the app.
+        guard !isPad, !isIPhoneDuoSimulator else { return }
+        for orientation in [UIDeviceOrientation.landscapeLeft, .landscapeRight] {
+            XCUIDevice.shared.orientation = orientation
+            settle()
+            // The camera screen stays upright: the format status is at the top as held, so the lower
+            // edge as held is the picture's other side.
+            let status = try XCTUnwrap(frameOnPicture("videoFormatStatus"), "no format status, \(orientation.rawValue)")
+            let topIsLeft = status.midX < picture.frame.midX
+            for identifier in ["soundMeter", "videoFormatLine"] {
+                let frame = try XCTUnwrap(frameOnPicture(identifier), "no \(identifier), \(orientation.rawValue)")
+                if topIsLeft {
+                    XCTAssertLessThanOrEqual(frame.maxX, more.frame.minX + 0.5, "\(identifier), \(orientation.rawValue)")
+                } else {
+                    XCTAssertGreaterThanOrEqual(frame.minX, more.frame.maxX - 0.5, "\(identifier), \(orientation.rawValue)")
+                }
+            }
+            keepScreenshot("manual-row-lowest-video-\(orientation.rawValue)")
+            readout(app, "ISO").tap()
+            XCTAssertTrue(dial.appears(timeout: 5), "\(orientation.rawValue)")
+            settle()
+            let gap = topIsLeft ? more.frame.minX - dial.frame.maxX : dial.frame.minX - more.frame.maxX
+            XCTAssertEqual(gap, 0, accuracy: 9, "something is between the dial and its row, \(orientation.rawValue)")
+            readout(app, "ISO").tap()
+            XCTAssertTrue(dial.waitForNonExistence(timeout: 5), "\(orientation.rawValue)")
+        }
+    }
+
     /// Opening a control that is out of sight slides the row to it, and Manual Tools stays where it is.
     /// On an iPad and an open iPhone Duo every control is in sight, and nothing slides.
     /// A UI test, because the row slides only in the running app; which control is in sight is

@@ -248,7 +248,8 @@ picture and the lens row. The picture is moved down by that space, to the lens r
 never moves between states. Upright, as many of the status's rows as the space holds with 8 pt gaps lie
 above the picture: the status row first (the recording's clock and the format, the larger one and the one
 people read most), then the sound meter's row. A row that doesn't fit stays on the picture. Held sideways
-the rows stay on the picture, which turns upright. Worked out, not measured: both rows at 440 and 430 pt
+the rows stay on the picture, which turns upright, and the picture, the lens row and the shutter row keep
+their upright places (the maintainer's decision of 2027-01-02; a photo's picture too). Worked out, not measured: both rows at 440 and 430 pt
 wide, the status row at 402, 393 and 375 × 812, none at 375 × 667. Where a row wraps to two lines when a
 recording starts it may go back onto the picture; to be measured.
 

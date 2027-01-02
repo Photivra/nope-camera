@@ -397,6 +397,8 @@
 3 7 NopeAppUITests/testManualReadoutsHideWhileASeriesRuns 14 18
 2 7 NopeAppUITests/testTheRowSlidesToAnOpenedControl 30e 34e
 5 1 NopeAppUITests/testHoldingAControlPutsItBackOnAuto 30e 34e
+5 1 NopeAppUITests/testTheManualRowIsTheLowestOverlay 50e 30e
+5 1 NopeAppUITests/testNothingMovesWhenTheIPhoneIsTurned 120e 2e
 8 2 NopeAppUITests/testMetadataRejectionSavesNothingAndSaysSo 13 19
 2 6 NopeAppUITests/testMeterScaleIsNotMirroredAndNightMode 235 261
 4 2 NopeAppUITests/testMeterScaleShowsOnlyWithAManualShutterOrISO 30 29
