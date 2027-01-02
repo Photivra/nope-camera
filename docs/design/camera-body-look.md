@@ -20,7 +20,7 @@ A person who updates keeps the flat screen until they turn the look on: the app 
 ## 2. The surfaces
 
 - **The plate** is brushed metal: everything outside the picture that isn't the main controls' area.
-- **The grip** is the texture: the rows under the picture on an upright iPhone, and the column beside the picture on an iPad and an iPhone Duo. No text lies directly on it.
+- **The grip** is the texture: the rows under the picture on an upright iPhone, and the column beside the picture on an iPad and an iPhone Duo. The texture is pebbled leather: rounded pebbles about 7.5 points wide, packed together, with darker creases between them. The only text directly on it is Video's format line on an upright iPhone.
 - **The picture, and everything over it, stays flat**, selected controls included.
 - An iPhone held sideways is the upright screen turned, so its surfaces turn with it.
 
@@ -38,7 +38,7 @@ Where the plate ends there is a polished line and a dark gap, 0.67 points each (
 
 ## 4. Colors and contrast
 
-The colors are worked out from the theme (`NopeSkinPalette`), and unit tests check them for every theme the app provides: 7:1 for text on the plate and on metal, worked out at the lightest and darkest place of the light with the strongest line of the grain on it, so no pixel behind a letter falls below it. For that the metal's grain is cut off at 1.5 standard deviations (`METAL_LIMIT` in `scripts/build-skin-textures.py`) and the crinkle's at 2.5; a strength in `SkinConfig.swift` is the opacity of the strongest line. The UI test of the metal buttons measures every pixel of the face around the letter, without leaving a line out. Where the theme's own background isn't dark or light enough as a label on metal, the label is moved toward black or white until it is. Custom colors are drawn as chosen and not checked.
+The colors are worked out from the theme (`NopeSkinPalette`), and unit tests check them for every theme the app provides: 7:1 for text on the plate, on the grip and on metal, worked out at the lightest and darkest place of the light with the strongest line of the grain on it, so no pixel behind a letter falls below it. For that the metal's grain is cut off at 1.5 standard deviations (`METAL_LIMIT` in `scripts/build-skin-textures.py`) and the leather's amounts are held to full light and full shade; a strength in `SkinConfig.swift` is the opacity of the strongest line. The UI test of the metal buttons measures every pixel of the face around the letter, without leaving a line out. In the themes between light and dark the plate, and a little more the grip, are moved away from the text color for it (`gripBody`): the grip's grain is the stronger one. Where the theme's own background isn't dark or light enough as a label on metal, the label is moved toward black or white until it is. Custom colors are drawn as chosen and not checked.
 
 **Night Mode and Increase Contrast draw the flat screen.** The switch stays on.
 
