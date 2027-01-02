@@ -251,7 +251,9 @@ final class DeviceSweep {
         var video = Self.plainVideo(settings.video, hasEveryDetail: false)
         video.format = .standard
         video.resolution = .uhd4K
-        for (savesBoth, seconds) in [(false, 20), (true, 20), (true, 20), (true, 20), (true, 60)] {
+        // With the look off only the two short cases, to compare them with the look on.
+        let cases = [(false, 20), (true, 20), (true, 20), (true, 20), (true, 60)]
+        for (savesBoth, seconds) in DeviceSweepLaunch.isFlat ? Array(cases.prefix(2)) : cases {
             video.alsoSavesUnmodified = savesBoth
             await record(
                 video, on: lens, run: "4K, LUT\(savesBoth ? " and unmodified" : " only"), \(seconds) s", hasEveryDetail: false,

@@ -607,6 +607,20 @@ struct CameraReadyView: View {
             wideLensRowRiseWhileRecording = nil
         }
         .environment(\.noticeArrivals, noticeArrivals)
+        #if DEBUG
+        // One device check only: the speed test of the look (`-NopeLookSpeedTest`).
+        .modifier(AnswersLookSpeedTaps { tap in
+            switch tap {
+            case .toggleQuickMenu: showsQuickMenu.toggle()
+            case .openDial: openControl = ManualControlRow.shown(openControl: nil, isShown: model.manual.isShown).first
+            case .closeDial: openControl = nil
+            case .openSettings:
+                showsQuickMenu = false
+                openSettings()
+            case .closeSettings: break
+            }
+        })
+        #endif
         // Lock Controls (issue #22): while locked, only the shutter and the pill take a touch.
         .modifier(
             ControlsLockGate(model: model, isOffered: settings.offersControlsLock, hasShield: layout != .scrolling) {

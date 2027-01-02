@@ -529,6 +529,9 @@ struct SkinBodyCanvas: View, Equatable {
         let plateGrain = SkinTextures.image(palette.materials.plate.texture)
         let gripGrain = SkinTextures.image(palette.materials.grip.texture)
         Canvas { context, size in
+            #if DEBUG
+            MainActor.assumeIsolated { LookFirstDraw.note() }
+            #endif
             let scale = context.environment.displayScale
             let materials = palette.materials
             let whole = Path(CGRect(origin: .zero, size: size))
