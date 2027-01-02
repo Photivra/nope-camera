@@ -1800,7 +1800,7 @@ struct CameraReadyView: View {
     /// gives it. A video with all the space has its own shape in it, less the room its status
     /// needs above it and its format line under it, so both stay off the picture (the
     /// maintainer's request of 2026-12-30: "there is room for the frame to be bigger", of a 16:9
-    /// video upright on the open iPhone Duo) Where that room would make
+    /// video upright on the open iPhone Duo). Where that room would make
     /// the picture smaller it has none, and both lie on the picture (``columnVideoRoom``).
     private var columnPictureLimit: CGSize {
         guard !hasStripColumn else { return CGSize(width: CGFloat.infinity, height: .infinity) }
