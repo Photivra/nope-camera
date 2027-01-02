@@ -808,12 +808,15 @@ final class NopeAppUITests: XCTestCase {
     /// - Parameter beforeAnotherRound: Brings the screen back to where the first round saw it, before
     ///   each later round: the audit changes the text size, which moves a scrolled list, and a finding
     ///   counts only when it is reported again. Nothing by default.
+    /// - Parameter only: The checks this audit runs, for a test that runs the others in another audit.
+    ///   No finding is ignored for it. By default every check the other parameters leave in.
     @MainActor
     func audit(
         _ app: XCUIApplication, afterScrolling: Bool = false, checksDynamicType: Bool = true,
         checksContrast: Bool = true, measuredTexts: [String] = [],
         alsoIgnoring: @escaping (XCUIAccessibilityAuditIssue) -> Bool = { _ in false },
-        beforeAnotherRound: () -> Void = {}, file: StaticString = #filePath, line: UInt = #line
+        beforeAnotherRound: () -> Void = {}, only: XCUIAccessibilityAuditType? = nil,
+        file: StaticString = #filePath, line: UInt = #line
     ) throws {
         settle()
         // Issues are collected during the audit and judged after it, because querying the app from inside
@@ -851,7 +854,7 @@ final class NopeAppUITests: XCTestCase {
         // contrast check is the audit's slowest part, and it alone took longer than XCTest's 15
         // seconds on the scrolled compare details (docs/TESTING.md, "Audits that don't finish").
         let types: XCUIAccessibilityAuditType =
-            Self.auditTypes(contrast: checksContrast && !afterScrolling, dynamicType: checksDynamicType)
+            only ?? Self.auditTypes(contrast: checksContrast && !afterScrolling, dynamicType: checksDynamicType)
         var remaining = try judged(reportedIssues(app, types), in: app, round: 1, ignored: ignored)
         // An issue fails the test when the audit reports it again in each of two more audits of
         // the same screen. On the iPad CI runner the audit's first pass over a screen reported

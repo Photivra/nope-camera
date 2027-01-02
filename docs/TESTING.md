@@ -6071,6 +6071,15 @@ never moves, so the test was left in the middle of the list, at a place that dif
 It now scrolls until the list itself stops moving, and the audit, with the same checks and time limit, runs at the
 top. The other callers of `auditScrollingScreen(_:)` are unchanged.
 
+`testCameraBodyLookAtTheLargestTextSize` (iPad, iOS 27.2 Simulator, 2027-01-02) scrolls before its audit, so
+that no row is half behind the shutter row: the audit also checks text that is hidden there, and measured the
+shutter row's own surface as the contrast of "3s" in the Timer's row (in four of five runs). It then checks the
+Timer's row whole in sight. With the lower edge of the first row 2.5 points above the screen the contrast check
+ran into the 15 seconds there too; at 4.5 points and at the five other places tried, it took 0.6 to 0.8 seconds.
+So the test keeps each row at least 4 points from both ends. The Dynamic Type and clipped text checks change the
+text size, which takes the list back to its start, so the contrast is checked by itself on the scrolled list,
+and every other check after it.
+
 ##### After an audit that timed out
 
 XCTest gives up after 15 seconds, but the audit itself goes on in the Simulator's `testmanagerd`: a sample
