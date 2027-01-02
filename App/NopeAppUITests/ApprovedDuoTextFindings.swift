@@ -1,8 +1,9 @@
 import UIKit
 import XCTest
 
-/// The three text findings the maintainer set aside on an iPhone Duo on 2027-01-01, each while the test itself
-/// measures the text (docs/TESTING.md, "Three text findings set aside on an iPhone Duo").
+/// The text findings the maintainer set aside on an iPhone Duo on 2027-01-01, each while the test itself
+/// measures the text (docs/TESTING.md, "Three text findings set aside on an iPhone Duo" and "The contrast of
+/// "Tint" on an open iPhone Duo").
 extension NopeAppUITests {
     /// Whether a finding is "Text clipped" on the Assistant Access page's sentence on what the setting
     /// covers (``assistantAccessScope``), on a closed iPhone Duo, while its frame is as high as its lines need.
@@ -131,9 +132,37 @@ extension NopeAppUITests {
         XCTAssertLessThanOrEqual(
             (rests.max() ?? 0) - (rests.min() ?? 0), 1, "Picture doesn't grow with its text: \(rests)", file: file, line: line)
     }
+
+    /// Whether a finding is the contrast finding on the word "Tint" in the White Balance dial, on an open iPhone
+    /// Duo, while the word measures 4.5:1 or more in the picture (the maintainer's decision of 2027-01-01).
+    ///
+    /// - Parameters:
+    ///   - type: The finding's type.
+    ///   - label: The text of the element it names, or `nil` without one.
+    ///   - isOpenDuo: Whether the iPhone Duo is open; `nil` on another device (``isOpenDuo(displays:window:)``).
+    ///   - ratio: The word's contrast, measured in the picture, or `nil` if it can't be measured.
+    static func isApprovedTintContrastFinding(
+        _ type: XCUIAccessibilityAuditType, label: String?, isOpenDuo: Bool?, ratio: Double?
+    ) -> Bool {
+        type == .contrast && label == "Tint" && isOpenDuo == true && (ratio ?? 0) >= MeasuredContrast.nightSetAsideMinimum
+    }
+
+    /// The rule of ``isApprovedTintContrastFinding(_:label:isOpenDuo:ratio:)`` for an issue, with the word measured
+    /// now on the display that shows the app.
+    @MainActor
+    func isApprovedTintContrastFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.currentElement, element.label == "Tint" else { return false }
+        let window = app.windows.firstMatch.frame, frame = element.frame
+        let ratio = window.contains(frame) ? contrastOnTheDuo(frame, window: window) : nil
+        let isApproved = Self.isApprovedTintContrastFinding(
+            issue.auditType, label: element.label,
+            isOpenDuo: Self.isOpenDuo(displays: XCUIScreen.screens.count, window: window.size), ratio: ratio)
+        NSLog("Tint measured %.2f:1, set aside: %@", ratio ?? 0, isApproved ? "yes" : "no")
+        return isApproved
+    }
 }
 
-/// Tests of the three rules.
+/// Tests of the rules.
 final class ApprovedDuoTextFindingsTests: XCTestCase {
     /// Only "Text clipped", only on the one sentence, only on a closed iPhone Duo, only while it is whole.
     func testOnlyTheWholeAssistantsTextOnAClosedDuoIsSetAside() {
@@ -192,6 +221,29 @@ final class ApprovedDuoTextFindingsTests: XCTestCase {
             XCTAssertFalse(isApproved(.dynamicType, label), label)
         }
         for type: XCUIAccessibilityAuditType in [.contrast, .textClipped, .hitRegion, .elementDetection, .trait] {
+            XCTAssertFalse(isApproved(type), "\(type.rawValue)")
+        }
+    }
+
+    /// Only the contrast finding, only on the word "Tint", only on an open iPhone Duo, only while the word
+    /// measures 4.5:1 or more.
+    func testOnlyAReadableTintOnAnOpenDuoIsSetAside() {
+        func isApproved(
+            _ type: XCUIAccessibilityAuditType = .contrast, _ label: String? = "Tint", isOpen: Bool? = true, ratio: Double? = 20.4
+        ) -> Bool {
+            NopeAppUITests.isApprovedTintContrastFinding(type, label: label, isOpenDuo: isOpen, ratio: ratio)
+        }
+        XCTAssertTrue(isApproved())
+        XCTAssertTrue(isApproved(ratio: 4.5))
+        XCTAssertFalse(isApproved(ratio: 4.49), "a word that is hard to read fails")
+        XCTAssertFalse(isApproved(ratio: nil), "not measured")
+        XCTAssertFalse(isApproved(isOpen: false))
+        XCTAssertFalse(isApproved(isOpen: nil), "another device")
+        XCTAssertFalse(isApproved(.contrast, nil), "no element")
+        for label in ["Measured", "Presets", "tint", "Tint 12", ""] {
+            XCTAssertFalse(isApproved(.contrast, label), label)
+        }
+        for type: XCUIAccessibilityAuditType in [.textClipped, .dynamicType, .hitRegion, .elementDetection, .trait] {
             XCTAssertFalse(isApproved(type), "\(type.rawValue)")
         }
     }

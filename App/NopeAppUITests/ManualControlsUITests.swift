@@ -250,7 +250,7 @@ extension NopeAppUITests {
         XCTAssertEqual(app.staticTexts["whiteBalanceMeasureLine"].label, "Measured")
         XCTAssertEqual(whiteBalance.value as? String, "Measured, 4,300 K")
         keepScreenshot("manual-white-balance-measured")
-        try audit(app)
+        try audit(app, alsoIgnoring: { self.isApprovedTintContrastFinding($0, in: app) })
     }
 
     /// A lens with a fixed aperture shows it in its place with a lock. It isn't a button and has no dial,
