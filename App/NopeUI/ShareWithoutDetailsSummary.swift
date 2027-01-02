@@ -206,6 +206,15 @@ struct ShareWithoutDetailsSummary: View {
             ShareText.whatStaysBody
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("share.summary.whatStays")
+            // Privacy rule (AGENTS.md, "An entry the policy doesn't name"): an entry the app doesn't
+            // recognize is kept, so the summary names it, as Every Tag does for the saved file.
+            if !summary.unrecognizedEntryNames.isEmpty {
+                DetailRow(
+                    title: TagRow.control(.notRecognized),
+                    value: Text(verbatim: UnrecognizedEntryText.list(of: summary.unrecognizedEntryNames))
+                        .typesettingLanguage(.explicit(Locale.Language(identifier: "zxx"))))
+                    .accessibilityIdentifier("share.summary.notRecognized")
+            }
         } header: {
             ShareText.whatStays
         }

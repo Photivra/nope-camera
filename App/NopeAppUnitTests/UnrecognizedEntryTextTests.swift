@@ -82,6 +82,12 @@ struct UnrecognizedEntryTextTests {
                 == "Photivra Nope Camera doesn't recognize 2 entries in this file. They were saved as iOS wrote them.")
     }
 
+    /// The share summary lists the entries that stay in a copy.
+    @Test func theShareSummaryListsTheNames() {
+        #expect(UnrecognizedEntryText.list(of: ["csgm"]) == "csgm")
+        #expect(UnrecognizedEntryText.list(of: ["csgm", "0xA499"]) == "csgm, 0xA499")
+    }
+
     @Test func theNamesOfAFilesUnrecognizedEntriesComeOnceInFileOrder() {
         let names = UnrecognizedEntryText.names(of: [
             ("ftyp", .alwaysSaved), ("csgm", .notRecognized), ("Location", .setting(.location)), ("0xA499", .notRecognized),

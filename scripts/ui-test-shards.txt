@@ -776,6 +776,7 @@
 8 3 NopeAppUITests/testLearnMoreAtTheLargestTextSizeAndRightToLeft 27 25
 8 2 NopeAppUITests/testLiveActivityLinesForMissedPhotosAndSeriesThatStopped 191 167
 7 7 NopeAppUITests/testLockScreenNoticeLearnMore 92 105
+2 4 NopeAppUITests/testTheSummaryNamesAnEntryTheAppDoesNotRecognize 60e 60e
 4 6 NopeAppUITests/testShareStepAndSummaryLearnMore 71 72
 6 7 NopeAppUITests/testTheAstroCardSaysWhenTheFramesFinished 51 42
 4 2 NopeAppUITests/testTheAstroCardSaysWhyTheFramesStopped 38 44

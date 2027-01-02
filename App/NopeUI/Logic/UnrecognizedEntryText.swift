@@ -98,6 +98,14 @@ enum UnrecognizedEntryText {
         return entries.filter { $0.control == .notRecognized }.map(\.name).filter { seen.insert($0).inserted }
     }
 
+    /// Entry names in one line, as the share summary lists those that stay in a copy.
+    ///
+    /// - Parameter names: The names.
+    /// - Returns: The names, such as "csgm, 0xA499".
+    static func list(of names: [String]) -> String {
+        names.joined(separator: ", ")
+    }
+
     /// The text Share Entry Names hands to the share sheet: the entries' names and the system's
     /// version, and nothing else from the file.
     ///
@@ -111,7 +119,7 @@ enum UnrecognizedEntryText {
         names: [String], system: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
     ) -> String {
         String(
-            localized: "Photivra Nope Camera didn't recognize: \(names.joined(separator: ", ")). iOS \(FeedbackMessage.systemVersion(system)).",
+            localized: "Photivra Nope Camera didn't recognize: \(list(of: names)). iOS \(FeedbackMessage.systemVersion(system)).",
             table: "Honesty", bundle: .module,
             comment: "Text the Share Entry Names button on the Every Tag page hands to the share sheet: the names of the entries the app doesn't recognize in the file, as a list, then the system's version, such as \"Photivra Nope Camera didn't recognize: csgm. iOS 27.3.1.\" Keep \"Photivra Nope Camera\" and iOS unchanged. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
     }

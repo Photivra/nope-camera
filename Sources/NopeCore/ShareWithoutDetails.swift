@@ -66,6 +66,13 @@ extension ShareWithoutDetails {
         /// (``MetadataTextOptions/genericCameraModel``), which tells a hidden camera model from
         /// the exact one in the summary.
         public let genericCameraModel: String
+        /// The names of the entries in the copy that no list names, once each, in file order:
+        /// what a policy with ``UnrecognizedEntries/kept`` let pass. Empty under a policy that
+        /// refuses such entries, and until ``PhotoSaver`` sets it.
+        ///
+        /// Privacy rule (AGENTS.md, "An entry the policy doesn't name"): the app says that such an
+        /// entry is in the file, so the summary of a copy says so too.
+        public var unrecognizedEntryNames: [String] = []
 
         /// Creates a record.
         ///
@@ -197,6 +204,9 @@ extension ShareWithoutDetails {
         public let name: ExportFileName
         /// The formats of the copies, in the order of the saved files.
         public let formats: [PhotoFormat]
+        /// The names of the entries that stay in the copies although no list names them, once
+        /// each (``Copy/unrecognizedEntryNames``). An interface lists them as not recognized.
+        public var unrecognizedEntryNames: [String] = []
 
         /// Creates a summary.
         ///
@@ -226,11 +236,14 @@ extension ShareWithoutDetails {
         let saved = copies.map(\.savedInventory)
         let appName = copies.first?.appName ?? ""
         let genericCameraModel = copies.first?.genericCameraModel ?? ""
-        return Summary(
+        var seen: Set<String> = []
+        var summary = Summary(
             rows: MetadataItem.allCases.map {
                 Summary.Row(
                     item: $0, wasInSavedFile: held($0, in: saved, appName: appName, genericCameraModel: genericCameraModel))
             },
             savedWasSigned: savedSignature == .signed, name: name, formats: copies.map(\.copy.format))
+        summary.unrecognizedEntryNames = copies.flatMap(\.unrecognizedEntryNames).filter { seen.insert($0).inserted }
+        return summary
     }
 }

@@ -37,8 +37,8 @@ tests: ShareCopyTests, ShareCopyUITests, WhenSharingUITests, DetailFreeCopyTests
 - It holds only what Remove All Optional Details keeps, with your Color Space Tags choice.
   The picture is unchanged. RAW, HEIF and JPEG can be shared this way.
 - If the app can't confirm the copy holds only those details, it shares nothing.
-- A summary lists each detail as **{ui:Removed}** or **{ui:Not in the file}**, and the file
-  name. Tap **{ui:Continue}** to share.
+- A summary lists each detail as **{ui:Removed}** or **{ui:Not in the file}**, any
+  [Not recognized](topic:whats-in-a-file#not-recognized) entries, and the file name.
 
 ## Good to know {#notes}
 
