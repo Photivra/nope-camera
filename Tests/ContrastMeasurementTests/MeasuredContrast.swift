@@ -210,12 +210,8 @@ enum MeasuredContrast {
     }
 
     /// How far the brushing and the light of Camera Body Look move a metal face toward white or
-    /// black, as an opacity: `metalRange` of its materials (`App/NopeUI/Configs/SkinConfig.swift`).
-    static let metalRange = 0.16
-
-    /// The share of a metal face that may be nearer to the label than ``lowestRatio(ofRGBA:against:)``
-    /// says: 5%, for the single brightest and darkest lines of the brushing.
-    static let brushingShare = 0.05
+    /// black at most, as an opacity: the larger `metalRange` of its materials (`App/NopeUI/Configs/SkinConfig.swift`).
+    static let metalRange = 0.18
 
     /// The median color of pixels in 8-bit RGBA order, each component by itself, or `nil` when there
     /// are none: the color of a brushed face, whose pixels have no color in common.
@@ -244,8 +240,8 @@ enum MeasuredContrast {
         }
     }
 
-    /// The contrast that all but ``brushingShare`` of a face's pixels have against a label's color, or
-    /// `nil` when there are no pixels.
+    /// The lowest contrast any of a face's pixels has against a label's color, or `nil` when there are
+    /// no pixels. No line of the brushing is left out.
     ///
     /// - Parameters:
     ///   - bytes: The face's pixels without the label: red, green, blue, alpha.
@@ -254,10 +250,9 @@ enum MeasuredContrast {
         let count = bytes.count / 4
         guard count > 0 else { return nil }
         let own = relativeLuminance(red: UInt8(label.red), green: UInt8(label.green), blue: UInt8(label.blue))
-        let ratios = (0..<count).map {
+        return (0..<count).map {
             ratio(own, relativeLuminance(red: bytes[$0 * 4], green: bytes[$0 * 4 + 1], blue: bytes[$0 * 4 + 2]))
-        }
-        return ratios.sorted()[Int(Double(count) * brushingShare)]
+        }.min()
     }
 
     /// The relative luminance of a color packed as `0xRRGGBB`.

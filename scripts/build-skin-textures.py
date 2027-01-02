@@ -32,6 +32,8 @@ SCALE = 3
 STEP = 8
 # The amount is cut off at this many standard deviations, which becomes full strength.
 LIMIT = 2.5
+# Metal is cut off earlier: a letter on it is read against its brightest and darkest lines too.
+METAL_LIMIT = 1.5
 
 
 def noise(seed, width, height):
@@ -86,10 +88,10 @@ def deviation(values):
     return math.sqrt(sum((value - mean) ** 2 for value in values) / count)
 
 
-def amounts(rows):
+def amounts(rows, limit=LIMIT):
     """Each value as an amount from -248 to 248: shade below zero, light above it."""
     flat = [value for row in rows for value in row]
-    unit = deviation(flat) * LIMIT
+    unit = deviation(flat) * limit
     top = 255 // STEP
     return [[max(-top, min(top, math.floor(value / unit * top + 0.5))) * STEP for value in row] for row in rows]
 
@@ -118,7 +120,7 @@ def brushed():
         rows = turned([smooth(column, edge) for column in turned(rows)])
         unit = deviation([value for row in rows for value in row])
         total = [[sum_ + share * value / unit for sum_, value in zip(one, other)] for one, other in zip(total, rows)]
-    return amounts(total)
+    return amounts(total, METAL_LIMIT)
 
 
 def spun():
@@ -134,7 +136,7 @@ def spun():
             whole = int(place)
             row.append(ring[whole] + (ring[whole + 1] - ring[whole]) * (place - whole))
         rows.append(row)
-    return amounts(rows)
+    return amounts(rows, METAL_LIMIT)
 
 
 TEXTURES = {"SkinBrushed": brushed, "SkinCrinkle": crinkle, "SkinSpun": spun}

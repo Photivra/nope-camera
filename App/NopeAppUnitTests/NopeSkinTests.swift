@@ -33,11 +33,10 @@ struct NopeSkinTests {
     static let body = NopeSkin.cameraBody.materials!
 
     /// The most and the least a band and a grain together move a color, as opacities of white and
-    /// of black. The grain counts one standard deviation from its middle.
+    /// of black. The grain counts at its full strength, which no line of a texture goes past.
     static func reach(_ light: [NopeSkinShade], grain: Double) -> (white: Double, black: Double) {
         let amounts = light.map(\.amount)
-        let share = grain * NopeSkinPalette.grainReach
-        return (1 - (1 - max(amounts.max() ?? 0, 0)) * (1 - share), 1 - (1 + min(amounts.min() ?? 0, 0)) * (1 - share))
+        return (1 - (1 - max(amounts.max() ?? 0, 0)) * (1 - grain), 1 - (1 + min(amounts.min() ?? 0, 0)) * (1 - grain))
     }
 
     /// The lower of a color's contrasts on a ground at both ends of a reach.
@@ -87,7 +86,7 @@ struct NopeSkinTests {
     @Test(arguments: cases(NopeTheme.provided)) func aLabelOnMetalIsReadable(_ item: Case) {
         let palette = item.palette
         let reach = Self.reach(palette.materials.selectedLight, grain: palette.strength(of: palette.materials.metalGrain))
-        #expect(max(reach.white, reach.black) <= palette.materials.metalRange)
+        #expect(max(reach.white, reach.black) <= palette.materials.metalRange.value(isTextLight: palette.isTextLight))
         #expect(Self.worst(palette.engraving, on: palette.metal, reach) >= NopeSkinPalette.labelMinimum)
     }
 
@@ -125,7 +124,7 @@ struct NopeSkinTests {
         // Red's secondary text has no room for the grain: its body is a little darker.
         let red = NopeSkinPalette(Self.body, theme: .red).body
         #expect(red.contrast(with: NopeTheme.red.background) > 1)
-        #expect(red.contrast(with: NopeTheme.red.background) < 1.03)
+        #expect(red.contrast(with: NopeTheme.red.background) < 1.05)
     }
 
     @Test func aButtonThatIsNotSelectedHasTheThemesFillWhereItsLabelStaysReadable() {

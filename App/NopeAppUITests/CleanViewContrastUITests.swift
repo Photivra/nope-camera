@@ -229,7 +229,7 @@ extension NopeAppUITests {
         let row: (red: Int, green: Int, blue: Int)
         /// The face against the row.
         let faceOnRow: Double
-        /// The letter against all but the face's few brightest or darkest lines
+        /// The letter against the face's single nearest pixel, whichever line of the brushing it is on
         /// (``MeasuredContrast/lowestRatio(ofRGBA:against:)``).
         let letterOnFace: Double
     }
