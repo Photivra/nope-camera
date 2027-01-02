@@ -408,7 +408,7 @@ struct SkinShutterRing: View {
                 Circle().path(in: box),
                 with: .linearGradient(Gradient(stops: stops), startPoint: ends.start, endPoint: ends.end))
             let inside = Circle().inset(by: NopeSize.shutterRing).path(in: box)
-            context.fill(inside, with: .color(NopeColor.swatch(palette.body)))
+            context.fill(inside, with: .color(NopeColor.swatch(palette.gripBody)))
             // Half again as deep as a well: the ring stands higher.
             let well = palette.well
             context.drawInnerShade(
@@ -538,7 +538,7 @@ struct SkinBodyCanvas: View, Equatable {
                 materials.plate, image: plateGrain, strength: palette.strength(of: materials.plate), in: plate, from: .zero)
             for light in palette.plateLight { context.drawLight(light, in: plate, across: layout.plate) }
             let grip = Path(layout.grip)
-            context.fill(grip, with: .color(NopeColor.swatch(palette.body)))
+            context.fill(grip, with: .color(NopeColor.swatch(palette.gripBody)))
             context.drawGrain(
                 materials.grip, image: gripGrain, strength: palette.strength(of: materials.grip), in: grip,
                 from: layout.grip.origin)

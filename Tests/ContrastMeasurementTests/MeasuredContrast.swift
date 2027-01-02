@@ -211,7 +211,7 @@ enum MeasuredContrast {
 
     /// How far the brushing and the light of Camera Body Look move a metal face toward white or
     /// black at most, as an opacity: the larger `metalRange` of its materials (`App/NopeUI/Configs/SkinConfig.swift`).
-    static let metalRange = 0.18
+    static let metalRange = 0.19
 
     /// The median color of pixels in 8-bit RGBA order, each component by itself, or `nil` when there
     /// are none: the color of a brushed face, whose pixels have no color in common.
