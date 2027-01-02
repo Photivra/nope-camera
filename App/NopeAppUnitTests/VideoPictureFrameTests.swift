@@ -202,8 +202,6 @@ struct VideoPictureFrameTests {
         // Before it is measured, in any space at all; never without space.
         #expect(VideoPictureFrame.liesOutsidePicture(height: 0, space: 8, margin: 8))
         #expect(!VideoPictureFrame.liesOutsidePicture(height: 0, space: 0, margin: 8))
-        // Held sideways on a screen that doesn't turn, it stays on the picture, which turns upright.
-        #expect(!VideoPictureFrame.liesOutsidePicture(height: 44, space: 100, margin: 8, isSideways: true))
     }
 
     @Test func aVideosRatioIsItsLongSideOverItsShortSide() {
@@ -232,54 +230,34 @@ struct VideoPictureFrameTests {
                 pictureHeight: 800, spaceHeight: 860, lensRowHeight: 56, shutterRowHeight: 88, lensRowUnderPicture: true) == 0)
     }
 
-    /// 440 points wide: 101 points of space, a 62 point inset and lens buttons 6 points inside
-    /// their row, so 84.5 points of black on each side of the picture held sideways.
-    @Test func heldSidewaysThePictureIsCenteredInTheBlackAroundIt() {
-        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 0, topInset: 62, lensButtonInset: 6, isSideways: false) == 53.5)
-        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 40, topInset: 62, lensButtonInset: 6, isSideways: true) == 22.5)
-        #expect(VideoPictureFrame.pictureDrop(space: 60, rowsHeight: 40, topInset: 50, lensButtonInset: 6, isSideways: true) == 8)
-        #expect(VideoPictureFrame.pictureDrop(space: 40, rowsHeight: 40, topInset: 62, lensButtonInset: 6, isSideways: true) == 0)
-        #expect(VideoPictureFrame.pictureDrop(space: 0, rowsHeight: 40, topInset: 20, lensButtonInset: 6, isSideways: true) == 0)
-        // Never further down than onto the lens row.
-        #expect(VideoPictureFrame.pictureDrop(space: 2, rowsHeight: 40, topInset: 0, lensButtonInset: 6, isSideways: true) == 2)
-    }
-
     /// 440 points wide, upright: 101 points of space and a 52 point status row with its gap, so
     /// 27.5 points of black above the status and 27.5 from the picture to the lens buttons, which
     /// begin 6 points inside their row.
     @Test func uprightTheSpaceAboveAndUnderThePictureIsShared() {
-        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false) == 79.5)
+        #expect(VideoPictureFrame.pictureDrop(space: 101, rowsHeight: 52, lensButtonInset: 6) == 79.5)
         // Never past the lens row.
-        #expect(VideoPictureFrame.pictureDrop(space: 54, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false) == 54)
-        #expect(VideoPictureFrame.pictureDrop(space: 40, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false) == 40)
-        #expect(VideoPictureFrame.pictureDrop(space: 0, rowsHeight: 0, topInset: 62, lensButtonInset: 6, isSideways: false) == 0)
+        #expect(VideoPictureFrame.pictureDrop(space: 54, rowsHeight: 52, lensButtonInset: 6) == 54)
+        #expect(VideoPictureFrame.pictureDrop(space: 40, rowsHeight: 52, lensButtonInset: 6) == 40)
+        #expect(VideoPictureFrame.pictureDrop(space: 0, rowsHeight: 0, lensButtonInset: 6) == 0)
     }
 
     /// 440 points wide: 101 points of space, lens buttons 6 points inside their row and 12
     /// points from the shutter. Upright with a 52 point status row: (101 − 52 + 6 + 12) / 3, so
     /// 22⅓ points of black three times and the lens row 10⅓ higher; the picture then drops
-    /// 74⅓ points. Sideways with a 62 point inset: 60⅓ points three times.
+    /// 74⅓ points.
     @Test func theLensRowTakesItsShareOfTheEmptySpace() {
         let upright = VideoPictureFrame.lensRowRise(
-            space: 101, rowsHeight: 52, topInset: 62, lensButtonInset: 6, shutterGap: 12, isSideways: false)
+            space: 101, rowsHeight: 52, lensButtonInset: 6, shutterGap: 12)
         #expect(abs(upright - 31.0 / 3) < 0.001)
         let drop = VideoPictureFrame.pictureDrop(
-            space: 101 - upright, rowsHeight: 52, topInset: 62, lensButtonInset: 6, isSideways: false)
+            space: 101 - upright, rowsHeight: 52, lensButtonInset: 6)
         #expect(abs((drop - 52) - 67.0 / 3) < 0.001)
         #expect(abs((101 - upright - drop + 6) - 67.0 / 3) < 0.001)
-        let sideways = VideoPictureFrame.lensRowRise(
-            space: 101, rowsHeight: 52, topInset: 50, lensButtonInset: 6, shutterGap: 12, isSideways: true)
-        #expect(abs(sideways - (169.0 / 3 - 12)) < 0.001)
-        // The clock's band alone is more than a third (a 402 point wide iPhone, where the lens
-        // buttons had 40 points to the picture and 51 to the shutter): both sides get half.
-        let half = VideoPictureFrame.lensRowRise(
-            space: 72.3, rowsHeight: 52, topInset: 62, lensButtonInset: 6, shutterGap: 12.7, isSideways: true)
-        #expect(abs((72.3 - half + 6) - (half + 12.7)) < 0.001)
         // Too little space to share: the row stays on the shutter row.
-        #expect(VideoPictureFrame.lensRowRise(space: 10, rowsHeight: 0, topInset: 0, lensButtonInset: 6, shutterGap: 12, isSideways: false) == 0)
+        #expect(VideoPictureFrame.lensRowRise(space: 10, rowsHeight: 0, lensButtonInset: 6, shutterGap: 12) == 0)
         // Never more than the space.
-        #expect(VideoPictureFrame.lensRowRise(space: 20, rowsHeight: 0, topInset: 200, lensButtonInset: 40, shutterGap: 0, isSideways: true) == 20)
-        #expect(VideoPictureFrame.lensRowRise(space: -4, rowsHeight: 0, topInset: 200, lensButtonInset: 6, shutterGap: 12, isSideways: true) == 0)
+        #expect(VideoPictureFrame.lensRowRise(space: 20, rowsHeight: 0, lensButtonInset: 90, shutterGap: 0) == 20)
+        #expect(VideoPictureFrame.lensRowRise(space: -4, rowsHeight: 0, lensButtonInset: 6, shutterGap: 12) == 0)
     }
 
     @Test func theRowsAboveThePictureTakeTheirHeightsAndGaps() {
@@ -357,17 +335,16 @@ struct VideoPictureFrameTests {
 
     @Test func asManyStatusRowsLieAboveThePictureAsTheSpaceHolds() {
         // 8 + 44 + 8 + 30 + 8 = 98.
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, margin: 8, isSideways: false) == 2)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 98, gap: 8, margin: 8, isSideways: false) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, margin: 8) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 98, gap: 8, margin: 8) == 2)
         // 94 points (a 430 point wide iPhone): the second row would have 4 points above it.
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 94, gap: 8, margin: 8, isSideways: false) == 1)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 60, gap: 8, margin: 8, isSideways: false) == 1)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 59, gap: 8, margin: 8, isSideways: false) == 0)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 0, gap: 8, margin: 8, isSideways: false) == 0)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 101, gap: 8, margin: 8, isSideways: true) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 94, gap: 8, margin: 8) == 1)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 60, gap: 8, margin: 8) == 1)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 59, gap: 8, margin: 8) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [44, 30], space: 0, gap: 8, margin: 8) == 0)
         // Not measured yet: tried above first, where the gaps and the margin leave any room.
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 30, gap: 8, margin: 8, isSideways: false) == 2)
-        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8, isSideways: false) == 0)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 30, gap: 8, margin: 8) == 2)
+        #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8) == 0)
     }
 
     /// The space beside the column on the open iPhone Duo, turned: 549 × 835 points.

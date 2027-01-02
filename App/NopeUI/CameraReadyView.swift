@@ -125,17 +125,11 @@ struct CameraReadyView: View {
     /// as wide as the screen may reach into (``VideoPictureFrame/shutterRowReach(bottomInset:)``).
     @State private var bottomInset: CGFloat = 0
 
-    /// The safe area's inset above the camera's space, in points: the black around the clock,
-    /// which counts as empty space beside a wide video's picture held sideways
-    /// (``VideoPictureFrame/pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
+    /// The safe area's inset above the camera's space, in points: the black around the clock.
     private var topInset: CGFloat { keptBarInsets.top }
 
     /// The insets kept while the status bar is hidden.
     @Environment(\.keptBarInsets) private var keptBarInsets
-
-    /// How far the photo area's picture was moved up when the recording under way started, or
-    /// `nil` while none is under way (``stackedPictureRise``).
-    @State private var stackedRiseWhileRecording: CGFloat?
 
     /// Whether popovers are offered: on iPad. The column layout on an iPhone Duo places its
     /// picture differently (``columnPictureKeepsLeadingEdge``).
@@ -143,9 +137,7 @@ struct CameraReadyView: View {
 
     /// How far a wide video's picture was moved down when the recording under way started, or
     /// `nil` while none is under way: the picture stays where it is when the iPhone is turned
-    /// during a recording. So an open gate recording started upright keeps the upright place
-    /// when the iPhone is turned (on purpose: nothing moves while recording), and takes the
-    /// sideways place, with equal space on both sides, when the recording ends.
+    /// during a recording.
     @State private var widePictureDropWhileRecording: CGFloat?
     /// How far a wide video's shutter row is moved below the foot of the space, kept for the
     /// length of a recording.
@@ -600,7 +592,6 @@ struct CameraReadyView: View {
         // stay held until the next recording.
         .onChange(of: model.video.state.isActive) { _, isActive in
             guard !isActive else { return }
-            stackedRiseWhileRecording = nil
             wideShutterRowDropWhileRecording = nil
             wideRowsAboveWhileRecording = nil
             widePictureDropWhileRecording = nil
@@ -908,13 +899,6 @@ struct CameraReadyView: View {
                 width: size.width, bandsOverlayPicture: bandsOverlayPicture, dimsBands: showsControls,
                 picture: {
                     pictureArea(isColumn: false)
-                        // Held sideways the status line above the picture is empty, so the picture
-                        // moves into it, toward the screen's far end, where the empty space is.
-                        .offset(y: -stackedPictureRise)
-                        .animation(reduceMotion ? nil : NopeMotion.panel, value: stackedPictureRise)
-                        .onChange(of: model.video.state.isActive) { _, isActive in
-                            stackedRiseWhileRecording = isActive ? measuredStackedPictureRise : nil
-                        }
                 },
                 bands: {
                     if isQuickMenuOpen || !showsControls {
@@ -952,25 +936,6 @@ struct CameraReadyView: View {
         }
         // The rows reach into the Home indicator's inset (``stackedShutterRowReach``).
         .padding(.bottom, -stackedShutterRowReach)
-    }
-
-    /// How far the photo area's picture is moved up, toward the screen's far end as an iPhone is
-    /// held sideways: kept for the length of a recording, so nothing moves when the iPhone is
-    /// turned during one.
-    private var stackedPictureRise: CGFloat {
-        stackedRiseWhileRecording ?? measuredStackedPictureRise
-    }
-
-    /// The rise by how the iPhone is held now
-    /// (``VideoPictureFrame/centeringShift(larger:smaller:limit:)``): upright none, the format is
-    /// in the status line. Held sideways the far side's empty space is the status line and the
-    /// black around the clock; the near side's is what lies between the picture and the lens
-    /// buttons, none where the rows overlay the picture's end. The picture moves only within the
-    /// status line.
-    private var measuredStackedPictureRise: CGFloat {
-        guard rotation.isSideways, layout == .stacked, !fillsWidthWithVideo else { return 0 }
-        let near = bandsOverlayPicture ? 0 : stackedLensRowTopGap + CameraLayout.lensRowInset
-        return VideoPictureFrame.centeringShift(larger: topInset + statusLineHeight, smaller: near, limit: statusLineHeight)
     }
 
     /// How far the column layout's picture is moved toward the column of controls, in points:
@@ -1060,14 +1025,13 @@ struct CameraReadyView: View {
             shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: true)
         func rows(in space: CGFloat) -> Int {
             VideoPictureFrame.rowsAbovePicture(
-                heights: wideVideoRowHeights, space: space, gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
+                heights: wideVideoRowHeights, space: space, gap: NopeSpace.xs, margin: NopeSpace.xs)
         }
         func drop(rows: Int) -> CGFloat {
             let rise = VideoPictureFrame.lensRowRise(
                 space: space,
                 rowsHeight: VideoPictureFrame.heightOfRowsAbovePicture(heights: wideVideoRowHeights, count: rows, gap: NopeSpace.xs),
-                topInset: topInset, lensButtonInset: lensButtonInset, shutterGap: lensButtonInset + shutterInset,
-                isSideways: rotation.isSideways)
+                lensButtonInset: lensButtonInset, shutterGap: lensButtonInset + shutterInset)
             return VideoPictureFrame.shutterRowDrop(
                 least: least, above: rise + lensButtonInset + shutterInset, below: below, shares: 3, reach: reach)
         }
@@ -1131,14 +1095,14 @@ struct CameraReadyView: View {
         widePictureDropWhileRecording ?? measuredWideVideoPictureDrop
     }
 
-    /// The picture's place by how the iPhone is held now
-    /// (``VideoPictureFrame/pictureDrop(space:rowsHeight:topInset:lensButtonInset:isSideways:)``).
+    /// The picture's place (``VideoPictureFrame/pictureDrop(space:rowsHeight:lensButtonInset:)``): the
+    /// same upright and held sideways, so it stays where it is when the iPhone is turned (the
+    /// maintainer's decision of 2027-01-02).
     private var measuredWideVideoPictureDrop: CGFloat {
         VideoPictureFrame.pictureDrop(
             space: wideVideoSpaceAbovePicture - measuredWideVideoLensRowRise,
             rowsHeight: measuredWideVideoRowsHeightAbovePicture,
-            topInset: topInset,
-            lensButtonInset: max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0), isSideways: rotation.isSideways)
+            lensButtonInset: max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0))
     }
 
     /// The height the status's rows above the picture take as measured now
@@ -1154,21 +1118,22 @@ struct CameraReadyView: View {
         wideLensRowRiseWhileRecording ?? measuredWideVideoLensRowRise
     }
 
-    /// The lens row's share of the empty space by how the iPhone is held now
-    /// (``VideoPictureFrame/lensRowRise(space:rowsHeight:topInset:lensButtonInset:shutterGap:isSideways:)``).
+    /// The lens row's share of the empty space, the same upright and held sideways
+    /// (``VideoPictureFrame/lensRowRise(space:rowsHeight:lensButtonInset:shutterGap:)``).
     private var measuredWideVideoLensRowRise: CGFloat {
         let lensButtonInset = max((wideVideoLensRowHeight - lensControlsHeight) / 2, 0)
         return VideoPictureFrame.lensRowRise(
-            space: wideVideoSpaceAbovePicture, rowsHeight: measuredWideVideoRowsHeightAbovePicture, topInset: topInset,
+            space: wideVideoSpaceAbovePicture, rowsHeight: measuredWideVideoRowsHeightAbovePicture,
             lensButtonInset: lensButtonInset,
-            shutterGap: lensButtonInset + max((wideVideoShutterRowHeight - shutterDiameter) / 2, 0),
-            isSideways: rotation.isSideways)
+            shutterGap: lensButtonInset + max((wideVideoShutterRowHeight - shutterDiameter) / 2, 0))
     }
 
     /// How many of a wide video's status rows lie above the picture: the status first, then the
-    /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:margin:isSideways:)``).
+    /// sound meter's row (``VideoPictureFrame/rowsAbovePicture(heights:space:gap:margin:)``). Held
+    /// sideways none: what lies on the picture turns upright there, and a row above it would not.
+    /// Their space stays, so the picture keeps its place.
     private var wideVideoRowsAbovePicture: Int {
-        wideRowsAboveWhileRecording ?? measuredWideVideoRowsAbovePicture
+        rotation.isSideways ? 0 : wideRowsAboveWhileRecording ?? measuredWideVideoRowsAbovePicture
     }
 
     /// The heights of a wide video's status rows, from the top: the status at the tallest it has
@@ -1203,7 +1168,7 @@ struct CameraReadyView: View {
             space: VideoPictureFrame.spaceAbovePicture(
                 pictureHeight: wideVideoPictureSize.height, spaceHeight: size.height, lensRowHeight: wideVideoLensRowHeight,
                 shutterRowHeight: wideVideoShutterRowHeight, lensRowUnderPicture: wideVideoLensRowLiesUnderPicture),
-            gap: NopeSpace.xs, margin: NopeSpace.xs, isSideways: rotation.isSideways)
+            gap: NopeSpace.xs, margin: NopeSpace.xs)
     }
 
     /// Whether the lens row lies under the wide video's picture, not on its end
@@ -1313,17 +1278,6 @@ struct CameraReadyView: View {
                     wideRowsAboveWhileRecording = isActive ? measuredWideVideoRowsAbovePicture : nil
                     widePictureDropWhileRecording = isActive ? measuredWideVideoPictureDrop : nil
                     wideLensRowRiseWhileRecording = isActive ? measuredWideVideoLensRowRise : nil
-                }
-                // Held for the way the iPhone is held: turned during a recording, the places are
-                // worked out again, or two rows held above the picture stayed there beside a
-                // sideways picture, with the sound meter shown a second time at its lower edge
-                // (open gate on a 440 x 956 point iPhone; iOS 27.2 Simulator).
-                .onChange(of: rotation.isSideways) {
-                    guard model.video.state.isActive else { return }
-                    wideShutterRowDropWhileRecording = measuredWideVideoShutterRowDrop
-                    wideRowsAboveWhileRecording = measuredWideVideoRowsAbovePicture
-                    widePictureDropWhileRecording = measuredWideVideoPictureDrop
-                    wideLensRowRiseWhileRecording = measuredWideVideoLensRowRise
                 }
             VStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -1880,14 +1834,13 @@ struct CameraReadyView: View {
         guard layout == .column, columnPictureHeight > 0 else { return 0 }
         let outside = columnOutsideHeight + columnOutsideGap
         if bottomInset >= topInset {
-            let hangsUnder = columnFormatLineLiesOutside || columnDriveStripLiesOutside
             // Beside a side strip the picture may go down into the Home indicator's inset, so a
             // picture as tall as the safe area is centered in the screen's height too (the
             // maintainer's decision of 2026-12-30, of the closed iPhone Duo: "vertically center
             // the frame"). Half the difference of the insets ends above the indicator.
             let reach = hasSideStrip ? bottomInset : 0
             return VideoPictureFrame.centeringShift(
-                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture + reach - (hangsUnder ? outside : 0)
+                larger: bottomInset, smaller: topInset, limit: columnSpaceBesidePicture + reach - (columnHasRoomOutside ? outside : 0)
             ).rounded(.down)
         }
         // The status above the picture stays inside the safe area: in the clock's band its
@@ -1896,7 +1849,7 @@ struct CameraReadyView: View {
         // screen's height as its status allows (the maintainer, 2026-12-30: "do the best you
         // can but don't force it").
         return -VideoPictureFrame.centeringShift(
-            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnStatusLiesOutside ? outside : 0)
+            larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnHasRoomOutside ? outside : 0)
         ).rounded(.down)
     }
 
@@ -1919,17 +1872,21 @@ struct CameraReadyView: View {
     }
 
     /// Whether Video's status lies above the picture and its format line under it in the column
-    /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:isSideways:)``): both or neither,
+    /// layout (``VideoPictureFrame/liesOutsidePicture(height:space:margin:)``): both or neither,
     /// by the taller of the two.
-    private var columnStatusLiesOutside: Bool {
+    private var columnStatusLiesOutside: Bool { columnHasRoomOutside && !rotation.isSideways }
+
+    /// Whether the space beside the column layout's picture holds its status and the row under it,
+    /// however the iPhone is held: the picture's place follows from this, so it stays where it is
+    /// when a closed iPhone Duo is turned (the maintainer's decision of 2027-01-02).
+    private var columnHasRoomOutside: Bool {
         // On the open iPhone Duo, turned, the status and the rows are on the picture, as on the
         // closed one (``hasStripColumn``).
         !isTurnedDuoColumn && VideoPictureFrame.liesOutsidePicture(
             // The rows' visible backing is 28 points in a 44 point target (measured), so with 2
             // points beside the target it has 10 on each side. 51.7 points hold it on the open
             // iPhone Duo, turned.
-            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: NopeSpace.xxs,
-            isSideways: rotation.isSideways)
+            height: columnOutsideHeight, space: columnSpaceBesidePicture, margin: NopeSpace.xxs)
     }
 
     /// Whether Video's format line lies under the picture in the column layout: where the status
@@ -2778,27 +2735,10 @@ struct CameraReadyView: View {
                     // Q's panel may cover them; they return when it closes.
                     if !isQuickMenuOpen {
                         if isColumn {
-                            // The switch is centered under the mode card, 12 points apart; its
-                            // capsule fits its words (docs/design/release-1.2.md, section 8).
-                            VStack(spacing: NopeSpace.s) {
-                                pictureBottomStack(isColumn: true)
-                                // While a series runs the switch can't change the mode, so it is
-                                // set aside and the running card takes its place, 8 points above
-                                // the picture's lower edge (decision 107 (a)).
-                                if showsVideoReadings {
-                                    // Under the picture where the space there holds it.
-                                    if !columnFormatLineLiesOutside {
-                                        columnFormatLine.frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                                    }
-                                } else if !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
-                                    columnDriveStrip
-                                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                                        .transition(.opacity)
-                                }
-                            }
-                            .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
-                            // The manual controls may be wider than the rest.
-                            .modifier(ManualControlsWidth())
+                            pictureBottomStack(isColumn: true)
+                                .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
+                                // The manual controls may be wider than the rest.
+                                .modifier(ManualControlsWidth())
                         } else {
                             pictureBottomStack(isColumn: false)
                         }
@@ -2929,9 +2869,12 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The bottom stack on the picture's lower edge, from the top: hints, the open dial, the
-    /// running mode's card, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). While
-    /// a series runs, the readouts and dials are hidden.
+    /// The bottom stack on the picture's lower edge, from the top: hints, the
+    /// running mode's card, Video's sound meter and format line or Photo's drive strip where they
+    /// are on the picture, the open dial, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). The
+    /// readouts, with their dial, are always the lowest (the maintainer's decision of 2027-01-02: "Always keep manual
+    /// settings at the bottom position of the overlay stack"). While a series runs, the readouts
+    /// and dials are hidden.
     ///
     /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
     /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
@@ -2946,24 +2889,12 @@ struct CameraReadyView: View {
                 model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
                 showsTooBrightHint: $showsTooBrightHint)
                 .frame(maxWidth: otherWidth)
-            if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
-                if let openControl, model.manual.isEnabled {
-                    ControlDial(model: model, control: openControl)
-                } else if showsExposureDial {
-                    AutoExposureDial(model: model) { showsExposureDial = false }
-                        .frame(maxWidth: otherWidth)
-                }
-            }
             Group {
                 if !model.video.isOn { modeCards }
                 pictureStyleHint
                 guideCard
             }
             .frame(maxWidth: otherWidth)
-            if showsControls, model.manual.isEnabled, !hidesReadouts {
-                // Each control has its own backing (docs/design/manual-controls-1.3.md).
-                ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
-            }
             if showsVideoReadings, showsMeterInBottomStack {
                 SidewaysVideoBottomRow {
                     soundStatus
@@ -2972,11 +2903,54 @@ struct CameraReadyView: View {
                         // Only text while a recording is under way: a tap there focuses, as beside it.
                         .allowsHitTesting(!model.video.state.isActive)
                 }
-                // On a wide video as far from the picture's edge as the lens buttons are from
-                // its end, so both keep the same room from the red frame of a recording.
-                .padding(.bottom, wideVideoMeterRowLift)
+                // Started sideways, the row under a wide video's status was never shown: this one's
+                // height, the same where neither wraps, stands for it, so the picture is at its
+                // place before the iPhone is first held upright.
+                .measuresHeight(at: laidOutTextSize ?? dynamicTypeSize) { height, textSize in
+                    guard !model.video.state.isActive, wideMeterRowRestingHeight.height(at: textSize) == 0 else { return }
+                    wideMeterRowRestingHeight.set(height, at: textSize)
+                }
+            }
+            if isColumn { columnRowOnPicture }
+            // Right above the row of its control, whatever else is on the picture.
+            if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
+                if let openControl, model.manual.isEnabled {
+                    ControlDial(model: model, control: openControl)
+                } else if showsExposureDial {
+                    AutoExposureDial(model: model) { showsExposureDial = false }
+                        .frame(maxWidth: otherWidth)
+                }
+            }
+            if showsManualReadouts {
+                // Each control has its own backing (docs/design/manual-controls-1.3.md).
+                ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
+        // On a wide video as far from the picture's edge as the lens buttons are from its end, so
+        // both keep the same room from the red frame of a recording.
+        .padding(.bottom, showsVideoReadings && showsMeterInBottomStack ? wideVideoMeterRowLift : 0)
+    }
+
+    /// Whether the row of manual readouts is on the picture.
+    private var showsManualReadouts: Bool { showsControls && model.manual.isEnabled && !hidesReadouts }
+
+    /// The column layout's own row in the bottom stack, where the space under the picture doesn't
+    /// hold it: Video's format line or Photo's drive strip. It is 12 points from the card above it
+    /// and from the readouts under it (docs/design/release-1.2.md, section 8).
+    ///
+    /// While a series runs the switch can't change the mode, so it is set aside and the running card
+    /// takes its place, 8 points above the picture's lower edge (decision 107 (a)).
+    @ViewBuilder private var columnRowOnPicture: some View {
+        Group {
+            if showsVideoReadings {
+                if !columnFormatLineLiesOutside { columnFormatLine }
+            } else if !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
+                columnDriveStrip.transition(.opacity)
+            }
+        }
+        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+        .padding(.top, NopeSpace.s - NopeSpace.xs)
+        .padding(.bottom, showsManualReadouts || showsExposureDial ? NopeSpace.s - NopeSpace.xs : 0)
     }
 
     /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`
