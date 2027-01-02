@@ -583,7 +583,8 @@ public struct PhotoSaver: Sendable {
     /// Privacy rule (AGENTS.md, "Fail closed"): what isn't on the allowlist is removed, and a file it
     /// can't be removed from isn't saved. The system writes this file and adds entries the app never
     /// asked for: on an iPad (9th generation, iPadOS 27.3.1) every JPEG with the fewest details was
-    /// refused. The copy is made as a shared one is (``DetailFreeCopying``), and passes only when its
+    /// refused (which entry isn't measured; **assumption:** `SceneCaptureType`, which its JPEG has and
+    /// its HEIF lacks). The copy is made as a shared one is (``DetailFreeCopying``), and passes only when its
     /// read-back does and its image data is the camera's, byte for byte. A location is never in the copy,
     /// also with its switch on; the photo's details come from the copy, so they say so.
     ///
