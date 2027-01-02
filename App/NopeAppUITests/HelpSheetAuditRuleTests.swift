@@ -1,9 +1,9 @@
 import XCTest
 
 /// Tests of ``NopeAppUITests/isSetAsideOnAHelpSheet(_:namesElement:isPad:)``, the one finding set
-/// aside on Help pages in the iPad sheet (the maintainer's decision of 2026-12-18), and of
-/// ``NopeAppUITests/isPastTheSheetsLowerEdge(_:sheet:window:)``, which leaves out a row that the
-/// sheet's lower edge cuts or hides.
+/// aside on Help pages in the iPad sheet (the maintainer's decision of 2026-12-18) and in What's in
+/// This Video on iPad (2026-12-25), and of ``NopeAppUITests/isPastTheSheetsLowerEdge(_:sheet:window:)``,
+/// which leaves out a row that the sheet's lower edge cuts or hides.
 ///
 /// Launches no app: the rule belongs to the audit helper of this UI test target and takes
 /// XCUIAccessibilityAuditType, so a unit test target can't reach it (issue #336).

@@ -203,6 +203,8 @@ struct LightMeterSheet: View {
         if !isRunning {
             Section {
                 SessionStatusView(status: model.sessionStatus)
+                    // The reading's place has nothing else to show, so the spinner shows at once.
+                    .environment(\.isCameraStartSlow, true)
                     .frame(maxWidth: .infinity)
             }
         } else if let shown {
@@ -465,7 +467,7 @@ struct LightMeterSheet: View {
 
     /// "Held", beside a held reading or under it (``HeldLayout``).
     private var heldLabel: some View {
-        Text("Held", bundle: .module, comment: "Light Meter page: beside the exposure value while Hold keeps it.")
+        Text("Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, the aperture while ISO and the shutter are both set, and the exposure and white balance a recording locks. Also in the live readout, and spoken by VoiceOver before the value.")
             .font(.subheadline.weight(.semibold))
             .accessibilityIdentifier("lightMeterHeld")
     }
@@ -823,7 +825,7 @@ struct LightMeterCalculatorMenu: View {
         default:
             Picker(selection: $calculator.choices.shutter) {
                 ForEach(LightMeter.otherCameraShutterValues, id: \.self) { seconds in
-                    Text(verbatim: MeterText.shutter(seconds)).tag(seconds)
+                    Text(verbatim: ControlText.shutter(seconds)).tag(seconds)
                 }
             } label: {
                 Text(verbatim: ControlText.name(.shutter))
@@ -1035,13 +1037,13 @@ enum LightMeterText {
 
     /// What the meter measures and its limits (string 180). Honesty wording.
     static var whatThisMeasures: Text {
-        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Draft wording for the Honesty review (issue #184).")
+        Text("The light reflected from the scene, as the camera's own exposure meter reads it through the selected lens. It assumes an average scene: snow, backlight or a dark stage can mislead it. It is not an incident meter and is not calibrated against a reference. Flash isn't measured.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry. A reflected-light meter measures light coming from the subject; an incident meter measures light falling on it. Never claim more accuracy than this. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The accuracy sentence (string 293) until device check 33 gives a measured number; then
     /// string 247 by the thresholds of the plan's 4.4.
     static var accuracy: Text {
-        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Draft wording for the Honesty review (issue #184).")
+        Text("Readings are approximate.", tableName: "Honesty", bundle: .module, comment: "Help's Light Meter topic and the Honesty screen's Light Meter entry: the accuracy sentence. No number until the readings are checked against a reference meter. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Too dark to meter" (string 182). Honesty wording.
@@ -1051,7 +1053,7 @@ enum LightMeterText {
 
     /// "Too dark to meter" as words, also spoken after the spot moves into a scene too dark.
     static var tooDarkWords: String {
-        String(localized: "Too dark to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Draft wording for the Honesty review (issue #184).")
+        String(localized: "Too dark to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its brightest exposure and the scene is darker still, so there is no reading. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Too bright to meter" (string 182). Honesty wording.
@@ -1061,7 +1063,7 @@ enum LightMeterText {
 
     /// "Too bright to meter" as words, also spoken after the spot moves into a scene too bright.
     static var tooBrightWords: String {
-        String(localized: "Too bright to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Draft wording for the Honesty review (issue #184).")
+        String(localized: "Too bright to meter", table: "Honesty", bundle: .module, comment: "Light Meter page, in place of the exposure value: the camera is at its darkest exposure and the scene is brighter still, so there is no reading. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Tap the picture to move the spot." (string 508), under the picture while the spot can
@@ -1113,14 +1115,14 @@ enum LightMeterText {
     /// Why there is no number out of range (string 182), the words of the out-of-range note
     /// line. Honesty wording.
     static var endOfRange: String {
-        String(localized: "The meter is at the end of its range, so no value is shown.", table: "Honesty", bundle: .module, comment: "Light Meter page, under Too dark to meter or Too bright to meter. Draft wording for the Honesty review (issue #184).")
+        String(localized: "The meter is at the end of its range, so no value is shown.", table: "Honesty", bundle: .module, comment: "Light Meter page, under Too dark to meter or Too bright to meter. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// The values the camera uses now: "1/250 s · ISO 400 · +1.3".
     ///
     /// - Parameter reading: The reading.
     static func now(_ reading: MeterReading) -> String {
-        let shutter = MeterText.shutter(reading.shutter)
+        let shutter = ControlText.shutter(reading.shutter)
         let iso = ControlText.value(reading.iso, of: .iso)
         let offset = MeterText.number(reading.offset)
         return String(localized: "\(shutter) · ISO \(iso) · \(offset)", bundle: .module, comment: "Light Meter page, For This Photo, the Now row: the shutter time, the ISO and how far the exposure is from the meter in stops, such as 1/250 s · ISO 400 · +1.3.")
@@ -1178,8 +1180,7 @@ enum LightMeterText {
             return Result(value: control == .iso ? exactNumber : exact, exact: nil, number: exactNumber)
         }
         let number = ControlText.value(nearest, of: control)
-        let value = control == .iso ? number : MeterText.value(nearest, of: control)
-        return Result(value: value, exact: exact, number: number)
+        return Result(value: number, exact: exact, number: number)
     }
 
     /// The ISO result as VoiceOver reads it (string 568): "ISO, 400. Nearest third of a stop.
@@ -1202,11 +1203,11 @@ enum LightMeterText {
     ///   - suggestion: The suggestion.
     ///   - reading: The reading it comes from.
     static func suggestion(_ suggestion: MeterSuggestion, reading: MeterReading) -> String {
-        let shutter = MeterText.shutter(reading.shutter)
+        let shutter = ControlText.shutter(reading.shutter)
         let iso = ControlText.value(reading.iso, of: .iso)
         switch suggestion.control {
         case .shutter:
-            let value = MeterText.shutter(suggestion.value)
+            let value = ControlText.shutter(suggestion.value)
             return String(localized: "\(value) at ISO \(iso)", bundle: .module, comment: "Light Meter page, For This Photo: a suggested shutter time, with the ISO kept, such as 1/640 s at ISO 400.")
         case .iso:
             let value = ControlText.value(suggestion.value, of: .iso)

@@ -92,7 +92,7 @@ struct NopeControlAppearance: Equatable {
     /// The label's primary color: its symbol and main text.
     let label: Color
 
-    /// The label's secondary color, for a tile's name or a readout's mode letter.
+    /// The label's secondary color, such as for a tile's name.
     let secondaryLabel: Color
 
     /// The outline, or `nil` for none. Its width is ``outlineWidth``.
@@ -100,6 +100,29 @@ struct NopeControlAppearance: Equatable {
 
     /// The outline's width, in points: ``NopeSize/outline`` (1).
     let outlineWidth: CGFloat
+
+    /// The metal face a skin draws in place of the fill (``onSkin(_:isSelected:idleFill:isDestructive:prominence:isEnabled:)``),
+    /// or `nil` for the fill.
+    private(set) var face: Face?
+
+    /// A metal face of a skin.
+    struct Face: Equatable {
+        /// The skin's colors.
+        let palette: NopeSkinPalette
+
+        /// Whether the face has the metal's color, else the theme's button fill.
+        let isSelected: Bool
+
+        /// Creates a face.
+        ///
+        /// - Parameters:
+        ///   - palette: The skin's colors.
+        ///   - isSelected: Whether the face has the metal's color, else the theme's button fill.
+        init(palette: NopeSkinPalette, isSelected: Bool) {
+            self.palette = palette
+            self.isSelected = isSelected
+        }
+    }
 
     /// Creates an appearance. Use ``resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
     /// to get the one the design gives a state.
@@ -116,6 +139,34 @@ struct NopeControlAppearance: Equatable {
         self.secondaryLabel = secondaryLabel
         self.outline = outline
         self.outlineWidth = outlineWidth
+    }
+
+    /// This appearance on the camera's body: a metal face where the flat look has a button's fill, with
+    /// a label readable on it. A disabled control, a destructive one, and one without a fill of its own
+    /// stay as they are.
+    ///
+    /// - Parameters:
+    ///   - skin: The skin the control is drawn with, or `nil` for the flat look.
+    ///   - isSelected: Whether the control is selected or on.
+    ///   - idleFill: What the control is filled with when it isn't selected.
+    ///   - isDestructive: Whether the label is a destructive action.
+    ///   - prominence: How strongly the control is drawn when it isn't selected. A filled one has the
+    ///     metal's color.
+    ///   - isEnabled: Whether the control is drawn as enabled.
+    /// - Returns: The appearance.
+    func onSkin(
+        _ skin: NopeSkinPalette?, isSelected: Bool, idleFill: NopeIdleFill, isDestructive: Bool = false,
+        prominence: NopeControlProminence = .standard, isEnabled: Bool
+    ) -> NopeControlAppearance {
+        guard let skin, isEnabled else { return self }
+        let isMetal = isSelected || prominence == .filled
+        guard isMetal || (!isDestructive && (idleFill == .control || idleFill == .tile)) else { return self }
+        let engraving = NopeColor.swatch(skin.engraving)
+        var appearance = NopeControlAppearance(
+            fill: fill, label: isMetal ? engraving : label, secondaryLabel: isMetal ? engraving : secondaryLabel, outline: outline,
+            outlineWidth: outlineWidth)
+        appearance.face = Face(palette: skin, isSelected: isMetal)
+        return appearance
     }
 
     /// The appearance of a control.
@@ -308,7 +359,22 @@ struct NopeControlBackground<S: InsettableShape>: ViewModifier {
     ///
     /// - Parameter content: The content.
     @ViewBuilder private func filled(_ content: Content) -> some View {
+        if let face = appearance.face {
+            content.background { SkinFace(palette: face.palette, shape: shape, isSelected: face.isSelected) }
+        } else {
+            flat(content)
+        }
+    }
+
+    /// The content with its flat fill behind it.
+    ///
+    /// - Parameter content: The content.
+    @ViewBuilder private func flat(_ content: Content) -> some View {
         switch appearance.fill {
+        // A button that isn't selected follows Overlay Opacity where it lies on the picture itself
+        // (issue #446); a selected or disabled one keeps its solid fill.
+        case .color(let color) where color == NopeColor.controlFill:
+            content.modifier(NopeOnPictureFill(color: color, shape: shape))
         case .color(let color): content.background(color, in: shape)
         case .material(let material): content.nopeBackground(material, in: shape)
         case .none: content
@@ -419,6 +485,9 @@ struct NopeIconButtonStyle: ButtonStyle {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -454,6 +523,8 @@ struct NopeIconButtonStyle: ButtonStyle {
             isSelected: isSelected, idleFill: idleFill, isDestructive: configuration.role == .destructive,
             prominence: prominence, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
+            .onSkin(skin, isSelected: isSelected, idleFill: idleFill, isDestructive: configuration.role == .destructive, prominence: prominence,
+                isEnabled: isDrawnEnabled)
         configuration.label
             .foregroundStyle(appearance.label)
             .environment(\.nopeSecondaryLabel, appearance.secondaryLabel)
@@ -464,6 +535,16 @@ struct NopeIconButtonStyle: ButtonStyle {
             .hoverEffect(.highlight)
             .modifier(NopePressEffect(isPressed: configuration.isPressed))
             .accessibilityShowsLargeContentViewer()
+    }
+}
+
+extension View {
+    /// Keeps the title 3 symbol of a ``NopeIconButtonStyle`` button inside its circle: the circle
+    /// can't grow with the text size, so the symbol grows up to XXXL, and the Large Content Viewer
+    /// shows the button at the larger sizes. Without it the gear was larger than its 44-point
+    /// circle at the largest text size (issue #416).
+    func iconButtonSymbolSize() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 }
 
@@ -518,6 +599,9 @@ struct NopeCapsuleStyle: ButtonStyle {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -565,6 +649,9 @@ struct NopeCapsuleStyle: ButtonStyle {
             isDestructive: role == .destructive || configuration.role == .destructive,
             prominence: prominence, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
+            .onSkin(
+                skin, isSelected: isSelected, idleFill: idleFill,
+                isDestructive: role == .destructive || configuration.role == .destructive, prominence: prominence, isEnabled: isDrawnEnabled)
         configuration.label
             .font(isCompact ? NopeFont.pill : NopeFont.status)
             .foregroundStyle(appearance.label)
@@ -628,6 +715,9 @@ struct NopeTileStyle: ButtonStyle {
     /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -648,6 +738,7 @@ struct NopeTileStyle: ButtonStyle {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isOn, idleFill: .tile, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased)
+            .onSkin(skin, isSelected: isOn, idleFill: .tile, isEnabled: isDrawnEnabled)
         let shape = RoundedRectangle(cornerRadius: NopeRadius.small)
         configuration.label
             .foregroundStyle(appearance.label)
@@ -665,8 +756,8 @@ struct NopeTileStyle: ButtonStyle {
 }
 
 extension EnvironmentValues {
-    /// The color of secondary text inside a custom button, such as a tile's name or a readout's
-    /// mode letter, for the button's state: set by the button styles from
+    /// The color of secondary text inside a custom button, such as a tile's name,
+    /// for the button's state: set by the button styles from
     /// ``NopeControlAppearance/secondaryLabel``. A view inside the button's label reads it; the
     /// hierarchical `.secondary` style would instead fade the primary color, which the
     /// accessibility audit reported as low contrast on a selected tile.
@@ -731,15 +822,6 @@ struct NopePillStyle: ButtonStyle {
     /// Whether the pill is drawn over the picture.
     let isOnPicture: Bool
 
-    /// Whether night mode is on.
-    @Environment(\.isNightMode) private var isNightMode
-
-    /// Whether Increase Contrast is on.
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
-    @NopeDrawnEnabled private var isDrawnEnabled
-
     /// Creates the style.
     ///
     /// - Parameters:
@@ -755,10 +837,59 @@ struct NopePillStyle: ButtonStyle {
     ///
     /// - Parameter configuration: The pill's label and press state.
     func makeBody(configuration: Configuration) -> some View {
+        NopePillLook(
+            label: configuration.label, isPressed: configuration.isPressed, isSelected: isSelected, isOnPicture: isOnPicture)
+    }
+}
+
+/// A pill's look around its label, shared by ``NopePillStyle`` and the pill that is held
+/// (``HoldToUnlockPillStyle``).
+struct NopePillLook<Content: View>: View {
+    /// The symbol and title.
+    let label: Content
+
+    /// Whether the pill is pressed.
+    let isPressed: Bool
+
+    /// Whether the pill is selected.
+    let isSelected: Bool
+
+    /// Whether the pill is drawn over the picture.
+    let isOnPicture: Bool
+
+    /// Whether night mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether the button is drawn with the enabled look (``NopeDrawnEnabled``).
+    @NopeDrawnEnabled private var isDrawnEnabled
+
+    /// The skin the button is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
+    /// Creates the look.
+    ///
+    /// - Parameters:
+    ///   - label: The symbol and title.
+    ///   - isPressed: Whether the pill is pressed.
+    ///   - isSelected: Whether the pill is selected.
+    ///   - isOnPicture: Whether the pill is drawn over the picture.
+    init(label: Content, isPressed: Bool, isSelected: Bool, isOnPicture: Bool) {
+        self.label = label
+        self.isPressed = isPressed
+        self.isSelected = isSelected
+        self.isOnPicture = isOnPicture
+    }
+
+    /// The styled pill.
+    var body: some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isEnabled: isDrawnEnabled,
             isNightMode: isNightMode, increaseContrast: contrast == .increased)
-        configuration.label
+            .onSkin(skin, isSelected: isSelected, idleFill: isOnPicture ? .backing : .control, isEnabled: isDrawnEnabled)
+        label
             .labelStyle(NopePillLabelStyle())
             .font(NopeFont.pill)
             .foregroundStyle(appearance.label)
@@ -769,7 +900,7 @@ struct NopePillStyle: ButtonStyle {
             .nopeHitTarget()
             .contentShape(.hoverEffect, .capsule)
             .hoverEffect(.highlight)
-            .modifier(NopePressEffect(isPressed: configuration.isPressed))
+            .modifier(NopePressEffect(isPressed: isPressed))
     }
 }
 
@@ -832,8 +963,8 @@ public struct NopeButtonGallery: View {
                             .disabled(true)
                     }
                     flow(sideBySide: true) {
-                        readout(mode: "A", value: "ISO 100", isOpen: false)
-                        readout(mode: "M", value: "1/250", isOpen: true)
+                        readout(.automatic, label: "ISO", value: "100", isOpen: false)
+                        readout(.set, label: nil, value: "1/250 s", isOpen: true)
                     }
                 }
                 section("Pill") {
@@ -861,15 +992,12 @@ public struct NopeButtonGallery: View {
                             .accessibilityLabel(Text(verbatim: "Increase, disabled"))
                     }
                 }
-                section("Filled capsule") {
-                    // The Controls button in clean view (issue #231), and its Increase Contrast
+                section("Show Controls") {
+                    // The camera's own button in clean view (issue #231), and its Increase Contrast
                     // look, which the UI tests can't turn on: the system setting has no launch
                     // argument.
                     HStack(spacing: NopeSize.targetGap) {
-                        Button {} label: { Text(verbatim: "Controls").lineLimit(1).fixedSize() }
-                            .buttonStyle(
-                                NopeCapsuleStyle(size: NopeSize.capsuleLarge, labelPadding: NopeSpace.s, prominence: .filled))
-                            .accessibilityLabel(Text(verbatim: "Show Controls"))
+                        ShowControlsButton {}
                         Button {} label: { FilledIncreasedContrastSample(isNightMode: isNightMode) }
                             .buttonStyle(.plain)
                             .accessibilityLabel(Text(verbatim: "Show Controls, Increase Contrast"))
@@ -955,8 +1083,7 @@ public struct NopeButtonGallery: View {
         .background(NopeColor.background)
         .environment(
             \.colorScheme,
-            ScreenAppearance.camera.colorScheme(isNightMode: false, system: nil, theme: NopeThemeState.drawn.theme)
-                ?? .dark)
+            ScreenAppearance.colorScheme(isNightMode: false, theme: NopeThemeState.drawn.theme))
         .nightModeStyle(isNightMode)
     }
 
@@ -993,22 +1120,25 @@ public struct NopeButtonGallery: View {
         }
     }
 
-    /// A manual readout: the mode letter over the value.
+    /// A manual control of the row.
     ///
     /// - Parameters:
-    ///   - mode: "A" or "M".
+    ///   - look: How the control looks.
+    ///   - label: The small name before the value, or `nil`.
     ///   - value: The value.
     ///   - isOpen: Whether its dial is open.
-    private func readout(mode: String, value: String, isOpen: Bool) -> some View {
-        Button {} label: { GalleryReadoutLabel(mode: mode, value: value) }
-            .buttonStyle(NopeTileStyle(isOn: isOpen, minHeight: NopeSize.readout, alignment: .center))
+    private func readout(_ look: ManualControlLook, label: String?, value: String, isOpen: Bool) -> some View {
+        Button {} label: {
+            ManualControlValue(look: look, label: label, text: ReadoutText(value: value), widest: ReadoutText(value: value))
+        }
+        .buttonStyle(ManualControlStyle(look: look, isOpen: isOpen, isDimmed: false))
     }
 }
 
-/// The Controls button as Increase Contrast draws it, in the gallery: the word in a
-/// ``NopeSize/capsuleLarge`` capsule with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
+/// ``ShowControlsButton`` as Increase Contrast draws it, in the gallery: the letter in a circle of
+/// ``NopeSize/thumbnail`` with the appearance ``NopeControlAppearance/resolve(isSelected:idleFill:isDestructive:prominence:isEnabled:isNightMode:increaseContrast:isOverPicture:)``
 /// gives the filled prominence with Increase Contrast (white with a black label; the night red
-/// in night mode), drawn by ``NopeControlBackground`` as ``NopeCapsuleStyle`` draws it. No ring
+/// in night mode), drawn by ``NopeControlBackground`` as ``NopeIconButtonStyle`` draws it. No ring
 /// is added.
 struct FilledIncreasedContrastSample: View {
     /// Whether the gallery is in night mode.
@@ -1021,19 +1151,16 @@ struct FilledIncreasedContrastSample: View {
         self.isNightMode = isNightMode
     }
 
-    /// The word in its capsule.
+    /// The letter in its circle.
     var body: some View {
         let appearance = NopeControlAppearance.resolve(
             isSelected: false, idleFill: .control, prominence: .filled, isNightMode: isNightMode, increaseContrast: true)
-        Text(verbatim: "Controls")
-            .lineLimit(1)
-            .fixedSize()
-            .font(NopeFont.status)
+        Text(verbatim: "C")
+            .font(NopeFont.q)
             .foregroundStyle(appearance.label)
-            .padding(.horizontal, NopeSpace.s)
-            .frame(minHeight: NopeSize.capsuleLarge)
-            .modifier(NopeControlBackground(appearance: appearance, shape: Capsule()))
-            .contentShape(Capsule())
+            .frame(width: NopeSize.thumbnail, height: NopeSize.thumbnail)
+            .modifier(NopeControlBackground(appearance: appearance, shape: Circle()))
+            .contentShape(Circle())
     }
 }
 
@@ -1091,36 +1218,6 @@ struct DisabledIncreasedContrastSample: View {
         .buttonStyle(NopeRowButtonStyle())
         .disabled(true)
         .accessibilityIdentifier("disabledIncreasedContrast.\(kind.rawValue)")
-    }
-}
-
-/// A sample manual readout's content in the gallery: the mode letter over the value.
-struct GalleryReadoutLabel: View {
-    /// "A" or "M".
-    let mode: String
-
-    /// The value.
-    let value: String
-
-    /// The color of the mode letter, set by the tile style.
-    @Environment(\.nopeSecondaryLabel) private var secondaryLabel
-
-    /// Creates the readout's content.
-    ///
-    /// - Parameters:
-    ///   - mode: "A" or "M".
-    ///   - value: The value.
-    init(mode: String, value: String) {
-        self.mode = mode
-        self.value = value
-    }
-
-    /// The mode letter over the value.
-    var body: some View {
-        VStack(spacing: NopeSpace.xxs) {
-            Text(verbatim: mode).font(NopeFont.readoutMode).foregroundStyle(secondaryLabel)
-            Text(verbatim: value).font(NopeFont.tileName)
-        }
     }
 }
 #endif

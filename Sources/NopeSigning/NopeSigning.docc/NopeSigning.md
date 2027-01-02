@@ -29,6 +29,10 @@ let signer = ContentCredentialsSigner(
 let signed = try await signer.sign(PhotoFile(format: .raw, data: dngBytes))
 ```
 
+The same signer implements `NopeCore`'s `RecordingSigning` for a video recording. A recording doesn't
+fit in memory, so it is signed from file to file: the signer writes a copy with the manifest in it,
+and no other file.
+
 Related documentation in the repository: `docs/PRIVACY.md` ("Content Credentials": exactly what
 a signature contains and what it adds to each format), `docs/ARCHITECTURE.md`,
 `docs/TESTING.md` ("Checking signatures") and `docs/research/c2pa-signing.md`.

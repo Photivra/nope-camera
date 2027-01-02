@@ -204,14 +204,18 @@ struct MovableOverlayFramesTests {
         #expect(MovableOverlayFrames.cgRect(MovableOverlayFrames.overlayFrame(rect)) == rect)
     }
 
-    @Test func theOrderIsLegendHistogramReadout() {
-        #expect(MovableOverlayFrames.order == [.falseColorLegend, .histogram, .liveReadout])
+    @Test func theOrderIsTheLegendThenTheAidsFromTheTop() {
+        #expect(MovableOverlayFrames.order == [.falseColorLegend, .histogram, .waveform, .vectorscope, .liveReadout])
+        #expect(Set(MovableOverlayFrames.order) == Set(MovableOverlay.allCases), "every overlay is placed")
         #expect(MovableOverlayFrames.dragStart == 10)
     }
 
     @Test func everyOrderIsTriedWithTheGivenOneFirst() {
-        let orders = MovableOverlayFrames.orders(of: MovableOverlayFrames.order)
-        #expect(orders.first == MovableOverlayFrames.order)
+        let three: [MovableOverlay] = [.falseColorLegend, .histogram, .liveReadout]
+        let orders = MovableOverlayFrames.orders(of: three)
+        #expect(orders.first == three)
+        // All five overlays moved to one place: 120 orders, each tried once.
+        #expect(MovableOverlayFrames.orders(of: MovableOverlayFrames.order).count == 120)
         #expect(orders.count == 6)
         #expect(Set(orders.map { $0.map(\.rawValue).joined(separator: ",") }).count == 6)
         #expect(MovableOverlayFrames.orders(of: [Int]()) == [[]])
@@ -252,7 +256,8 @@ struct MovableOverlayFramesTests {
             slots: [:], blocks: [CGRect(x: 0, y: 228, width: 386, height: 0), CGRect(x: 0, y: 464, width: 386, height: 56)],
             places: places, layout: .stackedUpright)
         let frames = MovableOverlayFrames.frames(inputs)
-        #expect(Set(frames.keys) == Set(MovableOverlay.allCases))
+        // The waveform and the vectorscope have no size here: they aren't drawn, as when they are off.
+        #expect(Set(frames.keys) == [.falseColorLegend, .histogram, .liveReadout])
         let readout = try #require(frames[.liveReadout])
         let legend = try #require(frames[.falseColorLegend])
         let histogram = try #require(frames[.histogram])

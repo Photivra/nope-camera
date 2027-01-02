@@ -183,6 +183,12 @@ struct ManualPictureViewer: View {
                         .accessibilityLabel(Text(verbatim: figure.alt))
                         .accessibilityValue(Text(verbatim: figure.caption))
                         .accessibilityAddTraits(.isImage)
+                        // The zoom without a pinch or a double tap (WCAG 2.2, 2.5.1): VoiceOver's
+                        // zoom gesture, and the zoom actions of Voice Control and Switch Control.
+                        .accessibilityZoomAction { action in
+                            scale = Self.stepped(scale, zoomsIn: action.direction == .zoomIn)
+                            startScale = scale
+                        }
                         .accessibilityIdentifier("help.figure.open")
                         .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
                 }
@@ -208,6 +214,17 @@ struct ManualPictureViewer: View {
         .foregroundStyle(NopeColor.label)
         .background(NopeColor.nightBackground)
         .nightModeStyle(isNightMode)
+    }
+
+    /// The zoom after one step of the accessibility zoom action: one whole step in or out, kept
+    /// inside the range.
+    ///
+    /// - Parameters:
+    ///   - scale: The zoom now.
+    ///   - zoomsIn: Whether the step zooms in.
+    /// - Returns: The zoom, from 1 to 4.
+    static func stepped(_ scale: CGFloat, zoomsIn: Bool) -> CGFloat {
+        clamped(scale + (zoomsIn ? 1 : -1))
     }
 
     /// A zoom kept inside its range.

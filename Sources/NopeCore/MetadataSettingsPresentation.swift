@@ -1,18 +1,14 @@
 import Foundation
 
 extension MetadataItem {
-    /// Whether settings offer a switch for the item yet.
+    /// Whether settings offer a switch for the item: every item, since 1.3.
     ///
-    /// The name and copyright need text entry, which isn't built, so that switch isn't shown
-    /// and the item stays off. Location is offered: turning it on goes through
-    /// ``LocationTagging/turnOn(in:)``, which asks for location access first. Interfaces show a
-    /// switch only where this is `true`.
-    public var isOfferedInSettings: Bool {
-        switch self {
-        case .nameAndCopyright: false
-        default: true
-        }
-    }
+    /// Two need more than a switch. Turning Location on goes through
+    /// ``LocationTagging/turnOn(in:)``, which asks for location access first. The name and
+    /// copyright are written only when there is text: an interface shows a field for it, and stores
+    /// it with ``NopeSettings/setCopyrightNotice(_:)``. An item added later may start as `false`,
+    /// so interfaces show a switch only where this is `true`.
+    public var isOfferedInSettings: Bool { true }
 
     /// The items whose switches settings show, in display order.
     public static var offeredInSettings: [MetadataItem] {
@@ -42,4 +38,7 @@ public enum LockedMetadataItem: String, CaseIterable, Sendable, Hashable {
     case orientation
     /// The color profile of HEIF and JPEG files.
     case colorProfile
+    /// The version numbers of HEIF and JPEG files, `ExifVersion` and `FlashpixVersion`: fixed
+    /// values the photo file standard asks for. The one item a photo opens without.
+    case versionNumbers
 }

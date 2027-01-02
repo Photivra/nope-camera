@@ -23,6 +23,8 @@ each publication of the website. None of these steps needs a coding agent.
   picture isn't captured for this version, or the app's manual file
   (`App/NopeUIResources/Manual/`) is missing. Fix each item it lists, in a pull request,
   before the release pull request's last push.
+- The entry sweep has passed (`docs/TESTING.md`, "Entry sweep"): `scripts/sdk_metadata_keys.py`
+  finds no new name in the newest installed SDK, and every entry the devices' files hold is placed.
 - The tag is `vMAJOR.MINOR.PATCH`. Pushing it also republishes the website.
 - The App Store screenshots are captured from the release commit, after it is final and before
   the version is submitted for review, so they show the screens that ship: on the Simulator, as
@@ -53,6 +55,11 @@ each publication of the website. None of these steps needs a coding agent.
   heading disappears, or a released topic disappears without being listed under `"removed"` in
   `manual/manual.json` with its replacement.
 
+- Before that push, the maintainer has read every string that waits for the Honesty review
+  (`scripts/check-honesty-review.sh --list`), and each comment records the approval and its date
+  ("Approved by the maintainer, 2026-12-21."). `NOPE_RELEASE_CHECK=1 scripts/check-honesty-review.sh`
+  must pass: the release's pull request fails while a string in `Honesty.xcstrings` still waits.
+
 ## The release's test runs
 
 Each test runs once on the release's final commit (docs/TESTING.md, "Run every test locally before
@@ -60,7 +67,13 @@ CI" and "The Mac proof and the smoke tests"):
 
 1. While the release is built, each branch runs only what it can affect:
    `scripts/run-all-tests.sh --affected <integration branch>`.
-2. When everything is merged into the integration branch and its last commit is pushed, run the
+2. When everything is merged into the integration branch, install a test build of its last commit on
+   an iPhone and finish the release's on-device checks (docs/TESTING.md) before the full run starts
+   (the maintainer's decision of 2026-12-25, from 1.3.0 on). A check that fails is fixed on a
+   branch, with the tests the fix affects, merged, and done again on a new test build. The security
+   audit's checks that need the release's own archive (`docs/SECURITY_AUDIT.md`) stay after the
+   full run. A hot release follows its own steps, below.
+3. When the on-device checks have passed and the last commit is pushed, run the
    full UI suite on your Mac, with the proof, in a clean checkout of that commit:
 
    ```sh
@@ -72,7 +85,7 @@ CI" and "The Mac proof and the smoke tests"):
    Also run `scripts/run-all-tests.sh --only repo-checks`, `--only unit-tests` and `--only docs`
    (and `--site` when the site changed) on the same commit. A failure is fixed on a branch, merged,
    and the proof is made again on the new commit.
-3. Run the release's iOS 26 check on the same commit (issue #287): the unit tests and the
+4. Run the release's iOS 26 check on the same commit (issue #287): the unit tests and the
    first iPhone shard on an iOS 26 Simulator, and the watch tests on watchOS 26:
 
    ```sh
@@ -85,11 +98,27 @@ CI" and "The Mac proof and the smoke tests"):
    the release (as "The iOS 26.5 run of 1.1.0"), and file an issue in the release's milestone for
    each failure. The fallbacks this run reaches are listed in docs/TESTING.md, "The iOS 27 APIs
    and their iOS 26 fallbacks".
-4. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
+5. Open the release pull request from that commit. Its CI run skips the UI shards and the watch
    tests, runs the smoke tests and everything else, and the squash merge's run on `main` reuses the
-   same proof. A later push that changes only documents or workflows keeps it; a push that changes
-   a UI test input (the app, its tests, the package or the scripts the tests use) needs a new
-   proof.
+   same proof. A later push that changes only documents or workflows keeps it. After a push that
+   changes the app or its tests, GitHub runs the closest tests (docs/TESTING.md, "A fix of the app
+   after the full run"), and `main`'s run after the merge runs every UI test.
+
+## Before submitting
+
+A release can merge on fewer UI tests than the whole suite, so the run on `main` after the merge has to
+pass before the version is submitted for review, whatever the way it is uploaded:
+
+```sh
+git fetch origin main
+python3 -I scripts/main_passed.py v1.3.0    # the release's tag or commit
+```
+
+It names the run that passed, or says "Don't submit this version" and why. A failure is fixed in a new
+pull request, with a new build.
+
+A hot release is the exception: it may be submitted before that run ends, and the run must pass before
+the next normal release ("A hot release", below).
 
 ## A hot release
 
@@ -126,8 +155,9 @@ choice for one pull request, never the default.
    checks' results carry over from the last full release.
 4. Merge, then archive, upload and submit as for any release. Each step that reaches users is
    yours.
-5. The push to `main` runs the full UI suite on the merged commit. Run the iOS 26 check ("The
-   release's test runs", step 3) on it too. Both must pass before the next normal release; fix a
+5. The push to `main` runs the full UI suite on the merged commit, less the tests that already passed
+   on the same app and tests (docs/TESTING.md, "Draft pull requests and tests that already passed"). Run the iOS 26 check ("The
+   release's test runs", step 4) on it too. Both must pass before the next normal release; fix a
    failure forward, in a new pull request.
 
 ## When the GitHub UI runners are failing: a proof from the owner's Mac
@@ -249,7 +279,7 @@ workflow sets the build number by itself, so with it step 3 is only a check that
    Connect refuses an export when a framework's `MinimumOSVersion` differs from the app's: the
    1.0.0 archive's `C2PAC.framework` said 15.0 and the app 26.0, and the value was set by hand
    in that archive. Never edit an archive by hand to pass this check; rebuild the library
-   instead (`c2pa-lib/README.md`, "Publishing").
+   instead (c2pa-swift-offline's `docs/BUILDING.md` and `docs/RELEASING.md`).
 
    **The C2PA framework's dSYM.** The `C2PAC.framework` Xcode embeds holds no code: the C2PA
    library is a static library linked into the app, and the embedded framework's binary is an
@@ -318,7 +348,7 @@ set it above the newest uploaded build, which App Store Connect lists under Test
      the `.p8` file, including its BEGIN and END lines) and `ASC_TEAM_ID` (your team ID, from the
      developer account's Membership page). Nothing in the repository holds any of these.
 3. **The first run (R13 in the 1.1.0 plan; device check 26).** Not before issue #165 has landed:
-   until the C2PA library is rebuilt with a 26.0 minimum, published as a new `c2pa-lib` release
+   until the C2PA library is rebuilt with a 26.0 minimum, published as a new C2PA library release
    and pinned in `Package.swift`, the archive's `C2PAC.framework` says 15.0, so
    `scripts/check-archive.sh` fails the archive job and nothing reaches the upload. The
    check stays as it is; the library is what changes. In order: steps 1 and 2 above, #165 merged
@@ -332,7 +362,7 @@ set it above the newest uploaded build, which App Store Connect lists under Test
 **If a run fails.** The archive job's logs show the build and the checks; nothing was uploaded.
 "archive: the tree has uncommitted changes" means a step before the archive left a file in the
 checkout that git doesn't ignore; the lines after the message name it. The fix is a line
-in `.gitignore` (as for `c2pa-lib-work/`), in a pull request, never a weaker check. The upload job
+in `.gitignore` (as for `build/`), in a pull request, never a weaker check. The upload job
 checks the archive again with the `scripts/check-archive.sh` of `main`: once `main` has issue
 #203, an archive of a branch or tag from before it (one whose bundles record no commit) is
 refused there, so an older version is built from a branch that has the change.

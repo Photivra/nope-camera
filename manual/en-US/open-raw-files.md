@@ -24,19 +24,20 @@ Photivra Nope Camera saves each photo to the Photos app. Its RAW file is a DNG.
 ## Why it can look different {#different}
 
 {ui:Photos and other apps develop a RAW their own way when they show it. The file doesn't change.}
-So the same DNG can look different in each app, and from the copy.
+So the same DNG can look different in each app, and from its copy.
 A RAW often looks brighter than its copies: see
 [Why the RAW can look brighter](topic:neutral-copies#brighter).
 
-With [Picture Style in RAW Files](topic:picture-style-in-raw) on, a styled RAW opens with its style in RAW editors
-that read Adobe settings. If not, see
-[A RAW editor shows no picture style](topic:style-missing-in-editor).
+With [LUT in RAW Files](topic:picture-style-in-raw) on, RAW editors that read Adobe
+settings open a RAW with its LUT. If not, see
+[A RAW editor shows no LUT](topic:style-missing-in-editor).
 
 ## Help an editor read it {#editors}
 
-Two switches on [Details in Each Photo](settings:settings.details) help RAW editors:
+Three switches on [Details in Each File](settings:settings.details) help RAW editors:
 
 - [Exact Model for RAW Editors](settings:settings.details.exactCameraModel).
   {ui:Off: some RAW editors can't choose their color profile for this camera and use the file's own color data instead. The DNG standard requires this item, so Photivra Nope Camera writes a generic value instead.}
 - [Lens Correction Instructions](settings:settings.details.lensCorrections), off by default.
   {ui:Hold values for this camera's lens, which might help link your RAW files. Off: editors can't use them to correct vignetting (darker corners). The RAW's pixels are never corrected either way.}
+- [Noise Data](settings:settings.details.noiseData), off by default.

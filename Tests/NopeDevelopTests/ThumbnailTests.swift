@@ -41,6 +41,28 @@ extension ImageIOTests {
             #expect(thumbnail.width == 40 && thumbnail.height == 30)
         }
 
+        /// A video's first frame becomes the viewer's preview at its own size (issue #22).
+        @Test func aPreviewOfAVideosFirstFrame() throws {
+            let previewer = ImageIOPreviewer(maximumPixelSize: 3072, quality: TestConfiguration.viewer.previewQuality)
+            let pixels = Data((0..<(32 * 18)).flatMap { _ in [UInt8(200), 40, 40, 255] })
+            let frame = try #require(PhotoThumbnail(width: 32, height: 18, rgba: pixels))
+            let preview = try #require(previewer.preview(of: frame))
+            #expect(preview.width == 32 && preview.height == 18)
+            let decoded = try #require(previewer.decode(preview, maximumPixelSize: nil))
+            #expect(decoded.width == 32 && decoded.height == 18)
+            // A JPEG, so close to the color, not equal to it.
+            #expect(abs(Int(decoded.rgba[0]) - 200) < 12)
+        }
+
+        /// A JPEG's sides are 16-bit numbers, so a wider picture can't be encoded and has no preview.
+        @Test func aPictureTooWideForAJPEGHasNoPreview() throws {
+            let previewer = ImageIOPreviewer(maximumPixelSize: 3072, quality: TestConfiguration.viewer.previewQuality)
+            let width = 70_000
+            let wide = try #require(
+                PhotoThumbnail(width: width, height: 1, rgba: Data(repeating: 255, count: width * PhotoThumbnail.bytesPerPixel)))
+            #expect(previewer.preview(of: wide) == nil)
+        }
+
         /// A DNG's embedded preview is never taken for the photo: on iOS, ImageIO gives the preview
         /// whatever the size asked for, so a larger picture is decoded from the RAW, upright. The
         /// preview is one flat red, the RAW isn't.

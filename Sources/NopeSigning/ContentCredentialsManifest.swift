@@ -156,7 +156,7 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// - Parameters:
     ///   - file: What the file is.
     ///   - sourceType: The IPTC digital source type, from what the capture did
-    ///     (``DigitalSourceType/init(_:)``).
+    ///     (``DigitalSourceType``).
     ///   - generator: The app's name and version.
     ///   - instanceID: A UUID made for this file alone.
     ///   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
@@ -180,13 +180,21 @@ struct ContentCredentialsManifest: Encodable, Equatable {
                 parameters: storedPictureStyleName.map(Parameters.init(name:)))
         ]
         if let pictureStyle {
-            actions.append(
-                Action(
-                    action: Self.colorAdjustmentsAction, digitalSourceType: nil,
-                    description: Self.pictureStyleDescription,
-                    parameters: pictureStyle.name.map(Parameters.init(name:))))
+            actions.append(Self.adjustment(pictureStyle, Self.pictureStyleDescription))
         }
         self.assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
+    }
+
+    /// The action of a picture style applied to a copy or a recording.
+    ///
+    /// - Parameters:
+    ///   - style: The style.
+    ///   - description: The sentence that says how it was applied.
+    /// - Returns: The color adjustment, with the style's name only when it is given.
+    private static func adjustment(_ style: AppliedPictureStyle, _ description: String) -> Action {
+        Action(
+            action: colorAdjustmentsAction, digitalSourceType: nil, description: description,
+            parameters: style.name.map(Parameters.init(name:)))
     }
 
     /// The description of a picture style's color adjustment (plan decision PS9). Like the
@@ -194,16 +202,20 @@ struct ContentCredentialsManifest: Encodable, Equatable {
     /// switch puts the style's name in the file (PS8), the name goes in the action's `name`
     /// parameter, never in the sentence, so text from an imported file can't add wording to a
     /// signed sentence.
-    static let pictureStyleDescription = "A picture style the person chose was applied to this copy."
+    static let pictureStyleDescription = "A LUT the person chose was applied to this copy."
+
+    /// The same for a recording, which is no copy: the camera recorded it through the style. Approved
+    /// by the maintainer, 2026-12-24.
+    static let recordingStyleDescription = "A LUT the person chose was applied to the video while it was recorded."
 
     /// The sentence that follows a DNG's description when the file holds a picture style as develop
-    /// settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+    /// settings (issue #362). The maintainer approved its wording on 2026-12-24. It isn't a
     /// `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
     /// ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
     /// (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
     /// decision of 2026-12-23).
     static let storedPictureStyleDescription =
-        "The file also holds a picture style the person chose, as settings a RAW editor can apply. "
+        "The file also holds a LUT the person chose, as settings a RAW editor can apply. "
         + "The RAW data is unchanged."
 
     /// The description of what happened to a file, in the manifest's own words.
@@ -237,7 +249,147 @@ struct ContentCredentialsManifest: Encodable, Equatable {
             "Captured by \(app) and processed by the device's camera, because this lens can't save RAW."
         case .chosenProcessedHEIF, .chosenProcessedJPEG:
             "Captured by \(app) and processed by the device's camera."
+        case .addedFormatRAW, .addedFormatHEIF, .addedFormatJPEG:
+            addedFormatDescription(by: app)
+        case .developedFromAddedHEIF, .developedFromAddedJPEG:
+            developedFromAddedFormatDescription(by: app)
         }
+    }
+
+    /// The description of the captured file of a format the app added (`AddedPhotoFormat`). The
+    /// package has no code for such a format, so the sentence says only what the package knows: the
+    /// app captured it, in a format of its own, and the camera may have processed it. It never says
+    /// "single frame" or "RAW sensor data". Whether frames may have been merged is in the action's
+    /// digital source type (``DigitalSourceType``).
+    ///
+    /// Its wording was approved by the maintainer on 2026-12-27.
+    ///
+    /// - Parameter app: The app's name.
+    /// - Returns: One plain sentence.
+    static func addedFormatDescription(by app: String) -> String {
+        "Captured by \(app) in a format the app added, which the device's camera may have processed."
+    }
+
+    /// The description of a copy the package developed from the DNG of a format the app added.
+    ///
+    /// Its wording was approved by the maintainer on 2026-12-27.
+    ///
+    /// - Parameter app: The app's name.
+    /// - Returns: One plain sentence.
+    static func developedFromAddedFormatDescription(by app: String) -> String {
+        "Developed by \(app) on the device from a photo in a format the app added, which the device's "
+            + "camera may have processed."
+    }
+
+    /// The media type of a recording, a QuickTime movie: the C2PA library then keeps the manifest in
+    /// a top-level `uuid` box, as in a HEIF (C2PA 2.2, appendix A.5).
+    static let recordingMediaType = "video/quicktime"
+
+    /// Creates the manifest for one recording.
+    ///
+    /// - Parameters:
+    ///   - plan: What was recorded.
+    ///   - generator: The app's name and version.
+    ///   - instanceID: A UUID made for this file alone.
+    ///   - pictureStyle: The picture style applied to the recording, or `nil` for none (the default).
+    init(
+        recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil
+    ) {
+        format = Self.recordingMediaType
+        self.instanceID = "xmp:iid:\(instanceID.uuidString.lowercased())"
+        claimGeneratorInfo = [GeneratorInfo(name: generator.name, version: generator.version)]
+        let created = Action(
+            action: Self.createdAction, digitalSourceType: DigitalSourceType(plan.format).uri,
+            description: Self.description(of: plan, by: generator.name))
+        let actions = [created] + (pictureStyle.map { [Self.adjustment($0, Self.recordingStyleDescription)] } ?? [])
+        assertions = [Assertion(label: Self.actionsLabel, data: Actions(actions: actions))]
+    }
+
+    /// The description of a recording: its format, what the device's camera did to the picture in
+    /// that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), stabilization
+    /// when it was on (docs/plans/1.3.0.md, 3.1), how a time-lapse was made, and that the recording was
+    /// paused and resumed.
+    ///
+    /// As the description of a photo, it isn't localized and claims no more than is true.
+    ///
+    /// - Parameters:
+    ///   - plan: What was recorded.
+    ///   - app: The app's name.
+    /// - Returns: One to four plain sentences.
+    static func description(of plan: VideoPlan, by app: String) -> String {
+        let codec = codecName(plan.format.codec)
+        let recorded =
+            switch plan.format.picture {
+            case .raw:
+                "Recorded by \(app) in \(codec): the sensor's data, one frame at a time, with as little "
+                    + "processing as the device allows."
+            case .appleLog2: logDescription("Apple Log 2", codec: codec, by: app)
+            case .appleLog: logDescription("Apple Log", codec: codec, by: app)
+            case .standard:
+                "Recorded by \(app) in \(codec) and processed by the device's camera: noise reduction, sharpening "
+                    + "and tone."
+            }
+        return recorded + stabilizationDescription(plan.stabilization) + (plan.timeLapse.map(timeLapseDescription) ?? "")
+            + (plan.wasPausedAndResumed ? " " + pausedDescription : "")
+    }
+
+    /// The sentence that says a recording was paused and went on in the same file. Approved by the
+    /// maintainer, 2026-12-28.
+    static let pausedDescription = "The recording was paused and resumed, so it is not one unbroken take."
+
+    /// The sentence that says the picture was steadied, with the level under Apple's name.
+    ///
+    /// - Parameter level: The level.
+    /// - Returns: One plain sentence after a space, or nothing for none.
+    private static func stabilizationDescription(_ level: VideoStabilization) -> String {
+        let name: String? =
+            switch level {
+            case .off: nil
+            case .standard: "Standard"
+            case .cinematic: "Cinematic"
+            case .cinematicExtended: "Cinematic Extended"
+            case .cinematicExtendedEnhanced: "Cinematic Extended Enhanced"
+            }
+        return name.map { " Stabilization was on (\($0)): the camera cropped and warped each frame." } ?? ""
+    }
+
+    /// The sentence that says a recording is a time-lapse, so its speed isn't taken for the
+    /// scene's.
+    ///
+    /// - Parameter timeLapse: The time-lapse.
+    /// - Returns: One plain sentence after a space.
+    private static func timeLapseDescription(_ timeLapse: TimeLapse) -> String {
+        let spacing = timeLapse.interval.map { "one frame every \($0.formatted(.number.locale(Locale(identifier: "en_US_POSIX")))) s" }
+        return " A time-lapse: \(spacing ?? "single frames, spaced by the app"), played at \(timeLapse.playbackRate) frames per second."
+    }
+
+    /// A codec under Apple's name for it, or HEVC. The maintainer approved the ProRes
+    /// names in the sentences (2026-12-28): before, every ProRes 422 recording was ProRes 422 HQ and the
+    /// sentence said "ProRes".
+    ///
+    /// - Parameter codec: The codec.
+    /// - Returns: The name, not localized.
+    static func codecName(_ codec: VideoFormat.Codec) -> String {
+        switch codec {
+        case .proResRAWHQ: "ProRes RAW HQ"
+        case .proResRAW: "ProRes RAW"
+        case .proRes422HQ: "ProRes 422 HQ"
+        case .proRes422: "ProRes 422"
+        case .proRes422LT: "ProRes 422 LT"
+        case .proRes422Proxy: "ProRes 422 Proxy"
+        case .hevc: "HEVC"
+        }
+    }
+
+    /// The description of a Log recording.
+    ///
+    /// - Parameters:
+    ///   - curve: The curve's name.
+    ///   - codec: The codec's name.
+    ///   - app: The app's name.
+    /// - Returns: Two plain sentences.
+    private static func logDescription(_ curve: String, codec: String, by app: String) -> String {
+        "Recorded by \(app) in \(curve), \(codec). The device's camera reduced noise and developed each frame."
     }
 
     /// The manifest as JSON, for `Builder(context:manifestJSON:)`.

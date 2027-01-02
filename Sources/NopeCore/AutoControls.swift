@@ -61,17 +61,37 @@ public enum AutoControlIntent: Equatable, Sendable {
     /// stop them (issue #57). Applies only while focus or exposure is automatic.
     case setFollowsFaces(Bool)
 
+    /// Move the lens more slowly while autofocus works in Photo, or as fast as the camera does by
+    /// itself (``NopeSettings/smoothsPhotoFocus``). Video has its own choice,
+    /// ``VideoSettings/smoothsFocus``.
+    case setSmoothsPhotoFocus(Bool)
+
     /// Choose how fast a shutter full auto prefers.
     case setFastShutter(FastShutter)
 
-    /// Hide the suggestion to switch to the ultra wide lens until the lens changes.
+    /// Hide the suggestion to switch to the ultra wide lens (``CameraModel/closeUpLens``) for at
+    /// least the app's ``TimingOptions/closeUpHintQuietTime``, and until the lens changes after it.
+    /// It doesn't change ``NopeSettings/showsCloseUpHint``.
     case dismissCloseUpSuggestion
 
-    /// Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) until the shutter
-    /// is fast enough again (issue #258, decision 170 (a) of docs/plans/1.2.0.md): it returns the
-    /// next time the shutter is too slow to hold. It doesn't change the person's Show Steady Hint
-    /// setting. Ignored while the hint isn't wanted, so it never hides a later one in advance.
+    /// Hide "Hold it steady or use a tripod." (``CameraModel/showsSteadyHint``) for at least the
+    /// app's ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast enough again
+    /// (issue #258): after both, it returns the next time the shutter becomes too slow to hold. It
+    /// doesn't change the person's Show Steady Hint setting. Ignored while the hint isn't wanted,
+    /// so it never hides a later one in advance.
     case dismissSteadyHint
+
+    /// Hide the hint that the lights may flicker in the video (``CameraModel/showsFlickerHint``) for at
+    /// least the app's ``TimingOptions/flickerHintQuietTime``, and until the camera no longer finds
+    /// flicker: after both, it returns the next time it does. It doesn't change
+    /// ``VideoSettings/showsFlickerHint``. Ignored while the camera finds no flicker.
+    case dismissFlickerHint
+
+    /// Hide the hint that the video is too bright for the shutter (``CameraModel/showsTooBrightHint``)
+    /// for at least the app's ``TimingOptions/tooBrightHintQuietTime``, and until the picture is no
+    /// longer too bright: after both, it returns the next time it is. It doesn't change
+    /// ``VideoSettings/showsTooBrightHint``. Ignored while the hint isn't wanted.
+    case dismissTooBrightHint
 
     /// Show or hide the focus magnifier: an enlarged part of the viewfinder. Preview only: the
     /// photo and the camera's zoom don't change.
@@ -162,6 +182,13 @@ public struct AssistSettings: Equatable, Sendable {
     /// system's own behavior (`AVCaptureDevice.isFaceDrivenAutoFocusEnabled`).
     public var followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly (`AVCaptureDevice.isSmoothAutoFocusEnabled`).
+    public var smoothsFocus: Bool
+
+    /// Whether the exposure and the white balance the camera sets by itself stay where they are now
+    /// (``ManualControlsModel/holdsForRecording``).
+    public var holdsAutomaticValues: Bool
+
     /// No aids: the camera's defaults.
     public static let none = AssistSettings()
 
@@ -175,15 +202,21 @@ public struct AssistSettings: Equatable, Sendable {
     ///     `nearFocusLimit` is on.
     ///   - followsFaces: Whether detected faces steer autofocus and auto exposure. Defaults to
     ///     `true`.
+    ///   - smoothsFocus: Whether autofocus moves the lens more slowly. Defaults to `false`.
+    ///   - holdsAutomaticValues: Whether automatic exposure and white balance stay where they are
+    ///     now. Defaults to `false`.
     public init(
         focusTarget: FocusTarget? = nil, nearFocusLimit: Bool = false, longestShutter: Double? = nil,
-        farFocusLimit: Bool = false, followsFaces: Bool = true
+        farFocusLimit: Bool = false, followsFaces: Bool = true, smoothsFocus: Bool = false,
+        holdsAutomaticValues: Bool = false
     ) {
         self.focusTarget = focusTarget
         self.nearFocusLimit = nearFocusLimit
         self.longestShutter = longestShutter
         self.farFocusLimit = farFocusLimit && !nearFocusLimit
         self.followsFaces = followsFaces
+        self.smoothsFocus = smoothsFocus
+        self.holdsAutomaticValues = holdsAutomaticValues
     }
 }
 
@@ -279,22 +312,28 @@ enum AutoShutter {
     }
 
     /// How many stops slower than the handheld rule a lens that reports stabilization
-    /// (``Lens/reportsStabilization``) is taken to hold steady, for the steady hint: 2. A
+    /// (``Lens/reportsStabilization``) is taken to hold steady while the app asks for it, for the
+    /// steady hint: 2. A
     /// provisional value until device check S2 sets it (docs/TESTING.md; decision 12 of
     /// docs/design/device-feedback-1.0.md).
     static let stabilizationAllowance = 2.0
 
     /// The steady limit of a lens: the handheld rule moved by the lens's stabilization,
     /// `1/(2 × focal length) × 2^allowance`, inside the lens's shutter range. The allowance is
-    /// ``stabilizationAllowance`` on a lens that reports stabilization and 0 on any other.
+    /// ``stabilizationAllowance`` while photos ask for lens stabilization on a lens that reports
+    /// it, and 0 otherwise. A photo that doesn't ask isn't counted as stabilized: Apple documents
+    /// that such a photo reports stabilization as off (`AVCapturePhoto.lensStabilizationStatus`).
     ///
-    /// - Parameter lens: The lens.
+    /// - Parameters:
+    ///   - lens: The lens.
+    ///   - stabilizes: Whether photos ask the camera to hold the lens steady
+    ///     (``CaptureRequest/stabilizesLens``).
     /// - Returns: The slowest shutter in seconds the lens is taken to hold by hand, or `nil`
     ///   when the lens reports no focal length or no shutter range.
-    static func steadyLimit(for lens: Lens) -> Double? {
+    static func steadyLimit(for lens: Lens, stabilizes: Bool) -> Double? {
         guard let focalLength = lens.equivalentFocalLength, focalLength > 0, let range = lens.exposureDurationRange
         else { return nil }
-        let allowance = lens.reportsStabilization ? stabilizationAllowance : 0
+        let allowance = stabilizes && lens.reportsStabilization ? stabilizationAllowance : 0
         return (pow(2, allowance) / (2 * focalLength)).limited(to: range)
     }
 
@@ -303,7 +342,7 @@ enum AutoShutter {
     ///
     /// - Parameters:
     ///   - duration: The shutter the camera is using, in seconds.
-    ///   - limit: The lens's ``steadyLimit(for:)``.
+    ///   - limit: The lens's ``steadyLimit(for:stabilizes:)``.
     ///   - isShown: Whether the hint shows now.
     /// - Returns: `true` when the shutter is slower than the limit; `false` when it is at least
     ///   ``returnMargin`` (half a stop) faster; otherwise `isShown`, unchanged.

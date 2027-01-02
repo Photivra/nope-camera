@@ -77,7 +77,7 @@ struct PhotoSizeSettingsView: View {
                 Text(
                     "These lenses have no RAW, so each photo is the phone's processed file. A larger size has more pixels and bigger files. The smallest size is the default.",
                     bundle: .module,
-                    comment: "Explains the Photo Size screen. RAW is a file format name. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                    comment: "Explains the Photo Size screen. RAW is a file format name. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
                     .font(.footnote)
             }
         }

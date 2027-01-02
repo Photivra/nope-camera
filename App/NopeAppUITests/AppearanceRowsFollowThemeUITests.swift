@@ -15,9 +15,9 @@ extension NopeAppUITests {
     /// White's row color: white stepped 11% toward its `#1C1C1E` text.
     static let whiteRow = (red: 0xE6, green: 0xE6, blue: 0xE6)
 
-    /// Standard's rows in a sheet: the system's grouped row, white in the light appearance and
-    /// `#2C2C2E` in the dark one.
-    static let standardSheetRows = [(red: 0xFF, green: 0xFF, blue: 0xFF), (red: 0x2C, green: 0x2C, blue: 0x2E)]
+    /// Standard's rows in a sheet: the system's grouped row in the dark appearance,
+    /// `#2C2C2E`.
+    static let standardSheetRows = [(red: 0x2C, green: 0x2C, blue: 0x2E)]
 
     /// The Custom Colors rows of the open sheet, scrolled into view: Background and Text and
     /// Buttons.

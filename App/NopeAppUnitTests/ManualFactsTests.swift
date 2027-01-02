@@ -79,7 +79,11 @@ struct ManualFactsTests {
         "fastShutter.default": .compare { try FactWords.english(FastShutterText.name(FactWords.newSettings().fastShutter)) },
         "mirrorFrontCamera.default": .compare { FactWords.onOff(FactWords.newSettings().mirrorsFrontCamera) },
         "processedMarker.default": .compare { FactWords.onOff(FactWords.newSettings().showsProcessedMarker) },
-        "noRAWOnLensButtons.default": .compare { FactWords.onOff(FactWords.newSettings().showsNoRAWOnLensButtons) },
+        "video.twoFilesRate": .compare { VideoText.frameRate(VideoPlan.fastestRateOfTwoFiles) },
+        "video.twoOpenGateFilesRate": .compare { VideoText.frameRate(VideoPlan.fastestRateOfTwoOpenGateFiles) },
+        "overlayOpacity.default": .compare { "\(FactorySettingsConfig.values.overlayOpacity.percent)%" },
+        "overlayOpacity.lowest": .compare { "\(OverlayOpacity.percentRange.lowerBound)%" },
+        "lensButtonsInMillimeters.default": .compare { FactWords.onOff(FactorySettingsConfig.values.showsFocalLengths) },
         "distortionCorrection.default": .compare { FactWords.onOff(FactWords.newSettings().correctsDistortion) },
         "processed.quality": .compare { CaptureConfig.options.processed.compressionQuality.lossyCompressionQuality.map { String($0) } ?? "" },
         "copies.quality": .compare { FilesConfig.copyQuality.lossyCompressionQuality.map { String($0) } ?? "" },
@@ -95,7 +99,6 @@ struct ManualFactsTests {
         "copies.colorSpaceDefault": .compare { CopiesSettingsView.name(of: DevelopedFileOptions().colorSpace) },
         "pairedWithRAW.default": .compare { try FactWords.english(FormatsSettingsView.name(of: FactWords.newSettings().rawPairing)) },
         "photoSize.default": .compare { FactWords.defaultPhotoSizeWords() },
-        "copies.copySizeDefault": .compare { try FactWords.english(CopiesSettingsView.title(of: DevelopedFileOptions().size)) },
         "pinch.default": .compare { try FactWords.english(PinchText.name(FactWords.newSettings().pinch)) },
         "magnify.scale": .compare { "\(FactWords.spelledOut(FocusMagnifier.scale)) times" },
         "overlays.default": .compare {
@@ -106,10 +109,25 @@ struct ManualFactsTests {
             ]
             return FactWords.onOff(switches.contains(true))
         },
+        "peakingColor.default": .compare { FocusPeakingText.name(of: FactorySettingsConfig.values.overlays.focusPeakingColor) },
+        "peakingColor.choices": .compare { FactWords.list(FocusPeakingColor.allCases.map { FocusPeakingText.name(of: $0) }, "or") },
+        "peakingStrength.default": .compare {
+            FocusPeakingText.name(of: FactorySettingsConfig.values.overlays.focusPeakingStrength)
+        },
+        "peakingStrength.choices": .compare {
+            FactWords.list(FocusPeakingStrength.allCases.map { FocusPeakingText.name(of: $0) }, "or")
+        },
         "zebraLevel.default": .compare { FalseColorText.name(of: OverlayOptions().zebraLevel) },
         "zebraLevel.choices": .compare { FactWords.list(ZebraLevel.allCases.map { FalseColorText.name(of: $0) }, "or") },
         "gridStyle.default": .compare { try FactWords.english(OverlaySettingsView.name(of: OverlayOptions().gridStyle)) },
         "focusOnFaces.default": .compare { FactWords.onOff(FactWords.newSettings().followsFaces) },
+        "cameraControl.default": .compare { FactWords.onOff(!FactorySettingsConfig.values.captureControlItems.isEmpty) },
+        "lockControls.default": .compare { FactWords.onOff(FactorySettingsConfig.values.offersControlsLock) },
+        "lockControls.hold": .compare { "\(FactWords.plain(ControlsLockText.holdSeconds)) second" },
+        "opticalStabilization.default": .compare { FactWords.onOff(FactorySettingsConfig.values.stabilizesLens) },
+        "uncompressedSound.default": .compare { FactWords.onOff(VideoConfig.settings.recordsUncompressedSound) },
+        "soundProcessing.default": .compare { FactWords.onOff(VideoConfig.settings.usesSystemSoundProcessing) },
+        "smoothFocus.videoDefault": .compare { FactWords.onOff(VideoConfig.settings.smoothsFocus) },
         "flash.default": .compare { try FactWords.english(FlashText.name(of: FactWords.newSettings().flashMode)) },
         "light.defaultBrightness": .compare { FactWords.percent(LightModel.defaultTorchLevel) },
         "light.brightnessLevels": .compare { FactWords.list(DriveConfig.options.torchLevels.map { FactWords.percent($0) }, "and") },
@@ -153,12 +171,28 @@ struct ManualFactsTests {
         "location.default": .compare {
             FactWords.onOff(MetadataSettings().isOn(.location) || NopeConfiguration.app.itemsOnWhenCustomizing.contains(.location))
         },
-        "standardFileTags.default": .compare { FactWords.onOff(MetadataSettings().writesStandardFileTags) },
+        "colorSpaceTags.default": .compare { FactWords.onOff(MetadataSettings().writesColorSpaceTags) },
         "signing.default": .compare { FactWords.onOff(MetadataSettings().signsPhotos) },
         "assistantAccess.default": .compare { FactWords.onOff(FactWords.newSettings().assistantAccess) },
         "assistantAsk.default": .compare { String(localized: AssistantAccessText.name(of: FactWords.newSettings().assistantAsk)) },
+        "flickerHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.flickerHintQuietTime))), "hour")
+        },
+        "tooBrightHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.tooBrightHintQuietTime))), "hour")
+        },
+        "tooCloseHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.closeUpHintQuietTime))), "hour")
+        },
+        "steadyHint.quietTime": .compare {
+            try FactWords.count(FactWords.wholeHours(Double(FactWords.wholeSeconds(TimingConfig.options.steadyHintQuietTime))), "hour")
+        },
         "warnings.lowStoragePhotos": .compare { String(TimingConfig.options.lowStoragePhotoCount) },
         "warnings.lowBattery": .compare { FactWords.percent(TimingConfig.options.lowBatteryLevel) },
+        "recording.pauseLimit": .compare {
+            try FactWords.count(FactWords.wholeMinutes(TimingConfig.options.recordingPauseLimit), "minute")
+        },
+        "warnings.recordingBattery": .compare { FactWords.percent(TimingConfig.options.seriesStopBatteryLevel) },
         "cleanView.startDefault": .compare { FactWords.onOff(FactWords.newSettings().startsInCleanView) },
         "nightMode.default": .compare { FactWords.onOff(FactWords.newSettings().isNightModeOn) },
         "keepScreenOn.default": .compare { FactWords.onOff(FactWords.newSettings().keepsScreenOn) },

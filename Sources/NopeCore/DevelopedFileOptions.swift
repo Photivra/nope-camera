@@ -36,6 +36,30 @@ public struct DevelopedFileOptions: Equatable, Codable, Hashable, Sendable {
         set { storedSize = newValue == .full ? nil : newValue }
     }
 
+    /// The person's choice for lens correction. Stored as an optional so options saved before it
+    /// existed still decode; read ``lensCorrection``.
+    private var storedLensCorrection: Bool?
+
+    /// Whether the camera's lens correction is applied to the pixels of both copies, or `nil`,
+    /// the default, for the app's own value (``DevelopmentOptions/lensCorrection``).
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// `true` also has ``PhotoSaver`` develop the copies from a DNG that holds the camera's lens
+    /// correction instructions, where the camera gave a list of known corrections and the
+    /// developer can add it (``DNGLensCorrectionWriting``): the system leaves that list out of
+    /// the DNG the copies are otherwise developed from. The saved RAW file is not changed by this
+    /// value; whether it stores the instructions stays the person's Lens Correction Instructions
+    /// detail.
+    ///
+    /// Honesty: a corrected copy's pixels are changed, so an interface labels this choice as
+    /// processing. An approximation to be measured per device: the decoder applies what it
+    /// supports for the file, and a file without instructions is developed as before.
+    public var lensCorrection: Bool? {
+        get { storedLensCorrection }
+        set { storedLensCorrection = newValue }
+    }
+
     /// The defaults: the encoding the app used before these options existed.
     public init() {
         heifQuality = .systemDefault
@@ -43,6 +67,7 @@ public struct DevelopedFileOptions: Equatable, Codable, Hashable, Sendable {
         heifBitDepth = .ten
         colorSpace = .displayP3
         storedSize = nil
+        storedLensCorrection = nil
     }
 
     /// Whether every option is at its default.

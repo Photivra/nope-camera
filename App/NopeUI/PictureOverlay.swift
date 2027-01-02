@@ -5,6 +5,24 @@ import SwiftUI
 /// measured.
 private let pictureRowsSpace = "PictureOverlay.rows"
 
+/// The name of the space of ``PictureOverlay``'s status and notices, in which the notices' lower
+/// edge is measured.
+private let pictureTopRowsSpace = "PictureOverlay.topRows"
+
+/// How far down the lowest warning or banner reaches in the status and notices, in points; zero
+/// while there is none.
+enum PictureNoticesReach: PreferenceKey {
+    /// No warning and no banner.
+    static let defaultValue: CGFloat = 0
+
+    /// The lowest of them.
+    ///
+    /// - Parameters:
+    ///   - value: The lowest so far.
+    ///   - nextValue: The next one's lower edge.
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// The one owner of the picture's space (docs/design/BUILD-SPEC.md, 3.1, "One owner of the
 /// picture's space"): everything the camera draws over the picture, laid out as a flow of rows,
 /// so no part lies on another.
@@ -21,7 +39,7 @@ private let pictureRowsSpace = "PictureOverlay.rows"
 ///
 /// Rows 1 and 2 are measured first and never removed; then the bottom stack, which scrolls
 /// when it is taller than the space left; then the aids, which lose parts when they don't fit:
-/// first the readout, then the histogram, then the zebra line, then the legend. A removed aid
+/// first the readout, then the histogram, the vectorscope, the waveform, the zebra line, then the legend. A removed aid
 /// leaves the accessibility tree, its switch keeps its value, and it returns when there is room.
 /// The guides (grid, level, zebra stripes, the false color map, peaking, the focus square) lie
 /// under everything, as they are drawn on the picture itself.
@@ -48,6 +66,11 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// (``SwiftUICore/NamedCoordinateSpace/camera``) when it changes, so the Lock button can be
     /// kept inside it.
     let middleFrameChanged: (CGRect) -> Void
+
+    /// Called with how far under the rows' top the lowest warning or banner reaches, in points,
+    /// when it changes; zero while there is none. Q's panel starts under it where it has no room
+    /// beside the panel (``QuickPanelMetrics/columnTopInset(statusHeight:areaHeight:panelHeight:holdsNotices:)``).
+    let noticesReachChanged: (CGFloat) -> Void
 
     /// Row 1, the status.
     let status: Status
@@ -92,13 +115,14 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     ///   - isColumn: Whether this is the column layout.
     ///   - insets: What covers the picture's edges, in points.
     ///   - middleFrameChanged: Called with the middle row's frame in the camera's space.
+    ///   - noticesReachChanged: Called with how far down the lowest warning or banner reaches.
     ///   - status: Row 1.
     ///   - notices: Row 2.
     ///   - middle: Row 4's content.
     ///   - bottom: Row 5.
     init(
         model: CameraModel, settings: NopeSettings, isColumn: Bool = false, insets: EdgeInsets,
-        middleFrameChanged: @escaping (CGRect) -> Void,
+        middleFrameChanged: @escaping (CGRect) -> Void, noticesReachChanged: @escaping (CGFloat) -> Void = { _ in },
         @ViewBuilder status: () -> Status, @ViewBuilder notices: () -> Notices, @ViewBuilder middle: () -> Middle,
         @ViewBuilder bottom: () -> Bottom
     ) {
@@ -107,6 +131,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
         self.isColumn = isColumn
         self.insets = insets
         self.middleFrameChanged = middleFrameChanged
+        self.noticesReachChanged = noticesReachChanged
         self.status = status()
         self.notices = notices()
         self.middle = middle()
@@ -123,6 +148,8 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 .padding(NopeSpace.xs)
                 .frame(width: upright.width, height: upright.height)
                 .coordinateSpace(.named(pictureRowsSpace))
+                // The system opens menus and popovers in the window's portrait.
+                .hostsTurnedPopups(rotation.isSideways)
                 // Turned once here, so its parts don't turn again.
                 .environment(\.cameraUprightRotation, .portrait)
                 .environment(\.liveReadoutRoom, Self.readoutRoom(inWidth: upright.width))
@@ -282,8 +309,16 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     private var statusAndNotices: some View {
         VStack(alignment: .leading, spacing: NopeSpace.xs) {
             status
-            notices
+            // On each notice, so that no notice at all adds no row and no gap.
+            Group { notices }
+                .background {
+                    GeometryReader {
+                        Color.clear.preference(key: PictureNoticesReach.self, value: $0.frame(in: .named(pictureTopRowsSpace)).maxY)
+                    }
+                }
         }
+        .coordinateSpace(.named(pictureTopRowsSpace))
+        .onPreferenceChange(PictureNoticesReach.self) { [noticesReachChanged] in noticesReachChanged($0) }
         // The status is on the picture here, so it gets the dark backing.
         .environment(\.isStatusOnPicture, true)
     }
@@ -291,7 +326,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
     /// The arrangements of the aids to try, most first.
     private var aidsOrder: [AidsArrangement] {
         AidsArrangement.removalOrder(
-            shown: LiveAidsPanel.shownParts(model), showsLegend: LiveAidsPanel.showsLegend(model), moved: movedOverlays)
+            shown: LiveAidsPanel.shownParts(model, settings), showsLegend: LiveAidsPanel.showsLegend(model, settings), moved: movedOverlays)
     }
 
     /// Row 3: the first arrangement of the aids whose measured size fits the room
@@ -334,7 +369,7 @@ struct PictureOverlay<Status: View, Notices: View, Middle: View, Bottom: View>: 
                 // Slots: ``MovableOverlaysLayer`` draws the legend, the histogram and the readout on
                 // them, so a drag can move each one (issue #259).
                 if arrangement.showsLegend {
-                    FalseColorLegend(map: model.live.analysis?.falseColor)
+                    FalseColorLegend(map: model.live.analysis?.falseColor, isApproximate: model.falseColorIsApproximate)
                         .movableOverlaySlot(.falseColorLegend)
                 }
                 Spacer(minLength: NopeSpace.xs)
@@ -367,8 +402,9 @@ struct AidsArrangement: Hashable {
         self.showsLegend = showsLegend
     }
 
-    /// The arrangements to try, most first: all; no readout; no histogram; no zebra line; no
-    /// legend (docs/design/BUILD-SPEC.md, 3.1). Arrangements that repeat the one before are
+    /// The arrangements to try, most first: all; no readout; no histogram; no vectorscope; no
+    /// waveform; no zebra line; no legend (docs/design/BUILD-SPEC.md, 3.1; docs/design/waveform.md,
+    /// section 6). Arrangements that repeat the one before are
     /// left out, and the last always shows nothing, so one always fits. An overlay the person
     /// moved is never in the row (issue #259).
     ///
@@ -382,10 +418,12 @@ struct AidsArrangement: Hashable {
     {
         var parts = shown
         if moved.contains(.histogram) { parts.remove(.histogram) }
+        if moved.contains(.waveform) { parts.remove(.waveform) }
+        if moved.contains(.vectorscope) { parts.remove(.vectorscope) }
         if moved.contains(.liveReadout) { parts.remove(.readout) }
         let showsLegend = showsLegend && !moved.contains(.falseColorLegend)
         var order = [AidsArrangement(parts: parts, showsLegend: showsLegend)]
-        for removed in [LiveAidsPanel.Parts.readout, .histogram, .zebraLine] {
+        for removed in [LiveAidsPanel.Parts.readout, .histogram, .vectorscope, .waveform, .zebraLine] {
             parts.remove(removed)
             order.append(AidsArrangement(parts: parts, showsLegend: showsLegend))
         }
@@ -494,7 +532,12 @@ struct PictureRowsLayout: Layout {
 /// Content at its own height, or, when it is taller than its room, in a scroll view as tall as
 /// the room: the picture's top rows and bottom stack (``PictureOverlay``), so neither runs past
 /// the picture or pushes the controls around it. While the content fits there is no scroll
-/// view, so the picture around the content keeps its touches.
+/// view, so the picture around the content keeps its touches: a scroll view kept for both cases
+/// took the taps beside the content (issue #275; docs/TESTING.md, "The 375-point overlap checks").
+///
+/// The content is therefore rebuilt when it starts or stops scrolling, and loses the state its
+/// views hold. What must last is kept above it, on the camera screen: ``SteadyHintPresence``,
+/// ``EndedRunsPresence`` and ``NoticeArrivals``. Put new state of a card or a hint there too.
 struct ScrollingWhenTaller<Content: View>: View {
     /// The room, in points, or `nil` before it is measured.
     let room: CGFloat?
@@ -591,11 +634,14 @@ struct LeadingTrailingRowLayout: Layout {
         for (index, subview) in subviews.enumerated() {
             let size = sizes[index]
             let x = index == 0 ? bounds.minX : bounds.maxX - size.width
+            // On one line the parts are level at their middles: a format status with a 44-point
+            // target and a 28-point pill beside it were 8 points apart at their tops.
+            let top = oneLine ? bounds.minY + (bounds.height - size.height) / 2 : y
             // On one line each part is offered no size, so it takes its natural one: offered its
             // measured width, the pills could round a fraction of a point short and fold a pill
             // into +n. On a line of its own a part is offered the whole width.
             subview.place(
-                at: CGPoint(x: x, y: y), proposal: oneLine ? .unspecified : ProposedViewSize(width: bounds.width, height: nil))
+                at: CGPoint(x: x, y: top), proposal: oneLine ? .unspecified : ProposedViewSize(width: bounds.width, height: nil))
             if !oneLine, size.height > 0 { y += size.height + spacing }
         }
     }
@@ -662,4 +708,8 @@ extension NamedCoordinateSpace {
     /// measuring the picture, Q's panel and the picture's free middle never redraws the camera
     /// behind a sheet (``PictureOverlay``).
     static var camera: NamedCoordinateSpace { .named("NopeUI.camera") }
+
+    /// The content of the camera's list at the accessibility text sizes: frames in it don't change while
+    /// the list scrolls.
+    static var cameraList: NamedCoordinateSpace { .named("NopeUI.cameraList") }
 }

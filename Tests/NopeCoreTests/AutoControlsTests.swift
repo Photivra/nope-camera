@@ -73,20 +73,26 @@ struct AutoValueTests {
         #expect(AutoShutter.longestShutter(for: bright, lens: noISO, fastShutter: .handheld, current: nil) == nil)
     }
 
-    @Test func theSteadyLimitCountsStabilization() {
+    @Test func theSteadyLimitCountsStabilizationThatPhotosAskFor() {
         // 24 mm without stabilization: the handheld rule, 1/48 s. With it, two stops slower, 1/12 s.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.handheld) == 1.0 / 48.0)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, stabilized: true)) == 1.0 / 12.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.handheld, stabilizes: true) == 1.0 / 48.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, stabilized: true), stabilizes: true) == 1.0 / 12.0)
         // 120 mm stabilized: 1/60 s; 13 mm unstabilized: 1/26 s.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 120, stabilized: true)) == 1.0 / 60.0)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 13)) == 1.0 / 26.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 120, stabilized: true), stabilizes: true) == 1.0 / 60.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 13), stabilizes: true) == 1.0 / 26.0)
+        // While photos don't ask for it, a lens that reports stabilization keeps the handheld rule.
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, stabilized: true), stabilizes: false) == 1.0 / 48.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 120, stabilized: true), stabilizes: false) == 1.0 / 240.0)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.handheld, stabilizes: false) == 1.0 / 48.0)
         // Kept inside the shutter range, at both ends.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.0001...0.01, stabilized: true)) == 0.01)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.1...1)) == 0.1)
+        #expect(
+            AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.0001...0.01, stabilized: true), stabilizes: true)
+                == 0.01)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: 0.1...1), stabilizes: false) == 0.1)
         // No focal length, a focal length of 0 or no shutter range: no limit.
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: nil, stabilized: true)) == nil)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 0)) == nil)
-        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: nil)) == nil)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: nil, stabilized: true), stabilizes: true) == nil)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 0), stabilizes: false) == nil)
+        #expect(AutoShutter.steadyLimit(for: Fixtures.lens(focalLength: 24, durations: nil), stabilizes: true) == nil)
         #expect(AutoShutter.stabilizationAllowance == 2)
     }
 
@@ -411,6 +417,63 @@ struct AutoControlsModelTests {
         await recordTooClose(model, clock: clock)
         #expect(model.manual.suggestsCloseUpLens)
         #expect(model.closeUpLens == nil)
+    }
+
+    /// Closed, the suggestion stays away for the app's quiet time (180 seconds here) on every lens,
+    /// and after it until the lens changes.
+    @Test func aClosedSuggestionStaysAwayForTheQuietTimeThroughLensChanges() async {
+        let clock = ManualClock()
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.ultraWide], clock: clock)
+        model.manual.closeUpHintQuietTime = TestConfiguration.secondTiming.closeUpHintQuietTime
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+        await model.send(.auto(.dismissCloseUpSuggestion))
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.wide.id))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == nil, "closed 3 seconds ago")
+        clock.advance(by: .seconds(180))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == nil, "still on the lens it was closed on")
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.wide.id))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+    }
+
+    /// With no quiet time a closing ends with the next lens, as in 1.2.
+    @Test func withNoQuietTimeALensChangeEndsTheClosing() async {
+        let clock = ManualClock()
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.ultraWide], clock: clock)
+        #expect(model.manual.closeUpHintQuietTime == .zero)
+        await recordTooClose(model, clock: clock)
+        await model.send(.auto(.dismissCloseUpSuggestion))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == nil)
+        await model.send(.selectLens(Fixtures.ultraWide.id))
+        await model.send(.selectLens(Fixtures.wide.id))
+        await recordTooClose(model, clock: clock)
+        #expect(model.closeUpLens == Fixtures.ultraWide)
+    }
+
+    /// The camera keeps a closed suggestion away for the time the app set.
+    @Test func theQuietTimeIsTheApps() {
+        let model = CameraModel(
+            driveOptions: .test, timingOptions: TestConfiguration.secondTiming,
+            backend: ScriptedManualBackend(lenses: [Fixtures.wide]), saver: CameraModelTests.saver())
+        #expect(model.manual.closeUpHintQuietTime == .seconds(180))
+    }
+
+    /// Too Close Hint off hides the suggestion only: the camera's own finding is unchanged.
+    @Test func theSwitchHidesTheSuggestion() async {
+        let clock = ManualClock()
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.ultraWide], clock: clock)
+        model.saveSettings.showsCloseUpHint = false
+        await recordTooClose(model, clock: clock)
+        #expect(model.manual.suggestsCloseUpLens)
+        #expect(model.closeUpLens == nil)
+        model.saveSettings.showsCloseUpHint = true
+        #expect(model.closeUpLens == Fixtures.ultraWide)
     }
 
     @Test func noSuggestionWithManualFocusOrALockOrNoUltraWide() async {

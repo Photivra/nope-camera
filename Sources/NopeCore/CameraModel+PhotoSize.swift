@@ -56,7 +56,10 @@ extension CameraModel {
     /// Side effects: may restart the camera, or start the wait (a task on the main actor).
     func setPhotoSizes(_ sizes: [Lens.ID: PhotoDimensions]) async {
         let previous = selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) }
-        guard let lens = selectedLens, lens.photoSize(for: sizes[lens.id]) != previous, sessionStatus != .stopped else {
+        guard let lens = selectedLens, lens.photoSize(for: sizes[lens.id]) != previous, sessionStatus != .stopped, !video.isOn
+        else {
+            // Video has sizes of its own (``VideoSettings/resolution``): the next change to Photo
+            // starts the camera with these.
             photoSizes = sizes
             pendingPhotoSizes = nil
             return

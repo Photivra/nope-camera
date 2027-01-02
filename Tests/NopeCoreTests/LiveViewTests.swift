@@ -68,6 +68,15 @@ struct FrameAnalysisTests {
         #expect(both.keeping(.histogram)?.histogram == both.histogram)
         #expect(both.keeping(.focusPeaking)?.focusPeaking == both.focusPeaking)
         #expect(both.keeping([]) == nil)
+        // The waveform (issue #417) is measured from the same frame, only when asked for.
+        #expect(both.waveform == nil)
+        let scopes = FrameAnalysis(frame: frame, needs: [.histogram, .waveform])
+        #expect(scopes.waveform == Waveform(frame: frame))
+        #expect(scopes.waveform?.clipping == scopes.histogram?.clipping)
+        #expect(scopes.keeping(.histogram)?.waveform == nil)
+        #expect(scopes.keeping(.waveform)?.histogram == nil)
+        #expect(scopes.keeping(.waveform)?.waveform == scopes.waveform)
+        #expect(FrameAnalysis(frame: frame, needs: .waveform).keeping(.histogram) == nil)
     }
 
     @Test func needsFollowTheOptionsAndTheScreen() {
@@ -78,6 +87,12 @@ struct FrameAnalysisTests {
         #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.histogram, .focusPeaking])
         // Clean view hides the histogram; peaking stays.
         #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .focusPeaking)
+        // The waveform hides with the controls, as the histogram does.
+        options.showsWaveform = true
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.histogram, .waveform, .focusPeaking])
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: true) == .focusPeaking)
+        options.showsHistogram = false
+        #expect(LiveAnalysisNeeds.needed(for: options, isCleanView: false) == [.waveform, .focusPeaking])
     }
 
     @Test func updateRateFollowsPowerAndHeat() {
@@ -218,6 +233,21 @@ struct LiveViewModelTests {
         await model.setShowsStats(false)
         #expect(model.stats == nil)
         #expect(await backend.statsSwitches == [true, false])
+    }
+
+    /// An attached camera that couldn't start reports ISO 0, f/0 and a time that isn't a number.
+    @Test func statsOfACameraWithoutAPictureEmptyTheReadout() async {
+        let backend = ScriptedLiveBackend()
+        let model = LiveViewModel(backend: backend)
+        await model.setShowsStats(true)
+        var empty = SimulatedCaptureBackend.placeholderStats
+        empty.iso = 0
+        empty.exposureDuration = .nan
+        backend.send(SimulatedCaptureBackend.placeholderStats)
+        backend.send(empty)
+        backend.finish()
+        await model.observeStats()
+        #expect(model.stats == nil)
     }
 
     @Test func statsSentWhileTheReadoutIsOffAreIgnored() async {

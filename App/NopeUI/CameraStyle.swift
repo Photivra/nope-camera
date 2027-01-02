@@ -212,6 +212,10 @@ extension EnvironmentValues {
     /// (iPhone Duo Simulator, iOS 27.2). The app and the Lock Screen camera set it, because this
     /// module doesn't read the kind of device.
     @Entry public var offersPopovers = false
+
+    /// Whether the view is presented in a popover (Settings and the format details on iPad), set
+    /// by ``AdaptivePresentation``.
+    @Entry var isPresentedInPopover = false
 }
 
 /// Presents content as a popover in a regular-width window on iPad and as a sheet otherwise
@@ -294,9 +298,8 @@ struct AdaptivePresentation<Presented: View>: ViewModifier {
     /// - Parameter content: The presenting view.
     func body(content: Content) -> some View {
         content
-            // A popover keeps the appearance it opened with (ScreenAppearanceModifier).
-            .popover(isPresented: shown(as: .popover)) { presented().environment(\.isPresentedInPopover, true) }
-            .sheet(isPresented: shown(as: .sheet), content: presented)
+            .popover(isPresented: shown(as: .popover)) { presented().drawsSkin(false).environment(\.isPresentedInPopover, true) }
+            .sheet(isPresented: shown(as: .sheet)) { presented().drawsSkin(false) }
             .onChange(of: isPresented, initial: true) { _, isOpen in openStyle = isOpen ? currentStyle : nil }
             .onChange(of: prefersSheet) { _, wantsSheet in
                 guard switchesToSheet, wantsSheet, isPresented, openStyle == .popover else { return }
@@ -483,7 +486,8 @@ struct NightModeSwitch: View {
 
     /// The track's size: 51 × 31 points, UIKit's long-standing `UISwitch` size. The system switch
     /// on iOS 27 is 63 × 28 points (measured on the iPhone 18 Pro Max Simulator, iOS 27.2;
-    /// ``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it.
+    /// ``NopeSwitchRow``), so this track is 12 points narrower and 3 points taller than it. It
+    /// is drawn at the trailing end of the system switch's room, so nothing beside it moves.
     static let trackSize = CGSize(width: 51, height: 31)
 
     /// The space between the knob and the track's edge.
@@ -582,11 +586,18 @@ struct NightModeSwitch: View {
             Button {
                 configuration.isOn.toggle()
             } label: {
-                HStack(spacing: NopeSpace.s) {
+                // The room of the system's switch, with the track at its trailing end and the
+                // system's 8 points before it: the label is as wide and the row as tall as with
+                // the system's switch, so switching Night Mode or the theme moves nothing
+                // (``NopeSwitchRow/switchRoom(measured:remembered:)``). The track, taller than
+                // that room, reaches 1.5 points past it above and below.
+                let room = NopeSwitchRow.switchRoom(measured: nil, remembered: MeasuredSystemSwitch.last)
+                HStack(spacing: NopeSpace.xs) {
                     configuration.label
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .nopeRowLabel()
                     track(colors, disabled: disabled)
+                        .frame(width: room.width, height: room.height, alignment: .trailing)
                 }
                 .contentShape(.rect)
             }
@@ -647,17 +658,61 @@ struct NightModeTrackTint: ViewModifier {
     }
 }
 
+/// A side of a stepper: − or +.
+enum StepperSide: Hashable, CaseIterable {
+    /// −, on the leading side.
+    case decrement
+    /// +, on the trailing side.
+    case increment
+
+    /// The SF Symbol of the side's sign.
+    var symbolName: String {
+        switch self {
+        case .decrement: "minus"
+        case .increment: "plus"
+        }
+    }
+
+    /// The sides that can't be used at a value.
+    ///
+    /// - Parameters:
+    ///   - value: The stepper's value.
+    ///   - range: The values it steps through.
+    /// - Returns: − at the lowest value, + at the highest, otherwise neither.
+    static func unavailable(at value: Int, in range: ClosedRange<Int>) -> Set<StepperSide> {
+        var sides: Set<StepperSide> = []
+        if value <= range.lowerBound { sides.insert(.decrement) }
+        if value >= range.upperBound { sides.insert(.increment) }
+        return sides
+    }
+}
+
 /// The colors of a system stepper in night mode and in a theme.
 ///
 /// SwiftUI draws − and + in the primary text style and fills the shape behind them with the
 /// secondary one, whatever the tint is. Night mode draws every text style in the full red, so the
 /// signs could not be seen there, and in a theme they were faint on the secondary text color.
+///
+/// An unavailable side's sign and the shape behind it are both drawn in the tertiary style
+/// (iOS 27.2), so one solid color hides the sign, whichever it is. The whole shape is drawn in it,
+/// so it takes the disabled fill only while a side is unavailable, and the sign is drawn over it here in the disabled color (AGENTS.md, "Vision settings": at
+/// least 3:1). The system's stepper stays under it for touch, VoiceOver and Voice Control.
 struct StepperColors: ViewModifier {
+    /// The sides that can't be used now.
+    let unavailable: Set<StepperSide>
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
-    /// Creates the modifier. It holds no state.
-    init() {}
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Creates the modifier.
+    ///
+    /// - Parameter unavailable: The sides that can't be used now.
+    init(unavailable: Set<StepperSide>) {
+        self.unavailable = unavailable
+    }
 
     /// The color behind − and +.
     ///
@@ -670,24 +725,99 @@ struct StepperColors: ViewModifier {
         return theme.isStandard ? nil : NopeColor.swatch(theme.palette.controlFill)
     }
 
+    /// The colors of an unavailable side.
+    ///
+    /// - Parameters:
+    ///   - isNightMode: Whether night mode is on.
+    ///   - theme: The theme drawn now.
+    ///   - increaseContrast: Whether Increase Contrast is on.
+    /// - Returns: The color behind the sign and the sign's, or `nil` for the system's drawing.
+    static func unavailableColors(
+        isNightMode: Bool, theme: NopeTheme, increaseContrast: Bool
+    ) -> (fill: Color, label: Color)? {
+        NightModeSwitch.disabledColors(isNightMode: isNightMode, theme: theme, increaseContrast: increaseContrast)
+    }
+
     /// The stepper with its colors. The view's structure is the same in every mode, as
     /// ``NightModeStyle``'s is; with Standard the styles are the ones it already has.
     ///
     /// - Parameter content: The stepper.
     func body(content: Content) -> some View {
-        let fill = Self.fill(isNightMode: isNightMode, theme: NopeThemeState.drawn.theme).map { AnyShapeStyle($0) }
-        content.foregroundStyle(
-            isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
-            fill ?? AnyShapeStyle(SecondaryText()),
-            fill ?? NopeColor.tertiaryStyle)
+        let theme = NopeThemeState.drawn.theme
+        let fill = Self.fill(isNightMode: isNightMode, theme: theme).map { AnyShapeStyle($0) }
+        let colors = unavailable.isEmpty
+            ? nil
+            : Self.unavailableColors(isNightMode: isNightMode, theme: theme, increaseContrast: contrast == .increased)
+        content
+            .foregroundStyle(
+                isNightMode ? AnyShapeStyle(NopeColor.nightInk) : NopeColor.primaryStyle,
+                fill ?? AnyShapeStyle(SecondaryText()),
+                colors.map { AnyShapeStyle($0.fill) } ?? fill ?? NopeColor.tertiaryStyle)
+            .overlay(alignment: .trailing) {
+                if let colors {
+                    UnavailableStepperSigns(sides: unavailable, color: colors.label)
+                }
+            }
+    }
+}
+
+/// The signs of a stepper's unavailable sides, each in the middle of its half (``StepperColors``).
+/// They only draw: touches reach the system's stepper under them, and VoiceOver reads that one.
+struct UnavailableStepperSigns: View {
+    /// The sides to draw.
+    let sides: Set<StepperSide>
+
+    /// The signs' color.
+    let color: Color
+
+    /// The signs' font: with 16 points, medium, − measures 13.3 × 2.0 points and + 13.3 × 13.3, as
+    /// the system draws its own on iPhone (iOS 27.2). Fixed, because the system's signs and the
+    /// shape behind them keep their size at every text size.
+    static let signFont = Font.system(size: 16, weight: .medium)
+
+    /// Creates the signs.
+    ///
+    /// - Parameters:
+    ///   - sides: The sides to draw.
+    ///   - color: The signs' color.
+    init(sides: Set<StepperSide>, color: Color) {
+        self.sides = sides
+        self.color = color
+    }
+
+    /// The signs over a hidden stepper without a label, which gives the size of the system's own.
+    var body: some View {
+        Stepper {
+            EmptyView()
+        } onIncrement: {
+        } onDecrement: {
+        }
+        .labelsHidden()
+        .hidden()
+        .overlay {
+            HStack(spacing: 0) {
+                ForEach(StepperSide.allCases, id: \.self) { side in
+                    Image(systemName: side.symbolName)
+                        .font(Self.signFont)
+                        .opacity(sides.contains(side) ? 1 : 0)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .foregroundStyle(color)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
 extension View {
     /// Keeps − and + of a system stepper visible in night mode and in every theme
     /// (``StepperColors``).
-    func nopeStepperColors() -> some View {
-        modifier(StepperColors())
+    ///
+    /// - Parameter unavailable: The sides that can't be used now, for a stepper whose value has
+    ///   limits. Defaults to neither.
+    func nopeStepperColors(unavailable: Set<StepperSide> = []) -> some View {
+        modifier(StepperColors(unavailable: unavailable))
     }
 
     /// Draws a switch's or slider's filled track in night mode's dark red
@@ -758,6 +888,17 @@ extension View {
     /// - Parameter isOn: Whether night mode is on.
     func nightSheetStyle(_ isOn: Bool) -> some View {
         nightModeStyle(isOn).statusBarHidden(isOn)
+    }
+
+    /// Draws a page that covers the whole camera in night mode's red on black while `isOn` is
+    /// `true`, and hides what the system draws over it: the status bar, as
+    /// ``nightSheetStyle(_:)`` does, and the Home indicator and iPad's window controls. A cover
+    /// decides about them itself, so Manual Tools and Compare showed the system's white time and
+    /// battery (issue #414).
+    ///
+    /// - Parameter isOn: Whether night mode is on.
+    func nightCoverStyle(_ isOn: Bool) -> some View {
+        nightSheetStyle(isOn).persistentSystemOverlays(isOn ? .hidden : .automatic)
     }
 }
 

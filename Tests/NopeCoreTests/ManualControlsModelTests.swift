@@ -27,6 +27,21 @@ struct ManualControlsModelTests {
         await model.manual.observeReadings()
     }
 
+    /// An attached camera that couldn't start reports ISO 0, f/0 and a time that isn't a number: seen in
+    /// ProRes RAW on an iPhone 18 Pro (2026-12-29), where the controls read "1/NaN".
+    @Test(arguments: [(0.0, Double.nan), (100, .nan), (0, 0.01), (100, 0), (.infinity, 0.01), (100, .infinity), (-1, 0.01)])
+    func valuesOfACameraWithoutAPictureAreNoReading(iso: Double, duration: Double) async {
+        func reading(_ iso: Double, _ duration: Double) -> ExposureReading {
+            ExposureReading(
+                iso: iso, exposureDuration: duration, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8, whiteBalance: nil)
+        }
+        let (model, backend) = await makeModel()
+        await deliver(reading(100, 0.01), reading(iso, duration), to: model, from: backend)
+        #expect(model.manual.reading == nil)
+        #expect(model.manual.value(of: .shutter) == nil)
+        #expect(model.manual.lastReading == reading(100, 0.01))
+    }
+
     func send(_ model: CameraModel, _ intents: ManualControlIntent...) async {
         for intent in intents { await model.send(.manual(intent)) }
     }
@@ -224,7 +239,7 @@ struct ManualControlsModelTests {
     @Test func availabilityFollowsTheLens() async {
         let (wide, _) = await makeModel()
         #expect(ManualControl.allCases.allSatisfy { wide.manual.availability(of: $0) == .adjustable })
-        #expect(wide.manual.exposureModes == [.program, .shutterPriority, .isoPriority, .manual])
+        #expect(wide.manual.exposureModes == [.program, .aperturePriority, .shutterPriority, .isoPriority, .manual])
         #expect(wide.manual.bracketFrameCounts == [3, 5])
 
         let (basic, _) = await makeModel(lenses: [Fixtures.basicLens])
@@ -244,6 +259,27 @@ struct ManualControlsModelTests {
         // ISO priority alone is enough for ISO; no shutter range means no shutter.
         #expect(variable.manual.availability(of: .iso) == .adjustable)
         #expect(variable.manual.availability(of: .shutter) == .unavailable)
+    }
+
+    /// The aperture is held only while ISO and the shutter are both set and it is on Auto itself, on a
+    /// lens that can change it.
+    @Test func anAutomaticApertureIsHeldInManualExposure() async {
+        let (model, backend) = await makeModel()
+        #expect(!model.manual.holdsAutomaticAperture)
+        await send(model, .setValue(.iso, 200))
+        #expect(!model.manual.holdsAutomaticAperture, "the camera still sets it")
+        await send(model, .setValue(.shutter, 0.01))
+        #expect(model.manual.holdsAutomaticAperture)
+        let exposure = await backend.applied.last?.exposure
+        #expect(exposure == .custom(iso: .value(200), duration: .value(0.01), aperture: .current, compensation: 0))
+        await send(model, .setValue(.aperture, 2))
+        #expect(!model.manual.holdsAutomaticAperture, "the person set it")
+        await send(model, .setAuto(.aperture), .setAuto(.iso))
+        #expect(!model.manual.holdsAutomaticAperture)
+
+        let (fixed, _) = await makeModel(lenses: [Fixtures.basicLens])
+        await send(fixed, .setExposureMode(.manual))
+        #expect(!fixed.manual.holdsAutomaticAperture, "a fixed aperture isn't held")
     }
 
     @Test func compensationIsBlockedInManualExposure() async {
@@ -323,8 +359,73 @@ struct ManualControlsModelTests {
         #expect(settings.shutter == 1.0 / 125)
         #expect(abs(settings.exposureCompensation + 2.0 / 3) < 0.000_1)
         #expect(settings.aperture == 2)
-        #expect(abs((settings.focus ?? 0) - 0.85) < 0.000_1)
+        #expect(abs((settings.focus ?? 0) - 0.81) < 0.000_1)
         #expect(settings.whiteBalance == WhiteBalance(temperature: 4100, tint: 10))
+    }
+
+    /// Values the camera set between two marks of every scale.
+    static let betweenMarks = ExposureReading(
+        iso: 417, exposureDuration: 1.0 / 171, exposureOffset: 0, lensPosition: 0.8237, aperture: 1.6,
+        whiteBalance: WhiteBalance(temperature: 5237, tint: 7))
+
+    /// Switching a control to Manual keeps the camera's own value, so a recording doesn't jump; the
+    /// aperture goes to a recommended f-number, the only ones its picker shows.
+    @Test func holdingAControlKeepsTheCamerasOwnValue() async {
+        let (model, backend) = await makeModel()
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        await send(
+            model, .step(.iso, by: 0), .step(.shutter, by: 0), .step(.focus, by: 0), .step(.whiteBalance, by: 0),
+            .step(.aperture, by: 0))
+        let settings = model.manual.settings
+        #expect(settings.iso == 417)
+        #expect(settings.shutter == 1.0 / 171)
+        #expect(settings.focus == 0.8237)
+        #expect(settings.whiteBalance == WhiteBalance(temperature: 5237, tint: 7))
+        #expect(settings.aperture == 1.5)
+    }
+
+    /// Holding a control that is already set by hand changes nothing, whatever the camera reports.
+    @Test func holdingAHeldControlChangesNothing() async {
+        let (model, backend) = await makeModel()
+        await send(model, .setValue(.iso, 320))
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        let before = model.manual.settings
+        await send(model, .step(.iso, by: 0))
+        #expect(model.manual.settings == before)
+    }
+
+    /// The first step from a held value goes to the next marked one, and focus moves by a hundredth
+    /// from the number shown.
+    @Test func theFirstStepFromAHeldValueGoesToTheNextMark() async {
+        let (model, backend) = await makeModel()
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        await send(model, .step(.iso, by: 0), .step(.iso, by: 1), .step(.focus, by: 0), .step(.focus, by: 1))
+        #expect(model.manual.settings.iso == 500)
+        #expect(abs((model.manual.settings.focus ?? 0) - 0.83) < 0.000_1)
+    }
+
+    /// The fixture reading with another ISO.
+    static func reading(iso: Double) -> ExposureReading {
+        ExposureReading(
+            iso: iso, exposureDuration: 0.01, exposureOffset: 0, lensPosition: 0.5, aperture: 1.5,
+            whiteBalance: WhiteBalance(temperature: 5000))
+    }
+
+    /// A reading outside the lens's range is held at the range's end.
+    @Test func aHeldValueStaysInTheLensRange() async throws {
+        let (model, backend) = await makeModel()
+        let highest = try #require(ControlScale.scale(for: .iso, on: Fixtures.wide)).range.upperBound
+        await deliver(Self.reading(iso: highest * 4), to: model, from: backend)
+        await send(model, .step(.iso, by: 0))
+        #expect(model.manual.settings.iso == highest)
+    }
+
+    /// Without priority modes the partner is held where it is too.
+    @Test func theOtherFixedValueIsTheCamerasOwnToo() async {
+        let (model, backend) = await makeModel(lenses: [Fixtures.basicLens])
+        await deliver(Self.betweenMarks, to: model, from: backend)
+        await send(model, .setValue(.iso, 400))
+        #expect(model.manual.settings.shutter == 1.0 / 171)
     }
 
     @Test func stepsWithoutAReadingStartFromCommonValues() async {
@@ -350,6 +451,13 @@ struct ManualControlsModelTests {
         let (basic, _) = await makeModel(lenses: [Fixtures.basicLens])
         await send(basic, .step(.aperture, by: 1), .setExposureMode(.shutterPriority))
         #expect(basic.manual.settings == .automatic)
+    }
+
+    /// Before the camera runs there is no lens, so a control has no scale to step along.
+    @Test func aStepWithoutALensDoesNothing() async {
+        let model = CameraModel(driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: []))
+        await model.manual.handle(.step(.iso, by: 1), capture: { .taken(startedAt: .now) })
+        #expect(model.manual.settings == .automatic)
     }
 
     @Test func whiteBalanceTintAndPresets() async {
@@ -392,6 +500,57 @@ struct ManualControlsModelTests {
         #expect(model.manual.settings.exposureMode == .program)
         await send(model, .setValue(.shutter, 0.5), .setExposureMode(.shutterPriority))
         #expect(model.manual.settings.shutter == 0.5)
+    }
+
+    /// Aperture Priority fixes the aperture in use and leaves ISO and the shutter to the camera; the
+    /// other modes put the aperture back on Auto, but Manual keeps it.
+    @Test func aperturePriority() async {
+        let (model, backend) = await makeModel()
+        await deliver(Fixtures.reading, to: model, from: backend)
+        await send(model, .setExposureMode(.manual), .setExposureMode(.aperturePriority))
+        #expect(model.manual.settings.aperture == 1.5)
+        #expect(model.manual.settings.iso == nil && model.manual.settings.shutter == nil)
+        #expect(model.manual.exposureMode == .aperturePriority)
+        #expect(
+            await backend.applied.last?.exposure
+                == .custom(iso: .auto, duration: .auto, aperture: .value(1.5), compensation: 0))
+        await send(model, .setValue(.aperture, 2.8), .setExposureMode(.aperturePriority))
+        #expect(model.manual.settings.aperture == 2.8)
+        await send(model, .setExposureMode(.manual))
+        #expect(model.manual.settings.aperture == 2.8 && model.manual.exposureMode == .manual)
+        for mode in [ExposureMode.shutterPriority, .isoPriority, .program] {
+            await send(model, .setValue(.aperture, 2.8), .setExposureMode(mode))
+            #expect(model.manual.settings.aperture == nil && model.manual.exposureMode == mode)
+        }
+    }
+
+    @Test func aFixedApertureHasNoAperturePriority() async {
+        let (model, _) = await makeModel(lenses: [Fixtures.wide, Fixtures.basicLens])
+        await send(model, .setExposureMode(.aperturePriority))
+        #expect(model.manual.exposureMode == .aperturePriority)
+        await model.send(.selectLens(Fixtures.basicLens.id))
+        #expect(!model.manual.exposureModes.contains(.aperturePriority))
+        #expect(model.manual.exposureMode == .program, "the aperture set for the other lens isn't used")
+        await send(model, .setExposureMode(.aperturePriority))
+        #expect(model.manual.exposureMode == .program)
+    }
+
+    /// An aperture set on a lens that can change it stays in the settings on a lens with a fixed
+    /// one, where nothing uses it: the exposure can still be locked there.
+    @Test func anApertureSetOnAnotherLensDoesNotKeepTheExposureFromBeingLocked() async {
+        let (model, backend) = await makeModel(lenses: [Fixtures.wide, Fixtures.basicLens])
+        await send(model, .setValue(.aperture, 2.8))
+        #expect(!model.manual.canLockExposure, "the aperture is set on this lens")
+        await model.send(.selectLens(Fixtures.basicLens.id))
+        #expect(model.manual.settings.aperture == 2.8)
+        #expect(model.manual.canLockExposure)
+        await send(model, .setExposureLock(true))
+        #expect(model.manual.settings.exposureLocked)
+        #expect(await backend.applied.last?.exposure == .locked)
+        // The lock puts the unused aperture back on Auto, so it stays a lock on the first lens too.
+        #expect(model.manual.settings.aperture == nil)
+        await model.send(.selectLens(Fixtures.wide.id))
+        #expect(model.manual.settings.exposureLocked && model.manual.exposureMode == .program)
     }
 
     @Test func meteringAndLocks() async {

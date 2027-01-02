@@ -21,7 +21,8 @@ enum CaptureConfig {
     ///   app". `AVVideoSettings.h` says that with HEIC 1.0 "indicates lossless compression", so
     ///   these files are larger than the camera's own default (1.1.0 passed no quality). It changes
     ///   only how the file is compressed, not what the camera does to the picture.
-    /// - Brackets leave lens stabilization at its default, off.
+    /// - Brackets leave lens stabilization at its default, off: a bracket is steadied only while the
+    ///   person has Optical Stabilization on, which each photo's request carries.
     /// - Each lens uses its first Bayer format, and HEIF where it offers HEVC, otherwise JPEG.
     /// - Every lens with Bayer RAW captures it.
     /// - Where the front camera offers more than one view (0.5× and 1× on the iPad Air (5th

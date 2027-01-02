@@ -6,7 +6,7 @@
 // AGENTS.md). Files use complete file protection, and no location or GPS metadata is supplied.
 
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
 import os
 
 /// Captures test files with every lens through the app's own capture backend and writes them,
@@ -157,6 +157,11 @@ struct TagCheckRunner {
         entry["dimensions"] = ["width": photo.dimensions.width, "height": photo.dimensions.height]
         entry["exposureDurationSeconds"] = photo.exposureDuration
         entry["iso"] = photo.iso
+        // The bytes of the file that nothing in it points to and no reader reads (`CopyImageData`):
+        // the read-back of a saved photo doesn't count them, so each run records what the camera
+        // writes (docs/TESTING.md, "Tag check").
+        let format: PhotoFormat = request.format.isBayerRAW ? .raw : fileName.hasSuffix(".heic") ? .heif : .jpeg
+        entry["unaccountedByteCount"] = CopyImageData.account(photo.data, format: format).map { $0.unaccountedByteCount as Any } ?? "the file's layout can't be read"
         let measured = await TagCheckFiles.writeAndMeasure(photo.data, to: fileName, isRAW: request.format.isBayerRAW)
         entry.merge(measured.value) { _, new in new }
         let luminance = measured.value["luminance"] as? [String: Any] ?? [:]

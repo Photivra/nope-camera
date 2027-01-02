@@ -44,6 +44,7 @@ enum CameraWarnings {
     /// Every warning builder, in display order. Add a cause's builder here.
     static let builders: [@MainActor (CameraControlContext, SignatureStatus?) -> CameraWarning?] = [
         signing,
+        photoDrive,
         storage,
         battery,
         lightUnavailable,
@@ -99,6 +100,20 @@ enum CameraWarnings {
 }
 
 extension CameraWarnings {
+    /// "Not recognized" after a file was saved that holds an entry the app doesn't recognize, the
+    /// first time the entry's name is seen (the maintainer's decisions of 2026-12-30). It stays
+    /// until the next save, so nothing disappears on a timer.
+    ///
+    /// - Parameter note: The note of the last save, or `nil`.
+    /// - Returns: The chip, or `nil` without a note.
+    static func unrecognizedEntries(note: String?) -> CameraWarning? {
+        guard let note else { return nil }
+        return CameraWarning(
+            id: "unrecognized",
+            title: String(localized: "Not recognized", table: "Honesty", bundle: .module, comment: "Every Tag page of What's in This Photo and What's in This Video: the app doesn't recognize this entry of the file; it was saved as iOS wrote it. Must not claim more than the English. Approved by the maintainer, 2026-12-30."),
+            explanation: note, severity: .information)
+    }
+
     /// "Location On" while the Location switch is on (issue #43), so a photo's location is
     /// never added without the person seeing it on the camera.
     ///
@@ -110,14 +125,14 @@ extension CameraWarnings {
         let explanation: String
         if context.model.location?.access.isAllowed == true {
             explanation = String(
-                localized: "New photos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each Photo in Settings.",
+                localized: "New photos and videos include where they were taken: latitude, longitude and altitude. You can turn Location off under Details in Each File in Settings.",
                 table: "Honesty", bundle: .module,
-                comment: "Explanation of the Location On chip on the camera: new photos include their location. Details in Each Photo is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release.")
+                comment: "Explanation of the Location On chip on the camera: new photos include their location. Details in Each File is the name of the app's own settings page; use its translation. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23.")
         } else {
             explanation = String(
-                localized: "Location is on, but location access is off, so photos are saved without a location.", table: "Honesty",
+                localized: "Location is on, but location access is off, so photos and videos are saved without a location.", table: "Honesty",
                 bundle: .module,
-                comment: "Explanation of the Location On chip when the person turned Location on but location access is off in the system settings. Must not claim more than the English.")
+                comment: "Explanation of the Location On chip when the person turned Location on but location access is off in the system settings. Must not claim more than the English. Approved by the maintainer, 2026-12-23.")
         }
         return CameraWarning(
             id: "location",

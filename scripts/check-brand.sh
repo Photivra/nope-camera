@@ -37,7 +37,7 @@ import os, re, sys
 mode, root = sys.argv[1], sys.argv[2]
 
 def allowed(name):
-    return name in {"NOTICE.txt", "THIRD-PARTY-NOTICES.txt", "C2PA-LIBRARY-LICENSES.txt", "GPL-3.0.txt"} \
+    return name in {"NOTICE.txt", "THIRD-PARTY-NOTICES.txt", "C2PA-LIBRARY-LICENSES.txt", "ACES-TABLES-NOTICES.txt", "GPL-3.0.txt"} \
         or name.upper().startswith(("LICENSE", "LICENCE"))
 
 def walk(top, skip_docc):

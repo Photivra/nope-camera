@@ -105,13 +105,13 @@ public struct BatteryWarning: Equatable, Sendable {
     /// The most bytes one photo with this lens and these settings saves.
     ///
     /// - Parameters:
-    ///   - lens: The lens. A lens without Bayer RAW saves only its processed fallback.
+    ///   - lens: The lens. A lens without Bayer RAW saves only its one processed file.
     ///   - settings: The formats chosen.
     /// - Returns: The estimate, in bytes.
     public static func bytes(for lens: Lens, settings: SaveSettings) -> Int64 {
         let dimensions = lens.photoDimensions.last ?? fallbackDimensions
         let pixels = Double(dimensions.width * dimensions.height)
-        let formats: [PhotoFormat] = lens.supportsBayerRAW ? Array(settings.formats) : [lens.processedFallback.format]
+        let formats: [PhotoFormat] = lens.supportsBayerRAW ? Array(settings.formats) : [lens.processedFormat(choosing: settings.formats).format]
         let total = formats.reduce(0.0) { sum, format in sum + pixels * bytesPerPixel(format) + fileOverheadBytes }
         return Int64(total)
     }
@@ -162,6 +162,9 @@ public final class DeviceStatus {
     /// The battery's state, or `nil` when unknown.
     public private(set) var battery: BatteryReading?
 
+    /// The connected drive photos are saved to, or `nil` for Photos. ``CameraModel`` sets it once.
+    @ObservationIgnored var photoDrive: @MainActor () -> ExternalDrive? = { nil }
+
     /// Reads the values, or `nil` when this build has no reader (previews).
     private let reader: (any DeviceStatusReading)?
 
@@ -188,13 +191,27 @@ public final class DeviceStatus {
         battery = reader?.battery()
     }
 
-    /// Whether a photo of this size fits. `true` when the free storage is unknown, so an unknown
-    /// value never blocks a burst.
+    /// Whether a photo of this size fits, on the drive photos are saved to or on the device, where a
+    /// photo goes that the drive has no room for. `true` when the free storage is unknown, so an
+    /// unknown value never blocks a burst.
     ///
     /// - Parameter bytes: The photo's estimated size.
     public func fits(bytes: Int64) -> Bool {
         guard let availableStorageBytes else { return true }
+        if let drive = photoDrive(), drive.fits(bytes: bytes) { return true }
         return availableStorageBytes >= bytes
+    }
+
+    /// How many photos of this size fit: on the drive photos are saved to and then on the device,
+    /// or `nil` when the free storage of one of them is unknown.
+    ///
+    /// - Parameter bytesPerPhoto: The estimated size of one photo.
+    func photosThatFit(bytesPerPhoto: Int64) -> Int? {
+        guard let availableStorageBytes else { return nil }
+        let size = max(bytesPerPhoto, 1)
+        let onDevice = Int(max(availableStorageBytes, 0) / size)
+        guard let drive = photoDrive() else { return onDevice }
+        return drive.freeBytes.map { Int($0 / size) + onDevice }
     }
 
     /// The storage warning for photos of this size, or `nil` when enough fit or the free storage
@@ -202,8 +219,17 @@ public final class DeviceStatus {
     ///
     /// - Parameter bytesPerPhoto: The estimated size of one photo, more than 0.
     public func storageWarning(bytesPerPhoto: Int64) -> StorageWarning? {
-        guard let availableStorageBytes, bytesPerPhoto > 0 else { return nil }
-        let photosThatFit = Int(availableStorageBytes / bytesPerPhoto)
+        storageWarning(bytesPerPhoto: bytesPerPhoto, freeBytes: availableStorageBytes)
+    }
+
+    /// The storage warning for photos of this size and some free space, the device's or a drive's.
+    ///
+    /// - Parameters:
+    ///   - bytesPerPhoto: The estimated size of one photo, more than 0.
+    ///   - freeBytes: The free space, or `nil` when unknown.
+    func storageWarning(bytesPerPhoto: Int64, freeBytes: Int64?) -> StorageWarning? {
+        guard let freeBytes, bytesPerPhoto > 0 else { return nil }
+        let photosThatFit = Int(freeBytes / bytesPerPhoto)
         if photosThatFit < 1 { return .full }
         return photosThatFit < timing.lowStoragePhotoCount ? .low(photosThatFit: photosThatFit) : nil
     }

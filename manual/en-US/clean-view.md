@@ -10,7 +10,7 @@ controls: q.hideControls
 screens: settings.startInCleanView
 since: 1.0.0
 claims: C2
-related: quick-menu, camera-screen
+related: clean-view-tools, quick-menu, camera-screen
 tests: NopeAppUITests/testCleanViewHidesControlsButKeepsTheShutter, CleanViewSwipeUITests, SystemBarsUITests/testCleanViewHidesTheStatusBarAndThePictureStays, NopeAppUITests/testStartInCleanViewSetting, NopeAppUITests/testCleanViewKeepsTheNoRAWWarning, CameraShellUITests/testCleanViewHidesManualControlsButton, CleanViewContrastUITests
 ---
 
@@ -22,10 +22,10 @@ including Q. You can still take photos as usual.
 1. Tap **Q**, then **{ui:Hide Controls}**. Or swipe down on the picture, or on the empty
    space below it (beside it on iPad).
 
-   ![The camera in clean view: the picture, the shutter, and the Controls button beside it.](shot:camera-clean-view)
-   Clean view keeps the shutter and the Controls button.
+   ![The camera in clean view: the picture, the shutter, and the round C button beside it.](shot:camera-clean-view)
+   Clean view keeps the shutter and the round C button.
 
-2. To bring the controls back, tap **{ui:Controls}**, in the place of the last photo.
+2. To bring the controls back, tap the round **C**, in the place of the last photo.
    Or swipe up in the same places.
 
 ## Start in clean view {#start}
@@ -35,15 +35,15 @@ way each time. It is {fact:cleanView.startDefault} unless you turn it on.
 
 ## Good to know {#notes}
 
-- {ui:The camera opens with only the viewfinder and the shutter. Warnings about the photo always show.}
+- {ui:Opens with only the viewfinder and shutter. Photo warnings always show.}
 - **{ui:Processed}** stays when the lens can't save RAW, while Show Processed Marker is on. See
   [When a lens says Processed](topic:processed-marker).
 - The {ui:Light} pill stays while the light is on, so you can still turn it off: tap it, then
   **{ui:Turn Off Light}**.
-- The histogram and the live readout hide too. See
-  [Histogram and Live Camera Readout](topic:histogram-and-readout).
+- The histogram, the grid and the other viewfinder tools hide too, unless you
+  [keep them](topic:clean-view-tools).
 - In clean view the status bar is hidden too, and the picture stays where it was. iOS may
   fade the Home indicator, and a swipe up from the bottom edge still goes Home.
 - A swipe that starts on a control doesn't hide or show the controls. At the largest text
   sizes the swipe is off. Use **{ui:Hide Controls}** and
-  **{ui:Controls}** instead.
+  the round **C** instead.

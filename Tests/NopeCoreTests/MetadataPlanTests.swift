@@ -23,7 +23,8 @@ enum ExpectedTags {
                     0x00FE, 0x0100, 0x0101, 0x0102, 0x0103, 0x0106, 0x0111, 0x0112, 0x0115, 0x0116, 0x0117, 0x011C,
                     0x0142, 0x0143, 0x0144, 0x0145, 0x8769, 0x828D, 0x828E, 0xC612, 0xC613, 0xC614, 0xC616, 0xC617,
                     0xC619, 0xC61A, 0xC61D, 0xC61F, 0xC620, 0xC621, 0xC622, 0xC628, 0xC62A, 0xC65A, 0xC65B, 0xC68D,
-                    0xC6F7, 0xC761,
+                    // NoiseReductionApplied: iOS writes it into every DNG; with Noise Data off only as 0/0.
+                    0xC6F7,
                 ]) .union(ids(.exif, [0x9000, 0xA002, 0xA003])).union(alwaysInRAW).union(preview)
         case .heif:
             ids(.primary, [0x0112, 0x011A, 0x011B, 0x0128, 0x0142, 0x0143, 0x0213, 0x8769])
@@ -57,12 +58,14 @@ enum ExpectedTags {
             ids(.exif, [0xA432, 0xA433, 0xA434]).union(format == .raw ? ids(.primary, [0xC630]) : [])
         case .exactCameraModel: []  // A DNG always has it (locked above); only its value changes.
         case .lensCorrections: format == .raw ? ids(.primary, [0xC740, 0xC741, 0xC74E]) : []
+        case .noiseData: format == .raw ? ids(.primary, [0xC6F7, 0xC761]) : []
+        case .viewingEnvironment: []  // A video's detail: no photo holds it.
         case .exposureSettings:
             ids(
                 .exif,
                 [
                     0x829A, 0x829D, 0x8822, 0x8827, 0x8830, 0x9201, 0x9202, 0x9203, 0x9204, 0x9205, 0x9207, 0x9209,
-                    0x920A, 0x9214, 0xA217, 0xA301, 0xA402, 0xA403, 0xA405, 0xA406,
+                    0x920A, 0x9214, 0xA217, 0xA301, 0xA402, 0xA403, 0xA405, 0xA406, 0x9208, 0xA20B,
                 ])
         case .systemVersion, .appNameAndVersion: ids(.primary, [0x0131])
         case .makerNotes: ids(.exif, [0x927C])
@@ -139,7 +142,7 @@ struct MetadataPlanTests {
                 .textRules[MetadataAllowlist.TagID(.primary, 0x0131)] == .exactly("Photivra Nope Camera 0.2.0"))
     }
 
-    /// Every one of the 8,192 switch combinations, for every format, signed and not: the allowed
+    /// Every one of the 16,384 switch combinations, for every format, signed and not: the allowed
     /// tags are exactly the locked tags plus the tags of each switch that is on.
     @Test func everySwitchCombinationAllowsExactlyItsTags() {
         for mask in 0..<(1 << MetadataItem.allCases.count) {
@@ -284,7 +287,7 @@ struct MetadataPropertiesTests {
         ] as [String: Any],
         "{DNG}": [
             "UniqueCameraModel": "iPhone17,2 back camera", "DNGVersion": [1, 3], "BlackLevel": [528],
-            "DNGOpcodeList3": Data([1, 2]),
+            "DNGOpcodeList3": Data([1, 2]), "NoiseProfile": [0.0001, 0.00002], "NoiseReductionApplied": 0,
         ] as [String: Any],
         "{MakerApple}": ["3": 12345] as [String: Any],
         "{GPS}": ["Latitude": 1.0] as [String: Any],
@@ -316,9 +319,10 @@ struct MetadataPropertiesTests {
         for key in ["Make", "Model", "Software"] { #expect(tiff?[key] as? String == "", "\(key)") }
     }
 
-    /// Regression test for issue #65: for every one of the 8,192 switch combinations, a DNG's
+    /// Regression test for issue #65: for every one of the 16,384 switch combinations, a DNG's
     /// replacement metadata has DateTime, Make, Model and Software in `{TIFF}`, each a string:
-    /// the system's value when its switch is on, and empty when it is off. HEIF and JPEG get
+    /// the system's value when its switch is on, and when it is off empty, or for the date the
+    /// Exif standard's blank form. HEIF and JPEG get
     /// none of them unless the switch is on.
     @Test func rawPropertiesAlwaysHoldTheFourTIFFFields() {
         let system = Self.systemMetadata["{TIFF}"] as! [String: Any]
@@ -328,7 +332,7 @@ struct MetadataPropertiesTests {
             let tiff = plan.properties(for: .raw, from: Self.systemMetadata)["{TIFF}"] as? [String: Any] ?? [:]
             let expected: [String: String] = [
                 "DateTime": settings.isOn(.dateAndTime)
-                    ? system["DateTime"] as! String : settings.writesStandardFileTags ? MetadataPlan.unknownDateTime : "",
+                    ? system["DateTime"] as! String : MetadataPlan.unknownDateTime,
                 "Make": settings.isOn(.cameraMakeAndModel) ? system["Make"] as! String : "",
                 "Model": settings.isOn(.cameraMakeAndModel) ? system["Model"] as! String : "",
                 "Software": plan.softwareValue(systemSoftware: system["Software"] as? String) ?? "",
@@ -352,12 +356,36 @@ struct MetadataPropertiesTests {
         let keys = Self.keys(properties)
         #expect(!keys.contains("{Exif}.FutureTag"))
         #expect(!keys.contains("{FutureDictionary}.Key"))
-        #expect(keys.isSuperset(of: ["{GPS}.Latitude", "{MakerApple}.3", "{DNG}.DNGOpcodeList3", "{TIFF}.HostComputer"]))
+        #expect(keys.isSuperset(of: ["{GPS}.Latitude", "{MakerApple}.3", "{DNG}.DNGOpcodeList3", "{DNG}.NoiseProfile", "{DNG}.NoiseReductionApplied", "{TIFF}.HostComputer"]))
         let tiff = properties["{TIFF}"] as? [String: Any]
         #expect(tiff?["Software"] as? String == "Photivra Nope Camera 0.2.0 (27.2.1)")
         #expect(tiff?["Artist"] as? String == "A. Person")
         #expect(tiff?["Copyright"] as? String == "© A. Person")
         #expect((properties["{DNG}"] as? [String: Any])?["UniqueCameraModel"] as? String == "iPhone17,2 back camera")
+    }
+
+    /// Noise Data decides both noise tags of a DNG, and nothing in a HEIF or JPEG.
+    @Test(arguments: [false, true])
+    func theNoiseTagsFollowTheirSwitch(isOn: Bool) {
+        var settings = MetadataSettings()
+        settings.set(.noiseData, isOn: isOn)
+        let plan = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+        let noise: Set<String> = ["{DNG}.NoiseProfile", "{DNG}.NoiseReductionApplied"]
+        #expect(Self.keys(plan.properties(for: .raw, from: Self.systemMetadata)).intersection(noise) == (isOn ? noise : []))
+        for format in [PhotoFormat.heif, .jpeg] {
+            #expect(Self.keys(plan.properties(for: format, from: Self.systemMetadata)).isDisjoint(with: noise))
+        }
+        // The read-back refuses the figures the switch leaves out. NoiseReductionApplied, which iOS
+        // writes into every DNG, passes with the switch off only as 0/0, "unknown".
+        let allowlist = plan.allowlist(for: .raw, signed: false)
+        #expect(allowlist.tags.contains(MetadataAllowlist.TagID(.primary, 0xC761)) == isOn)
+        #expect(allowlist.tags.contains(MetadataPlan.noiseReductionAppliedTag))
+        #expect(allowlist.unknownRationalTags == (isOn ? [] : [MetadataPlan.noiseReductionAppliedTag]))
+        #expect(allowlist.imageIOKeys.contains(ImageIOKey("{DNG}", "NoiseReductionApplied")))
+        for format in [PhotoFormat.heif, .jpeg] {
+            #expect(!plan.allowlist(for: format, signed: false).tags.contains(MetadataPlan.noiseReductionAppliedTag))
+            #expect(plan.allowlist(for: format, signed: false).unknownRationalTags.isEmpty)
+        }
     }
 
     @Test func developedFilesTakeAnUprightOrientationAndNoDNGTags() {

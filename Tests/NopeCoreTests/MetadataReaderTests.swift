@@ -109,7 +109,9 @@ struct JPEGReaderTests {
         #expect(JPEGReader.blockName(marker: 0xED, payload: [1]) == "jpeg:APP13")
         #expect(JPEGReader.blockName(marker: 0xE2, payload: Array("MPF\0".utf8)) == "jpeg:APP2")
         #expect(JPEGReader.blockName(marker: 0xE0, payload: [1]) == "jpeg:APP0")
-        #expect(JPEGReader.blockName(marker: 0xEB, payload: []) == "jpeg:APP11")
+        #expect(JPEGReader.blockName(marker: 0xEB, payload: Array("JP".utf8) + [0, 0]) == "jpeg:APP11")
+        #expect(JPEGReader.blockName(marker: 0xEB, payload: []) == "jpeg:APP11:other")
+        #expect(JPEGReader.blockName(marker: 0xEB, payload: Array("JQ".utf8)) == "jpeg:APP11:other")
         #expect(JPEGReader.blockName(marker: 0xFE, payload: []) == "jpeg:COM")
         #expect(JPEGReader.blockName(marker: 0xCC, payload: []) == "jpeg:DAC")
         #expect(JPEGReader.blockName(marker: 0xC2, payload: []) == "jpeg:SOF")
@@ -199,6 +201,11 @@ struct HEIFReaderTests {
         #expect(HEIFReader.read(oldEntry).problems == ["HEIF: an item entry HEIF doesn't define"])
         let shortEntry = Self.file(meta: HEIFBuilder.fullBox("iinf", version: 0, [0, 1] + HEIFBuilder.fullBox("infe", version: 3, [0, 0])))
         #expect(HEIFReader.read(shortEntry).problems == ["HEIF: unreadable item entry"])
+        // Boxes shorter than their own fields are a problem.
+        #expect(HEIFReader.read(HEIFBuilder.box("ftyp", []) + HEIFBuilder.box("meta", [0])).problems == ["HEIF: a box is too short for its fields"])
+        for short in [HEIFBuilder.box("iinf", [0, 0, 0, 0]), HEIFBuilder.box("iref", [0, 0, 0])] {
+            #expect(HEIFReader.read(Self.file(meta: short)).problems == ["HEIF: a box is too short for its fields"])
+        }
         let version3 = Self.file(
             meta: HEIFBuilder.fullBox("iinf", version: 0, [0, 1] + HEIFBuilder.fullBox("infe", version: 3, [0, 0, 0, 7, 0, 0] + Array("mime".utf8))))
         #expect(HEIFReader.read(version3).blocks.contains("heif:item:mime:"))

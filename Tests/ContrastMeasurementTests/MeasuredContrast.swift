@@ -38,6 +38,12 @@ enum MeasuredContrast {
     /// black is 5.25:1, the most Night Mode can reach.
     static let nightSetAsideMinimum = 4.5
 
+    /// The lowest measured ratio at which a contrast finding on text in a sheet or popover on iPad is
+    /// set aside: 4.5:1, WCAG 2.2's minimum for text (1.4.3; the maintainer's decision of 2026-12-27).
+    /// The system's secondary gray on a dark sheet's rows is 5.3:1, and the audit reports it there in
+    /// some runs.
+    static let padSheetSetAsideMinimum = 4.5
+
     /// The most green or blue a pixel may have and still count as Night Mode's red: 2 of 255, for
     /// rounding when a screenshot is converted to sRGB.
     static let nightTolerance: UInt8 = 2
@@ -50,11 +56,26 @@ enum MeasuredContrast {
     ///   - isEnabled: Whether the element the finding is on is enabled.
     ///   - isNightRed: Whether its frame is drawn only in Night Mode's red and black
     ///     (``isNightRed(ofRGBA:)``).
+    ///   - isOnPadSheet: Whether it is in the list of a sheet or popover on iPad.
     /// - Returns: ``disabledSetAsideMinimum`` for an element that isn't enabled; otherwise
-    ///   ``nightSetAsideMinimum`` in Night Mode's red and ``setAsideMinimum`` in any other colors.
-    static func setAsideMinimum(isEnabled: Bool, isNightRed: Bool = false) -> Double {
+    ///   ``nightSetAsideMinimum`` in Night Mode's red, ``padSheetSetAsideMinimum`` on an iPad sheet
+    ///   and ``setAsideMinimum`` anywhere else.
+    static func setAsideMinimum(isEnabled: Bool, isNightRed: Bool = false, isOnPadSheet: Bool = false) -> Double {
         guard isEnabled else { return disabledSetAsideMinimum }
-        return isNightRed ? nightSetAsideMinimum : setAsideMinimum
+        if isNightRed { return nightSetAsideMinimum }
+        return isOnPadSheet ? padSheetSetAsideMinimum : setAsideMinimum
+    }
+
+    /// Whether a text in a sheet's list is cut off or hidden by the title bar or by the sheet's lower
+    /// edge. A screenshot of its frame then shows the blurred bar, or the camera behind the sheet,
+    /// so it can't be measured there.
+    ///
+    /// - Parameters:
+    ///   - frame: The text's frame.
+    ///   - visible: The part of the list between the title bar and the sheet's lower edge.
+    /// - Returns: `true` when more than half a point of it is outside, above or below.
+    static func isCutOff(_ frame: CGRect, visible: CGRect) -> Bool {
+        frame.minY < visible.minY - 0.5 || frame.maxY > visible.maxY + 0.5
     }
 
     /// Whether pixels in 8-bit RGBA order are all shades of red or black, as Night Mode draws
@@ -186,6 +207,52 @@ enum MeasuredContrast {
             colors[UInt32(bytes[offset]) << 16 | UInt32(bytes[offset + 1]) << 8 | UInt32(bytes[offset + 2]), default: 0] += 1
         }
         return width * height - (colors.values.max() ?? 0)
+    }
+
+    /// How far the brushing and the light of Camera Body Look move a metal face toward white or
+    /// black at most, as an opacity: the larger `metalRange` of its materials (`App/NopeUI/Configs/SkinConfig.swift`).
+    static let metalRange = 0.19
+
+    /// The median color of pixels in 8-bit RGBA order, each component by itself, or `nil` when there
+    /// are none: the color of a brushed face, whose pixels have no color in common.
+    ///
+    /// - Parameter bytes: Four bytes per pixel: red, green, blue, alpha.
+    static func medianColor(ofRGBA bytes: [UInt8]) -> (red: Int, green: Int, blue: Int)? {
+        let count = bytes.count / 4
+        guard count > 0 else { return nil }
+        let middles = (0..<3).map { component in
+            Int((0..<count).map { bytes[$0 * 4 + component] }.sorted()[count / 2])
+        }
+        return (middles[0], middles[1], middles[2])
+    }
+
+    /// Whether a color is a metal's: between the metal moved toward black and moved toward white by
+    /// ``metalRange``, in each component. A flat fill of black, white or a gray isn't.
+    ///
+    /// - Parameters:
+    ///   - color: The measured color, such as a face's ``medianColor(ofRGBA:)``.
+    ///   - metal: The metal's color, as `0xRRGGBB`.
+    static func isMetal(_ color: (red: Int, green: Int, blue: Int), _ metal: UInt32) -> Bool {
+        zip([color.red, color.green, color.blue], [metal >> 16 & 0xFF, metal >> 8 & 0xFF, metal & 0xFF]).allSatisfy {
+            let base = Double($1)
+            return Double($0) >= (base * (1 - metalRange)).rounded(.down)
+                && Double($0) <= (base + (255 - base) * metalRange).rounded(.up)
+        }
+    }
+
+    /// The lowest contrast any of a face's pixels has against a label's color, or `nil` when there are
+    /// no pixels. No line of the brushing is left out.
+    ///
+    /// - Parameters:
+    ///   - bytes: The face's pixels without the label: red, green, blue, alpha.
+    ///   - label: The label's color.
+    static func lowestRatio(ofRGBA bytes: [UInt8], against label: (red: Int, green: Int, blue: Int)) -> Double? {
+        let count = bytes.count / 4
+        guard count > 0 else { return nil }
+        let own = relativeLuminance(red: UInt8(label.red), green: UInt8(label.green), blue: UInt8(label.blue))
+        return (0..<count).map {
+            ratio(own, relativeLuminance(red: bytes[$0 * 4], green: bytes[$0 * 4 + 1], blue: bytes[$0 * 4 + 2]))
+        }.min()
     }
 
     /// The relative luminance of a color packed as `0xRRGGBB`.

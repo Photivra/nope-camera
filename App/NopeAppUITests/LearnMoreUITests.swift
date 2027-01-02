@@ -84,7 +84,12 @@ extension NopeAppUITests {
         settle()
         // The topic's list: the sheet's area below its bar, where its rows can be seen.
         let list = app.collectionViews.containing(.any, identifier: "help.title").firstMatch
-        let shown = list.exists ? visibleSettingsFrame(list.frame, in: app) : nil
+        // Below the topic's own bar. The first bar the app reports is the page's under the topic, whose
+        // edge is higher on iPad: a bullet that had scrolled under the topic's bar, blurred, was then
+        // judged as in view (build run 52138370497). A page can have the topic's title too; the
+        // topic's bar is the one drawn lowest.
+        let bar = app.navigationBars.matching(identifier: title).allElementsBoundByIndex.map(\.frame).max { $0.minY < $1.minY }
+        let shown = list.exists ? Self.frame(list.frame, below: bar) : nil
         // On iPhone the first pass only looks for cut rows: everything else was judged above.
         if isPad, inNightMode {
             _ = try helpTopicAuditPass(
@@ -93,9 +98,8 @@ extension NopeAppUITests {
             return
         }
         // iPad: the summary, the one text in the secondary color, is measured every time, with
-        // a margin over WCAG's 4.5:1 so that a lighter gray fails here before the audit's floor
-        // (#66666B on the light Settings popover's #F0F0F0 is 5.01:1; the earlier #6D6D72
-        // measured 4.52:1).
+        // a margin over WCAG's 4.5:1 so that a dimmer gray fails here before the audit's floor
+        // (the system's secondary label on the dark popover's #2C2C2E is 5.3:1).
         if isPad {
             let summary = app.descendants(matching: .any).matching(identifier: "help.topic.summary").firstMatch
             assertThemeContrast(app, summary, atLeast: 4.9, "the topic's summary, with a margin", file: file, line: line)
@@ -121,6 +125,18 @@ extension NopeAppUITests {
             }
             pending = next
         }
+    }
+
+    /// The part of a list's frame below a bar's lower edge.
+    ///
+    /// - Parameters:
+    ///   - list: The list's frame.
+    ///   - bar: The bar's frame, or `nil` without one.
+    /// - Returns: The visible part, or the whole frame where the bar doesn't cover it.
+    private static func frame(_ list: CGRect, below bar: CGRect?) -> CGRect {
+        let top = max(list.minY, bar?.maxY ?? list.minY)
+        guard top < list.maxY else { return list }
+        return CGRect(x: list.minX, y: top, width: list.width, height: list.maxY - top)
     }
 
     /// A row whose contrast finding was set aside because the list's lower edge cuts it.
@@ -206,10 +222,10 @@ extension NopeAppUITests {
             // as `audit` treats it.
             if issue.element == nil, issue.auditType == .contrast || (isPad && issue.auditType == .textClipped) { continue }
             if isPad, issue.auditType == .textClipped, let element, element.label == title, element.identifier != "help.title" { continue }
-            // iPad: in some runs the contrast check reports every text of the topic, black text on
-            // the light Settings popover's #F0F0F0 included (the title measured 18.43:1 and was
-            // set aside); the cause is not known (docs/TESTING.md describes it). The summary is
-            // the one text in the secondary color, #66666B, 5.01:1 on #F0F0F0, under the 7:1
+            // iPad: in some runs the contrast check reported every text of the topic, before 1.3.0
+            // black text on the light Settings popover's #F0F0F0 included (the title measured
+            // 18.43:1 and was set aside); the cause is not known (docs/TESTING.md describes it).
+            // The summary is the one text in the secondary color, 5.3:1 on #2C2C2E, under the 7:1
             // that sets a finding aside and over WCAG's 4.5:1 for its size. A finding on it is
             // measured against 4.5:1 instead (docs/TESTING.md, "UI tests and accessibility
             // audits"; the iPhone audit checks it); `auditHelpTopic` measures it against 4.9:1

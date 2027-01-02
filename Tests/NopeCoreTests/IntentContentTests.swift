@@ -79,7 +79,7 @@ struct IntentContentTests {
     /// The cases of ``ShortcutRequest``.
     enum RequestCase: CaseIterable {
         case takePhoto, takeBracket, selectLens, setLight, startInterval, stopInterval, setFocusRange, setPhotoSize
-        case applyPreset
+        case applyPreset, startRecording, stopRecording, setCameraMode, setSound, measureWhiteBalance
     }
 
     /// The case of a request. Exhaustive: a new case doesn't compile until it is added here.
@@ -94,6 +94,11 @@ struct IntentContentTests {
         case .setFocusRange: .setFocusRange
         case .setPhotoSize: .setPhotoSize
         case .applyPreset: .applyPreset
+        case .startRecording: .startRecording
+        case .stopRecording: .stopRecording
+        case .setCameraMode: .setCameraMode
+        case .setSound: .setSound
+        case .measureWhiteBalance: .measureWhiteBalance
         }
     }
 
@@ -113,6 +118,11 @@ struct IntentContentTests {
         case .setFocusRange: .setFocusRange(.closeUp)
         case .setPhotoSize: .setPhotoSize(PhotoSizeShortcut(lens: .wide, size: .largest))
         case .applyPreset: .applyPreset(.saved(UUID()))
+        case .startRecording: .startRecording(delaySeconds: 3)
+        case .stopRecording: .stopRecording
+        case .setCameraMode: .setCameraMode(.video)
+        case .setSound: .setSound(isOn: true)
+        case .measureWhiteBalance: .measureWhiteBalance
         }
     }
 
@@ -133,6 +143,11 @@ struct IntentContentTests {
         case focusRangeUnavailable, photoSizeSet, noPhotoSizeChoice, bracketUnavailable, focusBracketUnavailable
         case focusBracketStopped, focusBracketBlockedByAstro, savedSome, cameraUnavailable, presetApplied
         case presetUnavailable, timerFinishedWithoutPhoto, photoNotConfirmed
+        case recordingStarted, recordingTimerStarted, recordingNotStarted, recordingCancelled, alreadyRecording
+        case noRecording, videoSaved, videoNotSaved, videoStillSaving, videoUnavailable
+        case cameraIsInPhoto, cameraIsInVideo, cameraIsPhotoOnly, cameraIsVideoOnly, cameraModeSet
+        case cameraModeLockedByRecording, soundSet
+        case whiteBalanceMeasured, whiteBalanceNotMeasured, whiteBalanceMeasurementUnavailable
     }
 
     /// The case of an outcome. Exhaustive: a new case doesn't compile until it is added here.
@@ -171,6 +186,26 @@ struct IntentContentTests {
         case .presetUnavailable: .presetUnavailable
         case .timerFinishedWithoutPhoto: .timerFinishedWithoutPhoto
         case .photoNotConfirmed: .photoNotConfirmed
+        case .recordingStarted: .recordingStarted
+        case .recordingTimerStarted: .recordingTimerStarted
+        case .recordingNotStarted: .recordingNotStarted
+        case .recordingCancelled: .recordingCancelled
+        case .alreadyRecording: .alreadyRecording
+        case .noRecording: .noRecording
+        case .videoSaved: .videoSaved
+        case .videoNotSaved: .videoNotSaved
+        case .videoStillSaving: .videoStillSaving
+        case .videoUnavailable: .videoUnavailable
+        case .cameraIsInPhoto: .cameraIsInPhoto
+        case .cameraIsInVideo: .cameraIsInVideo
+        case .cameraIsPhotoOnly: .cameraIsPhotoOnly
+        case .cameraIsVideoOnly: .cameraIsVideoOnly
+        case .cameraModeSet: .cameraModeSet
+        case .cameraModeLockedByRecording: .cameraModeLockedByRecording
+        case .soundSet: .soundSet
+        case .whiteBalanceMeasured: .whiteBalanceMeasured
+        case .whiteBalanceNotMeasured: .whiteBalanceNotMeasured
+        case .whiteBalanceMeasurementUnavailable: .whiteBalanceMeasurementUnavailable
         }
     }
 
@@ -214,6 +249,26 @@ struct IntentContentTests {
         case .presetUnavailable: .presetUnavailable
         case .timerFinishedWithoutPhoto: .timerFinishedWithoutPhoto
         case .photoNotConfirmed: .photoNotConfirmed
+        case .recordingStarted: .recordingStarted
+        case .recordingTimerStarted: .recordingTimerStarted(seconds: 30)
+        case .recordingNotStarted: .recordingNotStarted(.driveNotConnected)
+        case .recordingCancelled: .recordingCancelled
+        case .alreadyRecording: .alreadyRecording
+        case .noRecording: .noRecording
+        case .videoSaved: .videoSaved(.failed, lacksMicrophone: true)
+        case .videoNotSaved: .videoNotSaved(.metadataNotAllowed)
+        case .videoStillSaving: .videoStillSaving
+        case .videoUnavailable: .videoUnavailable
+        case .cameraIsInPhoto: .cameraIsInPhoto
+        case .cameraIsInVideo: .cameraIsInVideo
+        case .cameraIsPhotoOnly: .cameraIsPhotoOnly
+        case .cameraIsVideoOnly: .cameraIsVideoOnly
+        case .cameraModeSet: .cameraModeSet(.video)
+        case .cameraModeLockedByRecording: .cameraModeLockedByRecording
+        case .soundSet: .soundSet(isOn: false)
+        case .whiteBalanceMeasured: .whiteBalanceMeasured(isAtCameraLimit: true)
+        case .whiteBalanceNotMeasured: .whiteBalanceNotMeasured
+        case .whiteBalanceMeasurementUnavailable: .whiteBalanceMeasurementUnavailable
         }
     }
 
@@ -229,6 +284,7 @@ struct IntentContentTests {
     /// The cases of ``WatchResult``.
     enum WatchCase: CaseIterable {
         case saved, savedSeveral, savedBurst, savedSome, notSaved, notConfirmed, notInBurst, cancelled, busy, notTaken, notUnderstood
+        case savedVideo, recordingStopped, notRecorded, recordingCancelled
     }
 
     /// The case of a watch result. Exhaustive: a new case doesn't compile until it is added here.
@@ -244,6 +300,10 @@ struct IntentContentTests {
         case .cancelled: .cancelled
         case .busy: .busy
         case .notTaken: .notTaken
+        case .savedVideo: .savedVideo
+        case .recordingStopped: .recordingStopped
+        case .notRecorded: .notRecorded
+        case .recordingCancelled: .recordingCancelled
         case .notUnderstood: .notUnderstood
         }
     }
@@ -261,6 +321,10 @@ struct IntentContentTests {
         case .cancelled: .cancelled
         case .busy: .busy
         case .notTaken: .notTaken(.permissionDenied)
+        case .savedVideo: .savedVideo(WatchVideoSummary(seconds: 12, isSigned: false))
+        case .recordingStopped: .recordingStopped
+        case .notRecorded: .notRecorded
+        case .recordingCancelled: .recordingCancelled
         case .notUnderstood: .notUnderstood
         }
     }
@@ -273,7 +337,8 @@ struct IntentContentTests {
         // What the phone sends the watch with it holds no more than the result, a status and
         // why photos aren't signed, in every status.
         for status in WatchStatusCase.allCases.map(Self.sample(of:)) {
-            let update = PhoneUpdate(status: status, result: result, unsignedReason: .turnedOff)
+            let update = PhoneUpdate(
+                status: status, result: result, unsignedReason: .turnedOff, recordingSeconds: 3, haptic: .start)
             #expect(Self.violations(in: update).isEmpty, "\(Self.violations(in: update))")
         }
     }
@@ -283,6 +348,7 @@ struct IntentContentTests {
     /// The cases of ``WatchStatus``.
     enum WatchStatusCase: CaseIterable {
         case ready, burstReady, countingDown, countingDownToBurst, burstRunning, burstSaving, busy, unavailable
+        case videoReady, countingDownToRecording, startingRecording, recording, savingVideo
     }
 
     /// The case of a watch status. Exhaustive: a new case doesn't compile until it is added here.
@@ -296,6 +362,11 @@ struct IntentContentTests {
         case .burstSaving: .burstSaving
         case .busy: .busy
         case .unavailable: .unavailable
+        case .videoReady: .videoReady
+        case .countingDownToRecording: .countingDownToRecording
+        case .startingRecording: .startingRecording
+        case .recording: .recording
+        case .savingVideo: .savingVideo
         }
     }
 
@@ -310,6 +381,11 @@ struct IntentContentTests {
         case .burstSaving: .burstSaving(count: 12)
         case .busy: .busy
         case .unavailable: .unavailable(.noCamera)
+        case .videoReady: .videoReady(WatchVideoReady(recordsSound: true, isTimeLapse: false))
+        case .countingDownToRecording: .countingDownToRecording(secondsLeft: 3)
+        case .startingRecording: .startingRecording
+        case .recording: .recording(WatchRecording(isOnDrive: true, isNightMode: true))
+        case .savingVideo: .savingVideo
         }
     }
 
@@ -322,7 +398,7 @@ struct IntentContentTests {
 
     /// The cases of ``WatchCommand``, what the watch asks the phone.
     enum WatchCommandCase: CaseIterable {
-        case requestStatus, takePhoto, cancelTimer, startBurst, stopBurst
+        case requestStatus, takePhoto, cancelTimer, startBurst, stopBurst, startRecording, stopRecording
     }
 
     /// The case of a watch command. Exhaustive: a new case doesn't compile until it is added here.
@@ -333,6 +409,8 @@ struct IntentContentTests {
         case .cancelTimer: .cancelTimer
         case .startBurst: .startBurst
         case .stopBurst: .stopBurst
+        case .startRecording: .startRecording
+        case .stopRecording: .stopRecording
         }
     }
 
@@ -344,6 +422,8 @@ struct IntentContentTests {
         case .cancelTimer: .cancelTimer
         case .startBurst: .startBurst(delay: .threeSeconds)
         case .stopBurst: .stopBurst
+        case .startRecording: .startRecording(delay: .tenSeconds)
+        case .stopRecording: .stopRecording
         }
     }
 

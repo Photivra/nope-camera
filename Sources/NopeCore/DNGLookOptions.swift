@@ -11,7 +11,7 @@ import Foundation
 /// depend on the language the app ran in.
 public struct DNGLookOptions: Equatable, Sendable {
     /// The correction put in front of the style's table while the copies are developed without a
-    /// tone curve, or `nil` for none. While the person's Tone Curve with Styles setting is on
+    /// tone curve, or `nil` for none. While the person's Tone Curve with LUTs setting is on
     /// (``SaveSettings/toneCurveWithStyles``), the table is written alone: the curve is measured
     /// for the development without one.
     public var baseCurve: DNGLookBaseCurve?
@@ -38,7 +38,7 @@ extension DNGLookSettings {
     /// The develop settings for a photo's DNG, or `nil` when no style is chosen or the chosen
     /// style's table can't be read.
     ///
-    /// Privacy rule: the style's name is used only with the person's Picture Style Name switch on
+    /// Privacy rule: the style's name is used only with the person's LUT Name switch on
     /// (plan decision PS8); otherwise the app's generic name is.
     ///
     /// - Parameters:

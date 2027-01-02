@@ -253,7 +253,7 @@ struct PictureStyleHardeningTests {
         let table = store.tableURL(kept.id)
         // Too large to read: the library opens empty, and the next save keeps the old table.
         try Data(count: PictureStyleFileStore.maximumIndexSize + 1).write(to: store.indexURL)
-        #expect(store.load().map(\.name) == ["Style 1"])
+        #expect(store.load().map(\.name) == ["LUT 1"])
         try store.save([])
         #expect(FileManager.default.fileExists(atPath: table.path))
         // Not a JSON list: the same.
@@ -284,10 +284,10 @@ struct PictureStyleHardeningTests {
         try FileManager.default.removeItem(at: store.indexURL)
         let recovered = store.load()
         #expect(recovered.map(\.id) == [first.id, second.id])
-        #expect(recovered.map(\.name) == ["Style 1", "Style 2"])
+        #expect(recovered.map(\.name) == ["LUT 1", "LUT 2"])
         #expect(recovered.allSatisfy { !$0.isEnabled })
         try store.save(recovered)
-        #expect(store.load().map(\.name) == ["Style 1", "Style 2"])
+        #expect(store.load().map(\.name) == ["LUT 1", "LUT 2"])
     }
 
     /// An index that can't be opened, as while the device is locked, reads as nothing and is
@@ -354,7 +354,7 @@ struct PictureStyleHardeningTests {
         let store = PictureStyleFileStore(folder: PictureStyleStoreTests.folder(), recoveredName: "Stil")
         defer { try? FileManager.default.removeItem(at: store.folder) }
         #expect(store.recoveredName == "Stil")
-        #expect(PictureStyleFileStore(folder: store.folder, recoveredName: "\u{200B}").recoveredName == "Style")
+        #expect(PictureStyleFileStore(folder: store.folder, recoveredName: "\u{200B}").recoveredName == "LUT")
         try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
         try Self.table().storedData.write(to: store.tableURL(PictureStyleLibraryTests.id(1)))
         // A link named like a table is never read.
@@ -413,7 +413,7 @@ struct PictureStyleHardeningTests {
     @Test func aSelectionThatDoesntFitIsRefusedBeforeAnyFileIsRead() async {
         let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 2)
         let reads = Counter()
-        let names = ["A.cube", "B.cube", "C.cube", "Picture Styles.json"]
+        let names = ["A.cube", "B.cube", "C.cube", "LUTs.json"]
         let result = await styles.importFiles(named: names) { index, _ in
             reads.increment()
             return Self.cubeFile(names[index])
@@ -477,11 +477,11 @@ struct PictureStyleHardeningTests {
 
     @Test func onlyTheFirstSettingsFileIsReadAndOnlyUpToItsLimit() async {
         #expect(
-            PictureStyles.readLimits(["A.cube", "Picture Styles.json", "picture styles.JSON", "notes.txt"])
+            PictureStyles.readLimits(["A.cube", "LUTs.json", "Picture Styles.json", "notes.txt"])
                 == [CubeFile.maximumFileSize + 1, PictureStyleBackup.maximumSettingsFileSize + 1, nil, nil])
         let styles = PictureStyles(store: PictureStyleStoreTests.FakeStore(), capacity: 2)
         let limits = Limits()
-        let names = ["A.cube", "Picture Styles.json", "Picture Styles.json"]
+        let names = ["A.cube", "LUTs.json", "LUTs.json"]
         let settings = Data(#"{"version":1,"styles":[{"name":"Warm","file":"A.cube","enabled":false}]}"#.utf8)
         let result = await styles.importFiles(named: names) { index, limit in
             limits.add(index, limit)

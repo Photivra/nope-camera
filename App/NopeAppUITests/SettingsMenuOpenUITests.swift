@@ -106,22 +106,22 @@ extension NopeAppUITests {
         assertMenuRowStaysDrawnWhileOpen(app, "settings.pinch", choices: ["Switch Lenses", "Off"])
     }
 
-    /// The two Files rows of HEIF and JPEG Copies, in one launch, upright; then right to left.
+    /// The Files row of HEIF and JPEG Copies, in one launch, upright; then right to left.
     /// The compression rows were removed on 2026-12-19: the copies are always at maximum quality.
     /// The HEIF bit depth row was removed on 2026-12-22: a HEIF copy is always 10-bit.
+    /// The size row was removed on 2026-12-28: a copy always has the RAW's size.
     @MainActor
     func testFilesRowsStayDrawnWhileTheirMenusAreOpen() throws {
         for arguments in [[], Self.rightToLeft] {
             let app = launchOnSettingsPage(
                 "denied", page: "settings.copies", title: "HEIF and JPEG Copies", extraArguments: arguments)
             assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.colorSpace", choices: ["Display P3", "sRGB"])
-            assertMenuRowStaysDrawnWhileOpen(app, "settings.copies.copySize", choices: ["Full Size", "Half Size", "Quarter Size"])
             app.terminate()
         }
     }
 
-    /// The defaults are what they were (issue #241): Copy Size on Full Size. A choice made by
-    /// name takes. No compression (2026-12-19) or HEIF bit depth (2026-12-22) row is shown.
+    /// The defaults are what they were (issue #241): Color Space on Display P3. A choice made by
+    /// name takes. No compression (2026-12-19), HEIF bit depth (2026-12-22) or size (2026-12-28) row is shown.
     ///
     /// Each menu row's accessibility element is the system button that opens the menu
     /// (`SettingsMenuButton`): the row holds that one button, and its label is the title, the
@@ -134,16 +134,17 @@ extension NopeAppUITests {
         XCTAssertFalse(app.descendants(matching: .any)["settings.copies.heifCompression"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["settings.copies.jpegCompression"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["settings.copies.heifBitDepth"].exists)
-        let sizeRow = settingsElement(app, "settings.copies.copySize")
-        XCTAssertTrue(row(sizeRow, shows: "Full Size"))
-        let menu = sizeRow.buttons.firstMatch
-        XCTAssertTrue(menu.label.hasPrefix("Copy Size, Full Size, Smaller copies are quicker"), menu.label)
+        XCTAssertFalse(app.descendants(matching: .any)["settings.copies.copySize"].exists)
+        let spaceRow = settingsElement(app, "settings.copies.colorSpace")
+        XCTAssertTrue(row(spaceRow, shows: "Display P3"))
+        let menu = spaceRow.buttons.firstMatch
+        XCTAssertTrue(menu.label.hasPrefix("Color Space, Display P3, Display P3 keeps the camera's colors"), menu.label)
         // One button, the menu's. The UI test's tree also lists elements hidden from VoiceOver
         // (the mark, hidden since 1.0, is listed), so the drawn row's texts are listed too, and
         // that VoiceOver skips them is in the device check.
-        XCTAssertEqual(sizeRow.buttons.count, 1, "one button, the menu's: \(sizeRow.debugDescription)")
+        XCTAssertEqual(spaceRow.buttons.count, 1, "one button, the menu's: \(spaceRow.debugDescription)")
         XCTAssertTrue(menu.isEnabled)
-        chooseCopiesOption(app, "Half Size", inRow: "settings.copies.copySize")
-        XCTAssertTrue(row(settingsElement(app, "settings.copies.copySize"), shows: "Half Size"))
+        chooseCopiesOption(app, "sRGB", inRow: "settings.copies.colorSpace")
+        XCTAssertTrue(row(settingsElement(app, "settings.copies.colorSpace"), shows: "sRGB"))
     }
 }

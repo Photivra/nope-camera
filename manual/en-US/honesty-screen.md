@@ -4,27 +4,33 @@ title: The Honesty screen
 summary: One page in Settings that lists what the app never does, what iOS may still do, and what no app can remove.
 kind: concept
 keywords: honesty, limits, claims, promises, what it does, ios, icloud, noise pattern, source code
-index: Honesty = settings.honesty; What the App Never Does > #never; What iOS May Still Do > #ios; What No App Can Remove > #limits; Lenses Never Switch on Their Own = settings.honesty.closeUpFocus
-settings: settings.honesty, settings.honesty.closeUpFocus
+index: Honesty = settings.honesty; What the App Never Does > #never; What Video Formats Still Process > #video = settings.honesty.video; What iOS May Still Do > #ios; What No App Can Remove > #limits; Lenses Never Switch on Their Own = settings.honesty.closeUpFocus
+settings: settings.honesty, settings.honesty.video, settings.honesty.closeUpFocus
 screens: settings.honesty
 since: 1.0.0
 claims: C4, C10
 related: unprocessed, no-connections, details-in-each-photo, about-and-licenses, assistant-access, focus-on-faces
-tests: DeviceFeedbackTests/theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, ComparisonUITests/testHonestyScreenSaysTheComparisonPhotoIsNeverSaved, NopeAppUITests
+tests: HonestyVideoRowTests, DeviceFeedbackTests/theCloseUpStatementNamesTheUltraWideLensOnlyWhereItCanFocus, DeviceFeedbackUITests/testAboutCloseUpFocusOpensTheHonestyEntry, HonestyLimitsUITests/testHonestyLimitsEntriesAreThereInOrder, NopeAppUITests
 ---
 
-The Honesty screen in [Settings](settings:settings.honesty) has three parts.
+The Honesty screen in [Settings](settings:settings.honesty) lists short entries in parts.
 
 ## What the App Never Does {#never}
 
 What it never does, and what it does only if you turn it on. The main points:
 
 - **{ui:No Network}**: the app contains no networking code and makes no network connections. You can [check that yourself](topic:no-connections).
-- **{ui:No AI Image Processing}**: the app adds no AI image processing: no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed from that same frame, with none merged. On a lens that can't save RAW, the phone processes the photo first; the app can't turn that off or say what it includes. The comparison shot is the phone's fully processed photo, on purpose.
+- **{ui:No AI Image Processing}**: the app adds no AI image processing: no machine-learning models, no AI enhancement and no generated pixels. A RAW photo is one frame from the sensor. A HEIF or JPEG copy is developed from that same frame, with none merged. On a lens that can't save RAW, the phone processes the photo first; the app can't turn that off or say what it includes. The camera also processes video before the app receives it. The comparison shot is the phone's fully processed photo, on purpose.
+- **{ui:Built with the Help of LLMs}**: how the app was made.
+
+## What Video Formats Still Process {#video}
+
+On a device that records video: what the camera still does to each format, and what happens to the sound and the temporary file.
 
 ## What iOS May Still Do {#ios}
 
-What the system and Photos may do, which the app can't change. The last entry is about the [Shutter Sound](topic:shutter-sound).
+What the system and Photos may do, which the app can't change. The last entry is about the
+[Shutter Sound](topic:shutter-sound).
 
 ## What No App Can Remove {#limits}
 
@@ -32,4 +38,4 @@ Limits no camera app avoids, such as a sensor's faint noise pattern.
 
 ## From the camera {#camera}
 
-When a subject may be too close to focus, **{ui:About Close-Up Focus}** on the camera opens **{ui:Lenses Never Switch on Their Own}**. See [Close-Up, Far Focus and Magnify](topic:focus-aids).
+**{ui:About Close-Up Focus}** on the camera opens **{ui:Lenses Never Switch on Their Own}**. See [Close-Up, Far Focus and Magnify](topic:focus-aids).

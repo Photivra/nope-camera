@@ -25,50 +25,62 @@
         }
       }
     },
-    "NSCameraUsageDescription" : {
-      "comment" : "Camera permission prompt. Keep \"nope.\" unchanged: it is the app's name.",
+    "LUT (.cube)" : {
+      "comment" : "The kind of file nope. offers to open when another app shares a .cube file (CFBundleTypeName; iOS looks it up by this English name). A LUT is a color look the person imports. .cube is a file name extension; keep it unchanged.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nope. uses the camera to take the photos you ask for."
+            "value" : "LUT (.cube)"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription" : {
+      "comment" : "Camera permission prompt. Keep \"nope.\" unchanged: it is the app's name. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. uses the camera to take the photos and videos you ask for."
           }
         }
       }
     },
     "NSLocationWhenInUseUsageDescription" : {
-      "comment" : "Location permission prompt, shown only when the person turns Location on in nope.'s settings. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English. \"nope. never sends\": iOS itself may contact Apple to find the position. Draft for the Honesty review.",
+      "comment" : "Location permission prompt, shown only when the person turns Location on in nope.'s settings. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English. \"nope. never sends\": iOS itself may contact Apple to find the position. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nope. adds where each photo was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere."
+            "value" : "nope. adds where each photo and video was taken, only while Location is on in nope.'s settings. nope. never sends your location anywhere."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Microphone permission prompt, shown the first time the camera changes to Video while Sound is on. Keep \"nope.\" unchanged: it is the app's name. Must not claim more than the English. Approved by the maintainer, 2026-12-23.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nope. records sound with your videos. It is saved only in the video file."
           }
         }
       }
     },
     "NSPhotoLibraryAddUsageDescription" : {
-      "comment" : "Photos add-only permission prompt. Keep \"nope.\" unchanged: it is the app's name.",
+      "comment" : "Photos add-only permission prompt. Keep \"nope.\" unchanged: it is the app's name. Approved by the maintainer, 2026-12-23.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nope. adds the photos you take to your photo library. It can't see your existing photos."
-          }
-        }
-      }
-    },
-    "Picture style (.cube)" : {
-      "comment" : "The kind of file nope. offers to open when another app shares a .cube file (CFBundleTypeName; iOS looks it up by this English name). A picture style is a color look the person imports. .cube is a file name extension; keep it unchanged.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picture style (.cube)"
+            "value" : "nope. adds the photos and videos you take to your photo library. It can't see your existing photos or videos."
           }
         }
       }

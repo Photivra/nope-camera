@@ -24,11 +24,28 @@ extension NopeAppUITests {
     /// frame, and only its items go (iPhone 17 Pro and iPad Air 11-inch (M4) Simulators), so
     /// the element's existence alone says nothing there.
     ///
+    /// The iPhone Duo has a bar for each display, and SpringBoard lists the items of both with the
+    /// same frames whether they are drawn or not (iOS 27.2 Simulator). There the test looks at the
+    /// screen instead (``drawsTheTime()``).
+    ///
     /// - Parameter shown: The state to wait for.
     @MainActor
     func statusBar(isShown shown: Bool) -> Bool {
         let items = springboard.statusBars.descendants(matching: .any)
+        if XCUIScreen.screens.count > 1 { return waitUntil(timeout: .seconds(5)) { self.drawsTheTime() == shown } }
         return waitUntil(timeout: .seconds(5)) { items.firstMatch.exists == shown }
+    }
+
+    /// Whether a display shows the system's time where SpringBoard says its bar has it: light and dark
+    /// pixels side by side. Without the time the place has the plain color behind it. The display that is
+    /// off is black, so it never counts.
+    @MainActor
+    private func drawsTheTime() -> Bool {
+        springboard.statusBars.allElementsBoundByIndex.contains { bar in
+            let time = bar.staticTexts.firstMatch
+            guard time.exists else { return false }
+            return (brightnessRange(in: time.frame, ofTheScreenSized: bar.frame.size) ?? 0) > 100
+        }
     }
 
     /// The night status element.
@@ -69,17 +86,49 @@ extension NopeAppUITests {
         XCTAssertEqual(pictureFrame(app), before, "the picture moved when the bar came back")
     }
 
-    /// Start in Clean View opens with the status bar hidden, the picture where it is with the
-    /// controls.
+    /// Held sideways, where a photo's picture on an 11-inch iPad is as tall as the space, the app
+    /// still answers after the controls are hidden, and the picture is where it was. The picture's
+    /// place once followed from its measured height, whose last digit changed with the place: the
+    /// layout never came to rest, and the app hung with its controls hidden.
+    @MainActor
+    func testCleanViewHeldSidewaysStillAnswers() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("manual")
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
+        settle()
+        let before = pictureFrame(app)
+        quickControl(app, "Hide Controls")
+        let show = app.buttons["Show Controls"]
+        XCTAssertTrue(show.appears(timeout: 10), "the app doesn't answer with its controls hidden")
+        settle()
+        XCTAssertEqual(pictureFrame(app), before, "the picture moved when the controls hid")
+        show.tap()
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 10), "the controls didn't come back")
+    }
+
+    /// Start in Clean View opens with the status bar hidden, the picture and the shutter where they
+    /// are with the controls.
     @MainActor
     func testStartInCleanViewOpensWithoutTheStatusBar() throws {
         let app = launch("manual", extraArguments: ["-NopeSettings.startsInCleanView", "YES"])
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 20))
         XCTAssertTrue(statusBar(isShown: false), "the status bar is shown in clean view")
-        let clean = pictureFrame(app)
+        let clean = pictureFrame(app), shutter = app.buttons["Take Photo"].frame
         app.buttons["Show Controls"].tap()
         XCTAssertTrue(statusBar(isShown: true))
         XCTAssertEqual(pictureFrame(app), clean, "the picture moved when the controls came back")
+        let shown = app.buttons["Take Photo"].frame
+        XCTAssertTrue(
+            abs(shown.midX - shutter.midX) <= 1 && abs(shown.midY - shutter.midY) <= 1,
+            "the shutter moved when the controls came back: \(shutter), then \(shown)")
+        quickControl(app, "Hide Controls")
+        XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
+        settle()
+        let hidden = app.buttons["Take Photo"].frame
+        XCTAssertTrue(
+            abs(hidden.midX - shown.midX) <= 1 && abs(hidden.midY - shown.midY) <= 1,
+            "the shutter moved when the controls hid again: \(shown), then \(hidden)")
     }
 
     /// A warning about the photo stays on the picture when the bar hides; it doesn't move into the
@@ -117,7 +166,10 @@ extension NopeAppUITests {
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "1")
         XCTAssertTrue(app.navigationBars["Settings"].exists, "Settings closed")
-        XCTAssertTrue(statusBar(isShown: false), "the status bar shows over clean view with Settings open")
+        // On the closed iPhone Duo iOS draws the clock in the strip beside Settings, as it does in 1.2.0
+        // (iOS 27.2 Simulator); it hides with Settings closed, checked below.
+        let isClosedDuo = XCUIScreen.screens.count > 1 && app.windows.firstMatch.frame.width < 500
+        XCTAssertTrue(statusBar(isShown: isClosedDuo), "the status bar over clean view with Settings open")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
         XCTAssertTrue(statusBar(isShown: false))
@@ -290,20 +342,34 @@ extension NopeAppUITests {
         XCTAssertLessThanOrEqual(bar.frame.maxY, section.frame.minY + 1, "the bar \(bar.frame) is over \(section.frame)")
     }
 
-    /// The indicator stays in clean view, and with Settings open as a sheet over the camera.
+    /// Whether the display has no band above the picture for Night Mode's time and battery: the iPhone
+    /// Duo closed (466 points wide), and open and held like a book. The system's own stand beside the
+    /// picture there.
+    @MainActor
+    private func hasNoBandAboveThePicture(_ app: XCUIApplication) -> Bool {
+        guard XCUIScreen.screens.count > 1 else { return false }
+        let size = app.windows.firstMatch.frame.size
+        return size.width > size.height || size.width < 500
+    }
+
+    /// The indicator stays in clean view, and with Settings open as a sheet over the camera. On a display
+    /// without a band above the picture there is none in any of these states, and no status bar either.
     @MainActor
     func testNightStatusStaysInCleanViewAndUnderSettings() throws {
         let app = launch("manual", extraArguments: Self.nightModeOn + Self.simulatedClock + ["-NopeSimulatedDeviceStatus", "battery45"])
+        XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         let indicator = nightStatus(app)
-        XCTAssertTrue(indicator.appears(timeout: 20))
+        let isExpected = !hasNoBandAboveThePicture(app)
+        XCTAssertEqual(indicator.appears(timeout: isExpected ? 20 : 2), isExpected)
+        XCTAssertTrue(statusBar(isShown: false))
         quickControl(app, "Hide Controls")
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 10))
-        XCTAssertTrue(indicator.exists, "the indicator is gone in clean view")
+        XCTAssertEqual(indicator.exists, isExpected, "the indicator in clean view")
         XCTAssertTrue(statusBar(isShown: false))
         try audit(app)
         app.buttons["Show Controls"].tap()
         openSettings(app)
-        XCTAssertTrue(indicator.exists, "the indicator is gone under Settings")
+        XCTAssertEqual(indicator.exists, isExpected, "the indicator under Settings")
         XCTAssertTrue(statusBar(isShown: false), "the status bar shows under Settings in Night Mode")
     }
 
@@ -398,6 +464,7 @@ extension NopeAppUITests {
         XCTAssertTrue(layout.hasPrefix("camera.layout.column."), "the iPad camera isn't in its column layout: \(layout)")
         openSettings(app)
         XCTAssertTrue(app.popovers.firstMatch.exists, "Settings isn't a popover")
+        openAllPhotoSettings(app)
         let row = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
         scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "1")
@@ -411,6 +478,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row.isHittable, "the row can't be scrolled back into view after the audit")
         row.switches.firstMatch.tap()
         XCTAssertEqual(row.value as? String, "0", "the tap after the audit missed the switch")
+        leaveAllPhotoSettings(app)
         app.buttons["Done"].tap()
         XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertEqual(cameraLayout(app), layout, "the camera changed its layout behind Settings")

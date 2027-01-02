@@ -385,6 +385,25 @@ static let actionsLabel: String
 
 The `c2pa.actions.v2` assertion label (C2PA 2.2, §18.15).
 
+## `ContentCredentialsManifest/addedFormatDescription(by:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func addedFormatDescription(by app: String) -> String
+```
+
+The description of the captured file of a format the app added (`AddedPhotoFormat`). The
+package has no code for such a format, so the sentence says only what the package knows: the
+app captured it, in a format of its own, and the camera may have processed it. It never says
+"single frame" or "RAW sensor data". Whether frames may have been merged is in the action's
+digital source type (``DigitalSourceType``).
+
+Its wording was approved by the maintainer on 2026-12-27.
+
+- Parameter app: The app's name.
+- Returns: One plain sentence.
+
 ## `ContentCredentialsManifest/assertions`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -415,6 +434,21 @@ let claimVersion: Int
 
 The claim version: 2, the current version (C2PA 2.2, §10.2).
 
+## `ContentCredentialsManifest/codecName(_:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func codecName(_ codec: VideoFormat.Codec) -> String
+```
+
+A codec under Apple's name for it, or HEVC. The maintainer approved the ProRes
+names in the sentences (2026-12-28): before, every ProRes 422 recording was ProRes 422 HQ and the
+sentence said "ProRes".
+
+- Parameter codec: The codec.
+- Returns: The name, not localized.
+
 ## `ContentCredentialsManifest/colorAdjustmentsAction`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -435,6 +469,26 @@ static let createdAction: String
 ```
 
 The `c2pa.created` action (C2PA 2.2, §18.15.4.1).
+
+## `ContentCredentialsManifest/description(of:by:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func description(of plan: VideoPlan, by app: String) -> String
+```
+
+The description of a recording: its format, what the device's camera did to the picture in
+that format (the Honesty rows VT11 to VT14 of docs/design/release-1.3.md), stabilization
+when it was on (docs/plans/1.3.0.md, 3.1), how a time-lapse was made, and that the recording was
+paused and resumed.
+
+As the description of a photo, it isn't localized and claims no more than is true.
+
+- Parameters:
+  - plan: What was recorded.
+  - app: The app's name.
+- Returns: One to four plain sentences.
 
 ## `ContentCredentialsManifest/description(of:by:storesPictureStyle:)`
 
@@ -464,6 +518,21 @@ would then be false. Its wording was approved by the maintainer on 2026-12-19.
   - storesPictureStyle: Whether the DNG holds a picture style as develop settings, which adds
     ``storedPictureStyleDescription``. Ignored for a HEIF or JPEG. Defaults to `false`.
 - Returns: One plain sentence, and for such a DNG the two that follow it.
+
+## `ContentCredentialsManifest/developedFromAddedFormatDescription(by:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static func developedFromAddedFormatDescription(by app: String) -> String
+```
+
+The description of a copy the package developed from the DNG of a format the app added.
+
+Its wording was approved by the maintainer on 2026-12-27.
+
+- Parameter app: The app's name.
+- Returns: One plain sentence.
 
 ## `ContentCredentialsManifest/digitalCapture`
 
@@ -499,7 +568,7 @@ Creates the manifest for one file.
 - Parameters:
   - file: What the file is.
   - sourceType: The IPTC digital source type, from what the capture did
-    (``DigitalSourceType/init(_:)``).
+    (``DigitalSourceType``).
   - generator: The app's name and version.
   - instanceID: A UUID made for this file alone.
   - pictureStyle: The picture style applied to the copy, or `nil` for none (the default).
@@ -507,6 +576,22 @@ Creates the manifest for one file.
     (`PhotoFile.storesPictureStyle`). Defaults to `false`.
   - storedPictureStyleName: That style's name, when the person's switch puts it in the file
     (`PhotoFile.storedPictureStyleName`). Defaults to `nil`, no name.
+
+## `ContentCredentialsManifest/init(recording:generator:instanceID:pictureStyle:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+init(recording plan: VideoPlan, generator: ClaimGenerator, instanceID: UUID, pictureStyle: AppliedPictureStyle? = nil)
+```
+
+Creates the manifest for one recording.
+
+- Parameters:
+  - plan: What was recorded.
+  - generator: The app's name and version.
+  - instanceID: A UUID made for this file alone.
+  - pictureStyle: The picture style applied to the recording, or `nil` for none (the default).
 
 ## `ContentCredentialsManifest/instanceID`
 
@@ -530,6 +615,17 @@ The manifest as JSON, for `Builder(context:manifestJSON:)`.
 
 - Returns: The JSON text, with sorted keys.
 
+## `ContentCredentialsManifest/pausedDescription`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let pausedDescription: String
+```
+
+The sentence that says a recording was paused and went on in the same file. Approved by the
+maintainer, 2026-12-28.
+
 ## `ContentCredentialsManifest/pictureStyleDescription`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -544,6 +640,28 @@ switch puts the style's name in the file (PS8), the name goes in the action's `n
 parameter, never in the sentence, so text from an imported file can't add wording to a
 signed sentence.
 
+## `ContentCredentialsManifest/recordingMediaType`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let recordingMediaType: String
+```
+
+The media type of a recording, a QuickTime movie: the C2PA library then keeps the manifest in
+a top-level `uuid` box, as in a HEIF (C2PA 2.2, appendix A.5).
+
+## `ContentCredentialsManifest/recordingStyleDescription`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
+
+```swift
+static let recordingStyleDescription: String
+```
+
+The same for a recording, which is no copy: the camera recorded it through the style. Approved
+by the maintainer, 2026-12-24.
+
 ## `ContentCredentialsManifest/storedPictureStyleDescription`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsManifest.swift`
@@ -553,7 +671,7 @@ static let storedPictureStyleDescription: String
 ```
 
 The sentence that follows a DNG's description when the file holds a picture style as develop
-settings (issue #362). Its wording was approved by the maintainer on 2026-12-23. It isn't a
+settings (issue #362). The maintainer approved its wording on 2026-12-24. It isn't a
 `c2pa.color_adjustments` action, because the RAW data isn't adjusted, and like
 ``pictureStyleDescription`` it never holds the style's name: with the person's switch on
 (PS8) the name goes in the action's `name` parameter, as a copy's does (the maintainer's
@@ -563,7 +681,7 @@ decision of 2026-12-23).
 
 public, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
 
-Conforms to: `PhotoSigning`, `Sendable`, `SendableMetatype`.
+Conforms to: `Copyable`, `Escapable`, `PhotoSigning`, `RecordingSigning`, `Sendable`, `SendableMetatype`.
 
 ```swift
 struct ContentCredentialsSigner
@@ -634,6 +752,26 @@ let manifestStore: Data
 
 The manifest store's bytes, as the C2PA library returned them.
 
+## `ContentCredentialsSigner/certificateName`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
+
+```swift
+let certificateName: String
+```
+
+The common name of every file's certificate, the app's `NopeBrand.certificateName`.
+
+## `ContentCredentialsSigner/copySize`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
+
+```swift
+static let copySize: Int
+```
+
+How much of a recording is copied at a time, in bytes.
+
 ## `ContentCredentialsSigner/embed(_:as:manifest:key:certificateName:)`
 
 internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
@@ -656,6 +794,32 @@ and ImageIO can't open the result (issue #66).
   - certificateName: The certificate's common name.
 - Returns: The signed file and its manifest store.
 - Throws: Any error from the certificate, the key or the C2PA library.
+
+## `ContentCredentialsSigner/embed(_:to:manifest:key:certificateName:progress:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
+
+```swift
+static func embed(_ movie: URL, to destination: URL, manifest: ContentCredentialsManifest, key: any PerPhotoSigningKey, certificateName: String, progress: @escaping (Double) -> Void) throws
+```
+
+Copies a recording with a signed manifest in it.
+
+1. The library makes a placeholder box of the final size.
+2. The recording is copied with the placeholder after `ftyp` (``MovieManifestSlot``).
+3. The library hashes the copy without the box (`c2pa.hash.bmff.v3`, C2PA 2.2, section 9.2)
+   and signs the claim.
+4. The signed box, the same size as the placeholder, replaces it.
+
+- Parameters:
+  - movie: The recording.
+  - destination: Where the copy goes.
+  - manifest: The manifest to embed.
+  - key: The recording's one-use key.
+  - certificateName: The certificate's common name.
+  - progress: Called with the part done.
+- Throws: Any error from the files, the certificate, the key or the library, a
+  ``MovieManifestSlot/Failure`` or a ``DiskFile/Failure``.
 
 ## `ContentCredentialsSigner/embedInDNG(_:manifest:signer:)`
 
@@ -681,6 +845,16 @@ Signs a DNG with the C2PA data-hash workflow, keeping IFD0 in place.
 - Throws: Any error from the library, or a ``DNGManifestSlot/Failure``, for example if
   the signed store isn't the placeholder's size.
 
+## `ContentCredentialsSigner/generator`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
+
+```swift
+let generator: ClaimGenerator
+```
+
+The app's name and version, written into every manifest.
+
 ## `ContentCredentialsSigner/init(keyProvider:generator:certificateName:)`
 
 public, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
@@ -697,6 +871,32 @@ Creates a signer.
     manifest.
   - certificateName: The common name of every file's anonymous certificate, the app's
     `NopeBrand.certificateName`. It is the same for every file, so it links no two.
+
+## `ContentCredentialsSigner/keyProvider`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
+
+```swift
+let keyProvider: any SigningKeyProvider
+```
+
+Creates each file's key.
+
+## `ContentCredentialsSigner/makeSigner(key:certificateName:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner.swift`
+
+```swift
+static func makeSigner(key: any PerPhotoSigningKey, certificateName: String) throws -> sending Signer
+```
+
+Makes the library's signer for one key, with the key's own certificate and no timestamp.
+
+- Parameters:
+  - key: The file's one-use key.
+  - certificateName: The certificate's common name.
+- Returns: The signer.
+- Throws: Any error from the certificate or the library.
 
 ## `ContentCredentialsSigner/sign(_:)`
 
@@ -715,6 +915,29 @@ Signs one file.
 - Throws: ``PhotoSigningError/keyCreationFailed`` if no key could be created, or
   ``PhotoSigningError/signingFailed`` if the certificate, the claim signature or the
   C2PA library failed, for example because the bytes aren't a valid file of that kind.
+
+## `ContentCredentialsSigner/sign(_:to:plan:pictureStyle:progress:)`
+
+public, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
+
+```swift
+func sign(_ movie: URL, to destination: URL, plan: VideoPlan, pictureStyle: AppliedPictureStyle?, progress: @escaping @Sendable (Double) -> Void) async throws(RecordingSigningError)
+```
+
+Writes a signed copy of a recording, with a key made for it alone.
+
+The work is synchronous and reads the recording once and the copy once; the copy is as large
+as the recording plus its manifest. No other file is written.
+
+- Parameters:
+  - movie: The recording. It isn't changed.
+  - destination: Where the copy goes. Nothing may be there yet, and what is there after an
+    error isn't a signed file.
+  - plan: What was recorded, which the manifest states.
+  - pictureStyle: The picture style applied to the recording, which the manifest states, or `nil`.
+  - progress: Called with the part done, from 0 to 1, at most once per percent.
+- Throws: `RecordingSigningError.storageFull` when the copy doesn't fit, otherwise
+  `RecordingSigningError.signingFailed`.
 
 ## `ContentCredentialsSigner/summary(of:manifestStore:storesPictureStyle:)`
 
@@ -1201,7 +1424,9 @@ The package chooses it from what the capture did, never from an app's wish:
 ``computationalCapture`` for a file the device's camera processed from a capture that asked for
 a quality prioritization of balanced or quality, at which the camera may merge several frames
 (`PhotoFile.mayMergeFrames`); ``digitalCapture`` for every single-frame capture: every DNG, the
-HEIF and JPEG copies developed from it, and every processed photo asked for at speed.
+HEIF and JPEG copies developed from it, and every processed photo asked for at speed. A photo
+in a format the app added (`AddedPhotoFormat`) follows what the app says of the format
+(`AddedPhotoFormat.mayMergeFrames`), and so do the copies developed from it.
 
 The terms are from the IPTC Digital Source Type NewsCodes vocabulary (CC BY 4.0, IPTC). Its
 `computationalCapture` covers media whose several frames of a real-life source were merged into
@@ -1241,9 +1466,29 @@ init(_ file: PhotoFile)
 
 The source type of a file on its way to be signed.
 
-- Parameter file: The file. Only a file the device's camera processed can be
-  ``computationalCapture``: `PhotoFile.mayMergeFrames` is never `true` for a DNG or a
-  developed copy.
+- Parameter file: The file. Of the package's own formats, only a file the device's camera
+  processed can be ``computationalCapture``: `PhotoFile.mayMergeFrames` is never `true` for
+  a DNG or a developed copy. A file of a format the app added, and a copy developed from
+  it, is ``computationalCapture`` when the format says the camera may merge frames
+  (`PhotoFile.holdsMergedFrames`).
+
+## `DigitalSourceType/init(_:)`
+
+internal, declared in `Sources/NopeSigning/DigitalSourceType.swift`
+
+```swift
+init(_ format: VideoFormat)
+```
+
+The source type of a recording (docs/plans/1.3.0.md, 3.5).
+
+ProRes RAW and ProRes RAW HQ hold each frame as the sensor read it. In every other format the device's camera
+reduces noise and develops each frame.
+
+**Assumption:** that noise reduction uses neighbouring frames, which makes a frame a merge of
+several; device check VS1 and Apple's documentation settle it, and this follows what is true.
+
+- Parameter format: What was recorded.
 
 ## `DigitalSourceType/uri`
 
@@ -1254,6 +1499,156 @@ var uri: String { get }
 ```
 
 The term's identifier, as the IPTC vocabulary states it.
+
+## `DiskFile`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+final class DiskFile
+```
+
+A file on disk with one position for reading and writing: the signed copy of a recording.
+
+A recording is too large for memory, so it is the one thing that is signed on disk (AGENTS.md,
+"Photos never linger"; docs/plans/1.3.0.md, 3.2). The file stays open from the first byte
+written to the last, because its folder's protection lets a file that is open be used after the
+screen locks, but not opened again. It seeks as ``InMemoryFile`` does.
+
+## `DiskFile/Failure`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+Conforms to: `BitwiseCopyable`, `Equatable`, `Error`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum Failure
+```
+
+Why bytes can't be replaced.
+
+## `DiskFile/Failure/notReplaceable`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+case notReplaceable
+```
+
+The new bytes are more or fewer than the old, or their place can't be reached.
+
+## `DiskFile/close()`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func close() throws
+```
+
+Closes the file. Nothing can be read or written afterwards.
+
+- Throws: The system's error, which can be that of an earlier write.
+
+## `DiskFile/init(creating:didRead:)`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+init(creating url: URL, didRead: @escaping (Int) -> Void = { _ in }) throws
+```
+
+Creates an empty file and opens it. It takes the file protection of its folder.
+
+- Parameters:
+  - url: Where. Nothing may be there yet.
+  - didRead: Called after each read with the number of bytes.
+- Throws: The system's error, also when something is there already.
+
+## `DiskFile/isOutOfSpace(_:)`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+static func isOutOfSpace(_ error: any Error) -> Bool
+```
+
+Whether an error means that the disk is full: `CocoaError.fileWriteOutOfSpace`, or POSIX
+`ENOSPC`, itself or as the underlying error.
+
+- Parameter error: The error.
+- Returns: `true` for a full disk.
+
+## `DiskFile/read(upTo:)`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func read(upTo count: Int) throws -> Data
+```
+
+Reads from the position and moves past what was read.
+
+- Parameter count: The most bytes to read.
+- Returns: The bytes, empty at the end of the file.
+- Throws: The system's error.
+
+## `DiskFile/replace(_:at:with:)`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func replace(_ count: Int, at offset: Int, with data: Data) throws
+```
+
+Writes over bytes in the middle of the file.
+
+- Parameters:
+  - count: How many bytes there are to replace.
+  - offset: Where they start.
+  - data: The new bytes, as many: more would write over what follows, and fewer would leave
+    some of the old.
+- Throws: ``Failure/notReplaceable``, or the system's error.
+
+## `DiskFile/rewind()`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func rewind() throws
+```
+
+Moves the position to the first byte.
+
+- Throws: The system's error, for example for a file that was closed.
+
+## `DiskFile/seek(by:from:)`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func seek(by offset: Int, from rawOrigin: Int) -> Int
+```
+
+Moves the position.
+
+- Parameters:
+  - offset: The offset in bytes, which may be negative.
+  - rawOrigin: The library's seek mode (``InMemoryFile/SeekOrigin``).
+- Returns: The new position, or ``InMemoryFile/failure`` for an unknown mode, a position before
+  the start and a seek the system refuses.
+
+## `DiskFile/write(_:)`
+
+internal, declared in `Sources/NopeSigning/DiskFile.swift`
+
+```swift
+func write(_ data: some DataProtocol) throws
+```
+
+Writes at the position and moves past it.
+
+- Parameter data: The bytes.
+- Throws: The system's error, for example for a full disk (``isOutOfSpace(_:)``).
 
 ## `InMemoryFile`
 
@@ -1421,11 +1816,12 @@ Conforms to: `BitwiseCopyable`, `Sendable`.
 enum InMemoryStream
 ```
 
-Connects an ``InMemoryFile`` to the C2PA library's pointer-based stream callbacks.
+Connects an ``InMemoryFile``, or a ``DiskFile``, to the C2PA library's pointer-based stream callbacks.
 
 This is the only file in `NopeSigning` that uses pointer APIs, so it is listed in
 `security/allowed-unsafe.txt`. Each callback checks its count, copies at most that many bytes,
-and does nothing else; the position and growth logic is in ``InMemoryFile``, in safe Swift.
+and does nothing else; the position and growth logic is in ``InMemoryFile`` and ``DiskFile``, in
+safe Swift.
 Both are fuzz-tested against a reference model (`InMemoryStreamTests`).
 
 ## `InMemoryStream/flush()`
@@ -1453,6 +1849,39 @@ Creates a readable, writable, seekable C2PA stream over a file in memory.
 - Parameter file: The file. The stream keeps a strong reference to it.
 - Returns: The stream.
 - Throws: `C2PAError` if the library can't create the stream.
+
+## `InMemoryStream/make(reading:)`
+
+internal, declared in `Sources/NopeSigning/InMemoryStream.swift`
+
+```swift
+static func make(reading file: DiskFile) throws -> Stream
+```
+
+Creates a read-only, seekable C2PA stream over a file on disk, for hashing a recording that is
+too large for memory.
+
+- Parameter file: The file. The stream keeps a strong reference to it.
+- Returns: The stream.
+- Throws: `C2PAError` if the library can't create the stream.
+
+## `InMemoryStream/read(_:into:count:)`
+
+internal, declared in `Sources/NopeSigning/InMemoryStream.swift`
+
+```swift
+static func read(_ file: DiskFile, into buffer: UnsafeMutableRawPointer, count: Int) -> Int
+```
+
+Copies up to `count` bytes from a file on disk into the library's buffer.
+
+- Parameters:
+  - file: The file to read from.
+  - buffer: The library's buffer, at least `count` bytes long.
+  - count: The buffer's size in bytes.
+- Returns: The number of bytes copied (0 at the end of the file), or
+  ``InMemoryFile/failure`` for a negative count and for a read the system refuses, so that a
+  failed read never looks like the end of the file.
 
 ## `InMemoryStream/read(_:into:count:)`
 
@@ -1487,6 +1916,217 @@ Writes `count` bytes from the library's buffer into the file.
   - count: The number of bytes to write.
 - Returns: The number of bytes written, or ``InMemoryFile/failure`` for a negative count.
 
+## `MovieManifestSlot`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+Conforms to: `Equatable`, `Sendable`.
+
+```swift
+struct MovieManifestSlot
+```
+
+Where a Content Credentials box goes in a recording, and what has to move for it.
+
+Why this exists: the C2PA library's own writer (`Builder.sign`) first writes the whole movie to
+a temporary file of its own, in the temporary directory and not in the app's protected folder,
+and then writes it again to the destination (c2pa-rs 0.92.9, `store_io.rs`, `save_to_stream`).
+A recording would take three times its size, and one of the three would lack the protection
+AGENTS.md asks for ("Photos never linger"). So the signer makes the copy itself and uses the
+library's placeholder workflow, as it does for a DNG (``DNGManifestSlot``): one copy, once.
+
+The box goes right after `ftyp`, where the library puts it (`bmff_io.rs`,
+`metadata_insertion_offset`). Everything after it moves by the box's length, and so do the
+places in the file that `stco` and `co64` list for the samples (ISO/IEC 14496-12, 8.7.5). No
+other box of a recording that passed its allowlist holds a place in the file; a movie with a
+box that would (`moof`, `mfra`, `sidx`, `meta` at the top, `saio`) is refused, not guessed at.
+
+Privacy rule: this adds the box and changes nothing else. It is byte-level code, so it is
+fuzz-tested (`MovieManifestSlotTests`), and `RecordingSaver` reads the signed file back and
+compares it with the recording.
+
+## `MovieManifestSlot/Failure`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+Conforms to: `Equatable`, `Error`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum Failure
+```
+
+Why a movie can't take the box.
+
+## `MovieManifestSlot/Failure/tooLarge`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+case tooLarge
+```
+
+A sample's place wouldn't fit its 32 bits after the move.
+
+## `MovieManifestSlot/Failure/unreadable`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+case unreadable
+```
+
+The boxes can't be read.
+
+## `MovieManifestSlot/Failure/unsupportedBox(_:)`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+case unsupportedBox(String)
+```
+
+A box that isn't known to be free of places in the file, by type.
+
+## `MovieManifestSlot/containers`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let containers: Set<String>
+```
+
+The boxes on the way to a sample table.
+
+## `MovieManifestSlot/init(length:in:)`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+init(length: Int, in source: some MovieByteSource) throws(Failure)
+```
+
+Works out the slot.
+
+- Parameters:
+  - length: The box's length in bytes: how far everything after `ftyp` moves.
+  - source: The recording.
+- Throws: ``Failure`` if the movie can't take the box safely.
+
+## `MovieManifestSlot/insertion`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+let insertion: Int
+```
+
+Where the box goes: the end of `ftyp`.
+
+## `MovieManifestSlot/maximumDepth`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let maximumDepth: Int
+```
+
+The deepest the boxes on the way to a sample table may nest: `trak/mdia/minf/stbl` is 4, and
+the limit keeps a file of boxes inside boxes from using up the stack.
+
+## `MovieManifestSlot/maximumFileTypeBox`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let maximumFileTypeBox: Int
+```
+
+The longest `ftyp` taken, in bytes. A real one is a few dozen bytes; the limit keeps the
+insertion point inside the first part the signed copy is written in.
+
+## `MovieManifestSlot/maximumMovieBox`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let maximumMovieBox: Int
+```
+
+The largest `moov` read into memory. One hour at 240 frames a second is about 0.9 million
+samples, at up to 20 bytes each in the sample tables.
+
+## `MovieManifestSlot/moved(_:_:)`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+func moved(_ range: Range<Int>, _ bytes: [UInt8]) -> [UInt8]
+```
+
+The part of the signed copy that a part of the recording becomes.
+
+- Parameters:
+  - range: Where the bytes are in the recording.
+  - bytes: The bytes.
+- Returns: The same bytes, with those of `moov` replaced.
+
+## `MovieManifestSlot/movedMovieBox`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+let movedMovieBox: [UInt8]
+```
+
+`moov` for the signed copy, the same length, with every sample's new place.
+
+## `MovieManifestSlot/movieBox`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+let movieBox: Range<Int>
+```
+
+Where `moov` is in the recording.
+
+## `MovieManifestSlot/part(_:of:)`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+func part(_ range: Range<Int>, of source: some MovieByteSource) throws(Failure) -> [UInt8]
+```
+
+Reads a part of the recording as it is in the signed copy.
+
+- Parameters:
+  - range: The part.
+  - source: The recording.
+- Returns: The part's bytes, with those of `moov` replaced.
+- Throws: ``Failure/unreadable`` when the recording no longer gives them.
+
+## `MovieManifestSlot/topLevelTypes`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let topLevelTypes: Set<String>
+```
+
+The boxes a recording may have at the top (QuickTime File Format, "Movie Atoms"; `wide`
+keeps room for a 64-bit size). None but `moov` holds a place in the file.
+
+## `MovieManifestSlot/unsupportedTypes`
+
+internal, declared in `Sources/NopeSigning/MovieManifestSlot.swift`
+
+```swift
+static let unsupportedTypes: Set<String>
+```
+
+Boxes inside `moov` that hold places in the file, or say that some are elsewhere.
+
 ## `OfflineC2PAContext`
 
 internal, declared in `Sources/NopeSigning/OfflineC2PAContext.swift`
@@ -1501,7 +2141,7 @@ Builds the C2PA library context the app signs with: fully offline, no thumbnail,
 
 Privacy and network rule: the app makes no network calls and links no networking code
 (AGENTS.md, "No network, no analytics"). The C2PA library the app links is built without any
-network feature (`c2pa-lib/README.md`), so it has no HTTP client to call. The settings also
+network feature (c2pa-swift-offline, `docs/NETWORK-FREE.md` there), so it has no HTTP client to call. The settings also
 turn off every fetch and allow no network host (`core.allowed_network_hosts` set to an empty
 list blocks all traffic), so the library never asks for one.
 
@@ -1599,6 +2239,43 @@ The C2PA library's signer callback takes a DER-encoded ECDSA signature
 - Parameter data: The bytes to sign: the C2PA claim's signing input.
 - Returns: The signature in DER form.
 - Throws: The key's error if signing fails, for example when the Secure Enclave is busy.
+
+## `PercentProgress`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
+
+```swift
+final class PercentProgress
+```
+
+Counts bytes and reports whole percents, so an interface isn't updated for every part of a
+recording of many gigabytes.
+
+## `PercentProgress/advance(by:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
+
+```swift
+func advance(by count: Int)
+```
+
+Counts more bytes. Bytes past the total, such as headers read twice, never report more than 1.
+
+- Parameter count: How many.
+
+## `PercentProgress/init(total:report:)`
+
+internal, declared in `Sources/NopeSigning/ContentCredentialsSigner+Recording.swift`
+
+```swift
+init(total: Int, report: @escaping (Double) -> Void)
+```
+
+Creates a counter at 0, which isn't reported.
+
+- Parameters:
+  - total: The bytes there are in all.
+  - report: Called with the part done, once for each percent reached.
 
 ## `PhotoSigningError`
 
@@ -1799,8 +2476,40 @@ enum SignableFile
 
 The kinds of file the app signs, each with the honest description its manifest carries.
 
-Derived from a `PhotoFile`: its format, whether the phone's camera processed it, and whether
-the lens could have saved Bayer RAW instead (decision 211, question 9).
+Derived from a `PhotoFile`: its format, whether the phone's camera processed it, whether
+the lens could have saved Bayer RAW instead (decision 211, question 9), and whether it comes
+from a format the app added (`AddedPhotoFormat`). A file of an added format is never one of
+the single-frame RAW kinds: the package has no code for such a format and can't say that of it.
+
+## `SignableFile/addedFormatHEIF`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case addedFormatHEIF
+```
+
+The captured HEIF of a format the app added.
+
+## `SignableFile/addedFormatJPEG`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case addedFormatJPEG
+```
+
+The captured JPEG of a format the app added.
+
+## `SignableFile/addedFormatRAW`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case addedFormatRAW
+```
+
+The captured DNG of a format the app added.
 
 ## `SignableFile/chosenProcessedHEIF`
 
@@ -1823,6 +2532,26 @@ case chosenProcessedJPEG
 
 JPEG processed by the phone's camera on a lens that can save Bayer RAW, because the app
 chose processed capture (`CapturePreference.processedAlways`).
+
+## `SignableFile/developedFromAddedHEIF`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case developedFromAddedHEIF
+```
+
+HEIF developed by the package from the DNG of a format the app added.
+
+## `SignableFile/developedFromAddedJPEG`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+case developedFromAddedJPEG
+```
+
+JPEG developed by the package from the DNG of a format the app added.
 
 ## `SignableFile/developedHEIF`
 
@@ -1886,6 +2615,16 @@ The kind of a file on its way to Photos.
 
 - Parameter file: The file.
 
+## `SignableFile/isOfAddedFormat`
+
+internal, declared in `Sources/NopeSigning/SignableFile.swift`
+
+```swift
+var isOfAddedFormat: Bool { get }
+```
+
+Whether the file is of a format the app added, or a copy developed from one.
+
 ## `SignableFile/isProcessedByChoice`
 
 internal, declared in `Sources/NopeSigning/SignableFile.swift`
@@ -1905,7 +2644,8 @@ internal, declared in `Sources/NopeSigning/SignableFile.swift`
 var isProcessedByDevice: Bool { get }
 ```
 
-Whether the phone's camera processed the file.
+Whether the phone's camera made the file as it is: a processed photo, or the captured file
+of a format the app added.
 
 ## `SignableFile/mediaType`
 

@@ -149,6 +149,30 @@ extension XCUIElement {
     }
 }
 
+extension XCUIApplication {
+    /// The button that goes back from a pushed page, the system's or Night Mode's own.
+    ///
+    /// It is looked for on the whole screen, not in the navigation bar: on the closed iPhone Duo
+    /// iOS draws a page's bar buttons in a strip at the screen's right edge, outside the bar
+    /// (docs/TESTING.md).
+    @MainActor
+    var backButton: XCUIElement { buttons["BackButton"].firstMatch }
+
+    /// What presses and swipes at a place on the screen start from: the app, or on an iPhone Duo its
+    /// window. The app's frame stays upright while the open one is held like a book (669 x 951 points
+    /// for a window of 951 x 669), so a press measured from the app landed elsewhere and a swipe
+    /// scrolled nothing (iOS 27.2 Simulator).
+    @MainActor
+    var asHeld: XCUIElement { XCUIScreen.screens.count > 1 ? windows.firstMatch : self }
+
+    /// Whether this is an open iPhone Duo held like a book, whose rows are as wide as an iPad's.
+    @MainActor
+    var isOnTheOpenDuoLikeABook: Bool {
+        let size = windows.firstMatch.frame.size
+        return XCUIScreen.screens.count > 1 && size.width > size.height
+    }
+}
+
 /// Helpers shared by the UI test classes for the slower CI runner (docs/TESTING.md, "UI test
 /// shards").
 extension XCUIApplication {

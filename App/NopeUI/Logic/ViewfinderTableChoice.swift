@@ -22,4 +22,15 @@ public enum ViewfinderTableChoice {
         if drawsInRed { return redTable }
         return style?.table
     }
+
+    /// Whether the viewfinder draws Log video through a table for it (issue #393): one applies,
+    /// and Red Viewfinder's table, which wins, isn't on (PS18).
+    ///
+    /// - Parameters:
+    ///   - drawsInRed: Whether the camera screen asks for the red picture.
+    ///   - preview: The preview (``LogPreview``), or `nil`.
+    /// - Returns: Whether the table is drawn, on the signal as recorded.
+    public static func showsPreview(drawsInRed: Bool, preview: LogPreview?) -> Bool {
+        !drawsInRed && preview != nil
+    }
 }

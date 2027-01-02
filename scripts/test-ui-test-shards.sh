@@ -36,8 +36,9 @@ extension FirstUITests {
     func testTwo() throws {}
 }
 
-final class SecondUITests: XCTestCase {
-    func testThree() {}
+@MainActor final class SecondUITests: XCTestCase {
+    @MainActor @available(iOS 26, *) override func testThree() {}
+    private func testNothing() {}
 }'
 
 case_tree() { # case_tree "want" "name" "shard list" [mode args…]
@@ -181,9 +182,38 @@ case_class() { # case_class "want" "name" "xcodebuild status" "host crashed" "lo
   if [[ $got == "$want" ]]; then echo "ok   $name"; else echo "FAIL $name (expected $want, got $got)"; failures=$((failures + 1)); fi
   rm -f "$log"
 }
+# A failed test is announced when it fails. On GitHub Actions each "Test Case … failed" line is
+# followed by an error annotation; every line of the log is copied unchanged, in order.
+announce_log="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started.
+error: -[NopeAppUITests.NopeAppUITests testOne] : XCTAssertTrue failed
+Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.5 seconds).
+Test Case '-[NopeAppUITests.OverlayUITests testTwo]' passed (2.0 seconds).
+A line that says Test Case '-[A.B testC]' failed (1.0 seconds). in its middle
+Test Case '-[NopeAppUITests.OverlayUITests testThree]' failed (12.25 seconds)."
+announce() { if [[ $1 == "$2" ]]; then echo "ok   $3"; else echo "FAIL $3"; printf 'got:\n%s\nwant:\n%s\n' "$1" "$2"; failures=$((failures + 1)); fi; }
+announce "$(GITHUB_ACTIONS=true "$lib" --announce-failures "ui-tests 3/8" <<<"$announce_log")" \
+"Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started.
+error: -[NopeAppUITests.NopeAppUITests testOne] : XCTAssertTrue failed
+Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.5 seconds).
+::error title=UI test failed in ui-tests 3/8::NopeAppUITests/testOne failed after 3.5 seconds. The job goes on; its other results come when it ends.
+Test Case '-[NopeAppUITests.OverlayUITests testTwo]' passed (2.0 seconds).
+A line that says Test Case '-[A.B testC]' failed (1.0 seconds). in its middle
+Test Case '-[NopeAppUITests.OverlayUITests testThree]' failed (12.25 seconds).
+::error title=UI test failed in ui-tests 3/8::OverlayUITests/testThree failed after 12.25 seconds. The job goes on; its other results come when it ends." \
+  "on GitHub Actions each failed test is announced after its line, and no other line is"
+announce "$(GITHUB_ACTIONS= "$lib" --announce-failures "ui-tests 3/8" <<<"$announce_log")" "$announce_log" \
+  "off GitHub Actions the log is copied unchanged"
+announce "$(GITHUB_ACTIONS=false "$lib" --announce-failures "ui-tests 3/8" <<<"$announce_log")" "$announce_log" \
+  "a GITHUB_ACTIONS that isn't true announces nothing"
+announce "$(GITHUB_ACTIONS=true "$lib" --announce-failures "x" </dev/null)" "" "an empty log announces nothing"
+status=0; "$lib" --announce-failures >/dev/null 2>&1 || status=$?
+announce "$status" 2 "--announce-failures without a job label is a usage error"
+
 started="Test Case '-[NopeAppUITests.NopeAppUITests testOne]' started."
 case_class passed "every test passed" 0 0 "$started
 Test Case '-[NopeAppUITests.NopeAppUITests testOne]' passed (3.0 seconds)."
+case_class infrastructure "a run that started no test, whatever its status" 0 0 "Testing started
+** TEST EXECUTE SUCCEEDED **"
 case_class test "a test failed" 65 0 "$started
 error: -[NopeAppUITests.NopeAppUITests testOne] : XCTAssertTrue failed
 Test Case '-[NopeAppUITests.NopeAppUITests testOne]' failed (3.0 seconds)."
@@ -338,7 +368,7 @@ workflow="$here/../.github/workflows/build.yml"
 check "build.yml asks for no retry itself" "$(grep -c -- '-retry-tests-on-failure\|-test-iterations' "$workflow" || true)" 0
 # Each UI test job keeps its result bundle on a failure or a flaky test: its test step has the id
 # `tests`, and the bundle upload reads that step's `flaky` output.
-ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-hot ui-tests-targeted ui-tests-watch-run ui-tests-watch-again"
+ui_jobs="ui-tests-shard ui-tests-ipad-shard ui-tests-hot ui-tests-planned ui-tests-watch-run ui-tests-watch-again"
 for job in $ui_jobs; do
   body=$(awk -v j="  $job:" '$0 == j { on = 1; next } /^  [A-Za-z0-9_-]+:$/ { on = 0 } on' "$workflow")
   check "$job: the test step has the id tests" "$(grep -A1 -E '^      - name: Run the .*UI test' <<<"$body" | grep -c '^        id: tests$')" 1
@@ -508,6 +538,7 @@ $three"
 case_job "the failed test's first failure is in the summary" 1 1 "C/testTwo.: XCTAssertTrue failed - the menu" ok 65 "$one
 $flaky_two
 $three"
+case_job "a job in which no test starts fails, after a second run" 1 2 "ui-tests 1/3: Infrastructure failure" ok 0 "Testing started" 0 "Testing started"
 case_job "a failure status fails the job though every test passed" 1 1 "ui-tests 1/3: Test failure" ok 65 "$one
 $two
 $three"

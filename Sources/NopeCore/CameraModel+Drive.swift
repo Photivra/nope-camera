@@ -8,7 +8,12 @@ extension CameraModel {
     /// being saved: a new burst waits for them (docs/design/BURST.md, decision 9). In the
     /// Interval drive mode, not while the interval is as long as the series' time or longer
     /// (``IntervalBlocker/intervalNotShorterThanTime``): the shutter would start nothing.
+    ///
+    /// In Video the shutter records: enabled while a recording can start (``canStartRecording``) or
+    /// can be stopped, and not while one is being finished or saved, or waits for the camera to have a
+    /// change (``VideoModel/waitsToStart``).
     public var canPressShutter: Bool {
+        if video.isOn { return (canStartRecording && !video.waitsToStart) || (video.state.isActive && video.state != .stopping) }
         if drive.burstProgress?.isSaving == true { return false }
         if drive.isBusy || astro.isRunning || manual.intervalProgress != nil || bracketing.isRunning { return true }
         let startsNoSeries = drive.mode == .interval && intervalBlocker == .intervalNotShorterThanTime
@@ -19,13 +24,13 @@ extension CameraModel {
     /// 3.1: "No flash in Burst, for one photo or many"), not with a bracket on
     /// (`AVCapturePhotoBracketSettings` takes no flash; ``CaptureRequest/flashMode``), and not
     /// with the astro helper on, whose frames are taken without it as a burst's are
-    /// (`takeFrames`).
+    /// (`takeFrames`). Never in Video, where the shutter records.
     ///
     /// An interface shows the flash control and its state only while this is `true` (issue #92,
     /// docs/design/SETTING-SCOPE.md, 6). The person's choice (``LightModel/flashMode``) is kept
     /// and is used again in the other modes.
     public var shutterUsesFlash: Bool {
-        drive.mode != .burst && manual.bracket == nil && !bracketing.isFocusOn && !astro.isOn
+        !video.isOn && drive.mode != .burst && manual.bracket == nil && !bracketing.isFocusOn && !astro.isOn
     }
 
     /// The flash mode the shutter's next photo uses: ``LightModel/flashModeForCapture`` while
@@ -36,12 +41,13 @@ extension CameraModel {
     }
 
     /// Whether holding the shutter takes a burst (docs/design/BURST.md, 3.1): in Burst mode
-    /// with the astro helper off, while no interval series or focus bracket runs. An interface
+    /// with the astro helper off, while no interval series or focus bracket runs, and never in
+    /// Video, where the shutter records. An interface
     /// reports the shutter's phases (``DriveIntent/shutter(_:)``) only while this is `true`, and
     /// sends ``CameraIntent/capture`` otherwise. While a series runs the shutter stops it, in
     /// every drive mode; that includes a focus bracket that Take Bracket started in Burst mode.
     public var isBurstShutter: Bool {
-        drive.mode == .burst && !astro.isOn && manual.intervalProgress == nil && !bracketing.isRunning
+        !video.isOn && drive.mode == .burst && !astro.isOn && manual.intervalProgress == nil && !bracketing.isRunning
     }
 
     /// The burst speeds offered on the selected lens: Fast, and Slow unless Fast measured under
@@ -66,10 +72,22 @@ extension CameraModel {
     }
 
     /// The storage warning for the next photo with the selected lens and formats, or `nil`
-    /// (issue #44). The photo's size is estimated with ``PhotoSizeEstimate``.
+    /// (issue #44). The photo's size is estimated with ``PhotoSizeEstimate``. It is about the drive
+    /// ``storageWarningDrive`` when there is one, and about the device otherwise.
     public var storageWarning: StorageWarning? {
         guard let lens = selectedLens else { return nil }
-        return deviceStatus.storageWarning(bytesPerPhoto: PhotoSizeEstimate.bytes(for: lens, settings: saveSettings))
+        let bytes = PhotoSizeEstimate.bytes(for: lens, settings: saveSettings)
+        guard let drive = storageWarningDrive else { return deviceStatus.storageWarning(bytesPerPhoto: bytes) }
+        return deviceStatus.storageWarning(bytesPerPhoto: bytes, freeBytes: drive.freeBytes)
+    }
+
+    /// The drive ``storageWarning`` is about, or `nil` for the device: the one photos are saved to,
+    /// while nothing keeps them from it (``photoDriveProblem``). There ``StorageWarning/full`` means
+    /// that the next photo may not fit and then goes to Photos: the estimate is an upper one.
+    ///
+    /// Stability: stable since 1.3.
+    public var storageWarningDrive: ExternalDrive? {
+        photoDriveProblem == nil ? photoDrive : nil
     }
 
     /// What the shutter does: stops a running countdown, burst, focus bracket or interval
@@ -78,6 +96,10 @@ extension CameraModel {
     /// run instead (``AstroModel``). While any series runs, the shutter stops it, in every drive
     /// mode and with either type of bracket on.
     func pressShutter() async {
+        if video.isOn {
+            await pressRecord()
+            return
+        }
         // A running focus bracket first, also one a Siri or Shortcuts request started: the
         // shutter stops it after the current frame, also while it is paused or counts down to
         // continue, whatever else is on (third review of 1.0.0, S3).

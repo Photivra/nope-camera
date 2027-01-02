@@ -29,9 +29,7 @@ struct FactorySettingsValuesTests {
 
     /// The keys a snapshot holds.
     static func keys(of snapshot: NopeSettingsSnapshot) throws -> Set<String> {
-        let values = try #require(
-            PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any])
-        return Set(values.keys)
+        Set(try #require(snapshot.storedValues()).keys)
     }
 
     /// A configuration with these factory values.
@@ -54,6 +52,8 @@ struct FactorySettingsValuesTests {
         values.lastPhotoOpens = .viewer
         values.overlays.showsGrid = true
         values.overlays.zebraLevel = ZebraLevel.allCases.first { $0 != .clipping } ?? .clipping
+        values.overlayOpacity = OverlayOpacity(percent: 40)
+        values.cleanViewTools = CleanViewTools(photo: .guides, video: .scopes)
         values.fastShutter = .freezeMotion
         values.flashMode = .auto
         values.torchLevel = 0.75
@@ -64,13 +64,19 @@ struct FactorySettingsValuesTests {
         values.keepsNightModeAfterAstro = true
         values.showsLiveActivity = true
         values.followsFaces = true
+        values.smoothsPhotoFocus = true
+        values.stabilizesLens = true
+        values.captureControlItems = [.iso, .lens]
+        values.offersControlsLock = true
         values.pinch = .off
         values.hiddenDriveModes = [.burst]
+        values.hiddenManualControls = [.focus, .aperture]
         values.timerDelay = .tenSeconds
         values.burstSpeed = .slow
         values.startsOnTimer = true
         values.interval = IntervalSettings(interval: 30, count: 50, startDelay: .tenSeconds)
         values.showsSteadyHint = false
+        values.showsCloseUpHint = false
         values.appearance = "hotPink"
         values.customColors = ThemeCustomColors(background: NopeRGB(hex: 0x123456), foreground: NopeRGB(hex: 0xABCDEF))
         values.shutterSound = false
@@ -78,14 +84,20 @@ struct FactorySettingsValuesTests {
         values.neutralFileNames = true
         values.showsProcessedMarker = false
         values.showsNoRAWOnLensButtons = false
+        values.showsFocalLengths = true
         values.photoSizes = ["wide": PhotoDimensions(width: 8064, height: 6048)]
         values.assistantAccess = true
         values.assistantAsk = .never
         values.correctsDistortion = true
         values.meterMatch = MeterMatch(thirds: -4)
-        // `save` holds its own copy of these three; the factory writes the outer values
+        values.video.format = .appleLogProRes422
+        values.video.frameRate = 24
+        values.cameraMode = .video
+        values.cameraModeOffer = .videoOnly
+        // `save` holds its own copy of these four; the factory writes the outer values
         // (`NopeSettingsSnapshot(factory:)`), and the settings read them back into both places.
         values.save.showsSteadyHint = values.showsSteadyHint
+        values.save.showsCloseUpHint = values.showsCloseUpHint
         values.save.whenSharing = values.whenSharing
         values.save.neutralFileNames = values.neutralFileNames
         return values
@@ -127,6 +139,27 @@ struct FactorySettingsValuesTests {
         #expect(written.appearance == "standard")
     }
 
+    /// An app written for 1.2 calls the initializer without the video values: it still compiles,
+    /// keeps every value it passes and gets the package's built-in values for the twelve it doesn't.
+    @Test func theInitializerOf12GivesTheBuiltInVideoValues() {
+        let maker: any InitializerOf12.Type = DeprecatedInitializer.self
+        var expected = Self.changed
+        expected.overlayOpacity = .solid
+        expected.cleanViewTools = .none
+        expected.hiddenManualControls = []
+        expected.smoothsPhotoFocus = false
+        expected.stabilizesLens = false
+        expected.captureControlItems = []
+        expected.offersControlsLock = false
+        expected.showsCloseUpHint = true
+        expected.showsFocalLengths = false
+        expected.video = .neutral
+        expected.cameraMode = .photo
+        expected.cameraModeOffer = .photoAndVideo
+        #expect(expected != Self.changed)
+        #expect(maker.values(from: Self.changed) == expected)
+    }
+
     /// A nil appearance is not stored; a torch level is clamped; Single can't be hidden.
     @Test func theValuesAreStoredAsTheSettingsStoreThem() throws {
         var values = TestConfiguration.values110
@@ -148,5 +181,33 @@ struct FactorySettingsValuesTests {
         let settings = NopeSettings(store: store, configuration: Self.configuration(Self.changed))
         #expect(store.keys(withPrefix: "").isEmpty)
         #expect(try Self.keys(of: settings.makeSnapshot()).isEmpty)
+    }
+}
+
+/// The way the tests call the deprecated initializer of 1.2: through a requirement that isn't
+/// deprecated, so that the call gives no warning, which the package's build treats as an error.
+private protocol InitializerOf12 {
+    static func values(from values: FactorySettings) -> FactorySettings
+}
+
+private enum DeprecatedInitializer: InitializerOf12 {
+    @available(*, deprecated)
+    static func values(from values: FactorySettings) -> FactorySettings {
+        FactorySettings(
+            save: values.save, showsManualControls: values.showsManualControls,
+            startsInCleanView: values.startsInCleanView, lastPhotoOpens: values.lastPhotoOpens,
+            overlays: values.overlays, fastShutter: values.fastShutter, flashMode: values.flashMode,
+            torchLevel: values.torchLevel, isNightModeOn: values.isNightModeOn,
+            tintsViewfinderInNightMode: values.tintsViewfinderInNightMode, keepsScreenOn: values.keepsScreenOn,
+            dimAfter: values.dimAfter, keepsNightModeAfterAstro: values.keepsNightModeAfterAstro,
+            showsLiveActivity: values.showsLiveActivity, followsFaces: values.followsFaces, pinch: values.pinch,
+            hiddenDriveModes: values.hiddenDriveModes, timerDelay: values.timerDelay, burstSpeed: values.burstSpeed,
+            startsOnTimer: values.startsOnTimer, interval: values.interval, showsSteadyHint: values.showsSteadyHint,
+            appearance: values.appearance, customColors: values.customColors, shutterSound: values.shutterSound,
+            whenSharing: values.whenSharing, neutralFileNames: values.neutralFileNames,
+            showsProcessedMarker: values.showsProcessedMarker,
+            showsNoRAWOnLensButtons: values.showsNoRAWOnLensButtons, photoSizes: values.photoSizes,
+            assistantAccess: values.assistantAccess, assistantAsk: values.assistantAsk,
+            correctsDistortion: values.correctsDistortion, meterMatch: values.meterMatch)
     }
 }

@@ -29,12 +29,14 @@ extension NopeAppUITests {
     }
 
     /// An entry by its identifier.
+    @MainActor
     func honestyEntry(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
     /// Whether part of the element is on screen. At the largest text size an entry can be taller
     /// than the screen, so its center, which `isHittable` checks, may never be on it.
+    @MainActor
     func isOnScreen(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
         element.exists && app.windows.firstMatch.frame.intersects(element.frame)
     }
@@ -62,7 +64,7 @@ extension NopeAppUITests {
     /// The Honesty page's first headings, measured by `testHonestyHeadingsGrowWithTheTextSize`.
     static let measuredHonestyHeadings = [
         "No Network", measuredHonestyHeading, "Your Photo Library Is Never Read", "Check It Yourself", "The RAW Is Never Changed",
-        "Picture Styles Only When You Choose",
+        "LUTs Only When You Choose",
     ]
 
     /// The heading whose Dynamic Type finding ``isMeasuredHonestyHeadingFinding(_:in:)`` sets aside.
@@ -129,8 +131,10 @@ extension NopeAppUITests {
         XCTAssertTrue(leaves.label.hasPrefix(isPad ? "What the App Leaves on This iPad" : "What the App Leaves on This iPhone"), leaves.label)
         XCTAssertTrue(honestyEntry(app, "honesty.lockScreenCopy").label.contains("Settings tells you when it knows one has not arrived"))
         XCTAssertTrue(honestyEntry(app, "honesty.lightMeter").label.contains("Readings are approximate."))
-        let signing = element(app, containing: "A cryptographically signed photo lets anyone check")
+        let signing = element(app, containing: "A cryptographically signed file lets anyone check")
         XCTAssertTrue(signing.exists, "Signing Is Your Choice says cryptographically (string 132)")
+
+        XCTAssertTrue(element(app, containing: "The Comparison Photo Is Never Saved").exists)
 
         // The App Store's totals, in the Share with App Developers entry (string 176).
         let developers = element(app, containing: "If you opt in, Apple may share aggregated")

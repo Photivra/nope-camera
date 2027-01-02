@@ -144,12 +144,13 @@ struct QuickControlItem: Identifiable {
 /// tile the device can't do or that doesn't apply, such as Far Focus in full auto).
 ///
 /// The order is Flash, Light, Exposure, Close-Up, Far Focus, Fast Shutter, Magnify, Focus
-/// Peaking, Grid, Level, Readout, Night Mode, Light Meter, Compare, Presets, Appearance
+/// Peaking, Grid, Level, Readout, Night Mode, Lock Controls while its setting is on, Light Meter, Compare, Presets, Appearance
 /// (docs/design/BUILD-SPEC.md, 3.6; Appearance is always last: docs/design/release-1.1.md,
 /// 13.5; Light Meter, added by the final 1.1.0 build, comes before Compare with the tiles that
 /// open their own screens: docs/design/release-1.1-final.md, section 22, decision 134): fifteen
 /// tiles in full auto on a device with every feature and fourteen with Manual Controls on, still
-/// at most five rows of three. Drive and Astro are on the drive strip, and Hide Controls is a
+/// at most five rows of three. Lock Controls, off by default, adds one. Video adds Sound after Light (decision V5). Drive and Astro are on
+/// the drive strip, and Hide Controls is a
 /// button in the panel's foot.
 @MainActor
 enum QuickControls {
@@ -157,6 +158,8 @@ enum QuickControls {
     static let builders: [@MainActor (CameraControlContext) -> QuickControlItem?] = [
         flash,
         light,
+        sound,
+        videoTimer,
         exposure,
         closeUp,
         farFocus,
@@ -167,6 +170,7 @@ enum QuickControls {
         level,
         liveReadout,
         night,
+        lockControls,
         lightMeter,
         compare,
         presetsWithValue,
@@ -213,12 +217,12 @@ enum QuickControls {
     }
 
     /// Fast Shutter: how fast a shutter full auto prefers (issue #56), the same choice as in
-    /// Settings. Shown while manual controls are off, where it applies. Its value is short:
+    /// Settings. Shown in Photo while manual controls are off, where it applies. Its value is short:
     /// Standard, 1/500 or 1/1000.
     ///
     /// - Parameter context: The model and settings.
     static func fastShutter(_ context: CameraControlContext) -> QuickControlItem? {
-        guard !context.model.manual.isEnabled else { return nil }
+        guard !context.model.manual.isEnabled, !context.model.video.isOn else { return nil }
         let settings = context.settings
         return QuickControlItem(
             id: "fastShutter", title: FastShutterText.title, systemImage: "hare",
@@ -291,6 +295,60 @@ enum QuickControls {
             // tried again by turning it on.
             kind: .toggle(isOn: light.torch != .off) { context.send(.light(.setTorch($0))) },
             value: QuickControlsText.lightValue(light.torch, requestedLevel: context.settings.torchLevel))
+    }
+
+    /// Sound: whether videos are recorded with sound, the same switch as in Settings › Video
+    /// (decision V5). Shown in Video, except in a time-lapse, which has none, and while recording,
+    /// when it can't change. With microphone access off a tap opens the Settings app, and nothing
+    /// is shown where that isn't possible.
+    ///
+    /// - Parameter context: The model and settings.
+    static func sound(_ context: CameraControlContext) -> QuickControlItem? {
+        let video = context.model.video
+        guard video.isOn, !video.state.isActive, !context.settings.video.isTimeLapse else { return nil }
+        let isOn = context.settings.video.recordsSound
+        let settings = context.settings
+        guard video.microphoneAccess != .denied else {
+            guard let open = context.openAppSettings else { return nil }
+            var item = QuickControlItem(
+                id: "sound", title: Text(SettingsText.videoSound), systemImage: "microphone.slash", kind: .button { open() },
+                value: QuickControlsText.off, isOn: false)
+            item.spokenValue = SoundText.explanation(of: .microphoneDenied)
+            return item
+        }
+        return QuickControlItem(
+            id: "sound", title: Text(SettingsText.videoSound), systemImage: isOn ? "microphone" : "microphone.slash",
+            kind: .toggle(isOn: isOn) { value in settings.changeVideo { $0.recordsSound = value } })
+    }
+
+    /// Timer: the record button's self-timer, Off, 3 or 10 seconds. Shown in Video while nothing is
+    /// recorded; Photo has its timer in the drive strip.
+    ///
+    /// - Parameter context: The model and settings.
+    static func videoTimer(_ context: CameraControlContext) -> QuickControlItem? {
+        let video = context.model.video
+        guard video.isOn, !video.state.isActive else { return nil }
+        let off = QuickControlItem.Option(
+            id: "off", title: Text("Off", bundle: .module, comment: "Live readout value: a feature is off."),
+            isSelected: video.startDelay == nil
+        ) {
+            context.send(.video(.setStartDelay(nil)))
+        }
+        let delays = SelfTimerDelay.allCases.map { delay in
+            QuickControlItem.Option(
+                id: "\(delay.seconds)", title: Text(verbatim: DriveText.spokenSeconds(delay.seconds)),
+                isSelected: video.startDelay == delay
+            ) {
+                context.send(.video(.setStartDelay(delay)))
+            }
+        }
+        var item = QuickControlItem(
+            id: "videoTimer",
+            title: DriveText.timerName,
+            systemImage: "timer", kind: .menu([off] + delays),
+            value: video.startDelay.map { Text(verbatim: DriveText.shortSeconds($0.seconds)) } ?? QuickControlsText.off)
+        item.spokenValue = video.startDelay.map { Text(verbatim: DriveText.spokenSeconds($0.seconds)) }
+        return item
     }
 
     /// Flash: Off, Auto or On (issue #38). Shown only on a lens with a flash, with the modes the
@@ -420,15 +478,15 @@ enum QuickControlsText {
         }
     }
 
-    /// A fast shutter choice's short name on its tile: Standard, 1/500 or 1/1000. The fractions
+    /// A fast shutter choice's short name on its tile: Standard, 1/500 s or 1/1000 s. The fractions
     /// are shutter speeds, written the same in every language, as on the manual readouts.
     ///
     /// - Parameter choice: The choice.
     static func shortName(of choice: FastShutter) -> Text {
         switch choice {
         case .handheld: FastShutterText.name(.handheld)
-        case .freezeMotion: Text(verbatim: "1/500")
-        case .freezeFastMotion: Text(verbatim: "1/1000")
+        case .freezeMotion: Text(verbatim: "1/500 s")
+        case .freezeFastMotion: Text(verbatim: "1/1000 s")
         }
     }
 

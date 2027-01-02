@@ -107,8 +107,8 @@ extension View {
 }
 
 extension EnvironmentValues {
-    /// Resumes a camera paused for being idle: the action of the paused message's button in
-    /// ``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
+    /// Resumes a camera paused for being idle, or tries again to start one that couldn't start: the
+    /// action of the message's button in ``SessionStatusView``. Set by ``CameraIdlePause``; `nil` elsewhere, where the message
     /// shows without an action.
     @Entry var resumePausedCamera: CameraAction?
 }

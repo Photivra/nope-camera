@@ -30,6 +30,9 @@ struct ManualSettingsTests {
     }
 
     @Test func exposureModeFollowsISOAndShutter() {
+        #expect(ManualSettings(aperture: 2).exposureMode == .aperturePriority)
+        #expect(ManualSettings(shutter: 0.01, aperture: 2).exposureMode == .shutterPriority)
+        #expect(ManualSettings(iso: 100, aperture: 2).exposureMode == .isoPriority)
         #expect(ManualSettings(shutter: 0.01).exposureMode == .shutterPriority)
         #expect(ManualSettings(iso: 100).exposureMode == .isoPriority)
         #expect(ManualSettings(iso: 100, shutter: 0.01).exposureMode == .manual)
@@ -43,7 +46,7 @@ struct ManualSettingsTests {
     }
 
     @Test func capabilitiesListSupportedModes() {
-        #expect(ManualFixtures.full.exposureModes == [.program, .shutterPriority, .isoPriority, .manual])
+        #expect(ManualFixtures.full.exposureModes == [.program, .aperturePriority, .shutterPriority, .isoPriority, .manual])
         #expect(ManualFixtures.basic.exposureModes == [.program, .manual])
         #expect(ManualCapabilities.none.exposureModes == [.program])
         #expect(ManualFixtures.wide.manualControls == ManualFixtures.full)
@@ -81,6 +84,30 @@ struct ControlScaleTests {
         #expect(ControlScale.scale(for: .aperture, on: Lens(
             id: "a", kind: .wide, bayerRAWFormat: nil,
             aperture: ApertureRange(minimumFNumber: 1, maximumFNumber: 2, recommendedStops: []))) == nil)
+    }
+
+    /// A value held between two marks: the first step goes to the next mark, never past one.
+    @Test func aStepFromBetweenTwoMarksGoesToTheNextMark() throws {
+        let iso = try #require(ControlScale(values: [100, 200, 400, 500, 640]))
+        // Above and below the nearest mark, up and down.
+        #expect(iso.markedValue(from: 417, steppedBy: 1) == 500)
+        #expect(iso.markedValue(from: 417, steppedBy: -1) == 400)
+        #expect(iso.markedValue(from: 460, steppedBy: 1) == 500)
+        #expect(iso.markedValue(from: 460, steppedBy: -1) == 400)
+        // More than one step, and the scale's end.
+        #expect(iso.markedValue(from: 417, steppedBy: -2) == 200)
+        #expect(iso.markedValue(from: 460, steppedBy: 2) == 640)
+        #expect(iso.markedValue(from: 460, steppedBy: 9) == 640)
+        // On a mark, or as good as on one (within a tenth of the way to the next).
+        #expect(iso.markedValue(from: 400, steppedBy: 1) == 500)
+        #expect(iso.markedValue(from: 409, steppedBy: -1) == 200)
+        #expect(iso.markedValue(from: 392, steppedBy: 1) == 500)
+        #expect(iso.markedValue(from: 411, steppedBy: -1) == 400)
+        // Beyond the ends there is no next mark.
+        #expect(iso.markedValue(from: 90, steppedBy: 1) == 200)
+        #expect(iso.markedValue(from: 700, steppedBy: -1) == 500)
+        // No step is the nearest mark, as for a value on the scale.
+        #expect(iso.markedValue(from: 460, steppedBy: 0) == 500)
     }
 
     @Test func nearestUsesStopsForPositiveValuesAndDistanceOtherwise() throws {
@@ -146,7 +173,7 @@ struct ControlScaleTests {
         let aperture = try #require(ControlScale.scale(for: .aperture, on: ManualFixtures.wide))
         #expect(aperture.values == [1.5, 2, 2.8, 4])
         let focus = try #require(ControlScale.scale(for: .focus, on: ManualFixtures.bare))
-        #expect(focus.values.count == 21)
+        #expect(focus.values.count == 101)
         #expect(focus.range == 0...1)
         let temperature = try #require(ControlScale.scale(for: .whiteBalance, on: ManualFixtures.bare))
         #expect(temperature.range == 2500...10_000)

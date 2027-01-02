@@ -10,29 +10,65 @@ import SwiftUI
 /// 128-unit grid (docs/design/icon.html), so the mark drawn here and the launch image cover the
 /// same pixels. Shapes, not text: no font (AGENTS.md, "Name and wordmark").
 ///
-/// The colors are fixed, as the launch image's are: ``NopeColor/mark`` and
+/// With the Standard theme the colors are the launch image's: ``NopeColor/mark`` and
 /// ``NopeColor/markPeriod``, not ``NopeColor/label`` or ``NopeColor/fact``, which is the system
-/// teal and changes with Increase Contrast. In night mode both are white, so `NightModeStyle`'s
+/// teal and changes with Increase Contrast. In another theme they follow the theme and what the
+/// mark is drawn on (``Ground``), so the period is never the teal there; the launch image itself,
+/// which iOS draws before the app runs, can't. In night mode both are white, so `NightModeStyle`'s
 /// multiply turns the whole mark the night red; the teal would multiply to a red too dark to
 /// see. Hidden from VoiceOver: ``StartIndicator`` carries the label.
 struct StartMark: View {
+    /// What the mark is drawn on.
+    enum Ground: CaseIterable, Sendable {
+        /// The theme's own background or panel: the camera's first start.
+        case theme
+
+        /// Black in every theme: the privacy cover.
+        case cover
+    }
+
+    /// What the mark is drawn on.
+    let ground: Ground
+
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
 
-    /// Creates the mark. It reads night mode from the environment.
-    init() {}
+    /// Creates the mark. It reads night mode from the environment and the theme drawn now.
+    ///
+    /// - Parameter ground: What the mark is drawn on.
+    init(on ground: Ground) {
+        self.ground = ground
+    }
 
-    /// The frame and "n" in ``NopeColor/mark`` and the period in ``NopeColor/markPeriod``, or all
-    /// white in night mode.
+    /// The colors of the mark's parts.
+    ///
+    /// - Parameters:
+    ///   - ground: What the mark is drawn on.
+    ///   - isNightMode: Whether night mode is on: all white, under the red multiply.
+    ///   - drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color of the frame and the "n", and the color of the period.
+    static func colors(
+        on ground: Ground, isNightMode: Bool,
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> (letter: Color, period: Color) {
+        if isNightMode { return (NopeColor.nightInk, NopeColor.nightInk) }
+        return switch ground {
+        case .theme: (NopeColor.startMark(drawing: drawn), NopeColor.startMarkPeriod(drawing: drawn))
+        case .cover: (NopeColor.mark, NopeColor.coverMarkPeriod(drawing: drawn))
+        }
+    }
+
+    /// The frame, the "n" and the period in ``colors(on:isNightMode:drawing:)``.
     var body: some View {
+        let colors = Self.colors(on: ground, isNightMode: isNightMode)
         ZStack {
             StartMarkShape(part: .frame)
             StartMarkShape(part: .letter)
         }
-        .foregroundStyle(isNightMode ? NopeColor.nightInk : NopeColor.mark)
+        .foregroundStyle(colors.letter)
         .overlay {
             StartMarkShape(part: .period)
-                .foregroundStyle(isNightMode ? NopeColor.nightInk : NopeColor.markPeriod)
+                .foregroundStyle(colors.period)
         }
         .accessibilityHidden(true)
     }
@@ -279,8 +315,16 @@ struct StartIndicator: View {
         // its side under the center, so the gap is the difference (negative: the words start
         // inside the mark's empty lower margin, under its frame).
         VStack(spacing: Self.wordsTop - NopeSize.startMark / 2) {
-            StartMark()
+            StartMark(on: .theme)
                 .frame(width: NopeSize.startMark, height: NopeSize.startMark)
+                .background {
+                    // Without the plate the mark can lie on the dark picture, where a light
+                    // theme's dark mark can't be seen, so it brings the theme's background with
+                    // it. Standard's mark is light and needs none.
+                    if !drawsWords, !NopeColor.isStandardTheme {
+                        NopeColor.cameraBackground
+                    }
+                }
                 .alignmentGuide(.startMarkCenter) { $0[VerticalAlignment.center] }
             if drawsWords {
                 words(width: width)
@@ -306,7 +350,7 @@ struct StartIndicator: View {
         // One element, the mark and the words with their plate.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access."))
+            Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera."))
         .accessibilityIdentifier("startIndicator")
     }
 }
@@ -321,7 +365,7 @@ extension StartIndicator {
     /// - Returns: The words.
     fileprivate func words(width: CGFloat) -> some View {
         StartWordsWidth(maximumWidth: max(width - 2 * NopeSpace.l, 0)) {
-            Text("Starting the camera…", bundle: .module, comment: "Shown briefly while the app checks camera access.")
+            Text("Starting the camera…", bundle: .module, comment: "Shown while the camera starts, also after a changed setting, and VoiceOver's value for Record while a pressed recording waits for the camera.")
                 .font(.subheadline)
                 .foregroundStyle(isNightMode ? NopeColor.label : NopeColor.labelSecondary)
                 .multilineTextAlignment(.center)

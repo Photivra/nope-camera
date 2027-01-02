@@ -48,7 +48,7 @@ struct PhotoSizeWhileBusyTests {
         switch state.blocker {
         case .takingPhoto: .takingPhoto
         case .runningSeries: .runningSeries
-        case .comparing: nil
+        case .comparing, .recording: nil
         }
     }
 

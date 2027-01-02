@@ -89,9 +89,12 @@ extension NopeAppUITests {
     @MainActor
     func measureOverlay(_ app: XCUIApplication, _ element: XCUIElement, _ name: String) throws -> OverlayMeasure {
         let frame = element.frame
-        let appFrame = app.frame
+        // The open iPhone Duo's window, not its app's upright frame, and the display that is lit.
+        let isFoldable = XCUIScreen.screens.count > 1
+        let appFrame = isFoldable ? app.windows.firstMatch.frame : app.frame
         XCTAssertFalse(frame.isEmpty, "\(name) has no frame")
-        let whole = try XCTUnwrap(app.screenshot().image.cgImage)
+        let whole = try XCTUnwrap(
+            isFoldable ? pictureOfTheDisplay(showing: appFrame.size, isUpsideDown: false) : app.screenshot().image.cgImage)
         let scale = CGFloat(whole.width) / appFrame.width
         let cut = CGRect(
             x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
@@ -161,6 +164,22 @@ extension NopeAppUITests {
         return measure
     }
 
+    /// What the manual controls' overlays and the mode cards must keep: 7:1 for their text, all of it in the text color,
+    /// at which the audit's findings are set aside (``MeasuredContrast/setAsideMinimum``), and 3:1
+    /// for the meter scale's ticks and the cards' chevrons, in the secondary color (WCAG 2.2, 1.4.11).
+    ///
+    /// - Parameter text: The theme's colors with the minimums of text.
+    static func manualControlColors(_ text: [OverlayText]) -> [OverlayText] {
+        text.compactMap { color in
+            switch color.name {
+            case "label": OverlayText(name: color.name, color: color.color, minimum: MeasuredContrast.setAsideMinimum)
+            case "labelSecondary": OverlayText(name: "\(color.name) (symbols)", color: color.color, minimum: 3)
+            case "disabledLabelHighContrast": color
+            default: nil
+            }
+        }
+    }
+
     /// The overlays of the manual controls: the ISO readout tile, the meter scale under the
     /// readouts (ISO set by hand), and the shutter's dial. Leaves the dial open.
     @MainActor
@@ -170,8 +189,9 @@ extension NopeAppUITests {
         let iso = app.buttons["ISO"].firstMatch
         XCTAssertTrue(iso.appears(timeout: 20), file: file, line: line)
         settle()
-        // The readout tile sits straight on the picture: names in the tile names' gray, values in white.
-        let tileText = text.filter { $0.name == "label" || $0.name == "stripIdle" }
+        // The readout tile sits straight on the picture: its letter and value are in the text color.
+        let text = Self.manualControlColors(text)
+        let tileText = text.filter { $0.name == "label" }
         let tile = try checkOverlay(app, iso, "ISO readout, \(context)", text: tileText, file: file, line: line)
         // ISO by hand brings the meter scale.
         iso.tap()
@@ -200,7 +220,7 @@ extension NopeAppUITests {
         let card = app.descendants(matching: .any).matching(identifier: "ModeCard").firstMatch
         XCTAssertTrue(card.appears(timeout: 10), "no Timer card", file: file, line: line)
         settle()
-        return try checkOverlay(app, card, "Timer card, \(context)", text: text, file: file, line: line)
+        return try checkOverlay(app, card, "Timer card, \(context)", text: Self.manualControlColors(text), file: file, line: line)
     }
 
     /// The most common color of a band along the top of Q's panel, inside its 16-point padding
@@ -211,8 +231,11 @@ extension NopeAppUITests {
         XCTAssertTrue(panel.appears(timeout: 10), "Q isn't open")
         settle()
         let frame = panel.frame
-        let appFrame = app.frame
-        let whole = try XCTUnwrap(app.screenshot().image.cgImage)
+        // The open iPhone Duo's window, not its app's upright frame, and the display that is lit.
+        let isFoldable = XCUIScreen.screens.count > 1
+        let appFrame = isFoldable ? app.windows.firstMatch.frame : app.frame
+        let whole = try XCTUnwrap(
+            isFoldable ? pictureOfTheDisplay(showing: appFrame.size, isUpsideDown: false) : app.screenshot().image.cgImage)
         let scale = CGFloat(whole.width) / appFrame.width
         let band = CGRect(x: frame.minX + 24, y: frame.minY + 4, width: frame.width - 48, height: 8)
         let cut = CGRect(
@@ -245,39 +268,6 @@ extension NopeAppUITests {
     /// Whether a color is within two levels of black in each component.
     static func isBlack(_ color: (red: Int, green: Int, blue: Int)) -> Bool {
         max(color.red, color.green, color.blue) <= 2
-    }
-
-    /// The readout's letters for automatic and manual, and the meter scale's numbers.
-    static let smallMeterTexts: Set<String> = ["A", "M", "-3", "-2", "-1", "0", "+1", "+2", "+3"]
-
-    /// The contrast ``smallMeterTexts`` must keep: the minimum this file sets for their colors
-    /// (`stripIdle` and `labelSecondary`), WCAG 2.2's for text (1.4.3).
-    static let smallMeterTextMinimum = 4.5
-
-    /// Whether an issue is a contrast finding on one of ``smallMeterTexts``, or with `withLabels`
-    /// also on the "Meter" label or the open control's "This lens: …" line, that measures at least
-    /// ``smallMeterTextMinimum``.
-    ///
-    /// Over a plain white or black scene, the worst cases, these texts are above 4.5:1 but can be
-    /// below the 7:1 at which any finding is set aside: 6.66:1 in Standard and 4.90:1 to 6.87:1
-    /// in the themes (docs/TESTING.md, "Contrast findings set aside by measurement"). The audit
-    /// reports them in some runs only (build runs 51880106408 and 51967427486). The maintainer
-    /// accepted them at 4.5:1 or more on 2026-12-26, so `audit(_:)` sets them aside while the
-    /// camera is on screen; the two labels only in the test of the themes, because in Standard
-    /// they are above 7:1.
-    @MainActor
-    func isSmallMeterTextFindingAboveItsMinimum(
-        _ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication, withLabels: Bool = false
-    ) -> Bool {
-        guard issue.auditType == .contrast, let element = issue.currentElement, element.elementType == .staticText,
-            app.otherElements["Viewfinder"].exists,
-            Self.smallMeterTexts.contains(element.label)
-                || (withLabels && (element.label == "Meter" || element.label.hasPrefix("This lens: "))),
-            let pixels = themePixels(app, in: element.frame),
-            let measured = MeasuredContrast.ratio(ofRGBA: pixels.bytes)
-        else { return false }
-        NSLog("Contrast finding on the small meter text \"%@\": %.2f:1, minimum %.1f:1", element.label, measured, Self.smallMeterTextMinimum)
-        return measured >= Self.smallMeterTextMinimum
     }
 
     /// Standard over the white scene, the worst case for its black panel: every text color keeps
@@ -314,6 +304,36 @@ extension NopeAppUITests {
         app.buttons["Shutter"].firstMatch.tap()
         try checkModeCard(app, "Standard, black", text: Self.standardOverlayText)
         try audit(app)
+    }
+
+    /// Every text and symbol of the White Balance dial is readable over the white and the black scene, each
+    /// measured from the picture: 4.5:1, and 3:1 for a symbol. Apple's contrast audit gives no answer while
+    /// this dial is open on an iPhone Duo open like a book: it doesn't finish in its 15 seconds there,
+    /// three times out of three (iOS 27.2 Simulator, 2026-12-31).
+    @MainActor
+    func testTheWhiteBalanceDialKeepsItsContrast() throws {
+        for scene in ["white", "black"] {
+            let app = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"] + Self.scene(scene))
+            let button = app.buttons["White Balance"].firstMatch
+            XCTAssertTrue(button.appears(timeout: 20))
+            button.tap()
+            let dial = app.descendants(matching: .any)["controlDial"].firstMatch
+            XCTAssertTrue(dial.appears(timeout: 10))
+            settle()
+            try checkOverlay(app, dial, "White Balance dial, \(scene)", text: Self.manualControlColors(Self.standardOverlayText))
+            var measured = 0
+            for element in dial.staticTexts.allElementsBoundByIndex + dial.buttons.allElementsBoundByIndex
+            where element.exists && !element.frame.isEmpty {
+                let name = "\(element.label), White Balance dial, \(scene)"
+                let contrast = try XCTUnwrap(measureOverlay(app, element, name).textContrast, "no text in \(name)")
+                let isSymbol = ["Decrease", "Increase"].contains(element.label)
+                NSLog("Overlay %@: %.2f:1", name, contrast)
+                XCTAssertGreaterThanOrEqual(contrast, isSymbol ? 3 : 4.5, name)
+                measured += 1
+            }
+            XCTAssertGreaterThanOrEqual(measured, 4, "the dial's texts and buttons were measured")
+            app.terminate()
+        }
     }
 
     /// In Night Mode every background over the picture is solid black (decision 140), over the
@@ -384,7 +404,7 @@ extension NopeAppUITests {
                 "lightMeter",
                 extraArguments: ["-NopeSettings.showsManualControls", "YES", "-NopeSettings.appearance", theme] + Self.scene(scene))
             _ = try checkManualOverlays(app, "\(theme), \(scene)", text: text)
-            try audit(app, alsoIgnoring: { self.isSmallMeterTextFindingAboveItsMinimum($0, in: app, withLabels: true) })
+            try audit(app)
             app.buttons["Shutter"].firstMatch.tap()
             try checkModeCard(app, "\(theme), \(scene)", text: text)
             app.terminate()
@@ -403,9 +423,134 @@ extension NopeAppUITests {
         word.tap()
         let card = app.descendants(matching: .any).matching(identifier: "ModeCard").firstMatch
         XCTAssertTrue(card.appears(timeout: 10), "no Timer card")
-        scrollUntilHittable(app, card)
+        // The card opens above the mode rows, so it can be off the top of the screen: slow held
+        // drags bring its middle to the window's, whichever way that is. Swiping up only moved it
+        // farther away (build run 52138370497).
+        let window = app.windows.firstMatch.frame
+        let middle = app.asHeld.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for _ in 0..<8 where !(window.contains(card.frame) && card.isHittable) {
+            let distance = max(-window.height * 0.35, min(window.height * 0.35, window.midY - card.frame.midY))
+            middle.press(
+                forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(window.contains(card.frame), "the Timer card can't be scrolled into view: \(card.frame)")
         settle()
-        try checkOverlay(app, card, "Timer card, largest, white", text: Self.standardOverlayText)
+        try checkOverlay(app, card, "Timer card, largest, white", text: Self.manualControlColors(Self.standardOverlayText))
         try audit(app)
+    }
+
+    /// Overlay Opacity (issue #446): the page at the default, without a way back to it; at 40% with
+    /// one. A UI test, because the slider's name and
+    /// value for VoiceOver and the page's audit need the running app.
+    @MainActor
+    func testOverlayOpacityPage() throws {
+        // iPad: Settings is a popover, whose contrast the audit misreads (docs/TESTING.md).
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        var app = launchOnSettingsPage("manual", page: "settings.overlayOpacity", title: "Overlay Opacity")
+        var slider = app.sliders["Opacity"]
+        XCTAssertTrue(slider.appears(timeout: 20))
+        XCTAssertEqual(slider.value as? String, "90%")
+        let button = "overlayOpacityDefault"
+        XCTAssertFalse(app.buttons[button].exists)
+        try audit(app, checksContrast: !isPad)
+
+        app = launchOnSettingsPage(
+            "manual", page: "settings.overlayOpacity", title: "Overlay Opacity", extraArguments: ["-NopeSettings.overlayOpacity", "40"])
+        slider = app.sliders["Opacity"]
+        XCTAssertTrue(slider.appears(timeout: 20))
+        XCTAssertEqual(slider.value as? String, "40%")
+        XCTAssertEqual(app.buttons[button].label, "Use the Default (90%)")
+        // Without the Dynamic Type check, here alone: `testOverlayOpacityDefaultButtonGrowsAtEveryTextSize`
+        // measures the button it reported instead (the maintainer's decision of 2026-12-30;
+        // docs/TESTING.md, "The Overlay Opacity page's text size").
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+    }
+
+    /// The page at the largest text size and right to left.
+    @MainActor
+    func testOverlayOpacityPageAtTheLargestTextSize() throws {
+        let app = launchOnSettingsPage(
+            "manual", page: "settings.overlayOpacity", title: "Overlay Opacity",
+            extraArguments: ["-NopeSettings.overlayOpacity", "40"] + Self.largestTextSize + Self.rightToLeft)
+        XCTAssertTrue(app.sliders["Opacity"].appears(timeout: 20))
+        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
+    }
+
+    /// "Use the Default (90%)" grows at every text size and isn't cut: the condition on
+    /// which `testOverlayOpacityPage` leaves out the Dynamic Type check at 40% (the maintainer's decision
+    /// of 2026-12-30; docs/TESTING.md, "The Overlay Opacity page's text size"; issue #446). The button's frame is its
+    /// list row, 20 points wider than the text at each side and about 15 higher above and below it, so
+    /// the row less these must hold every line of the text.
+    @MainActor
+    func testOverlayOpacityDefaultButtonGrowsAtEveryTextSize() throws {
+        let words = "Use the Default (90%)"
+        var previous: CGFloat?
+        var measured: [String] = []
+        try atEveryTextSize { size in
+            launchOnSettingsPage(
+                "manual", page: "settings.overlayOpacity", title: "Overlay Opacity",
+                extraArguments: ["-NopeSettings.overlayOpacity", "40"] + size)
+        } measure: { app, category in
+            let button = app.buttons["overlayOpacityDefault"]
+            let window = app.windows.firstMatch.frame
+            var swipes = 0
+            while !(button.exists && button.isHittable && button.frame.maxY <= window.maxY) && swipes < 8 {
+                app.asHeld.swipeUp(velocity: .slow)
+                swipes += 1
+            }
+            XCTAssertTrue(button.exists && button.isHittable, category)
+            XCTAssertEqual(button.label, words)
+            let frame = button.frame
+            let font = UIFont.preferredFont(
+                forTextStyle: .body,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category)))
+            let needed = (words as NSString).boundingRect(
+                with: CGSize(width: frame.width - 40 + 1, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil
+            ).height
+            TextSizeRun.record(words, at: category, frame.size)
+            measured.append("\(category): \(frame.width) × \(frame.height), the text needs \(needed)")
+            NSLog("Default button %@", measured.last ?? "")
+            XCTAssertGreaterThanOrEqual(frame.height - 30, needed - font.lineHeight / 2, "the text is cut at \(category): \(frame)")
+            XCTAssertTrue(frame.minX >= window.minX && frame.maxX <= window.maxX, "the button runs past the window at \(category): \(frame)")
+            if let previous { XCTAssertGreaterThan(frame.height, previous, "the button isn't taller at \(category)") }
+            previous = frame.height
+            if category == NopeAppUITests.textSizeCategories.last {
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "Use the Default at the largest text size"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+        }
+        let attachment = XCTAttachment(string: measured.joined(separator: "\n"))
+        attachment.name = "Use the Default heights"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// The camera over a white scene at 10%, at the default and at 100%, with the controls that lie
+    /// on the picture, for the pictures the thin edge is judged by; the ISO readout's background
+    /// gets darker with each. The rules are unit-tested (`OverlayOpacityViewsTests`).
+    @MainActor
+    func testOverlayOpacityChangesTheBackgrounds() throws {
+        var lightest = 256
+        for percent in ["10", "90", "100"] {
+            let app = launch(
+                "lightMeter",
+                extraArguments: [
+                    "-NopeSettings.showsManualControls", "YES", "-NopeSettings.overlayOpacity", percent,
+                    "-NopeSettings.overlays.showsGrid", "YES", "-NopeSettings.overlays.showsHistogram", "YES",
+                ] + Self.scene("white"))
+            let iso = app.buttons["ISO"].firstMatch
+            XCTAssertTrue(iso.appears(timeout: 20))
+            settle()
+            let whole = XCTAttachment(screenshot: app.screenshot())
+            whole.name = "Overlay Opacity \(percent)% over white"
+            whole.lifetime = .keepAlways
+            add(whole)
+            let green = try measureOverlay(app, iso, "ISO readout at \(percent)%").background.green
+            XCTAssertLessThan(green, lightest, "\(percent)%")
+            lightest = green
+        }
     }
 }

@@ -50,6 +50,20 @@ final class PreviewRotation {
         previewAngleStore.withLock { $0 }
     }
 
+    /// The coordinator of a rear camera while a front camera is in use. Whichever camera records, its
+    /// angle says how the device is held; a front camera's own depends on how its sensor is built in.
+    private var rearCoordinator: AVCaptureDevice.RotationCoordinator?
+
+    /// The latest angle that makes a rear camera's video upright, in degrees, for the capture queue.
+    private nonisolated let rearAngleStore = OSAllocatedUnfairLock<CGFloat?>(initialState: nil)
+
+    /// The angle, in degrees, that makes a rear camera's video upright, whichever camera is in use, or
+    /// `nil` before one is known or without a rear camera: how the device is held, for the sound's left
+    /// and right (``SoundSessionRules/stereoOrientation(rearAngle:)``). Safe to read from any thread.
+    nonisolated var rearAngle: Double? {
+        rearAngleStore.withLock { $0 }.map(Double.init)
+    }
+
     /// Creates a rotation helper with no camera and no layer.
     nonisolated init() {}
 
@@ -81,7 +95,9 @@ final class PreviewRotation {
     private func rebuild() {
         observations = []
         coordinator = nil
+        rearCoordinator = nil
         captureAngleStore.withLock { $0 = nil }
+        rearAngleStore.withLock { $0 = nil }
         guard let deviceID, let device = AVCaptureDevice(uniqueID: deviceID) else { return }
         let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
         self.coordinator = coordinator
@@ -99,6 +115,18 @@ final class PreviewRotation {
                 captureAngleStore.withLock { $0 = angle }
             },
         ]
+        let rearDevice =
+            device.position == .back ? device : AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+        guard let rearDevice else { return }
+        let rear =
+            device.position == .back ? coordinator : AVCaptureDevice.RotationCoordinator(device: rearDevice, previewLayer: nil)
+        rearCoordinator = rear
+        let rearAngleStore = rearAngleStore
+        observations.append(
+            rear.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.initial, .new]) { rear, _ in
+                let angle = rear.videoRotationAngleForHorizonLevelCapture
+                rearAngleStore.withLock { $0 = angle }
+            })
     }
 
     /// Rotates the preview layer's video, if its connection supports the angle (only 0, 90,

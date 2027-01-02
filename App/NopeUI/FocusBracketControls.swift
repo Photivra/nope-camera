@@ -262,7 +262,7 @@ struct FocusTrack: View {
                 Text("Far", bundle: .module, comment: "Label under the trailing end of the focus bracket's track: the farthest the lens focuses (position 1).")
             }
             .font(NopeFont.pill)
-            .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+            .foregroundStyle(NopeColor.label)
         }
         .animation(reduceMotion ? nil : .default, value: taken)
         .accessibilityHidden(true)
@@ -518,7 +518,7 @@ struct FocusRangeDial: View {
             }
             FocusBracketText.hint(editing.end)
                 .font(NopeFont.pill)
-                .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                .foregroundStyle(NopeColor.label)
                 .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: NopeSpace.xs) { actions }
@@ -607,11 +607,9 @@ struct FocusBracketSections: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Use the Whole Range", bundle: .module, comment: "Button in Bracket Settings: sets the focus bracket's range back to 0 to 1.")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if settings.isWholeRange {
-                        Image(systemName: "checkmark")
-                            .fontWeight(.semibold)
-                            .accessibilityHidden(true)
-                    }
+                    Image(systemName: "checkmark")
+                        .fontWeight(.semibold)
+                        .checkmark(isShown: settings.isWholeRange)
                 }
             }
             .accessibilityAddTraits(settings.isWholeRange ? .isSelected : [])
@@ -647,7 +645,7 @@ struct FocusBracketSections: View {
                 }
             }
         } footer: {
-            Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+            Text("Even steps on this lens’s own focus scale, from 0 (its closest focus) to 1 (far). iPhone doesn’t report focus as a distance, so Photivra Nope Camera shows none.", tableName: "Honesty", bundle: .module, comment: "Footer under Focus Step in Bracket Settings. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English: no distance is shown or known. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
         Section {
             SettingsChoiceRow(

@@ -2,7 +2,7 @@ import XCTest
 import notify
 
 /// UI tests for the Light Meter (issue #184; docs/design/release-1.1.md, section 36): the meter
-/// scale under the readouts with a manual shutter or ISO, the Light Meter page opened from Pro
+/// scale above the controls with a manual shutter or ISO, the Light Meter page opened from Pro
 /// Tools, following the simulated reading, Hold, Use, Calculate, out of range, the camera not
 /// running, the scale as a row of the Manual list at the largest text size, Night Mode, right to
 /// left (the scale is not mirrored), the privacy cover, and audits. Added for 1.1.0's final
@@ -45,7 +45,7 @@ extension NopeAppUITests {
             line: line)
     }
 
-    /// The meter scale under the readouts.
+    /// The meter scale above the controls.
     @MainActor
     private func meterScale(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)["meterScale"]
@@ -109,7 +109,7 @@ extension NopeAppUITests {
 
     // MARK: - The scale
 
-    /// The scale shows only with a manual shutter or ISO, under the readouts, follows the reading
+    /// The scale shows only with a manual shutter or ISO, above the controls, follows the reading
     /// and reads "Meter, 1.3 stops over" and "Meter, 0.7 stops under"; Auto removes it.
     @MainActor
     func testMeterScaleShowsOnlyWithAManualShutterOrISO() throws {
@@ -120,7 +120,7 @@ extension NopeAppUITests {
         setManual(app, "ISO")
         let scale = meterScale(app)
         XCTAssertTrue(scale.appears(timeout: 5), "no scale with a manual ISO")
-        XCTAssertGreaterThan(scale.frame.minY, iso.frame.maxY - 1, "the scale isn't under the readouts")
+        XCTAssertLessThan(scale.frame.maxY, iso.frame.minY + 1, "the scale isn't above the controls")
         XCTAssertGreaterThanOrEqual(scale.frame.width, iso.frame.width * 3)
         // It follows the reading, both ways.
         XCTAssertNotNil(waitForLabel(scale, containing: [Self.scaleOver]))
@@ -181,8 +181,8 @@ extension NopeAppUITests {
             let attachment = XCTAttachment(image: UIImage(cgImage: image))
             attachment.name = "meter scale: \(text)"
             add(attachment)
-            // The marker is 18 points tall; the number's digits are about 12.
-            let minimumRun = Int(15 * pixelScale)
+            // The marker is 16 points tall; the numbers' digits are about 10.
+            let minimumRun = Int(14 * pixelScale)
             var columns: [Int] = []
             for x in 0..<image.width {
                 var run = 0
@@ -310,7 +310,7 @@ extension NopeAppUITests {
         let shutter = app.buttons["Shutter"].firstMatch
         XCTAssertTrue(shutter.appears(timeout: 10))
         XCTAssertTrue(
-            ["Manual, 1/640", "Manual, 1/160"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
+            ["Manual, 1/640 second", "Manual, 1/160 second"].contains(shutter.value as? String ?? ""), "\(shutter.value ?? "nil")")
     }
 
     /// Calculate works out the shutter (with the nearest third and the exact value) or the
@@ -488,7 +488,20 @@ extension NopeAppUITests {
         XCTAssertTrue(row.exists, "no meter row with a manual ISO")
         XCTAssertNotNil(waitForLabel(row, containing: [Self.scaleOver, Self.scaleUnder]))
         XCTAssertFalse(meterScale(app).exists, "the scale shows beside the list")
-        try auditScrollingScreen(app)
+        // At the top of the list, found by a row that scrolls: the shutter is pinned at this size and
+        // never moves, so watching it stops in the middle of the list, where the contrast check doesn't
+        // finish at one place (docs/TESTING.md, "The camera list's place at the largest text size").
+        let scrolling = app.staticTexts["Aperture"].firstMatch
+        var isAtTop = false, swipes = 0
+        while !isAtTop && swipes < 10 {
+            let before = scrolling.frame.minY
+            app.asHeld.swipeDown()
+            settle()
+            isAtTop = scrolling.frame.minY == before
+            swipes += 1
+        }
+        XCTAssertTrue(isAtTop, "the list still moves after \(swipes) swipes")
+        try auditScrollingScreen(app, watching: scrolling)
         openManualTools(app)
         let lightMeter = app.buttons["manualTools.lightMeter"]
         scrollUntilHittable(app, lightMeter)
@@ -994,7 +1007,7 @@ extension NopeAppUITests {
         var app = launch("lightMeter")
         openSettings(app)
         var row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-        scrollUntilHittable(app, row)
+        scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "Off")
         let increment = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch
         XCTAssertTrue(increment.isHittable, "no + on Calibration")
@@ -1008,7 +1021,7 @@ extension NopeAppUITests {
         app = launch("lightMeter", extraArguments: ["-NopeSimulatedKeepSettings"])
         openSettings(app)
         row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-        scrollUntilHittable(app, row)
+        scrollSettings(app, to: row)
         XCTAssertEqual(row.value as? String, "+1/3 stop", "not kept after a relaunch")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
@@ -1026,66 +1039,94 @@ extension NopeAppUITests {
     func testCalibrationsSignsAreSeenInNightModeAndInATheme() {
         let night = ["-NopeSettings.isNightModeOn", "YES"]
         let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let highest = ["-NopeSettings.meterMatch", "6"]
         for (name, arguments) in [
             ("Night Mode", night), ("Night Mode, largest text", night + largest),
             ("purpleAndYellow", Self.theme("purpleAndYellow")),
+            // At +2 stops + can't be used: its sign is drawn in the disabled color.
+            ("Night Mode, at the end", night + highest),
+            ("purpleAndYellow, at the end", Self.theme("purpleAndYellow") + highest),
         ] {
             let app = launch("lightMeter", extraArguments: arguments)
             openSettings(app)
             let row = app.descendants(matching: .any)["settings.lightMeter.matchYourMeter"].firstMatch
-            var visible = CGRect.null
-            for sign in ["Decrement", "Increment"] {
-                let button = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", sign)).firstMatch
-                // The largest text makes the page longer than one round of swipes.
-                for _ in 0..<4 where !(button.exists && button.isHittable) { scrollUntilHittable(app, button) }
-                settle()
-                visible = scrollWhollyIntoSettings(app, button)
-                // Inside the shape only: its round ends show the row behind it, which would
-                // measure as contrast with no sign to be seen.
-                let sample = button.exists ? button.frame.insetBy(dx: button.frame.width / 4, dy: button.frame.height / 4) : .zero
-                let measured = themePixels(app, in: sample).flatMap { MeasuredContrast.ratio(ofRGBA: $0.bytes) }
-                NSLog("Measured %@: %@: %.2f:1", name, sign, measured ?? 0)
-                XCTAssertGreaterThanOrEqual(measured ?? 0, 3, "\(name): \(sign)")
+            if arguments.contains(highest[0]) {
+                scrollSettings(app, to: row)
+                XCTAssertEqual(row.value as? String, "+2 stops", "\(name): Calibration isn't at its highest value")
             }
+            assertStepperSignsAreSeen(app, in: row, name)
             if name.hasPrefix("Night Mode") {
                 settle()
-                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(visible)), 0, "\(name): light other than red")
+                XCTAssertEqual(nonRedPixels(app, inside: row.frame.intersection(visiblePage(app))), 0, "\(name): light other than red")
             }
             app.terminate()
         }
     }
 
-    /// Scrolls Settings until a control is wholly in its visible part. A control counts as
-    /// hittable with only a sliver of it on screen: on iPad, whose list runs on under the
-    /// popover's foot, − was measured below the foot, on the dimmed camera (1.2.0).
+    /// − and + of the stepper in a row are seen, measured on the screen at 3:1 or more.
     ///
     /// - Parameters:
-    ///   - app: The app, with Settings open.
-    ///   - control: The control, partly on screen. It must fit in the visible part.
-    /// - Returns: Settings' visible part.
+    ///   - app: The running app, on the page with the row.
+    ///   - row: The row, scrolled to if it isn't in view.
+    ///   - name: The case, for the log and a failure's message.
     @MainActor
-    private func scrollWhollyIntoSettings(
-        _ app: XCUIApplication, _ control: XCUIElement, file: StaticString = #filePath, line: UInt = #line
-    ) -> CGRect {
-        let popover = app.popovers.firstMatch
-        func visible() -> CGRect {
-            let list = visibleSettingsFrame(settingsListFrame(app), in: app)
-            return popover.exists ? list.intersection(popover.frame) : list
-        }
-        for _ in 0..<8 where control.exists && !visible().contains(control.frame) {
-            let area = visible()
-            let isBelow = control.frame.maxY > area.maxY
-            let origin = app.coordinate(withNormalizedOffset: .zero)
-            func point(_ fraction: CGFloat) -> XCUICoordinate {
-                origin.withOffset(CGVector(dx: area.midX, dy: area.minY + area.height * fraction))
-            }
-            point(isBelow ? 0.7 : 0.3).press(forDuration: 0.05, thenDragTo: point(0.5))
+    func assertStepperSignsAreSeen(_ app: XCUIApplication, in row: XCUIElement, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        for sign in ["Decrement", "Increment"] {
+            let button = row.buttons.matching(NSPredicate(format: "label ENDSWITH %@", sign)).firstMatch
+            // The largest text makes the page long. Half a page at a time can't pass the row: a swipe took
+            // Take behind the title bar of Night Mode's sheet on iPad, where the bar was measured instead.
+            for _ in 0..<32 where !button.exists { dragPage(app, by: -visiblePage(app).height / 2) }
+            scrollWhole(app, button)
             settle()
+            let visible = visiblePage(app)
+            XCTAssertTrue(button.exists && visible.contains(button.frame), "\(name): \(sign) isn't whole in \(visible): \(button.frame)", file: file, line: line)
+            // Inside the shape only: its round ends show the row behind it, which would
+            // measure as contrast with no sign to be seen.
+            let sample = button.exists ? button.frame.insetBy(dx: button.frame.width / 4, dy: button.frame.height / 4) : .zero
+            let measured = themePixels(app, in: sample).flatMap { MeasuredContrast.ratio(ofRGBA: $0.bytes) }
+            NSLog("Measured %@: %@: %.2f:1", name, sign, measured ?? 0)
+            XCTAssertGreaterThanOrEqual(measured ?? 0, 3, "\(name): \(sign)", file: file, line: line)
         }
-        let area = visible()
-        XCTAssertTrue(
-            control.exists && area.contains(control.frame),
-            "\(control) isn't wholly in Settings' visible part, \(area)", file: file, line: line)
-        return area
+    }
+
+    /// Where the page can be seen: the list, whose edges cut its rows, below the title bar, which the
+    /// list goes on behind. On iPad it ends above the window's edge, in a popover and in Night Mode's
+    /// sheet, which isn't one. Measured from ``XCUIApplication/asHeld``: the app's own frame cut off the
+    /// signs at the trailing end on an iPhone Duo open like a book.
+    @MainActor
+    private func visiblePage(_ app: XCUIApplication) -> CGRect {
+        let list = app.collectionViews.firstMatch, bar = app.navigationBars.firstMatch
+        guard list.exists else { return app.asHeld.frame }
+        let page = list.frame.intersection(app.asHeld.frame)
+        guard bar.exists, bar.frame.intersects(page), bar.frame.maxY < page.maxY else { return page }
+        return CGRect(x: page.minX, y: bar.frame.maxY, width: page.width, height: page.maxY - bar.frame.maxY)
+    }
+
+    /// Scrolls in short, slow drags until an element is whole on the page. An element is hittable
+    /// as soon as a part of it shows, and a measurement of its middle then reads what is behind the
+    /// popover: 1.20:1 for Calibration's minus on the iPad Air 11-inch (iOS 27.2).
+    @MainActor
+    private func scrollWhole(_ app: XCUIApplication, _ element: XCUIElement) {
+        for _ in 0..<8 where element.exists {
+            let page = visiblePage(app)
+            if element.frame.maxY > page.maxY { dragPage(app, by: -120) }
+            else if element.frame.minY < page.minY { dragPage(app, by: 120) }
+            else { return }
+        }
+    }
+
+    /// Drags the page slowly and holds, so that it doesn't go on scrolling.
+    ///
+    /// - Parameters:
+    ///   - app: The app.
+    ///   - distance: How far, in points: negative toward the page's end.
+    @MainActor
+    private func dragPage(_ app: XCUIApplication, by distance: CGFloat) {
+        let page = visiblePage(app)
+        let start = app.asHeld.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: page.midX, dy: page.midY - distance / 2))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)),
+            withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 }

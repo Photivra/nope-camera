@@ -9,8 +9,8 @@ name: ui tests on demand
 # scripts/run-ui-test-shard.sh --device-for); nothing in them is evaluated.
 #
 # Same runner image, Xcode and Simulators as build.yml (the device is read from build.yml's env),
-# and the same scripts. Unlike build.yml it builds against the published C2PA library that
-# Package.swift pins by checksum, as the owner's Mac proof does, so it needs no c2pa-lib job.
+# and the same scripts. Like build.yml and the owner's Mac proof it builds against the published
+# C2PA library (c2pa-swift-offline) that Package.swift pins by checksum.
 
 on:
   workflow_dispatch:

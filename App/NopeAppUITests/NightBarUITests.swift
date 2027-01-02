@@ -156,7 +156,7 @@ extension NopeAppUITests {
         return nightBarFindings(app, title, pushed: title) + nightBack(app, from: title)
     }
 
-    /// Goes back from the Formats page with a tap 20 points below the back button's center
+    /// Goes back from the Format page with a tap 20 points below the back button's center
     /// (inside its 44-point target), then opens it again and goes back with a drag from the
     /// leading edge, which the system's back button gave and the night one must keep.
     ///
@@ -164,18 +164,18 @@ extension NopeAppUITests {
     @MainActor
     func nightBackByTargetAndEdge(_ app: XCUIApplication, rightToLeft: Bool = false) -> [String] {
         var findings: [String] = []
-        let bar = app.navigationBars["Formats"]
+        let bar = app.navigationBars["Format"]
         let back = bar.buttons["BackButton"]
-        guard back.exists else { return ["Formats: no BackButton for the tap below its center"] }
+        guard back.exists else { return ["Format: no BackButton for the tap below its center"] }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: back.frame.midX, dy: back.frame.midY + 20)).tap()
         if !bar.waitForNonExistence(timeout: 5) {
-            findings.append("Formats: back didn't answer a tap 20 points below its center")
+            findings.append("Format: back didn't answer a tap 20 points below its center")
             back.tap()
         }
         let row = settingsElement(app, "settings.formats")
         row.tap()
-        guard bar.appears(timeout: 10) else { return findings + ["Formats: didn't open again"] }
+        guard bar.appears(timeout: 10) else { return findings + ["Format: didn't open again"] }
         settle()
         // From 4 points inside the page's leading edge, 200 points toward the trailing side.
         let page = app.windows.firstMatch.frame
@@ -186,8 +186,8 @@ extension NopeAppUITests {
         origin.withOffset(CGVector(dx: startX, dy: y))
             .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: endX, dy: y)))
         if !bar.waitForNonExistence(timeout: 5) {
-            findings.append("Formats: a drag from the leading edge didn't go back")
-            _ = nightBack(app, from: "Formats")
+            findings.append("Format: a drag from the leading edge didn't go back")
+            _ = nightBack(app, from: "Format")
         }
         return findings
     }
@@ -214,7 +214,7 @@ extension NopeAppUITests {
         let app = launchOnSettingsPage("noRAW", page: "settings", title: "Settings", extraArguments: Self.nightModeOn)
         var findings = nightBarFindings(app, "Settings")
         for page in Self.clippedTextPages {
-            let row = settingsElement(app, page.row)
+            let row = settingsListElement(app, page.row)
             guard row.exists else {
                 findings.append("\(page.title): no row \(page.row)")
                 continue
@@ -262,12 +262,13 @@ extension NopeAppUITests {
                 break
             }
             findings += nightBack(app, from: page.title)
+            leaveAllPhotoSettings(app, after: page.row)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from \(page.title)")
             if page.row == "settings.formats" {
                 settingsElement(app, "settings.formats").tap()
-                XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 10))
+                XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 10))
                 findings += nightBackByTargetAndEdge(app)
-                XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from Formats")
+                XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "back to Settings from Format")
             }
         }
         // Help, from the list's "?": home, a group, a topic, the A to Z and search results.
@@ -291,24 +292,24 @@ extension NopeAppUITests {
     func testNightBarsInCameraSheets() throws {
         var findings: [String] = []
         let app = launch("manual", extraArguments: Self.nightModeOn + Self.detailsKept + Self.manualControlsOnForShots)
-        // The Formats sheet, from the camera, and its Help topic.
+        // The Format sheet, from the camera, and its Help topic.
         let format = app.buttons["Photo Format"]
         XCTAssertTrue(format.appears(timeout: 20))
         format.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 10), "the Formats sheet didn't open")
-        findings += nightBarFindings(app, "Formats sheet")
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 10), "the Format sheet didn't open")
+        findings += nightBarFindings(app, "Format sheet")
         let help = helpControl(app, "button", "sheet.formatDetails")
         if help.exists {
             help.tap()
             let topic = app.navigationBars.element(boundBy: app.navigationBars.count - 1)
             settle()
-            findings += nightBarFindings(app, "Formats sheet, Help topic (\(topic.identifier))")
+            findings += nightBarFindings(app, "Format sheet, Help topic (\(topic.identifier))")
             topic.buttons["Done"].tap()
         } else {
-            findings.append("Formats sheet: no \"?\"")
+            findings.append("Format sheet: no \"?\"")
         }
-        app.navigationBars["Formats"].buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["Formats"].waitForNonExistence(timeout: 5))
+        app.navigationBars["Format"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Format"].waitForNonExistence(timeout: 5))
         // Photo Details and Every Tag.
         openPhotoDetails(app)
         findings += nightBarFindings(app, "What's in This Photo")
@@ -421,10 +422,10 @@ extension NopeAppUITests {
     /// back button does (`NightBackButton`).
     @MainActor
     func testNightBackCommandBracket() throws {
-        let app = launchOnSettingsPage("manual", page: "settings.formats", title: "Formats", extraArguments: Self.nightModeOn)
-        XCTAssertTrue(app.navigationBars["Formats"].buttons["BackButton"].exists, "no night back button on Formats")
+        let app = launchOnSettingsPage("manual", page: "settings.formats", title: "Format", extraArguments: Self.nightModeOn)
+        XCTAssertTrue(app.navigationBars["Format"].buttons["BackButton"].exists, "no night back button on Format")
         app.typeKey("[", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Formats"].waitForNonExistence(timeout: 5), "Command-[ didn't go back from Formats")
+        XCTAssertTrue(app.navigationBars["Format"].waitForNonExistence(timeout: 5), "Command-[ didn't go back from Format")
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), "Command-[ didn't return to Settings")
     }
 
@@ -433,13 +434,13 @@ extension NopeAppUITests {
         var findings: [String] = []
         for (name, arguments) in [("right to left", Self.rightToLeft), ("largest text", Self.largestTextSize)] {
             let app = launchOnSettingsPage(
-                "manual", page: "settings.formats", title: "Formats",
+                "manual", page: "settings.formats", title: "Format",
                 extraArguments: Self.nightModeOn + arguments + Self.manualControlsOnForShots)
-            findings += nightBarFindings(app, "Formats, \(name)", pushed: "Formats")
+            findings += nightBarFindings(app, "Format, \(name)", pushed: "Format")
             if name == "right to left" {
                 findings += nightBackByTargetAndEdge(app, rightToLeft: true).map { "\(name): \($0)" }
             } else {
-                findings += nightBack(app, from: "Formats")
+                findings += nightBack(app, from: "Format")
             }
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
             app.navigationBars["Settings"].buttons["Done"].tap()

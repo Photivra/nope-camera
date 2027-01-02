@@ -222,13 +222,19 @@ public struct NopeTheme: Hashable, Sendable, Codable {
     }
 
     /// Whether this is Standard, which the interface draws with the 1.0.0 colors and the
-    /// system's own rows, pages and light or dark setting, exactly as before themes.
+    /// system's own rows and pages in the dark appearance.
     public var isStandard: Bool { identifier == .standard }
 
     /// Whether system surfaces (sheets, the keyboard, menus) take the light appearance: when the
     /// text color is the darker of the two (release-1.1.md, 13.3, "What iOS draws").
     public var prefersLightAppearance: Bool {
         foreground.relativeLuminance < background.relativeLuminance
+    }
+
+    /// The lighter of the theme's two colors: the one that shows on the privacy cover's black,
+    /// where a light theme's own text, such as Pink's black, can't be seen.
+    public var lighterColor: NopeRGB {
+        prefersLightAppearance ? background : foreground
     }
 
     /// Every color of the interface, worked out from this theme's colors.
@@ -295,7 +301,7 @@ public struct NopeThemePalette: Hashable, Sendable {
 
     /// The opacity of the panel color over the picture that a theme's secondary text is worked
     /// out against: 90%, the highest value of the shared backing over the live picture in any
-    /// theme (`NopeMaterial.backingDimming(for:)` in DesignTokens.swift, issue #250). The rest is
+    /// theme (`NopeMaterial.passingDimming(for:)` in DesignTokens.swift, issue #250). The rest is
     /// the scene, so the worst cases are the panel at 90% over white and over black. Custom colors
     /// are drawn at this value; a provided theme drawn at a lower value is checked at its own value
     /// (`OverlayContrastTests`).

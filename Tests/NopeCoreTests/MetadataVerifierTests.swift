@@ -80,20 +80,19 @@ struct MetadataVerifierTests {
         }
     }
 
-    /// With the standard file tags on (the default), a DNG's `DateTime` may also be the Exif
-    /// standard's unknown date, blanks and colons; with them off, and for the other three fields,
-    /// it fails.
-    @Test func theStandardUnknownDatePassesOnlyForTheDateWithTheStandardTagsOn() {
+    /// A DNG's `DateTime` may also be the Exif standard's unknown date, blanks and colons, with
+    /// the color space tags on or off; in the other three fields it fails.
+    @Test func theStandardUnknownDatePassesOnlyForTheDate() {
         var minimal = MetadataSettings()
-        minimal.writesStandardFileTags = false
-        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), false)] {
+        minimal.writesColorSpaceTags = false
+        for plan in [Self.plan, MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)] {
             let allowlist = plan.allowlist(for: .raw, signed: false)
             for tag: UInt16 in [0x0132, 0x010F, 0x0110, 0x0131] {
                 let root = CleanFiles.tiff(for: allowlist)
                 root.entries.removeAll { $0.0 == tag }
                 root.entries.append((tag, .ascii(MetadataPlan.unknownDateTime)))
                 let found = violations(Data(TIFFBuilder.build(root)), .raw, allowlist)
-                let passes = standardTags && tag == 0x0132
+                let passes = tag == 0x0132
                 #expect(found == (passes ? [] : [.unexpectedValue(MetadataAllowlist.TagID(.primary, tag))]), "\(tag)")
             }
         }
@@ -101,40 +100,38 @@ struct MetadataVerifierTests {
     }
 
     /// However AVFoundation stores the blank date, padded with NULs, trimmed or all blanks, it
-    /// passes with the standard file tags on; a real date, a digit or a longer text fails, and
-    /// with the standard file tags off only the empty text passes.
+    /// passes, with the color space tags on or off; a real date, a digit or a longer text fails.
     @Test func everyBlankDateEncodingPassesAndRealDatesFail() {
         let blank = Array(MetadataPlan.unknownDateTime.utf8)
-        // Each value, whether it is a blank date, and whether it is the empty text.
-        let encodings: [(TIFFBuilder.Value, Bool, Bool)] = [
-            (.ascii(MetadataPlan.unknownDateTime), true, false),
-            (.raw(type: 2, count: 20, bytes: blank + [0]), true, false),
-            (.raw(type: 2, count: 24, bytes: blank + [0, 0, 0, 0, 0]), true, false),
-            (.ascii("    :  :     :  :"), true, false),
-            (.ascii(String(repeating: " ", count: 19)), true, false),
-            (.ascii("  :  "), true, false),
-            (.ascii(""), true, true),
-            (.raw(type: 2, count: 4, bytes: [0, 0, 0, 0]), true, true),
-            (.raw(type: 2, count: 20, bytes: [0x20, 0x20, 0, 0x32] + blank.dropFirst(4) + [0]), true, false),
-            (.ascii("2026:11:16 10:42:07"), false, false),
-            (.ascii("    :  :     :  :0 "), false, false),
-            (.ascii("    -  -     :  :  "), false, false),
-            (.ascii(String(repeating: " ", count: 20)), false, false),
-            (.raw(type: 2, count: 20, bytes: blank.dropLast() + [0x37, 0]), false, false),
-            (.bytes(blank), false, false),
+        // Each value, and whether it is a blank date.
+        let encodings: [(TIFFBuilder.Value, Bool)] = [
+            (.ascii(MetadataPlan.unknownDateTime), true),
+            (.raw(type: 2, count: 20, bytes: blank + [0]), true),
+            (.raw(type: 2, count: 24, bytes: blank + [0, 0, 0, 0, 0]), true),
+            (.ascii("    :  :     :  :"), true),
+            (.ascii(String(repeating: " ", count: 19)), true),
+            (.ascii("  :  "), true),
+            (.ascii(""), true),
+            (.raw(type: 2, count: 4, bytes: [0, 0, 0, 0]), true),
+            (.raw(type: 2, count: 20, bytes: [0x20, 0x20, 0, 0x32] + blank.dropFirst(4) + [0]), true),
+            (.ascii("2026:11:16 10:42:07"), false),
+            (.ascii("    :  :     :  :0 "), false),
+            (.ascii("    -  -     :  :  "), false),
+            (.ascii(String(repeating: " ", count: 20)), false),
+            (.raw(type: 2, count: 20, bytes: blank.dropLast() + [0x37, 0]), false),
+            (.bytes(blank), false),
         ]
         var minimal = MetadataSettings()
-        minimal.writesStandardFileTags = false
+        minimal.writesColorSpaceTags = false
         let dateTime: UInt16 = 0x0132
-        for (plan, standardTags) in [(Self.plan, true), (MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview), false)] {
+        for plan in [Self.plan, MetadataPlan(settings: minimal, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)] {
             let allowlist = plan.allowlist(for: .raw, signed: false)
-            for (value, isBlank, isEmpty) in encodings {
+            for (value, isBlank) in encodings {
                 let root = CleanFiles.tiff(for: allowlist)
                 root.entries.removeAll { $0.0 == dateTime }
                 root.entries.append((dateTime, value))
                 let found = violations(Data(TIFFBuilder.build(root)), .raw, allowlist)
-                let passes = standardTags ? isBlank : isEmpty
-                #expect(found == (passes ? [] : [.unexpectedValue(MetadataAllowlist.TagID(.primary, dateTime))]), "\(value)")
+                #expect(found == (isBlank ? [] : [.unexpectedValue(MetadataAllowlist.TagID(.primary, dateTime))]), "\(value)")
             }
         }
         #expect(!MetadataAllowlist.TextRule.blankDate.accepts(nil))
@@ -226,6 +223,22 @@ struct MetadataVerifierTests {
         #expect(date.hasZone == zone)
     }
 
+    @Test(arguments: [
+        ("2026-11-12T00:11:51.473000000-05:00", true), ("2026", true), ("", false), ("2026-11-12 00:11", false),
+        ("2026-11-12T00:11:51.4730000000-05:00", false), ("A. Person", false), ("2026-11-12T00:11:51z", false),
+    ])
+    func anXMPDateHoldsOnlyADate(text: String, isDate: Bool) {
+        #expect(XMPDate(text).isDate == isDate)
+        var settings = MetadataSettings()
+        settings.set(.dateAndTime, isOn: true)
+        settings.set(.subSecondTime, isOn: true)
+        settings.set(.timeZone, isOn: true)
+        let allowlist = MetadataPlan(settings: settings, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
+        let name = MetadataAllowlist.XMPName(MetadataPlan.xmpNamespace, "CreateDate")
+        let property = MetadataInventory.XMPProperty(namespace: name.namespace, name: name.name, value: text)
+        #expect(MetadataVerifier.accepts(property, name: name, allowlist: allowlist) == isDate)
+    }
+
     @Test func textRulesAcceptOnlyTheirValues() {
         #expect(MetadataAllowlist.TextRule.exactly("a").accepts("a"))
         #expect(!MetadataAllowlist.TextRule.exactly("a").accepts(nil))
@@ -280,20 +293,31 @@ struct MetadataFailClosedFuzzTests {
     @Test func unexpectedContainerBlocksAreRejected() {
         let jpegAllowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: false)
         for (marker, payload, name) in [
-            (UInt8(0xE2), Array("MPF\0".utf8), "jpeg:APP2"), (0xED, [0x01], "jpeg:APP13"), (0xEB, [0x4A], "jpeg:APP11"),
+            (UInt8(0xE2), Array("MPF\0".utf8), "jpeg:APP2"), (0xED, [0x01], "jpeg:APP13"), (0xEB, [0x4A, 0x50], "jpeg:APP11"),
             (0xE9, [0x00], "jpeg:APP9"),
         ] {
             let file = CleanFiles.jpeg(for: jpegAllowlist, extraSegments: [(marker, payload)])
             #expect(violations(file, .jpeg, jpegAllowlist) == [.unexpectedBlock(name)])
         }
+        // Only the manifest's segments: another APP11 segment is refused in a signed file too.
+        let signedJPEG = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .jpeg, signed: true)
+        let otherSegment = CleanFiles.jpeg(for: signedJPEG, extraSegments: [(0xEB, [0x4A])])
+        #expect(violations(otherSegment, .jpeg, signedJPEG) == [.unexpectedBlock("jpeg:APP11:other")])
         let heifAllowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: false)
         let thumbnail = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], references: ["thmb"])
         #expect(violations(thumbnail, .heif, heifAllowlist) == [.unexpectedBlock("heif:reference:thmb")])
         let gainMap = HEIFBuilder.build(items: [.init(id: 1, type: "tmap")], properties: ["ispe"])
         #expect(violations(gainMap, .heif, heifAllowlist) == [.unexpectedBlock("heif:item:tmap")])
-        let manifest = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.box("uuid", [1])])
+        let signedAllowlist = MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: true)
+        let manifest = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.manifestBox([1])])
         #expect(violations(manifest, .heif, heifAllowlist) == [.unexpectedBlock("heif:box:uuid")])
-        #expect(violations(manifest, .heif, MetadataPlan(policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview).allowlist(for: .heif, signed: true)).isEmpty)
+        #expect(violations(manifest, .heif, signedAllowlist).isEmpty)
+        // Only the manifest's box: a `uuid` box of another kind, or one too short to have a kind,
+        // is refused in a signed file too.
+        for payload in [[1], Array(repeating: UInt8(1), count: 16), Array(HEIFBuilder.manifestBox([]).dropFirst(8).dropLast())] {
+            let other = HEIFBuilder.build(items: [.init(id: 1, type: "hvc1")], extraTopLevel: [HEIFBuilder.box("uuid", payload)])
+            #expect(violations(other, .heif, signedAllowlist) == [.unexpectedBlock("heif:box:uuid:other")])
+        }
         let xmp = HEIFBuilder.build(items: [.init(id: 1, type: "mime", contentType: "application/rdf+xml", data: HEIFBuilder.xmp([]))])
         #expect(violations(xmp, .heif, heifAllowlist) == [.unexpectedBlock("heif:item:mime:application/rdf+xml")])
     }

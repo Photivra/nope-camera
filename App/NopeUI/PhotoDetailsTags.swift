@@ -41,7 +41,7 @@ struct EveryTagSection: View {
         } header: {
             Text("Every Tag", bundle: .module, comment: "Heading in the photo details: every metadata tag, block and property of each saved file.")
         } footer: {
-            Text("Every tag, block and property Photivra Nope Camera read back from each file before saving it, with its value.", tableName: "Honesty", bundle: .module, comment: "Footer of Every Tag in the photo details. Draft wording for the Honesty review.")
+            Text("Every tag, block and property Photivra Nope Camera read back from each file before saving it, with its value.", tableName: "Honesty", bundle: .module, comment: "Footer of Every Tag in the photo details. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
     }
 }
@@ -88,10 +88,11 @@ struct EveryTagPage: View {
     var body: some View {
         NopeList {
             Section {
-                Text("\(file.entries.count) tags, blocks and properties in this file, as Photivra Nope Camera read them back before saving it. Names are the standards' own.", tableName: "Honesty", bundle: .module, comment: "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Draft wording for the Honesty review.")
+                Text("\(file.entries.count) tags, blocks and properties in this file, as Photivra Nope Camera read them back before saving it. Names are the standards' own.", tableName: "Honesty", bundle: .module, comment: "Top of a file's Every Tag page in the photo details: how many metadata items the file holds. Tag, block and property names are not translated. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
                     .font(.footnote)
                     .foregroundStyle(CameraStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+                UnrecognizedEntriesLine(names: UnrecognizedEntryText.names(of: file.entries.map { ($0.name, $0.control) }))
             }
             ForEach(file.places, id: \.self) { place in
                 let entries = Self.matching(file.entries(in: place), query: query)
@@ -121,6 +122,7 @@ struct EveryTagPage: View {
                     }
                 }
             }
+            Section { NotReadLine() }
         }
         // The system field, or the red one in Night Mode (issue #98), named as the system field
         // is: "Search".
@@ -138,9 +140,12 @@ struct EveryTagPage: View {
     /// - Returns: The binding.
     private func expansion(of place: PhotoDetails.TagEntry.Place) -> Binding<Bool> {
         Binding {
-            !query.isEmpty || opened.contains(place)
+            // A group that holds an entry the app doesn't recognize starts open, so the mark is seen.
+            !query.isEmpty || opened.contains(place) != file.entries(in: place).contains { $0.control == .notRecognized }
         } set: { isOpen in
-            if isOpen { opened.insert(place) } else { opened.remove(place) }
+            // `opened` holds the groups the person changed from how they start.
+            let startsOpen = file.entries(in: place).contains { $0.control == .notRecognized }
+            if isOpen != startsOpen { opened.insert(place) } else { opened.remove(place) }
         }
     }
 
@@ -168,7 +173,7 @@ struct EveryTagPage: View {
         case .dng: Text(verbatim: "DNG")
         case .xmp: Text(verbatim: "XMP")
         case .fileStructure: Text("File Structure", bundle: .module, comment: "Group on the Every Tag page of the photo details: the file's container blocks (HEIF boxes, JPEG segments).")
-        case .contentCredentials: Text("Content Credentials", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Draft wording for the Honesty review.")
+        case .contentCredentials: Text("Content Credentials", tableName: "Honesty", bundle: .module, comment: "Heading in the photo details: the photo's Content Credentials signature. Content Credentials is the name of the C2PA standard's signatures. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
     }
 }
@@ -255,8 +260,57 @@ struct TagRow: View {
             Text(PrivacySettingsView.title(of: item))
         case .alwaysSaved:
             Text("Always saved", bundle: .module, comment: "Every Tag page of the photo details: every file of this format holds the tag; no setting controls it.")
+        case .notRecognized:
+            Text("Not recognized", tableName: "Honesty", bundle: .module, comment: "Every Tag page of What's in This Photo and What's in This Video: the app doesn't recognize this entry of the file; it was saved as iOS wrote it. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
         case .signature:
             Text("Photivra Nope Camera's Content Credentials signature.", tableName: "Honesty", bundle: .module, comment: "Compare view: this item of the app's file is its Content Credentials signature. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name.")
+        }
+    }
+}
+
+/// The line at the bottom of Every Tag that says what the list can't show.
+struct NotReadLine: View {
+    /// Creates the line.
+    init() {}
+
+    /// The line, as a footnote.
+    var body: some View {
+        Text(verbatim: UnrecognizedEntryText.notRead)
+            .font(.footnote)
+            .foregroundStyle(CameraStyle.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The line at the top of Every Tag that says how many entries of the file the app doesn't
+/// recognize, with Share Entry Names under it; nothing when it recognizes them all.
+struct UnrecognizedEntriesLine: View {
+    /// The names of the entries marked "Not recognized".
+    let names: [String]
+
+    /// Creates the line.
+    ///
+    /// - Parameter names: The names of the entries marked "Not recognized".
+    init(names: [String]) {
+        self.names = names
+    }
+
+    /// The line with the information mark and the share button, or nothing.
+    var body: some View {
+        if !names.isEmpty {
+            Label {
+                Text(verbatim: UnrecognizedEntryText.line(count: names.count))
+            } icon: {
+                Image(systemName: NoticeSeverity.information.systemImage)
+            }
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
+            // The system's share sheet with the names and the system's version as text. The app
+            // itself sends nothing and copies nothing (the maintainer's decision of 2026-12-30).
+            ShareLink(item: UnrecognizedEntryText.shareText(names: names)) {
+                Text("Share Entry Names", tableName: "Honesty", bundle: .module, comment: "Button on the Every Tag page of What's in This Photo and What's in This Video, under the line about entries the app doesn't recognize: opens the share sheet with the entries' names and the system's version as text. Must not claim more than the English. Approved by the maintainer, 2026-12-30.")
+            }
+            .frame(minHeight: NopeSize.minTarget)
         }
     }
 }

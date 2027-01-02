@@ -182,7 +182,7 @@ extension NopeAppUITests {
         app.buttons["Done"].tap()
         // As in testSettingsScreensPassAccessibilityAudits: Dynamic Type is checked at the
         // largest size below.
-        try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
+        try auditSettingsScreens(app, checksDynamicType: false)
     }
 
     // The largest text size and right to left are separate tests: together with the default
@@ -202,27 +202,27 @@ extension NopeAppUITests {
         try auditSettingsScreens(rightToLeft, checksDynamicType: false, checksContrast: !isPad)
     }
 
-    /// The Details in Each Photo footer and header (Choose Details before 1.0.0), which the
+    /// The Details in Each File footer and header (Choose Details before 1.0.0), which the
     /// audit's Dynamic Type check is not asked about (``NopeAppUITests/measuredDynamicTypeLabels``),
     /// are measured here instead: each is larger at every one of the nine text sizes than at the
     /// size before, in night mode, where Settings is a sheet on iPad too.
     @MainActor
     func testChooseDetailsTextGrowsAtEveryTextSize() throws {
-        let categories = Self.textSizeCategories
         // The master switch's title isn't measured here since 1.0.0: in night mode its row is the
         // switch (NightModeSwitch), whose title has no element of its own and whose row keeps its
         // height until the title wraps. It is measured in the light setting
         // (testDetailsSwitchTextsGrowAtEveryTextSize).
         let labels = Self.measuredNightDetailsLabels
         var previous: [String: CGFloat] = [:]
-        for category in categories {
+        try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
-            let app = launchOnSettingsPage(
-                "photosDenied", page: "settings.details", title: "Details in Each Photo",
-                extraArguments: Self.nightModeOn + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            launchOnSettingsPage(
+                "photosDenied", page: "settings.details", title: "Details in Each File", extraArguments: Self.nightModeOn + size)
+        } measure: { app, category in
             for label in labels {
                 // "Location" is also the switch's title; the header is the first match, above it.
-                let text = app.staticTexts[label].firstMatch
+                // Not a subscript: XCUITest refuses an identifier longer than 128 characters.
+                let text = app.staticTexts.matching(NSPredicate(format: "label == %@", label)).firstMatch
                 // At the largest sizes on a 375 by 667 point iPhone (SE, 3rd generation) the
                 // header is below the list's lower edge, and the list makes no element for a row
                 // it hasn't laid out: drag it into view, a short step at a time.
@@ -237,37 +237,35 @@ extension NopeAppUITests {
                 XCTAssertTrue(text.exists, "\(label) at \(category)")
                 // The text's area: a line that wraps gets narrower and taller.
                 let area = text.frame.width * text.frame.height
+                TextSizeRun.record(label, at: category, text.frame.size)
                 if let before = previous[label] {
                     XCTAssertGreaterThan(area, before, "\(label) isn't larger at \(category) than at the size before")
                 }
                 previous[label] = area
             }
-            app.terminate()
         }
     }
 
-    /// The master switch's title and the Location switch's explanation on Details in Each Photo
+    /// The master switch's title and the Location switch's explanation on Details in Each File
     /// (``NopeAppUITests/measuredLightDetailsLabels``; issue #340), which the audit's Dynamic Type
-    /// check is not asked about, are measured here instead, in the light setting where the audit
-    /// reported them: each is larger at every one of the nine text sizes than at the size before.
+    /// check is not asked about, are measured here instead: each is larger at every one of the nine
+    /// text sizes than at the size before.
     @MainActor
     func testDetailsSwitchTextsGrowAtEveryTextSize() throws {
-        useAppearance(.light)
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
+        try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the Settings audit tests.
-            let app = launchOnSettingsPage(
-                "photosDenied", page: "settings.details", title: "Details in Each Photo",
-                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            launchOnSettingsPage("photosDenied", page: "settings.details", title: "Details in Each File", extraArguments: size)
+        } measure: { app, category in
             for label in Self.measuredLightDetailsLabels {
                 let text = app.staticTexts[label].firstMatch
                 // At the largest sizes the explanation can start below the list's lower edge, and
                 // the list makes no element for a row it hasn't laid out: scroll it into view.
                 if !text.appears(timeout: 2) { scrollSettings(app, to: text) }
                 XCTAssertTrue(text.exists, "\(label) at \(category)")
+                TextSizeRun.record(label, at: category, text.frame.size)
                 areas[label, default: []].append(text.frame.width * text.frame.height)
             }
-            app.terminate()
         }
         for label in Self.measuredLightDetailsLabels {
             let grown = areas[label] ?? []
@@ -492,6 +490,44 @@ extension NopeAppUITests {
             }
         }
         return count
+    }
+
+    /// How far apart the lightest and the darkest pixel in a place are, on the display of a size, sampled
+    /// every point.
+    ///
+    /// - Parameters:
+    ///   - frame: The place, in the display's points.
+    ///   - size: The display's size in points; the iPhone Duo has two displays.
+    /// - Returns: The difference, from 0 to 255, or `nil` when no display has the size.
+    @MainActor
+    func brightnessRange(in frame: CGRect, ofTheScreenSized size: CGSize) -> Int? {
+        for screen in XCUIScreen.screens {
+            let screenshot = screen.screenshot().image, own = screenshot.size
+            // The bar's size stays upright while the open iPhone Duo is held like a book.
+            guard abs(min(own.width, own.height) - min(size.width, size.height)) < 2,
+                abs(max(own.width, own.height) - max(size.width, size.height)) < 2
+            else { continue }
+            // Drawn upright first, so the place is where the person sees it.
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = screenshot.scale
+            let image = UIGraphicsImageRenderer(size: own, format: format).image { _ in screenshot.draw(at: .zero) }
+            guard let pixels = Pixels(image) else { continue }
+            // XCTest gives the picture of the open iPhone Duo held upright upside down (iOS 27.2 Simulator),
+            // so the place is looked up there from the other end too.
+            let isOpenAndUpright = XCUIScreen.screens.count > 1 && own.width > 500 && own.height > own.width
+            let turned = CGRect(x: own.width - frame.maxX, y: own.height - frame.maxY, width: frame.width, height: frame.height)
+            return (isOpenAndUpright ? [frame, turned] : [frame]).map { place in
+                var values: [Int] = []
+                for y in stride(from: place.minY, to: place.maxY, by: 1) {
+                    for x in stride(from: place.minX, to: place.maxX, by: 1) {
+                        let (red, green, blue) = pixels.color(x: Int(x * image.scale), y: Int(y * image.scale))
+                        values.append(max(Int(red), Int(green), Int(blue)))
+                    }
+                }
+                return (values.max() ?? 0) - (values.min() ?? 0)
+            }.max()
+        }
+        return nil
     }
 
     /// Counts the pixels inside a frame that match a test, sampled every point.

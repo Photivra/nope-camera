@@ -11,21 +11,23 @@ import UIKit
 /// #232 and #233 (docs/design/release-1.1-final.md, 5A and 5B).
 @MainActor
 struct ShutterSoundTests {
-    @Test func theRowIsInTheCameraGroupWithAStableIdentifier() {
+    @Test func theRowIsOnAllPhotoSettingsWithAStableIdentifier() {
         #expect(SettingsID.shutterSound.rawValue == "settings.shutterSound")
-        #expect(SettingsID.shutterSound.group == .camera)
-        #expect(SettingsID.shutterSound.page == nil)
-        #expect(SettingsID.shutterSound.navigationPath.isEmpty)
+        // A photo setting: it changes nothing in a video (the maintainer's decision of 2026-12-28).
+        #expect(SettingsID.shutterSound.group == .photos)
+        #expect(SettingsID.shutterSound.page == .allPhotoSettings)
+        #expect(SettingsID.shutterSound.navigationPath == [.allPhotoSettings])
         #expect(SettingsID.shutterSound.scrollTarget == .shutterSound)
         #expect(String(localized: SettingsText.title(of: .shutterSound)) == "Shutter Sound")
-        #expect(SettingsSearch.place(of: .shutterSound) == String(localized: SettingsText.camera))
+        #expect(SettingsSearch.place(of: .shutterSound) == "Photos › All Photo Settings")
     }
 
-    @Test func theRowComesAfterPinchAndEndsTheCameraGroup() throws {
+    @Test func theRowFollowsShootingModesInTheRowsOnHowAPhotoIsTaken() throws {
         let order = SettingsID.allCases
         let shutterSound = try #require(order.firstIndex(of: .shutterSound))
-        #expect(try #require(order.firstIndex(of: .pinch)) < shutterSound)
-        #expect(order[shutterSound + 1].group != .camera, "the burst count row, after it in 1.0.0, is removed (issue #180)")
+        #expect(order[shutterSound - 1] == .shootingModes)
+        #expect(order[shutterSound + 1] == .opticalStabilization, "the burst count row, after it in 1.0.0, is removed (issue #180)")
+        #expect(SettingsRootRows.allPhotoSettingsSections[1].prefix(2) == [.shootingModes, .shutterSound])
     }
 
     @Test(arguments: ["Shutter Sound", "sound", "shutter", "silent", "quiet", "mute", "click", "noise"])
@@ -59,12 +61,12 @@ struct ShutterSoundTests {
         #expect(String(localized: SettingsText.title(of: row)) == "Shutter Sound")
         #expect(!SettingsSearch.searchable.contains(row))
 
-        // Choosing it shows the Settings list scrolled to the switch, as a search result does.
+        // Choosing it shows All Photo Settings scrolled to the switch, as a search result does.
         let navigation = SettingsNavigation()
         navigation.path = [.accessibility]
         navigation.searchText = "access"
         navigation.open(.shutterSound)
-        #expect(navigation.path.isEmpty)
+        #expect(navigation.path == [.allPhotoSettings])
         #expect(navigation.searchText.isEmpty)
         #expect(navigation.scrollTarget == .shutterSound)
         #expect(navigation.focusTarget == nil)
@@ -79,7 +81,7 @@ struct ShutterSoundTests {
     }
 
     @Test func searchListsNoSwitchWhereTheSystemRequiresTheSound() {
-        // Settings › Camera has no Shutter Sound row there (issue #233), so no result opens one;
+        // All Photo Settings has no Shutter Sound row there (issue #233), so no result opens one;
         // the Honesty entry, which says why, is still listed.
         let required = SettingsSearch.Availability(offersShutterSoundRow: false)
         #expect(!required.offers(.shutterSound))
@@ -121,17 +123,17 @@ struct ShutterSoundTests {
     }
 }
 
-/// The catalog entries of issues #232 and #233 (design strings 496 to 498): the On text and the
-/// Honesty entry where the sound is required name the iPad on iPad, and 1.1.0's Always On value
+/// The catalog entries of issues #232 and #233 (design strings 496 to 498): the Honesty entry
+/// where the sound is required names the iPad on iPad, the On text names no device, and 1.1.0's Always On value
 /// and its sentence are gone. `Honesty.xcstrings` is a shared file, changed at integration, so
 /// this runs once string 496 is in it.
 struct ShutterSoundCatalogTests {
     /// String 496, the On text.
-    static let onText = "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode."
+    static let onText = "On: iOS plays its shutter sound for each photo, except in Video and in Silent Mode."
 
     /// String 497, the Honesty entry.
     static let honesty =
-        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it."
+        "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In Video it always asks for silence. In some countries and regions iOS always plays it."
 
     /// String 498, the Honesty entry where iOS always plays the sound.
     static let honestyWhereRequired =
@@ -158,10 +160,13 @@ struct ShutterSoundCatalogTests {
     }
 
     @Test(.enabled(if: isIntegrated, "Honesty.xcstrings gains strings 496 to 498 at integration"))
-    func theOnTextNamesTheIPadOnIPad() throws {
-        let variants = try Self.variants(Self.onText)
-        #expect(variants["ipad"] == Self.onText.replacingOccurrences(of: "your iPhone", with: "your iPad"))
-        #expect(variants["iphone"] ?? Self.onText == Self.onText)
+    func theOnTextNamesNoDevice() throws {
+        // The maintainer's wording of 2026-12-28 names Video and Silent Mode and no device, so
+        // the entry has no device variants.
+        let entry = try #require(try Self.strings()[Self.onText] as? [String: Any])
+        #expect(entry["localizations"] == nil)
+        #expect(!Self.onText.contains("iPhone") && Self.onText.contains("except in Video and in Silent Mode"))
+        #expect(Self.honesty.contains("In Video it always asks for silence."))
     }
 
     @Test(.enabled(if: isIntegrated, "Honesty.xcstrings gains strings 496 to 498 at integration"))
@@ -176,6 +181,9 @@ struct ShutterSoundCatalogTests {
         let strings = try Self.strings()
         for removed in [
             "On: iOS plays its shutter sound for each photo.",
+            // 1.2.0's texts, from before a photo taken in Video always asked for silence.
+            "On: iOS plays its shutter sound for each photo, except when your iPhone is in Silent Mode.",
+            "The shutter sound belongs to iOS. While Shutter Sound is on, iOS plays it for each photo unless Silent Mode is on. While it is off, Photivra Nope Camera asks for silence. In some countries and regions iOS always plays it.",
             "On this iPhone, iOS always plays the shutter sound. The app can't turn it off.",
             "The shutter sound belongs to iOS. Photivra Nope Camera asks for silence unless you turn on Shutter Sound, but in some countries and regions iOS always plays it.",
         ] {

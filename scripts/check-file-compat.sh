@@ -26,6 +26,7 @@ manifest="$dir/manifest.tsv"
 
 fail=0
 ran=0
+files=0
 for tool in $required; do
   case "$tool" in
     c2patool|exiftool|dng_validate) ;;
@@ -49,7 +50,8 @@ print(report.get("validation_state"), ",".join(sorted({f["code"] for f in failur
 '
 }
 
-while IFS=$'\t' read -r name format signed _; do
+while IFS=$'\t' read -r name format signed _ || [[ -n "$name" ]]; do
+  files=$((files + 1))
   file="$dir/$name"
   [[ -f "$file" ]] || { echo "file-compat: $name is in the manifest but missing"; fail=1; continue; }
   if command -v c2patool >/dev/null; then
@@ -74,10 +76,12 @@ while IFS=$'\t' read -r name format signed _; do
     fi
   fi
 done < "$manifest"
+# Without a file nothing was validated: the tests that write the fixtures didn't run.
+[[ $files -gt 0 ]] || { echo "file-compat: $manifest names no file"; fail=1; }
 
 if [[ $fail -ne 0 ]]; then exit 1; fi
 if [[ $ran -eq 0 ]]; then
   echo "file-compat: no validator installed; nothing checked"
 else
-  echo "file-compat checks passed ($(wc -l < "$manifest" | tr -d ' ') files)"
+  echo "file-compat checks passed ($files files)"
 fi

@@ -50,7 +50,7 @@ struct AssistantAccessTests {
     }
 
     @Test func everyActionHasItsKind() {
-        let photos: Set<AssistantAction> = [.takePhoto, .takeBracket, .startInterval]
+        let photos: Set<AssistantAction> = [.takePhoto, .takeBracket, .startInterval, .startRecording]
         let screens: Set<AssistantAction> = [.openCamera, .openAssistantAccess]
         let pressed: Set<AssistantAction> = [.nightModeControl, .liveActivityStop]
         for action in AssistantAction.allCases {
@@ -60,9 +60,9 @@ struct AssistantAccessTests {
             #expect(action.kind == expected, "\(action)")
             #expect(action.isGated == (expected == .takesPhotos || expected == .changes))
         }
-        // Fourteen gated actions: the fourteen of 1.0.0 except Open the Camera, and Choose
-        // Picture Style (issue #362).
-        #expect(Self.gated.count == 14)
+        // Twenty gated actions: the fourteen of 1.0.0 except Open the Camera, Choose
+        // LUT (issue #362), Video's five (issue #22) and Measure White Balance (issue #418).
+        #expect(Self.gated.count == 20)
         // Every Action has no exceptions: stopping and turning off ask too.
         let everyAction = AssistantAccess(isOn: true, ask: .everyAction)
         for action in Self.gated { #expect(everyAction.decision(for: action) == .ask, "\(action)") }
@@ -138,11 +138,11 @@ struct AssistantAccessTests {
         let settings = NopeSettings(defaults: scratch.defaults)
         settings.setAssistantAccess(true)
         settings.setAssistantAsk(.never)
-        let snapshot = try settings.makeSnapshot()
-        #expect(try snapshot.encodedSize() <= NopeSettingsSnapshot.appContextLimit)
+        let snapshot = try settings.makeLockScreenSnapshot()
+        #expect(try LockScreenSettingsCopy(snapshot).encodedSize() <= NopeSettingsSnapshot.appContextLimit)
         let lockScreen = ScratchDefaults()
         let copy = NopeSettings(defaults: lockScreen.defaults)
-        #expect(copy.apply(snapshot))
+        #expect(copy.applyLockScreenCopy(snapshot))
         #expect(copy.assistantAccess)
         #expect(copy.assistantAsk == .never)
     }
@@ -299,7 +299,7 @@ struct AssistantAccessTests {
             .takePhoto(PhotoShortcut()), .takePhoto(PhotoShortcut(count: 2)),
             .takeBracket(BracketShortcut(frameCount: 3, step: 1)), .selectLens(.telephoto), .selectLens(.wide),
             .setLight(isOn: true), .setLight(isOn: false), .startInterval(IntervalShortcut()), .stopInterval,
-            .setFocusRange(.closeUp), .setFocusRange(.unlimited),
+            .setFocusRange(.closeUp), .setFocusRange(.unlimited), .measureWhiteBalance,
             .setPhotoSize(PhotoSizeShortcut(lens: nil, size: .largest)), .applyPreset(.saved(preset.id)),
             .applyPreset(.factoryDefaults),
         ]

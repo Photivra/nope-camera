@@ -5,6 +5,7 @@
 import Foundation
 import NopeCapture
 import NopeCore
+import NopeUI
 import SwiftUI
 
 /// Chooses a ``SimulatedCaptureBackend`` scenario from the launch arguments, so the UI tests can
@@ -146,6 +147,10 @@ enum SimulatedCameraLaunch {
         /// background (``HeldStartBackend``), so the UI tests see the first start's indicator
         /// for as long as they need (docs/design/LAUNCH-SCREEN.md, 6.3). No picture.
         case slowStart
+        /// Access already allowed; the camera stops with a runtime error after each of its first
+        /// starts (``startsBeforeItRuns``), so it stays stopped with the message that tries again;
+        /// that start works (``HeldStartBackend``; issue #402). No picture.
+        case keepsStopping
         /// As `manual`, with the Light Meter's readings (issue #184): ISO 400 at 1/250 s on the
         /// wide lens, 1.3 stops over the meter for two seconds, then 0.7 under for two, in turn
         /// for five minutes (``SimulatedMeterReading``).
@@ -153,6 +158,12 @@ enum SimulatedCameraLaunch {
         /// As `manual`, with the wide lens at its highest ISO and longest shutter and the scene
         /// 3 stops darker still: the Light Meter's "Too dark to meter".
         case lightMeterDark
+        /// One wide lens that reports flickering light at 1/250 s, four times a second for two minutes, for
+        /// the flicker hint in Video; pair it with `-NopeSimulatedVideo`.
+        case flicker
+        /// The `manual` wide lens at its lowest ISO, 1.5 EV over the meter, for the hint in Video that it
+        /// is too bright for a shutter set by hand; pair it with `-NopeSimulatedVideo`.
+        case tooBright
         /// As `lightMeter`, and the camera then reports another app using it, so the Light Meter
         /// page shows the camera's message and no reading.
         case lightMeterInterrupted
@@ -272,6 +283,7 @@ enum SimulatedCameraLaunch {
         } else {
             NopeSettings(store: UserDefaultsSettingsStore(store), configuration: .app).setLastPhotoOpens(.viewer)
         }
+        NopeStoredDataUpdates.run(in: UserDefaultsSettingsStore(store))
         return store
     }
 
@@ -393,12 +405,37 @@ enum SimulatedCameraLaunch {
                 supportsManualWhiteBalance: true, meteringModes: [.center])),
     ]
 
+    /// The lens of the `flicker` scenario: the `manual` wide lens, and it reports flicker.
+    static let flickerLenses: [Lens] = [
+        Lens(
+            id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1, isoRange: 54...12_096,
+            exposureDurationRange: 0.000_014...1, aperture: .fixed(1.8), manualControls: fullManual, reportsFlicker: true)
+    ]
+
+    /// Flickering light at 1/250 s, which shows bands at 50 and at 60 Hz (`LightFlicker`).
+    static let flickerReading = ExposureReading(
+        iso: 400, exposureDuration: 1.0 / 250.0, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8,
+        whiteBalance: WhiteBalance(temperature: 4000), findsFlicker: true)
+
+    /// The lens of the `tooBright` scenario: the `manual` wide lens.
+    static let tooBrightLenses: [Lens] = [
+        Lens(
+            id: "simulated-wide", kind: .wide, bayerRAWFormat: "bgg4", magnification: 1, isoRange: 54...12_096,
+            exposureDurationRange: 0.000_014...1, aperture: .fixed(1.8), manualControls: fullManual)
+    ]
+
+    /// A picture that is 1.5 EV over at the lens's lowest ISO (`CameraModel.showsTooBrightHint`).
+    static let tooBrightReading = ExposureReading(
+        iso: 54, exposureDuration: 1.0 / 60.0, exposureOffset: 1.5, lensPosition: 0.5, aperture: 1.8,
+        whiteBalance: WhiteBalance(temperature: 5600))
+
     /// Every control and every full-auto aid, as on a recent rear camera.
     static let aidCapabilities = ManualCapabilities(
         supportsManualExposure: true, supportsShutterPriority: true, supportsISOPriority: true,
         supportsAperturePriority: false, exposureCompensationRange: -8...8, supportsExposureLock: true,
         supportsAutoFocus: true, supportsFocusLock: true, supportsManualFocus: true, supportsManualWhiteBalance: true,
-        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true, supportsNearFocusLimit: true)
+        meteringModes: [.center], supportsFocusPoint: true, supportsExposurePoint: true, supportsNearFocusLimit: true,
+        supportsSmoothFocus: true)
 
     /// The lenses of the aid scenarios: ultra wide and wide with every aid, and a fixed-focus
     /// front camera that can only meter a tapped point. The wide lens reports stabilization and
@@ -430,7 +467,7 @@ enum SimulatedCameraLaunch {
         whiteBalance: WhiteBalance(temperature: 3200))
 
     /// The same scene once the limit is lifted: auto exposure slows to 1/8 s, slower than the
-    /// stabilized wide lens's steady limit of 1/12 s.
+    /// wide lens's steady limit with Optical Stabilization off or on.
     static let dimSlowReading = ExposureReading(
         iso: 6400, exposureDuration: 1.0 / 8.0, exposureOffset: 0, lensPosition: 0.5, aperture: 1.8,
         whiteBalance: WhiteBalance(temperature: 3200))
@@ -479,8 +516,8 @@ enum SimulatedCameraLaunch {
     }
 
     /// The readings of changing light on the `manual` lenses: from the shortest values the wide
-    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near) to the
-    /// longest (ISO 12,096, 1 s, 10,000 K, Middle) and a middle step, repeated for a minute at
+    /// lens reports (ISO 54, 1/16000 s from its 0.000 014-second limit, 2,500 K, Near 10) to the
+    /// longest (ISO 12,096, 1 s, 10,000 K, Middle 50) and a middle step, repeated for a minute at
     /// ``lightStepInterval``.
     static let lightStepReadings: [ExposureReading] = {
         let short = ExposureReading(
@@ -494,6 +531,10 @@ enum SimulatedCameraLaunch {
             whiteBalance: WhiteBalance(temperature: 10_000))
         return Array(repeating: [short, middle, long, middle], count: 30).flatMap { $0 }
     }()
+
+    /// How many starts of the `keepsStopping` scenario end with a runtime error: 4, the first start
+    /// and the 3 restarts the app makes by itself (`CameraModel.errorRestartLimit`).
+    static let startsBeforeItRuns = 4
 
     /// How many photos the `burstFailsLater` scenario takes before one fails: 3, so the burst runs
     /// for a moment before it ends by itself.
@@ -553,7 +594,9 @@ enum SimulatedCameraLaunch {
         case .manual, .astro, .manualFirstSaveOnly:
             guard stepsLight else {
                 return SimulatedCaptureBackend(
-                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses), capturePreference: NopeConfiguration.app.capture.preference)
+                    permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
+                    recordable: SimulatedVideo.recordable(manualLenses),
+                    reservedStorage: SimulatedVideo.reservedStorage, capturePreference: NopeConfiguration.app.capture.preference)
             }
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: manualLenses),
@@ -584,10 +627,24 @@ enum SimulatedCameraLaunch {
             return SimulatedCaptureBackend(
                 permission: .authorized, capabilities: DeviceCapabilities(lenses: aidLenses),
                 readingSequence: closeUpSweepReadings, readingInterval: readingInterval, capturePreference: NopeConfiguration.app.capture.preference)
+        case .flicker:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: flickerLenses), reading: flickerReading,
+                readingCount: 480, readingInterval: readingInterval, recordable: SimulatedVideo.recordable(flickerLenses),
+                capturePreference: NopeConfiguration.app.capture.preference)
+        case .tooBright:
+            return SimulatedCaptureBackend(
+                permission: .authorized, capabilities: DeviceCapabilities(lenses: tooBrightLenses), reading: tooBrightReading,
+                readingCount: 480, readingInterval: readingInterval, recordable: SimulatedVideo.recordable(tooBrightLenses),
+                capturePreference: NopeConfiguration.app.capture.preference)
         case .lightMeter, .lightMeterDark, .lightMeterInterrupted, .lightMeterEveryFrame:
             return SimulatedMeterReading.backend(for: scenario, lenses: manualLenses)
         case .slowStart:
             return HeldStartBackend(simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference))
+        case .keepsStopping:
+            return HeldStartBackend(
+                simulated: SimulatedCaptureBackend(permission: .authorized, capabilities: capabilities, capturePreference: NopeConfiguration.app.capture.preference),
+                isReleased: true, failingStarts: startsBeforeItRuns)
         case .denied:
             return SimulatedCaptureBackend(permission: .denied, capturePreference: NopeConfiguration.app.capture.preference)
         case .noCamera:
@@ -600,6 +657,9 @@ enum SimulatedCameraLaunch {
 /// until ``release()``, as a slow camera would, for the UI tests of the first start's indicator.
 /// It has no preview, so the picture stays black, as a camera's preview is before its first
 /// frame, and no manual controls, light or live aids.
+///
+/// The `keepsStopping` scenario uses it too, released from the start: its first starts work and
+/// then stop with a runtime error.
 actor HeldStartBackend: CaptureBackend {
     /// The simulated backend's capture preference.
     nonisolated var capturePreference: CapturePreference { simulated.capturePreference }
@@ -608,16 +668,24 @@ actor HeldStartBackend: CaptureBackend {
     nonisolated let simulated: SimulatedCaptureBackend
 
     /// Whether ``release()`` has been called.
-    private var isReleased = false
+    private var isReleased: Bool
+
+    /// How many of the next starts are followed by a runtime error.
+    private var failingStarts: Int
 
     /// The starts waiting for ``release()``.
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// Creates the backend.
     ///
-    /// - Parameter simulated: The simulated backend that answers everything else.
-    init(simulated: SimulatedCaptureBackend) {
+    /// - Parameters:
+    ///   - simulated: The simulated backend that answers everything else.
+    ///   - isReleased: Whether starts go on without waiting for ``release()``.
+    ///   - failingStarts: How many starts are followed by a runtime error, from the first.
+    init(simulated: SimulatedCaptureBackend, isReleased: Bool = false, failingStarts: Int = 0) {
         self.simulated = simulated
+        self.isReleased = isReleased
+        self.failingStarts = failingStarts
     }
 
     /// The simulated backend's events.
@@ -642,7 +710,8 @@ actor HeldStartBackend: CaptureBackend {
     /// The simulated backend's capabilities.
     func deviceCapabilities() async -> DeviceCapabilities { await simulated.deviceCapabilities() }
 
-    /// Waits for ``release()``, then starts the simulated camera.
+    /// Waits for ``release()``, then starts the simulated camera, and reports a runtime error
+    /// after each of the failing starts.
     ///
     /// - Parameter request: The lens and format.
     /// - Throws: What the simulated backend throws.
@@ -651,6 +720,9 @@ actor HeldStartBackend: CaptureBackend {
             await withCheckedContinuation { waiting.append($0) }
         }
         try await simulated.startSession(request)
+        guard failingStarts > 0 else { return }
+        failingStarts -= 1
+        simulated.emit(.failed)
     }
 
     /// Stops the simulated camera.

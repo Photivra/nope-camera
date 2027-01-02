@@ -15,6 +15,7 @@ struct NopeControls: WidgetBundle {
         OpenCameraControl()
         NightModeControl()
         LightMeterControl()
+        VideoControl()
         SeriesLiveActivity()
     }
 }

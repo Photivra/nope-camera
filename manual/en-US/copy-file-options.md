@@ -3,9 +3,9 @@ id: copy-file-options
 title: File options for HEIF and JPEG copies
 summary: Quality, HEIF bit depth, color space and size of the copies, and Restore Defaults.
 kind: reference
-keywords: quality, compression, maximum quality, bit depth, 10-bit, 8-bit, color space, color profile, p3, srgb, resize, resolution, smaller files
-index: HEIF and JPEG Copies = settings.copies; Compression, of copies (see); Maximum quality, of copies > #compression; Bit depth, of copies > #bit-depth; Color Space > #color-space = settings.copies.colorSpace; Display P3 > #color-space; sRGB > #color-space; Copy Size > #copy-size = settings.copies.copySize; Restore Defaults, for copies > #restore = settings.copies.restoreDefaults; Quality, of copies (see)
-settings: settings.copies, settings.copies.colorSpace, settings.copies.copySize, settings.copies.restoreDefaults
+keywords: quality, compression, maximum quality, bit depth, 10-bit, 8-bit, color space, color profile, p3, srgb, size, full size, resize, resolution
+index: HEIF and JPEG Copies = settings.copies; Compression, of copies (see); Maximum quality, of copies > #compression; Bit depth, of copies > #bit-depth; Color Space > #color-space = settings.copies.colorSpace; Display P3 > #color-space; sRGB > #color-space; Size, of copies > #copy-size; Restore Defaults, for copies > #restore = settings.copies.restoreDefaults; Quality, of copies (see)
+settings: settings.copies, settings.copies.colorSpace, settings.copies.restoreDefaults
 screens: settings.copies
 since: 1.0.0
 related: save-copies, neutral-copies
@@ -16,8 +16,7 @@ These options change only the HEIF and JPEG copies. They are in
 [HEIF and JPEG Copies](settings:settings.copies), with how they are
 [developed](topic:neutral-copies). While only
 RAW is saved, the page starts with
-{ui:No HEIF or JPEG copy is saved now. Turn one on in Formats.}
-The size menu lists the largest size first.
+{ui:No HEIF or JPEG copy is saved now. Turn one on in Format.}
 
 ## Quality {#compression}
 
@@ -35,14 +34,10 @@ An 8-bit HEIF choice from an earlier version or a preset is no longer used.
 {fact:copies.colorSpaces}; the default is {fact:copies.colorSpaceDefault}.
 {ui:Display P3 keeps the camera's colors. sRGB suits sites and screens that show only sRGB; colors outside it are clipped.}
 
-## Copy Size {#copy-size}
+## Size {#copy-size}
 
-- **{ui:Full Size}**: the same width and height as the RAW.
-- **{ui:Half Size}**: half the width and height.
-- **{ui:Quarter Size}**: a quarter of the width and height.
-
-The default is {fact:copies.copySizeDefault}.
-{ui:Smaller copies are quicker to share and take less space. The RAW keeps every pixel.}
+HEIF and JPEG copies always have the same width and height as the RAW, so there's no size setting. A
+smaller size chosen in an earlier version, or saved in a preset, is no longer used.
 
 ## Restore Defaults {#restore}
 

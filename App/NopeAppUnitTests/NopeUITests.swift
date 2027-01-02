@@ -53,10 +53,15 @@ struct AboutScreenTests {
     }
 
     /// Notices and Trademarks shows the notice, then the third-party license texts: every Swift
-    /// package pinned in Package.resolved and every crate in c2pa-lib/CRATES.md, the Rust
-    /// standard library included, has its entry.
+    /// package pinned in Package.resolved has its entry, and the C2PA library's texts (c2pa-swift-offline's,
+    /// checked against its build there and by scripts/third_party_notices.py here) list its crates
+    /// and the Rust standard library.
     @Test func noticesCarryTheThirdPartyLicenseTexts() throws {
-        #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"])
+        #expect(LegalTextView.noticeResources == ["NOTICE", "THIRD-PARTY-NOTICES", "ACES-TABLES-NOTICES", "C2PA-LIBRARY-LICENSES"])
+        let tableNotices = LegalTextView.text(named: "ACES-TABLES-NOTICES")
+        #expect(tableNotices.contains("Copyright Contributors to the OpenColorIO Project."))
+        #expect(tableNotices.contains("Copyright (c) 2026 Shackelford Creative, LLC"))
+        #expect(tableNotices.contains("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"))
         let swiftNotices = LegalTextView.text(named: "THIRD-PARTY-NOTICES")
         let c2paLicenses = LegalTextView.text(named: "C2PA-LIBRARY-LICENSES")
         #expect(swiftNotices.contains("BoringSSL"))
@@ -69,16 +74,10 @@ struct AboutScreenTests {
             let version = try #require((pin["state"] as? [String: Any])?["version"] as? String)
             #expect(swiftNotices.contains("\n\(identity) \(version) "), "\(identity) \(version)")
         }
-        let crates = try String(
-            contentsOf: Self.repositoryRoot.appending(path: "c2pa-lib/CRATES.md"), encoding: .utf8)
-        let rows = crates.components(separatedBy: "\n").filter { $0.hasPrefix("| ") && !$0.hasPrefix("| Crate |") }
-        #expect(rows.count > 1)
-        for row in rows {
-            let cells = row.components(separatedBy: " | ")
-            let name = String(cells[0].dropFirst(2))
-            let entry = name.hasPrefix("Rust standard library") ? "Rust \(cells[1]) " : "\(name) \(cells[1]):"
-            #expect(c2paLicenses.contains("\n\(entry)"), "\(entry)")
-        }
+        #expect(c2paLicenses.hasPrefix("Licenses of the C2PA library\n"))
+        #expect(c2paLicenses.contains("\nPhotivra Nope Camera signs photos with the C2PA library: c2pa-rs "))
+        #expect(c2paLicenses.contains("\nc2pa-c-ffi "))
+        #expect(c2paLicenses.contains("\nRust 1."))
         let shown = LegalTextView(resources: LegalTextView.noticeResources, title: Text(verbatim: "Notices")).paragraphs
         #expect(shown.first == LegalTextView.paragraphs(of: LegalTextView.text(named: "NOTICE")).first)
         #expect(shown.count > LegalTextView.paragraphs(of: c2paLicenses).count)
@@ -202,13 +201,26 @@ struct SettingsTextTests {
     @Test func formatsNotesSayWhyARAWLooksBrighterOrThatThereIsNone() throws {
         #expect(
             try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: true).map(FactWords.english(_:)) == [
-                "A RAW can look brighter than its HEIF and JPEG copies, though the exposure is the same. Photos and other apps add contrast to a RAW when they show it.",
-                "For a clean start to your edit, the app leaves the RAW data unmodified and saves the copies at maximum quality. It adds no contrast, noise reduction or sharpening to them, unless you choose a picture style.",
+                "A RAW can look brighter than its HEIF and JPEG copies, as Photos and other apps add contrast to it. The exposure is the same.",
+                "The app leaves RAW data unmodified. Copies are saved at maximum quality, with no contrast, noise reduction or sharpening added unless you choose a LUT.",
             ])
         #expect(
             try FormatsSettingsView.rawNotes(deviceSupportsBayerRAW: false).map(FactWords.english(_:)) == [
                 "This device's cameras don't provide unprocessed RAW."
             ])
+    }
+
+    /// Details in Each File shows the switches about time together, and every offered detail in
+    /// exactly one place.
+    @Test func timeDetailsAreTogether() {
+        #expect(PrivacySettingsView.dateAndTimeItems(outside: []) == [.dateAndTime, .subSecondTime, .timeZone])
+        for outside: Set<MetadataItem> in [[], NopeConfiguration.app.itemsOutsideRemoveAll, [.timeZone]] {
+            let time = PrivacySettingsView.dateAndTimeItems(outside: outside)
+            let other = PrivacySettingsView.otherItems(outside: outside)
+            #expect(Set(time).isDisjoint(with: other))
+            #expect(outside.isDisjoint(with: time + other))
+            #expect(Set(time + other).union(outside).union([.location]) == Set(MetadataItem.offeredInSettings))
+        }
     }
 
     @Test(arguments: LocalizationTests.launchLocales)
@@ -234,6 +246,62 @@ struct CameraLayoutTests {
         #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: true, isRegularSize: false) == .scrolling)
     }
 
+    @Test func aTallerStripColumnSpacesItsControlsFurtherApart() {
+        // The open iPhone Duo, turned, as measured: 407 points for 7 spaces in Photo, 367 for 8 in
+        // Video with Pause, beside the lenses' own fixed space.
+        let photo = CameraLayout.sideStripGap(
+            hasPause: false, stripHeight: 839, upperHeight: 224, upperCount: 4, lensesGap: 8, most: CameraLayout.tallStripMostGap)
+        #expect(abs(photo - 407.0 / 7) < 0.001)
+        let video = CameraLayout.sideStripGap(
+            hasPause: true, stripHeight: 835, upperHeight: 220, upperCount: 4, lensesGap: 4, most: CameraLayout.tallStripMostGap)
+        #expect(abs(video - 367.0 / 8) < 0.001)
+        // Capped at 60, and at 16 without the larger cap.
+        #expect(
+            CameraLayout.sideStripGap(
+                hasPause: false, stripHeight: 2000, upperHeight: 220, upperCount: 4, most: CameraLayout.tallStripMostGap) == 60)
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4) == 16)
+        // A cap under the least space counts as the least.
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 802, upperHeight: 220, upperCount: 4, most: 0) == 4)
+        #expect(CameraLayout.tallStripMostGap == 60)
+    }
+
+    @Test func aSideStripsShutterGivesWayWhereItsControlsLackHeight() {
+        // Before the strip is measured.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 0, upperHeight: 220, upperCount: 4) == 60)
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 0, upperCount: 4) == 60)
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 0) == 60)
+        // The closed iPhone Duo in Video: 220 + 6 x 4 + 60 + 196 = 500 in 496.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 4) == 56)
+        // With room: Photo, without Pause (220 + 24 + 60 + 148 = 452).
+        #expect(CameraLayout.sideStripShutter(hasPause: false, stripHeight: 496, upperHeight: 220, upperCount: 4) == 60)
+        // Never under 45.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: 400, upperHeight: 220, upperCount: 4) == 45)
+        #expect(CameraLayout.sideStripSmallestShutter == 45)
+    }
+
+    /// The closed iPhone Duo's strip, 496 points, in Photo with three lenses: 264 points of controls above
+    /// the shutter, 8 fixed between the lenses and Manual Controls. Each control's height and every space
+    /// together fill the strip and don't pass it; they passed it by 4 points, which Manual Controls lost.
+    @Test func aSideStripsControlsFitBesideTheLensesFixedSpace() {
+        let strip: CGFloat = 496
+        for upper in stride(from: CGFloat(200), through: 272, by: 4) {
+            let gap = CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: upper, upperCount: 4, leastLensesGap: 8)
+            let shutter = CameraLayout.sideStripShutter(hasPause: false, stripHeight: strip, upperHeight: upper, upperCount: 4, lensesGap: 8)
+            // Settings, lenses, 8 points, Manual Controls and Q; the shutter; the part under it; the space under that.
+            let needed = upper + 8 + 3 * gap + shutter + CameraLayout.sideStripLowerHeight(hasPause: false, gap: gap) + gap
+            #expect(needed <= strip + 0.001, "\(upper): \(needed)")
+        }
+        #expect(CameraLayout.sideStripShutter(hasPause: false, stripHeight: strip, upperHeight: 264, upperCount: 4, lensesGap: 8) == 56)
+        // 236 above it: an even share is 7.5, so the lenses' 8 come off first and the other seven share 52.
+        #expect(
+            CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: 236, upperCount: 4, leastLensesGap: 8) == 52.0 / 7)
+        // Two lenses: the share is over 8, as before.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: 220, upperCount: 4, leastLensesGap: 8) == 9.5)
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: strip, upperHeight: 232, upperCount: 4, leastLensesGap: 8) == 8)
+        // With Pause the fixed space is the least one.
+        #expect(CameraLayout.sideStripShutter(hasPause: true, stripHeight: strip, upperHeight: 220, upperCount: 4, lensesGap: 4) == 56)
+    }
+
     @Test func wideSpaceOrFullIPadUsesTheColumn() {
         let landscape = CGSize(width: 874, height: 402)
         #expect(CameraLayout.arrangement(for: landscape, isAccessibilitySize: false, isRegularSize: false) == .column)
@@ -246,6 +314,85 @@ struct CameraLayoutTests {
         let iPadPortrait = CGSize(width: 820, height: 1160)
         #expect(CameraLayout.arrangement(for: iPadPortrait, isAccessibilitySize: false, isRegularSize: true) == .column)
         #expect(CameraLayout.arrangement(for: iPadPortrait, isAccessibilitySize: true, isRegularSize: true) == .scrolling)
+        // A side strip wide enough for the shutter holds the controls: the column, beside the
+        // picture, except at accessibility text sizes. 84 points is the iPhone Duo's outer display.
+        let phone = CGSize(width: 402, height: 778)
+        #expect(CameraLayout.sideStripWidth == 84)
+        #expect(CameraLayout.hasSideStrip(trailingInset: CameraLayout.sideStripWidth))
+        #expect(CameraLayout.hasSideStrip(trailingInset: 84))
+        #expect(CameraLayout.hasSideStrip(trailingInset: 83.9) == false)
+        #expect(CameraLayout.hasSideStrip(trailingInset: 0) == false)
+        #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: false, isRegularSize: false, hasSideStrip: true) == .column)
+        #expect(CameraLayout.arrangement(for: phone, isAccessibilitySize: true, isRegularSize: false, hasSideStrip: true) == .scrolling)
+        // The controls start 8 points under the system's area in the strip: the closed iPhone Duo's
+        // camera and clock, as iOS lists them; an area over the picture doesn't count.
+        let camera = CGRect(x: 400, y: 29, width: 37, height: 37), clock = CGRect(x: 382, y: 0, width: 84, height: 170)
+        #expect(CameraLayout.sideStripClockBottom(regions: [camera, clock], width: 466) == 170)
+        #expect(CameraLayout.sideStripClockBottom(regions: [CGRect(x: 100, y: 0, width: 120, height: 200)], width: 466) == nil)
+        #expect(CameraLayout.sideStripClockBottom(regions: [], width: 466) == nil)
+        #expect(CameraLayout.sideStripShutter == 60)
+        #expect(CameraLayout.sideStripLowerHeight(hasPause: false, gap: 8) == 156)
+        // With Pause in the strip the part is one button taller.
+        #expect(CameraLayout.sideStripLowerHeight(hasPause: true, gap: 4) == 196)
+        // Before the strip or its controls are measured: 8 points, 4 with Pause.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 0, upperHeight: 220, upperCount: 4) == 8)
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 496, upperHeight: 0, upperCount: 4) == 4)
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 0) == 4)
+        // The closed iPhone Duo's strip is 496 points tall under the clock. Photo: 220 points of
+        // controls above the shutter, 60 of shutter, 140 under it; 76 free for 8 spaces.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 496, upperHeight: 220, upperCount: 4) == 9.5)
+        // Video with Pause: 32 free for 9 spaces is under the least, 4.
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 496, upperHeight: 220, upperCount: 4) == 4)
+        // Open like a book (536 points): 72 free for 9 spaces, 8 each.
+        #expect(CameraLayout.sideStripGap(hasPause: true, stripHeight: 536, upperHeight: 220, upperCount: 4) == 8)
+        // Never more than 16.
+        #expect(CameraLayout.sideStripGap(hasPause: false, stripHeight: 900, upperHeight: 132, upperCount: 3) == 16)
+    }
+
+    /// The clock's height in the side strip: kept while the clock is hidden, and right at a start in clean
+    /// view, whether iOS hides the status bar before its first report or after it.
+    @Test func sideStripKeepsTheClocksHeight() {
+        typealias Report = SideStripStatus.Report
+        let closed = CGSize(width: 466, height: 678), book = CGSize(width: 951, height: 669)
+        let clockOnClosed = Report(regions: [CGRect(x: 382, y: 0, width: 84, height: 170)], size: closed)
+        let clockOnBook = Report(
+            regions: [CGRect(x: 677, y: 21, width: 58, height: 37), CGRect(x: 867, y: 0, width: 84, height: 124)], size: book)
+        let noneOnClosed = Report(regions: [], size: closed)
+        let noneOnBook = Report(regions: [CGRect(x: 677, y: 21, width: 58, height: 37)], size: book)
+        // An iPhone held sideways is no open iPhone Duo.
+        #expect(Report(regions: [], size: CGSize(width: 678, height: 466)).isOpenBook == false)
+        #expect(SideStripStatus().height == 182)
+
+        // Started in clean view, open: the same height with the clock reported first and without it.
+        for reports in [[clockOnBook, noneOnBook], [noneOnBook], [noneOnBook, clockOnBook]] {
+            var status = SideStripStatus()
+            for report in reports { status.update(report, showsClock: false) }
+            #expect(status.height == 132)
+            status.update(clockOnBook, showsClock: true)
+            #expect(status.height == 132)
+        }
+
+        var status = SideStripStatus()
+        status.update(noneOnClosed, showsClock: false)
+        #expect(status.height == 182)
+        status.update(clockOnClosed, showsClock: true)
+        #expect(status.height == 178)
+        // A shorter area while the clock is hidden, and none.
+        let shorter = Report(regions: [CGRect(x: 382, y: 0, width: 84, height: 82)], size: closed)
+        status.update(shorter, showsClock: false)
+        #expect(status.height == 178)
+        status.update(noneOnClosed, showsClock: false)
+        #expect(status.height == 178)
+        // Opened while the clock is hidden, and closed again.
+        status.update(noneOnBook, showsClock: false)
+        #expect(status.height == 132)
+        status.update(clockOnBook, showsClock: true)
+        status.update(noneOnClosed, showsClock: false)
+        #expect(status.height == 182)
+        // Started in Night Mode, closed: not the shorter area either.
+        status = SideStripStatus()
+        status.update(shorter, showsClock: false)
+        #expect(status.height == 182)
     }
 
     @Test func bandsFitBelowThePictureOnALargePhoneButOverlayOnA47InchPhone() {

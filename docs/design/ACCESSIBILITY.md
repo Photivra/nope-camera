@@ -8,7 +8,7 @@ What each screen of the design must do for VoiceOver, Voice Control, Switch Cont
 
 - Every control has a label, a value where it has one, and a hint only where the result is not obvious.
 - Voice Control names match the visible words. A control drawn as a symbol or a letter gets `accessibilityInputLabels` with its spoken name first.
-- Every target is at least 44 × 44 pt, with at least 8 pt between targets (4 pt inside the lens group).
+- A target is 44 × 44 pt as the standard, and never under 32 × 32 pt where it truly can't be that large (`AGENTS.md`, "Accessibility"), with at least 8 pt between targets (4 pt inside the lens group).
 - State is never color alone: on is filled and says On or its value; warnings have a triangle and words; verified facts have a seal and words.
 - A gesture is never the only way: each has a button or a VoiceOver action.
 - No message, failure or warning leaves on a timer. Two markers do: the focus square with Lock, three seconds after a tap, and never while VoiceOver or Switch Control is on, while it has focus, or while it is locked. Its action always has a way that needs no timing: touch and hold, and the viewfinder's VoiceOver action ([device-feedback-1.0.md](device-feedback-1.0.md), section 5). And the pinch's lens label, 0.8 seconds after the fingers lift (`LensPinchSwitcher.labelSeconds`): the lens row keeps the lens in use, VoiceOver hears the lens change, and a pinch isn't delivered while VoiceOver is on ([pinch-lens.md](pinch-lens.md)). Failures stay until dismissed. Announcements are queued, not interrupted.
@@ -23,17 +23,17 @@ Top to bottom, leading to trailing, in every layout. Containers are named so the
 
 | # | Element | Label | Value | Traits, actions, hint |
 | --- | --- | --- | --- | --- |
-| 1 | Format status | Photo Format | The format name, then the files: "single-frame RAW, RAW", "single-frame RAW with a HEIF copy, RAW + HEIF", "HEIF from one RAW frame, HEIF" with RAW off, or "Processed: no RAW on this lens, HEIF" | Button. Opens Formats. Voice Control: "Photo Format", "RAW" or "Processed". Large Content Viewer |
+| 1 | Format status | Photo Format | The format name, then the files: "single-frame RAW, RAW", "single-frame RAW with a HEIF copy, RAW + HEIF", "HEIF from one RAW frame, HEIF" with RAW off, or "Processed: no RAW on this lens, HEIF" | Button. Opens Format. Voice Control: "Photo Format", "RAW" or "Processed". Large Content Viewer |
 | 2 | State pills (container "Changed Settings") | The setting's name, for example Light | Its value, for example 25% | Button, or a menu when it has several actions. The +n pill reads "n More Settings Changed" |
 | 3 | Warning chips (container "Warnings") | The warning, for example Storage Low | none | Button. Opens the explanation. Announced once when it appears |
 | 4 | Failure banner | The failure sentence | none | Static text, then its buttons: Try Again or Open Settings, Dismiss. Announced when it appears, with high priority |
 | 5 | Viewfinder | Viewfinder | Lens, format, exposure warnings ("Lens: Wide. Format: HEIF from one RAW frame."; the format names the saved files, as on the format status) | Actions: Lock Focus and Exposure; Hide Controls or Show Controls. Tap is focus and expose |
 | 6 | Live aids | Histogram; Live Camera Readout; Level | Their readings | Static |
 | 7 | Mode card | Idle: Interval Settings, Astro Settings or Bracket Settings; in Burst, the card's text, then Start Burst | The card's sentence | Button. Running: static progress ("Frame 7 of 20"; in Burst "Photos taken: 12. 2.6 a second."; an interval series that stops after a time, "12 photos taken · 1 hour, 12 minutes left", the units in words though the card shows "1 hr, 12 min"), updated politely, then Stop, Stop Burst, Stop Frames or Cancel Timer. Burst: [BURST.md](BURST.md) section 4.2 |
-| 8 | Manual readouts (container "Manual Controls") | Exposure Compensation, ISO, Shutter, Aperture, Focus, White Balance | "Auto, 200" or "Manual, 400" | Adjustable: swipe up or down changes the value without opening the dial. Double tap opens the dial. Actions: Switch to Auto or Switch to Manual, and Set All Controls to Auto. The last button, Manual Tools (hint "Opens Manual Tools."; Voice Control also accepts "Pro Tools" and "More"), opens Manual Tools in one tap (release-1.1-final.md, 2B and 16) |
+| 8 | Manual readouts (container "Manual Controls") | ISO, Shutter, Aperture, Exposure Compensation, Focus, White Balance | "Auto, 200", "Manual, 400", "Held, 5,200 K" or, for a fixed aperture, "f/1.78, fixed on this lens", which is a text and not a button | Adjustable: swipe up or down changes the value without opening the dial. Double tap opens the dial. Actions: Switch to Auto or Switch to Manual, and Set All Controls to Auto. The last button, Manual Tools (hint "Opens Manual Tools."; Voice Control also accepts "Pro Tools" and "More"), opens Manual Tools in one tap (release-1.1-final.md, 2B and 16) |
 | 9 | Dial | The control's name | Its value | Slider (adjustable), Decrease, Increase, Auto (selected when automatic). White balance adds Tint and Presets |
 | 10 | Manual Controls button | Manual Controls | On or Off | Button, selected trait when on. Voice Control: "Manual Controls", "Auto", "Manual". Large Content Viewer |
-| 11 | Lenses (container "Lens") | Ultra Wide, Wide, Telephoto, Front | "0.5×", plus "No RAW" where it applies | Button, selected trait |
+| 11 | Lenses (container "Lens") | Ultra Wide, Wide, Telephoto, Front | "0.5×"; a lens without RAW gives the reason as its hint | Button, selected trait |
 | 12 | Switch Camera | Switch Camera | none | Button |
 | 13 | Drive strip (container "Drive") | Single Photo, Self-Timer, Burst, Bracket, Interval Shooting, Astro | Self-Timer: "3 seconds"; Burst: "Fast" or "Slow" | Button, selected trait. The selected one has the hint "Double tap for options" when it has options. Voice Control accepts the short word and the long name |
 | 14 | Last Photo | Last Photo | "Saved and signed.", or the other save sentences; "Saving…" while busy | Button. Opens the Last Photo viewer; hint "Shows the photo." Actions: Open in Photos, Photo Details. Before the first photo since the app opened, Open Photos in its place: "Open Photos, button", hint "Opens the Photos app.", Voice Control "Open Photos" or "Photos"; not in the Lock Screen camera, and not while a countdown or series runs ([device-feedback-1.0.md](device-feedback-1.0.md), section 1) |
@@ -63,6 +63,8 @@ Unchanged sentences, spoken at these moments: the lens on change; the drive mode
 
 Labels and values are the same. The Manual Controls button shows A or M and the drive strip shows symbols, so both have Large Content Viewer labels and the selected mode's name is shown in a pill on the picture.
 
+A menu or an explanation the app draws there (`UprightMenu`) acts as the system's: VoiceOver moves into it and stays in it until it closes, the escape gesture and Escape close it, and VoiceOver returns to a menu's button.
+
 ### Switch Control and Full Keyboard Access
 
 - Scanning groups, in order: status line, picture overlays, lens row, drive strip, shutter row. With Q open: the panel, then the shutter row.
@@ -88,11 +90,11 @@ Labels and values are the same. The Manual Controls button shows A or M and the 
 - Keep Screen On (issue 97, [keep-screen-on.md](keep-screen-on.md)): one explained switch. The dimmed screen has the series' Brighten Screen cover and announcements; the controls under it stay reachable with VoiceOver. Moving VoiceOver's focus and every control used by any means count as activity, so the screen doesn't dim while someone is reading the controls. Dimming and the time limit only return the phone to its normal behavior.
 - A row with a note of where it is used (Fast Shutter, BUILD-SPEC.md 3.16) is one element and reads the title, the value, then the note: "Fast Shutter, Standard, Used only while Manual Controls are off. Button." The note is part of the label, never the hint. Voice Control answers to the title alone. On the Fast Shutter page the line shown while Manual Controls are on is the first element.
 - A value that does not fit beside its title wraps under it at every text size; nothing is truncated in any launch language (figures `settings-long-language`, `settings-largest`, `settings-details-largest`).
-- Details in Each Photo: the section headers Location, Other Details and Always Saved are headings. Turning Remove All Optional Details on or off announces nothing extra: the switches below keep their places.
+- Details in Each Photo: the section headers Location, Date and Time (from 1.3), Other Details and Always Saved are headings. Turning Remove All Optional Details on or off announces nothing extra: the switches below keep their places.
 - HEIF and JPEG Copies: with no copy saved the opening line is read first, and every control stays enabled.
 - Voice Control names are the row titles. "Focus on Faces" is the name of the switch and of the Shortcuts action.
 - Sheets open with focus on the title. Done is the first toolbar item for the keyboard and closes with Escape.
-- Formats and the processing note: the opening statement is read first. The processing note sentences are plain static text in reading order.
+- Format and the processing note: the opening statement is read first. The processing note sentences are plain static text in reading order.
 - What's in This Photo has its own section below.
 - Presets: each preset is a button ("Astro, preset. Double tap to apply."). The More menu has the label "More for Astro" and the actions Rename and Delete; both are also VoiceOver custom actions on the row. Delete asks for confirmation; Cancel is the default.
 - Settings search: the system search field. Each result reads the setting and its page, in whole localized names: "Location, in Privacy, Details in Each Photo"; in right-to-left languages the order follows the language. A pointer to a camera control reads its name and the place in words, "Manual Controls. On the camera, beside the lenses.", and has no button trait, because it does not navigate; the camera symbol is decorative. Result headers (On the Camera, In Settings) are headings. No result: the system's "No Results" text is read.
@@ -242,7 +244,7 @@ From [BRACKETING.md](BRACKETING.md), section 6. Exposure and focus bracketing ar
 | Strip word | "Bracket", selected. Hint when selected: "Opens Bracket Settings." |
 | Idle card | "Bracket Settings", button. Value: "Exposure bracket: 3 frames, 1 EV apart, −1, 0, +1 EV" |
 | Shutter | "Take Photo". Value: "Bracket, exposure, 3 frames" |
-| The Frames rows | "Frame 1, −1 EV, 1/250, ISO 200"; a limited frame adds its sentence ("This lens can't go brighter than frame 3.") |
+| The Frames rows | "Frame 1, −1 EV, 1/250 s, ISO 200"; a limited frame adds its sentence ("This lens can't go brighter than frame 3.") |
 | Announcements | The countdown's seconds, as the self-timer's; "Taking 3 frames"; "3 photos saved and signed." (existing) |
 | Viewer chip | Part of the page's label: "Exposure bracket, frame 2 of 3, 0 EV." |
 

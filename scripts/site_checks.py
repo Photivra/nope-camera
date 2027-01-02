@@ -51,9 +51,13 @@ ALLOWED_EXTERNAL = [
     re.compile(r"^https://www\.gnu\.org/licenses/gpl-3\.0\.html$"),
     re.compile(r"^mailto:hello@photivra\.com$"),
 ]
-# Apple's documentation, which the package's documentation comments cite; under /developers/api/ only.
-API_EXTERNAL = [re.compile(r"^https://developer\.apple\.com/documentation/[^?\s]+$")]
-PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/"]  # and the manual's pages, read from manual/
+# Under /developers/api/ only: Apple's documentation, which the package's documentation comments cite,
+# and the C2PA library's repository, which the guide to building a camera app names.
+API_EXTERNAL = [
+    re.compile(r"^https://developer\.apple\.com/documentation/[^?\s]+$"),
+    re.compile(r"^https://github\.com/Shackelford-Creative/c2pa-swift-offline$"),
+]
+PUBLIC = ["/", "/privacy/", "/support/", "/accessibility/", "/file-data/"]  # and the manual's pages, read from manual/
 PREVIEW_MARK = "PREVIEW-NOT-FOR-PUBLISHING.txt"
 KB = 1024
 BUDGETS = {
@@ -68,14 +72,18 @@ BUDGETS = {
     "social": 120 * KB,
     # The manual's pages (docs/design/manual-1.1.md, 10.4; decision M12). A topic page's HTML has
     # the site's page budget ("html").
-    "html_help_long": 16 * KB,  # /help/ and /help/a-z/
+    "html_help_long": 16 * KB,  # /help/
+    "html_help_index": 22 * KB,  # /help/a-z/: it grows with every feature; 1.3.0's took it past 16 and 20 KB
     "html_help_all": 70 * KB,   # /help/all/
     "help_picture": 45 * KB,    # a picture, in the format a phone loads (WebP)
     "help_topic_all": 200 * KB,
     "help_topic_first_view": 110 * KB,
     # The package's API reference and guides. A page is one declaration with all its members, so the
     # largest type sets the first; a guide has its lazy pictures of the example app.
-    "html_api": 24 * KB,
+    # CameraModel, the camera's one model, holds every state and action: video took it past 24 KB.
+    "html_api": 28 * KB,
+    # A module's page lists every type, so it grows with every feature; video took NopeCore's past 24 KB.
+    "html_api_module": 28 * KB,
     "guide_page": 130 * KB,
 }
 HELP = "/help/"
@@ -581,10 +589,12 @@ class Checks:
                         files.append(target)
             return files
 
+        module_pages = {self.site_api.module_path(module) for module in self.api_modules}
         for address, (file, page) in self.pages.items():
             limit = {"/privacy/": BUDGETS["html_privacy"], HELP: BUDGETS["html_help_long"],
-                     f"{HELP}a-z/": BUDGETS["html_help_long"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(
-                         address, BUDGETS["html_api" if address.startswith(API) else "html"])
+                     f"{HELP}a-z/": BUDGETS["html_help_index"], f"{HELP}all/": BUDGETS["html_help_all"]}.get(
+                         address, BUDGETS["html_api_module" if address in module_pages
+                                          else "html_api" if address.startswith(API) else "html"])
             if served(file) > limit:
                 self.fail("size", f"{address}: HTML {served(file)} bytes, over {limit}")
         css_files = list(self.out.rglob("*.css"))
@@ -1027,6 +1037,14 @@ class Checks:
                 sections[section].append((match.group(1).replace("\\[", "[").replace("\\]", "]"), match.group(2), match.group(3) or ""))
         labels = json.loads((ROOT / "site/content/help.json").read_text(encoding="utf-8"))["text"]
         help_heading = labels["llmsHelp"]["md"]
+        # The data file of /file-data/ has a heading of its own, with that one line.
+        file_data = load_helper("site_file_data")
+        data_heading = json.loads((ROOT / file_data.CONTENT).read_text(encoding="utf-8"))["llmsHeading"]["md"]
+        if [url for _, url, _ in sections.get(data_heading, [])] != [base + file_data.DATA]:
+            self.fail("manual", f"llms.txt: under \"{data_heading}\" it lists exactly {file_data.DATA}")
+        built = self.out / file_data.DATA.lstrip("/")
+        if not built.is_file() or built.read_bytes() != (ROOT / file_data.SOURCE).read_bytes():
+            self.fail("manual", f"{file_data.DATA} is not {file_data.SOURCE}, the list the code's tests check")
         listed_pages = []
         for name, items in sections.items():
             for title, url, description in items:
@@ -1034,7 +1052,7 @@ class Checks:
                     self.fail("manual", f"llms.txt: {url} is not a file of this site")
                     continue
                 path_part = urllib.parse.urlparse(url[len(base):]).path
-                if name == help_heading:
+                if name in (help_heading, data_heading):
                     continue
                 listed_pages.append(path_part)
                 page = self.pages.get(path_part)

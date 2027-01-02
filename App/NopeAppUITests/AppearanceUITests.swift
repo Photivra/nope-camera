@@ -1,10 +1,8 @@
 import XCTest
 
-/// UI tests for the appearance (owner decision for 0.3.0, "Follow light/dark"): Settings and the
-/// screens that aren't the camera follow the system's light or dark setting, as a sheet on iPhone
-/// and a popover on iPad; the camera and its own sheets stay dark in both. Night mode, red on
-/// black in either setting, is covered in LightAndNightModeUITests and PresetsUITests, which run
-/// in the light setting.
+/// UI tests for the appearance (the maintainer's decision of 2026-12-29): every screen is dark,
+/// whatever the device's light or dark setting. Night mode, red on black, is covered in
+/// LightAndNightModeUITests and PresetsUITests, and the themes in AppearanceThemeUITests.
 extension NopeAppUITests {
     /// The share of sampled pixels in a frame that are light (luminance above the middle), from 0
     /// to 1, or -1 when the screenshot can't be read. The status bar and the home indicator band
@@ -71,65 +69,30 @@ extension NopeAppUITests {
         }
     }
 
-    /// Runs a Settings check in the light and then in the dark system setting, with one launch on
-    /// iPhone (issue #157): the iPhone's Settings sheet follows a change of the setting while it
-    /// is open (`testSettingsAndPresetsFollowTheLightSetting`), so the setting changes in the same
-    /// run, and the sheet is checked to be dark before the second check. The iPad popover keeps the
-    /// setting it opened with until it closes, so on iPad the app is launched again in dark.
-    ///
-    /// The check must leave Settings open on the same screen and its settings as they were.
-    ///
-    /// - Parameters:
-    ///   - navigationBar: The navigation title of the screen the check leaves open.
-    ///   - open: Launches the app and opens Settings where the check starts.
-    ///   - check: The checks and audits, run once in each setting.
+    /// In the device's light setting, first run, the camera, Settings, a pushed Settings page,
+    /// Presets, Camera Access Is Off and Help are dark, and Settings stays dark when the setting changes while it is
+    /// open. A UI test, because the window's and the sheets' appearance is only drawn by the running
+    /// app; the rule itself is unit-tested (`ScreenAppearanceTests`).
     @MainActor
-    func inLightAndDark(
-        navigationBar title: String, _ open: () -> XCUIApplication, _ check: (XCUIApplication) throws -> Void
-    ) rethrows {
-        useAppearance(.light)
-        var app = open()
-        try check(app)
-        if isPad {
-            app.terminate()
-            useAppearance(.dark)
-            app = open()
-        } else {
-            useAppearance(.dark)
-            settle()
-            assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: title), "\(title) in dark")
-        }
-        try check(app)
-        app.terminate()
-        useAppearance(.light)
-    }
-
-    /// In the light setting, first run, Settings, a pushed Settings page and Presets are light,
-    /// while the camera behind them stays dark; the Settings sheet turns dark when the setting
-    /// changes while it is open, and back (the iPad popover keeps its setting while open).
-    @MainActor
-    func testSettingsAndPresetsFollowTheLightSetting() throws {
+    func testEveryScreenIsDarkInTheLightSetting() throws {
         useAppearance(.light)
         let app = launch("allow")
         XCTAssertTrue(app.buttons["Continue"].appears(timeout: 10))
-        assertAppearance(app, isLight: true, "first run")
+        assertAppearance(app, isLight: false, "first run")
         continuePastFirstRun(app)
         assertAppearance(app, isLight: false, "the camera")
 
         openSettings(app)
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Settings"), "Settings")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Formats")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Formats"), "Formats")
-
-        // The system setting changes while Settings is open: the iPhone sheet follows; the iPad
-        // popover keeps the setting it opened with until it closes.
+        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Settings"), "Settings")
+        settingsElement(app, "settings.formats").tap()
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
+        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Format"), "Format")
+        // The setting changes while Settings is open: nothing changes, and nothing turns light
+        // when it changes back.
         useAppearance(.dark)
-        assertAppearance(
-            app, isLight: isPad, in: presentedSample(app, navigationBar: "Formats"),
-            isPad ? "the open Formats popover" : "Formats in dark")
+        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Format"), "Format in the dark setting")
         useAppearance(.light)
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Formats"), "Formats back in light")
+        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Format"), "Format back in the light setting")
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
@@ -137,36 +100,19 @@ extension NopeAppUITests {
 
         quickControl(app, "Presets")
         XCTAssertTrue(app.navigationBars["Presets"].appears(timeout: 5))
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Presets"), "Presets")
+        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Presets"), "Presets")
         app.buttons["Done"].tap()
-    }
+        XCTAssertTrue(app.navigationBars["Presets"].waitForNonExistence(timeout: 5))
+        app.terminate()
 
-    /// Settings opens in the current setting when it changed while only the camera showed (the
-    /// window scene then shows the camera's dark, not the system's setting).
-    @MainActor
-    func testSettingsOpenInTheSettingChangedUnderTheCamera() throws {
-        useAppearance(.light)
-        let app = launch("allow")
-        continuePastFirstRun(app)
-        useAppearance(.dark)
-        openSettings(app)
-        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Settings"), "Settings in dark")
-        app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
-        useAppearance(.light)
-        openSettings(app)
-        assertAppearance(app, isLight: true, in: presentedSample(app, navigationBar: "Settings"), "Settings in light")
-    }
+        let denied = launch("denied")
+        XCTAssertTrue(denied.staticTexts["Camera Access Is Off"].appears(timeout: 10))
+        assertAppearance(denied, isLight: false, "Camera Access Is Off")
+        denied.terminate()
 
-    /// In the dark setting, first run and Settings are dark.
-    @MainActor
-    func testSettingsFollowTheDarkSetting() throws {
-        useAppearance(.dark)
-        let app = launch("allow")
-        XCTAssertTrue(app.buttons["Continue"].appears(timeout: 10))
-        assertAppearance(app, isLight: false, "first run")
-        openSettings(app)
-        assertAppearance(app, isLight: false, in: presentedSample(app, navigationBar: "Settings"), "Settings")
+        // Help is in Settings' sheet or popover, as the pages above.
+        let help = launchHelp()
+        assertAppearance(help, isLight: false, "Help")
     }
 
     /// In the light setting, the camera's own sheets stay dark: What's in This Photo, the format
@@ -201,31 +147,5 @@ extension NopeAppUITests {
         openManualTools(manual)
         XCTAssertTrue(manual.staticTexts["Metering"].appears(timeout: 20))
         assertAppearance(manual, isLight: false, "Manual Tools")
-    }
-
-    /// Every Settings screen passes the accessibility audit, contrast included, in the light
-    /// setting at the default text size (the Dynamic Type check is in the largest-size runs, as
-    /// for the dark setting in ``testSettingsScreensPassAccessibilityAudits()``).
-    @MainActor
-    func testSettingsScreensPassAccessibilityAuditsInTheLightSetting() throws {
-        useAppearance(.light)
-        let app = launch("allow")
-        continuePastFirstRun(app)
-        try auditSettingsScreens(app, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    /// The camera's Camera Access Is Off screen passes the full accessibility audit at the largest
-    /// text size in the light setting, and every Settings screen passes the contrast check there.
-    /// The other checks of the Settings screens at the largest size run in the dark setting
-    /// (`testSettingsAtTheLargestTextSize`): the setting changes colors, not layout or text
-    /// (issue #331, docs/plans/notes-1.2/ui-sweeps.md, S2). On iPad, where the Settings popover
-    /// isn't contrast-checked, and after a scroll, the Settings screens are opened but not audited.
-    @MainActor
-    func testSettingsAtTheLargestTextSizeInTheLightSetting() throws {
-        useAppearance(.light)
-        let app = launch("denied", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(app.staticTexts["Camera Access Is Off"].appears(timeout: 10))
-        try audit(app)
-        try auditSettingsScreens(app, checksContrast: !isPad, checksOnlyContrast: true)
     }
 }

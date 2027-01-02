@@ -90,7 +90,10 @@ extension NopeAppUITests {
         let band = isPad
             ? CGRect(x: shutter.minX - 8, y: window.minY + 80, width: shutter.width + 16, height: 80)
             : CGRect(x: window.minX, y: shutter.maxY + 4, width: window.width, height: max(0, window.maxY - shutter.maxY - 40))
-        XCTAssertGreaterThan(share(app, of: (255, 255, 255), in: band), 0.5, "the camera's background is White's")
+        // An iPhone with the shutter at the bottom has no strip under it to measure; the audits follow anyway.
+        if band.height > 0 {
+            XCTAssertGreaterThan(share(app, of: (255, 255, 255), in: band), 0.5, "the camera's background is White's")
+        }
         try auditThemedScreens(app, "White")
     }
 
@@ -115,14 +118,7 @@ extension NopeAppUITests {
         let app = launch("aids", extraArguments: Self.customTheme(background: "#2B3A17", foreground: "#000000"))
         openAppearance(app)
         attachQuickScreenshot("Appearance, black on dark green")
-        XCTAssertTrue(themeTile(app, "custom").isSelected)
         assertNamesAreBlack(app, in: app.staticTexts["Themes"].frame, "Themes")
-        for row in customColorRows(app) {
-            scrollUntilHittable(app, row)
-            // The name's half of the row, without the color's well.
-            let name = CGRect(x: row.frame.minX, y: row.frame.minY, width: row.frame.width / 2, height: row.frame.height)
-            assertNamesAreBlack(app, in: name, row.label)
-        }
         // Each provided theme's button, measured from the screen, has at least 4.5:1 between its letters
         // and what is behind them, so another theme can be found; Custom's own is as chosen.
         let whole = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
@@ -136,6 +132,15 @@ extension NopeAppUITests {
             let measured = try XCTUnwrap(MeasuredContrast.ratio(of: image), id)
             NSLog("Theme tile %@ with black on dark green: %.2f:1", id, measured)
             XCTAssertGreaterThanOrEqual(measured, 4.5, id)
+        }
+        // Then Custom and its colors, at the end of the list.
+        scrollUntilHittable(app, themeTile(app, "custom"))
+        XCTAssertTrue(themeTile(app, "custom").isSelected)
+        for row in customColorRows(app) {
+            scrollUntilHittable(app, row)
+            // The name's half of the row, without the color's well.
+            let name = CGRect(x: row.frame.minX, y: row.frame.minY, width: row.frame.width / 2, height: row.frame.height)
+            assertNamesAreBlack(app, in: name, row.label)
         }
     }
 

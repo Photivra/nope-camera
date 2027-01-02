@@ -72,14 +72,18 @@ enum CaptureMessages {
     }
 
     /// The message for saved photos: how many were saved and signed, or, when one isn't signed,
-    /// why, as for a single photo. A missing signature is never hidden.
+    /// why, as for a single photo. A missing signature is never hidden. Photos that are all on one
+    /// external drive say so (issue #251).
     ///
     /// - Parameter photos: The saved photos: one, or a bracket's frames.
     /// - Returns: The message.
     static func message(forSaved photos: [SavedPhoto]) -> String {
-        if let unsigned = photos.first(where: { $0.signature != .signed }) {
-            return message(for: unsigned.signature)
+        if let recording = photos.last?.video { return VideoFacts.result(recording) }
+        let unsigned = photos.first { $0.signature != .signed }
+        if let drive = photos.first?.place.drive, photos.allSatisfy({ $0.place.drive?.id == drive.id }) {
+            return PhotoDriveText.saved(to: drive, count: photos.count, signature: unsigned?.signature ?? .signed)
         }
+        if let unsigned { return message(for: unsigned.signature) }
         guard photos.count > 1 else { return message(for: .signed) }
         return String(
             localized: "\(photos.count) photos saved and signed.", table: "Honesty", bundle: .module,
@@ -297,7 +301,7 @@ struct PhotosNotOpenedMessage: View {
     static var text: String {
         String(
             localized: "Photos couldn't be opened.", table: "Honesty", bundle: .module,
-            comment: "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Draft for the Honesty review.")
+            comment: "Shown in the Last Photo viewer and on the camera, with a warning symbol, when iOS reported that the Photos app did not open after Open in Photos or Open Photos was tapped (design string 148). Photos is the system photo library app. Says only that it did not open. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Photos Couldn't Be Opened" (release-1.1-final.md, string 411): the camera banner's title.
@@ -353,6 +357,7 @@ struct CameraPhotosNotOpenedBanner: View {
     var body: some View {
         if let status, status.showsMessage(in: .camera) {
             PhotosNotOpenedMessage(placement: .cameraBanner) { status.dismissMessage() }
+                .messageClearOfWindowButtons()
         }
     }
 }
@@ -443,6 +448,17 @@ enum LastPhotoSpot: Equatable {
         case .capturing: runsFrames
         case .idle, .saved, .savedBracket, .savedBurst, .failed: false
         }
+    }
+
+    /// Whether the spot shows a video being saved: only in Photo, where the shutter is ready for the next
+    /// photo and can't show it. In Video the record button has the spinner, and the spot is unchanged.
+    ///
+    /// - Parameters:
+    ///   - state: The recording.
+    ///   - isInVideo: Whether the camera is in Video.
+    /// - Returns: Whether the spot shows it.
+    static func showsVideoSaving(_ state: RecordingState, isInVideo: Bool) -> Bool {
+        !isInVideo && state == .saving
     }
 
     /// The count drawn in the spot's ring, or `nil` for none: from 2 photos saving (design
@@ -559,6 +575,9 @@ struct ThumbnailSlot: View {
     /// (decision 148 (a)).
     static let holdFeedback: SensoryFeedback = .impact(weight: .light)
 
+    /// Whether a video is being saved in Photo (``LastPhotoSpot/showsVideoSaving(_:isInVideo:)``).
+    let isSavingVideo: Bool
+
     /// How long a touch and hold lasts before it opens the viewer, in seconds: the system's
     /// default for a long press (`LongPressGesture`, 0.5 s).
     static let holdDuration: Double = 0.5
@@ -604,17 +623,19 @@ struct ThumbnailSlot: View {
     ///   - showsFailure: Whether the failure's message is shown. Defaults to `false`.
     ///   - isCapturing: Whether a photo is being taken and not returned yet. Defaults to `false`.
     ///   - photosSaving: How many single photos are still saving. Defaults to 0.
+    ///   - isSavingVideo: Whether a video is being saved in Photo. Defaults to `false`.
     ///   - opens: What a tap on the last photo opens. Defaults to the viewer.
     ///   - clear: Drops the photos the app no longer holds, or `nil`. Defaults to `nil`.
     init(
         photos: [SavedPhoto]?, image: Image? = nil, isBusy: Bool, openViewer: (() -> Void)? = nil,
         openPhoto: (() -> Void)? = nil, showDetails: (() -> Void)? = nil, isSeriesRunning: Bool = false,
         pending: PendingPhoto? = nil, showsFailure: Bool = false, isCapturing: Bool = false, photosSaving: Int = 0,
-        opens: LastPhotoOpens = .viewer, clear: (() -> Void)? = nil
+        isSavingVideo: Bool = false, opens: LastPhotoOpens = .viewer, clear: (() -> Void)? = nil
     ) {
         self.opens = opens
         self.clear = clear
         self.photosSaving = photosSaving
+        self.isSavingVideo = isSavingVideo
         self.isCapturing = isCapturing
         self.pending = pending
         self.showsFailure = showsFailure
@@ -630,9 +651,12 @@ struct ThumbnailSlot: View {
     /// What the slot holds now.
     private var content: LastPhotoSpot {
         LastPhotoSpot.content(
-            hasPhotos: photos != nil, isBusy: isBusy, isSeriesRunning: isSeriesRunning, isCleanView: false,
+            hasPhotos: photos != nil, isBusy: isBusy || isSavingVideo, isSeriesRunning: isSeriesRunning, isCleanView: false,
             canOpenPhotos: openPhoto != nil, pending: pending, showsFailure: showsFailure)
     }
+
+    /// The recording, when the last thing saved is a video.
+    private var recording: SavedRecording? { photos?.last?.video }
 
     /// Where the slot's frame goes for the viewer's Close (issue #143), or `nil`.
     @Environment(\.lastPhotoFrame) private var lastPhotoFrame
@@ -651,7 +675,8 @@ struct ThumbnailSlot: View {
         case .openPhotos:
             if let openPhoto { OpenPhotosButton(action: openPhoto).disabled(isCapturing) }
         case .saving:
-            PendingPhotoTile(preview: nil, isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving))
+            PendingPhotoTile(
+                preview: nil, isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving), isVideo: !isBusy && isSavingVideo)
         case .savingPreview:
             PendingPhotoTile(
                 preview: pending?.preview.flatMap(Image.photo), isNotSaved: false, count: LastPhotoSpot.savingCount(photosSaving))
@@ -683,7 +708,7 @@ struct ThumbnailSlot: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Self.label)
                         .accessibilityValue(value)
-                        .accessibilityHint(PhotoViewerText.lastPhotoHint)
+                        .accessibilityHint(recording == nil ? PhotoViewerText.lastPhotoHint : VideoDetailsText.lastVideoHint)
                         .accessibilityAddTraits([.isButton, .isImage])
                         .accessibilityActions { menuItems }
                         // No Large Content Viewer: the thumbnail is the photo itself, not a label or
@@ -792,7 +817,7 @@ struct ThumbnailSlot: View {
         if let showDetails {
             Button(action: showDetails) {
                 Label {
-                    Text("Photo Details", bundle: .module, comment: "Button and VoiceOver action on the last-photo thumbnail: shows the facts read back from the photo the app just saved.")
+                    PhotoViewerText.detailsName(isVideo: recording != nil)
                 } icon: {
                     Image(systemName: "info.circle")
                 }
@@ -807,7 +832,7 @@ struct ThumbnailSlot: View {
                 if let image {
                     image.resizable().scaledToFill()
                 } else {
-                    Image(systemName: "photo")
+                    Image(systemName: recording == nil ? "photo" : "video")
                         .font(.title2)
                         .foregroundStyle(NopeColor.label)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -819,17 +844,66 @@ struct ThumbnailSlot: View {
             // A light ring, so the thumbnail's edge shows against the black row and any scene
             // (issue #68, "Contrast").
             .overlay(RoundedRectangle(cornerRadius: NopeRadius.small).strokeBorder(NopeColor.stripIdle, lineWidth: NopeSize.warningOutline))
+            if let recording {
+                VideoLengthMark(length: VideoFacts.length(recording.duration))
+                    .frame(width: Self.side, height: Self.side, alignment: .bottom)
+            }
             if let badge = photos.flatMap(Self.badge(for:)) {
                 Image(systemName: badge == .signed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.caption2.weight(.bold))
+                    // At the accessibility sizes it would cover the picture and a video's length.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .warningMark(when: badge != .signed, otherwise: AnyShapeStyle(CameraStyle.fact))
                     .padding(NopeSpace.xxs / 2)
                     .background(NopeColor.background, in: .circle)
                     .padding(NopeSpace.xxs / 2)
+                    // A video's length is at the bottom, so its badge is at the top.
+                    .frame(width: Self.side, height: Self.side, alignment: recording == nil ? .bottomTrailing : .topTrailing)
             }
         }
         .accessibilityIgnoresInvertColors()
     }
+}
+
+/// The mark that tells a video from a photo in Last Photo: the length alone, on a backing of its
+/// own in the middle of the lower edge, with the signature's badge at the top (the maintainer's
+/// decision of 2026-12-30: "just put the time at the bottom in the center. no video icon"; before
+/// it a video camera and the length at the top leading corner, issue #22). VoiceOver reads the
+/// picture as one element, whose value says that a video was saved.
+struct VideoLengthMark: View {
+    /// The length, such as "0:12".
+    let length: String
+
+    /// Creates the mark.
+    ///
+    /// - Parameter length: The length.
+    init(length: String) {
+        self.length = length
+    }
+
+    /// The mark. The picture's size is fixed, so the first of these that fits its width is drawn:
+    /// the length, the length no larger than at the default text size.
+    /// Each has its full size, because the accessibility audit reports a text that may shrink as
+    /// clipped at larger text sizes. Only a length too wide for all of them, from ten hours,
+    /// shrinks. The text grows to the largest size that leaves room for the signature's badge;
+    /// What's in This Video has the length at every size.
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            text.fixedSize()
+            text.fixedSize().dynamicTypeSize(...DynamicTypeSize.large)
+            text.lineLimit(1).minimumScaleFactor(0.5).dynamicTypeSize(...DynamicTypeSize.large)
+        }
+        .font(.caption2.weight(.semibold))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .foregroundStyle(NopeColor.label)
+        .padding(.horizontal, NopeSpace.xxs / 2)
+        .background(NopeColor.background, in: .rect(cornerRadius: NopeRadius.small))
+        .padding(NopeSpace.xxs / 2)
+        .accessibilityHidden(true)
+    }
+
+    /// The length.
+    private var text: some View { Text(verbatim: length).monospacedDigit() }
 }
 
 /// The words of Last Photo Opens (issue #263; docs/design/release-1.1-final.md, section 35 and
@@ -858,13 +932,13 @@ enum LastPhotoOpensText {
 
     /// The explanation under the row (string 520).
     static let explanation = LocalizedStringResource(
-        "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….",
+        "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing.",
         bundle: SettingsText.bundle,
-        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Keep \"Photivra Nope Camera\" unchanged. \"Share…\" is the viewer's button name; use its translation.")
+        comment: "Under the Last Photo Opens row in Settings › Screen. Photos is the system photo library app. Approved by the maintainer, 2026-12-28.")
 
     /// Last Photo's VoiceOver hint with Photos chosen (string 521).
     static var photosHint: Text {
-        Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review.")
+        Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The action that opens the viewer with Photos chosen, also what touch and hold does
@@ -902,13 +976,18 @@ struct PendingPhotoTile: View {
     /// design release-1.1.md, 3.4, panel 3b).
     let count: Int?
 
+    /// Whether it is a video that is saving, which VoiceOver says.
+    let isVideo: Bool
+
     /// Creates the tile.
     ///
     /// - Parameters:
     ///   - preview: The camera's preview of the photo, or `nil` for the neutral tile.
     ///   - isNotSaved: Whether the save failed.
     ///   - count: How many photos are saving, from 2, or `nil`.
-    init(preview: Image?, isNotSaved: Bool, count: Int? = nil) {
+    ///   - isVideo: Whether it is a video that is saving. Defaults to `false`.
+    init(preview: Image?, isNotSaved: Bool, count: Int? = nil, isVideo: Bool = false) {
+        self.isVideo = isVideo
         self.preview = preview
         self.isNotSaved = isNotSaved
         self.count = count
@@ -993,9 +1072,10 @@ struct PendingPhotoTile: View {
         preview == nil ? NopeColor.label : NopeColor.pictureGuide
     }
 
-    /// The tile's VoiceOver name: not saved, saving several, or saving.
-    private var label: Text {
+    /// The tile's VoiceOver name: not saved, saving a video, saving several, or saving.
+    var label: Text {
         if isNotSaved { return Self.notSavedLabel }
+        if isVideo { return Text(verbatim: VideoText.saving) }
         return count.map(Self.countLabel) ?? Self.savingLabel
     }
 
@@ -1128,7 +1208,7 @@ struct OpenPhotosButton: View {
 
     /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
     static var label: Text {
-        Text("Open Photos", bundle: .module, comment: "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Draft for the Honesty review.")
+        Text("Open Photos", bundle: .module, comment: "Button in the Last Photo spot beside the shutter, before the first photo since the app opened: opens the Photos app. Photos is the system photo library app. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The button.
@@ -1136,6 +1216,8 @@ struct OpenPhotosButton: View {
         Button(action: action) {
             Image(systemName: "photo.on.rectangle")
                 .font(.title3.weight(.semibold))
+                // The symbol stays inside the spot, which can't grow (NopeSize.thumbnail).
+                .iconButtonSymbolSize()
         }
         .buttonStyle(NopeIconButtonStyle(size: ThumbnailSlot.side, cornerRadius: NopeRadius.small))
         .accessibilityLabel(Self.label)
@@ -1145,7 +1227,7 @@ struct OpenPhotosButton: View {
             Text(String(localized: "Open Photos: second name", defaultValue: "Photos", bundle: .module, comment: "Second Voice Control name of the Open Photos button beside the shutter. Photos is the system photo library app.")),
         ])
         .accessibilityHint(
-            Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Draft for the Honesty review."))
+            Text("Opens the Photos app.", bundle: .module, comment: "VoiceOver hint of the Open Photos button beside the shutter, and of Last Photo when Settings › Last Photo Opens is Photos. Photos is the system photo library app. Approved by the maintainer, 2026-12-31."))
         .accessibilityShowsLargeContentViewer {
             Label {
                 Self.label

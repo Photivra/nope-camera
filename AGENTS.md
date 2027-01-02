@@ -5,7 +5,7 @@ Android planned. It captures a photo with as little processing as the device all
 with C2PA Content Credentials (off by default), and saves it to Photos. Neither the app nor its
 files track the user. The full design is in issue #1.
 
-The repository holds two things: a Swift package (`Sources/`, with `Vendor/` and `Package.swift`)
+The repository holds two things: a Swift package (`Sources/`, with `Package.swift`)
 that any camera app can be built on, and Photivra Nope Camera itself (`App/`), built on that
 package. The rules come in two parts (decision 211): "The package's guarantees" hold for every
 app built on the package, whatever configuration it passes; "Photivra Nope Camera's own rules"
@@ -45,9 +45,19 @@ hold for this app, and the values behind them are set in its configuration folde
      multi-frame capture. For Photivra Nope Camera this is set in its capture configuration
      file, `App/NopeUI/Configs/CaptureConfig.swift`. The package's RAW is single-frame Bayer RAW
      only, for every app ("The package's guarantees").
-   - Signing is the person's choice and off by default. When it is on, every photo is signed,
-     with a fresh key per photo, and a photo that could not be signed says so.
+   - Where iOS lets an app turn processing off, the app turns it off. A setting, off by default
+     and labeled as processing, turns it on only where off breaks something people need (the
+     maintainer's decision of 2026-12-29).
+   - Video (from 1.3.0) offers the least processed format the device has, and each format says what
+     it processes. The app never merges frames; the camera's own noise reduction may.
+     Stabilization is off unless the person turns it on, and is labeled as processing.
+     "Single-frame Bayer RAW" is said of photos only.
+   - Signing is the person's choice and off by default. When it is on, every photo and video is
+     signed, with a fresh key per file, and one that could not be signed says so.
    - Nothing in the app or its files can track the user.
+   - Anything in a file that could tie it to a person, a device or another file is off by
+     default; a setting turns it on. What can't be removed is said plainly (the maintainer's
+     decision of 2026-12-29).
    - User-facing wording never claims more than is true. Say "as little processing as the camera
      allows", never "zero processing". "Unprocessed RAW" may name the single-frame Bayer RAW file
      in a headline, a subtitle or a caption, but only with "one frame" or "as little processing as
@@ -97,7 +107,8 @@ These hold for the package and for Photivra Nope Camera alike.
 What the package (`Sources/`) does the same way for every app built on it. An app chooses its
 configuration (the capture and develop options, its metadata policy, its factory settings, its
 brand), but none of these rules is a configuration value: no app can turn one off by what it
-passes. Five of them sit behind a protocol the app passes (`PhotoDeveloping`,
+passes. One exception (the maintainer's decision of 2026-12-30): what happens to an entry a
+policy doesn't name is the app's choice, below. Five of them sit behind a protocol the app passes (`PhotoDeveloping`,
 `SigningKeyProvider`, `PhotoLibrary`): they bind the package's own implementation, and an app
 that passes its own owns that property. What any adapter writes is still read back against the
 app's policy.
@@ -114,6 +125,10 @@ app's policy.
   - The comparison shot's second photo is never saved, signed, written to disk or logged.
   - The limits that follow a measured failure or protect memory (requests in flight, the save
     queue) stay fixed.
+  - These points hold for what the package captures itself. A photo format an app adds is
+    captured by the app's own capture step and checked by the app's own file check: the package
+    holds no code for any such format, never describes its photo as single-frame Bayer RAW, and
+    saves none without the app's check.
 - **Development.** RAW development to HEIF and JPEG stays in the package for every app. The
   file's own white balance, color matrices, highlight recovery and baseline exposure are kept; a
   copy is rendered upright, at 16 bits, in Display P3.
@@ -127,9 +142,14 @@ app's policy.
     Camera's own rules").
   - Build metadata from the allowlist rather than deleting known tags from what the system
     wrote.
+  - **An entry the policy doesn't name.** The package's own value refuses the file. An app may
+    keep such an entry instead; it then marks the entry and tells the person. An entry the policy
+    leaves out is never kept that way. A video that still holds a left-out entry after the copy
+    that removes it is saved only when the app asks and the person says yes.
   - **Fail closed:** after writing a file, read it back with the project's own tag reader,
     against the policy the app passes. If any tag, IFD or embedded block isn't on the allowlist,
-    remove it. If it can't be removed safely, don't save the photo, and tell the user plainly.
+    remove it. If it can't be removed safely, don't save the photo, and tell the user plainly,
+    unless the app keeps entries its policy doesn't name, above.
   - A DNG always holds the tags it needs to open (`CFARepeatPatternDim`, `CFAPattern`,
     `DNGVersion`, `UniqueCameraModel`, `ColorMatrix1`), and its RAW image data equals, byte for
     byte, the data the camera returned.
@@ -147,6 +167,13 @@ app's policy.
   JPEG, or a RAW pair's second file, to Photos uses protection until first unlock, so a save that
   finishes while the phone is locked still saves the JPEG and keeps the pair together; it is still
   deleted right after the save.
+  Recordings are the other: a video is too large for memory, so it is written to a temporary file,
+  checked and signed there, moved into Photos when that ends, and deleted at once on failure and at
+  the next launch. The app chooses whether that file can be read while the device is locked: until
+  first unlock, so that a save can finish, or complete unless open. The package's own value is the
+  stricter one. A photo for an external drive is checked and signed in memory, then written to the
+  drive. A recording to an external drive is written, checked and signed only on that drive
+  and stays there.
   The files of the newest photos may stay in memory, never on disk, so that they can be shared;
   they are released when the app leaves the foreground. A copy being shared is a temporary file
   with complete file protection, removed when the share ends and at the next launch.
@@ -163,7 +190,10 @@ app's policy.
   - no private APIs;
   - no homemade cryptography;
   - remove metadata through system APIs, never by editing bytes, and fuzz any byte-level code
-    that can't be avoided;
+    that can't be avoided. One exception (the maintainer's decision of 2026-12-24): the creation
+    and modification times in a movie's own headers, which iOS always writes, are set to zero in
+    place (`MovieHeaderTimes`) unless Date and Time Taken and Time Zone are both on, and the file
+    is read back afterwards;
   - strict concurrency, and no `unsafe` code outside tested, isolated spots: every file that
     uses an `Unsafe` pointer API is listed in `security/allowed-unsafe.txt`.
 
@@ -172,7 +202,7 @@ app's policy.
   are used when stored ones can't be read.
 
 `scripts/check-security.sh --scope package` and `scripts/check-no-ai.sh --scope package` check
-the package's guarantees over `Sources/`, `Vendor/` and `Package.swift` ("Security checks").
+the package's guarantees over `Sources/` and `Package.swift` ("Security checks").
 
 ## Photivra Nope Camera's own rules
 
@@ -189,7 +219,10 @@ test, and the Honesty wording is then reviewed. Another app built on the package
   #353: no Look setting). Each value
   is in `App/NopeUI/Configs/`, and each Honesty statement rests on the value it describes.
 - **Metadata.** The app passes `MetadataPolicy.documented`, the allowlist `docs/PRIVACY.md`
-  documents, from its configuration folder.
+  documents, from its configuration folder. The app keeps an entry its lists don't name, marks it
+  "Not recognized" and says so once after saving. The list of what is kept and left out is
+  published (`docs/file-data.json`, the site and Help), and the entry sweep before each release
+  keeps it complete.
 - **Native interface elements:** use standard SwiftUI controls and system styling wherever one
   exists:
   - **Controls:** `Toggle`, `Picker`, `Slider`, `Stepper`, `Button`, `Menu`.
@@ -204,6 +237,8 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     themes are the exception: they set the background and the text color of the app's own
     screens through the design tokens. What iOS draws (menus, alerts, the share sheet, the
     keyboard) keeps the system's look.
+    The camera body look is a second exception: on the camera screen only, it draws texture,
+    metal and inset edges on the app's own backgrounds and button styles.
 - **No AI or machine-learning frameworks.** The app adds no AI image processing and bundles no
   machine-learning model. App code doesn't import or link Core ML, Vision, Natural Language,
   Speech, Sound Analysis, Create ML or Foundation Models. Changing this needs the maintainer's
@@ -220,13 +255,18 @@ test, and the Honesty wording is then reviewed. Another app built on the package
     open in the system browser only when the person taps it, and the app itself makes no network
     request;
   - one exception to file import: picture styles (issue #362). The person picks `.cube` files,
-    or a style backup's settings file, in Settings > Picture Styles with the system Files picker,
+    or a style backup's settings file, in Settings > LUTs with the system Files picker,
     or opens a `.cube` file in the app from another app ("Open in" or the share sheet; the
     maintainer's decision of 2026-12-22), and nowhere else. The app declares one document type,
     its `.cube` type, copied in rather than opened in place, and one opened-URL handler, which
     takes only local `.cube` files; no share extension and no other type. Each file is read as
     data, at most the parser's size limit plus one byte, and validated by the package before
-    anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file;
+    anything is kept; the copy iOS made is deleted; the app bundles no `.cube` file. Its only
+    color tables of its own are the two that preview Log video on the viewfinder (Normal Contrast; issue #393, the
+    maintainer's decision of 2026-12-24), listed with their checksums in
+    `security/allowed-preview-tables.txt`;
+  - recording or saving photos to an external drive the person picked (issue #251) is not file import:
+    the app writes to the files iOS gives it there, and lists or reads nothing else on the drive;
   - a `mailto:` link to the project's own address may open the mail app, only when the person
     taps it (About, Send Feedback); the app sends nothing itself;
   - no background modes;
@@ -256,7 +296,8 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
   - The viewfinder announces the lens, the format (RAW or the HEIF fallback), and exposure
     warnings.
   - Capture results are announced: "Photo saved" and whether it was signed, or what went
-    wrong.
+    wrong. So are a recording's start and end, and whether the video was saved and signed.
+  - The sound level meter has a label and a value, and says when the sound clipped.
   - Manual controls are adjustable elements (swipe up or down to change them).
   - The Honesty screen and settings read in a sensible order.
 - **Taking photos without seeing the screen.**
@@ -285,15 +326,20 @@ Without Color Alone, Sufficient Contrast and Reduced Motion.
     in the normal colors and in Night Mode; with Increase Contrast, 4.5:1 outside Night Mode.
   - The app's own themes are measured at 7:1 for text. Custom colors are the person's choice:
     they are drawn exactly as chosen, never replaced by black, white or another color, and are
-    not checked for contrast.
+    not checked for contrast. So is an Overlay Opacity the person chose: its default passes in
+    every theme, and below a theme's passing value text and symbols get a thin edge instead of a
+    note (the maintainer's decision of 2026-12-30).
 - **Motion and timing.** Respect Reduce Motion (crossfades instead of slides, no animated
   badges). Nothing important disappears on a timer; a confirmation stays until it has been
   announced.
-- **Touch targets** are at least 44 × 44 points. The shutter is larger and reachable one-handed
+- **Touch targets** are 44 × 44 points as the standard. Where a control truly can't be that
+  large, it may be smaller, but never under 32 × 32 points (the maintainer's decision of
+  2026-12-30); the pull request names the control and says why. WCAG 2.2 AA's own minimum is
+  24 × 24 CSS pixels (success criterion 2.5.8). The shutter is larger and reachable one-handed
   in both orientations.
 - **Hearing.** No information is conveyed by sound alone. The shutter sound is the system's own.
   Shutter Sound is on unless the person turns it off. The app asks for silence only while it is
-  off, and never where the system requires the sound.
+  off or for a photo taken in Video, and never where the system requires the sound.
 - **Cognitive.** Plain language, a predictable layout, one primary action per screen, and no
   surprise modes. Manual controls stay hidden unless turned on.
 - **Testing is part of full coverage.**
@@ -413,7 +459,7 @@ and need no build.
 - **Two scopes (decision 211).** `scripts/check-security.sh` and `scripts/check-no-ai.sh` each
   run in two scopes, as two labeled passes:
   - `--scope package`: the package's guarantees ("The package's guarantees") over `Sources/`,
-    `Vendor/`, the package manifests and the root `Package.resolved`;
+    the package manifests and the root `Package.resolved`;
   - `--scope app`: Photivra Nope Camera's own rules ("Photivra Nope Camera's own rules") over
     everything else: `App/`, `Config/`, `Tools/` and the Xcode project.
 
@@ -428,6 +474,9 @@ and need no build.
   - uses `print`, `NSLog` or `debugPrint` (use `Logger` with private values);
   - uses `Unsafe` pointer APIs outside the files listed in `security/allowed-unsafe.txt`;
   - adds a dependency not in `security/allowed-dependencies.txt`;
+  - loads from a URL (`Data(contentsOf:)` and similar) outside the files listed in
+    `security/allowed-url-loads.txt`, each of which reads only a bundled or a local file;
+  - declares a background mode (`UIBackgroundModes`);
   - adds an entitlement not in `security/allowed-entitlements.txt`;
   - has a privacy manifest that declares tracking or tracking domains, or no privacy manifest
     once an Xcode project exists.
@@ -440,13 +489,15 @@ and need no build.
   - puts an interpolation, error text or variable in a crash or assertion message;
   - shows system error text, or an error, path, file name or identifier, in interface text;
   - builds a `mailto:` link anywhere but `Sources/NopeCore/FeedbackMessage.swift`.
-  - imports files anywhere but Picture Styles' Files picker
+  - imports files anywhere but the Files picker of LUTs
     (`App/NopeUI/PictureStylesSettingsView.swift`) and the `.cube` "Open in" (one opened-URL
     handler in `App/NopeApp/NopeApp.swift`, one `.cube` document type in
     `App/NopeApp-Info.plist`, never opened in place), or declares any other document type,
     opened URL or drop target;
   - holds a `.cube` file outside the tests and the developer example apps (`Examples/`): the app
-    bundles no picture style.
+    bundles no picture style;
+  - holds a `.previewtable` file, a color table that previews Log video, that isn't listed with its
+    checksum in `security/allowed-preview-tables.txt`.
 - `scripts/check-no-ai.sh` fails the pull request when app code imports or links an AI or
   machine-learning framework, or the repository holds a model file.
 - **Allowlists are reviewed decisions.** A pull request that edits a file in `security/`
@@ -477,7 +528,7 @@ privacy, signing or development code.
   | Module | Holds | May import |
   |---|---|---|
   | `NopeCore` | Models, settings, camera state and the state machine, privacy and format policies, and the protocols for every capability | `Foundation` only |
-  | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
+  | `NopeCapture` | AVFoundation and PhotoKit adapters, and the location and motion adapters, that implement `NopeCore` protocols | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion, and `NopeExceptionCatcher` (the package's few lines of Objective-C that return an exception the system raised as a recording starts; not a product) |
   | `NopeDevelop` | RAW development to HEIF and JPEG | `NopeCore`, Core Image, ImageIO |
   | `NopeSigning` | C2PA signing with Secure Enclave keys | `NopeCore`, CryptoKit, the C2PA package |
   | `NopeUI` (a framework target of the app's project, `App/NopeUI/`; not part of the package) | Photivra Nope Camera's SwiftUI views, strings, Honesty text, themes, tokens and manual | `NopeCore`, Foundation, SwiftUI, UniformTypeIdentifiers (the Files picker's types) |
@@ -581,6 +632,22 @@ Code is written for the next one to read it, whether a person or an agent.
   "Run the tests a change affects"); the whole suite runs once, on the final commit.
   A failure is fixed, not rerun until it passes; a test that passed only on a second try counts
   as a failure.
+- **Draft until the final commit** (the maintainer's decision of 2026-12-25). Open a pull request as
+  a draft while commits are still coming, and mark it ready for review on its final commit. A draft
+  runs the smoke tests and the UI tests it can affect; the full UI suite runs once it is ready. A UI
+  test that passed on the same app and tests isn't run again (docs/TESTING.md, "Draft pull requests
+  and tests that already passed").
+- **Texts run the tests of their screens** (the maintainer's decision of 2026-12-25). A change that only
+  adds or edits interface texts, with the code that shows them, runs all unit tests and the UI tests
+  `scripts/affected_tests.py` traces the texts to, not the whole UI suite, also when it comes after the
+  release's full run. A text that can't be traced to its screens runs everything. The full suite on
+  `main` still has to pass before the App Store submission (docs/TESTING.md, "When only texts change").
+- **A fix of the app after the full run runs its closest tests** (the maintainer's decision of
+  2026-12-26). On a pull request whose full UI run has finished, on GitHub or as the Mac proof, a later
+  change of the app runs all unit tests, the smoke tests, the UI tests it can affect and those that
+  hadn't passed, and the required checks accept that without a change to the ruleset. The full run on
+  `main` after the merge must pass before the App Store submission; `scripts/main_passed.py` checks it
+  (docs/TESTING.md, "A fix of the app after the full run").
 - **Resume a failed run; never restart it** (the maintainer's decision of 2026-12-20; faster
   testing is a project goal). When a run, in CI or on the Mac, stops on a bug in a test rather
   than in the app, fix the test, then run only the fixed tests and the tests the fix changed,
@@ -589,8 +656,9 @@ Code is written for the next one to read it, whether a person or an agent.
   so the next full run covers them. The resumed run completes the final commit's one run of the
   whole suite; it does not start another. It is not a retry either: each test runs again only
   because its code changed, and a test that passes only on a second try of unchanged code still
-  counts as a failure. The required checks accept such a run on a pull request, without
-  a change to the ruleset; the run on `main` then runs every test (docs/TESTING.md, "A test-only fix after a failed run").
+  counts as a failure. The required checks accept such a run on a pull request that is ready for
+  review, without a change to the ruleset; the run on `main` then runs every test a changed shared
+  helper can affect (docs/TESTING.md, "Draft pull requests and tests that already passed").
 - **Hot releases** (issue #384). A small, urgent fix may ship as a hot release: a patch version that
   changes only paths `scripts/hot-release-rules.txt` allows, on a pull request to `main` with the
   label `hot-release`. Only the maintainer decides that a pull request is one; an agent never adds

@@ -9,10 +9,12 @@
         Only a test that passed in a single run counts (mode "once", result "passed"); a failed,
         flaky, skipped or repeated test keeps the time it had. A time is rounded up to whole
         seconds, and is at least 1.
-    shard_times.py balance <ui-test-shards.txt>
+    shard_times.py balance <ui-test-shards.txt> [<iPhone shards> <iPad shards>]
         Puts the tests into shards again by the rule in docs/TESTING.md ("UI test shards"): on
         each device, the longest test first, each into the shard with the least time so far (the
-        lowest-numbered shard on a tie), keeping the number of shards. The times are not changed.
+        lowest-numbered shard on a tie). The times are not changed. Without the two numbers each
+        device keeps its number of shards; with them the tests go into that many shards, each a
+        whole number of at least 1 (build.yml's shard jobs have to name the same numbers).
 
 A test that runs on iPhone only has "-" for its iPad shard and time (issue #332): it gets no iPad
 time and stays out of the iPad balance.
@@ -26,7 +28,10 @@ import json
 import math
 import sys
 
-USAGE = "usage: shard_times.py measure <ui-test-shards.txt> <results.jsonl>... | balance <ui-test-shards.txt>"
+USAGE = (
+    "usage: shard_times.py measure <ui-test-shards.txt> <results.jsonl>... | "
+    "balance <ui-test-shards.txt> [<iPhone shards> <iPad shards>]"
+)
 
 
 class InputError(Exception):
@@ -161,8 +166,19 @@ def measure(list_path, result_paths):
     return summary
 
 
-def balance(list_path):
-    """Puts the tests into shards again; returns each shard's total time."""
+def shard_counts(texts):
+    """The iPhone and iPad shard counts given on the command line, as a dict of device to count."""
+    if not all(text.isdigit() and int(text) >= 1 for text in texts):
+        raise InputError("the shard counts are two whole numbers of at least 1, iPhone first")
+    return {"iphone": int(texts[0]), "ipad": int(texts[1])}
+
+
+def balance(list_path, counts=None):
+    """Puts the tests into shards again; returns each shard's total time.
+
+    `counts` is a dict of device ("iphone", "ipad") to the number of shards to fill; without it
+    each device keeps the number of shards the list has.
+    """
     lines = read_list(list_path)
     summary = []
     for device, label in (("iphone", "iPhone"), ("ipad", "iPad")):
@@ -170,7 +186,7 @@ def balance(list_path):
         tests = [line for line in lines if isinstance(line, dict) and line[device] is not None]
         if not tests:
             raise InputError(f"{list_path} has no {label} tests")
-        count = max(line[device] for line in tests)
+        count = counts[device] if counts else max(line[device] for line in tests)
         totals = [0] * count
         # Longest first; the list's order settles a tie, so the result doesn't depend on Python's sort.
         order = sorted(range(len(tests)), key=lambda index: (-tests[index]["seconds"][device][0], index))
@@ -194,6 +210,8 @@ def main(argv):
         command = lambda: measure(argv[1], argv[2:])
     elif len(argv) == 2 and argv[0] == "balance":
         command = lambda: balance(argv[1])
+    elif len(argv) == 4 and argv[0] == "balance":
+        command = lambda: balance(argv[1], shard_counts(argv[2:]))
     else:
         print(USAGE, file=sys.stderr)
         return 2

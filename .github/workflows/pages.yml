@@ -55,6 +55,9 @@ on:
       - "scripts/test_site_api.py"
       - "scripts/site_style_chart.py"
       - "scripts/test_site_style_chart.py"
+      - "scripts/site_file_data.py"
+      - "scripts/test_site_file_data.py"
+      - "docs/file-data.json"
       - "docs/api/**"
       - "docs/BUILDING-*.md"
       - "docs/design/screens/example-*.png"
@@ -92,7 +95,9 @@ jobs:
     # The January 1 run publishes this repository's site; a fork's scheduled run skips it all.
     if: github.event_name != 'schedule' || github.repository == 'Photivra/nope-camera'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The job takes 16 to 20 minutes: 9 for the tests of the checks, 7 to 8 for the browser checks of every
+    # kind of page, 3 for Lighthouse (measured 2026-12-29).
+    timeout-minutes: 30
     permissions:
       contents: read
       # The January 1 guard reads the github-pages deployments to find the live site's commit.
@@ -186,11 +191,6 @@ jobs:
           # other license fails the pull request until it is reviewed (AGENTS.md, "Third-party
           # licenses").
           allow-licenses: MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0, MPL-2.0, BlueOak-1.0.0
-          # GitHub's review also reads c2pa-lib/Cargo.lock, whose crates are checked against
-          # c2pa-lib/deny.toml instead (scripts/check-c2pa-lib-licenses.sh). zlib-rs (Zlib, allowed
-          # there) is the one crate of that lock outside the list above that a change has touched
-          # (c2pa-rs 0.92.9, issue #315); it is not a site dependency.
-          allow-dependencies-licenses: pkg:cargo/zlib-rs
 
   deploy:
     name: site deploy

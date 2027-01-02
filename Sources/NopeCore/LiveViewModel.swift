@@ -34,8 +34,8 @@ public protocol LiveViewBackend: CaptureBackend {
 }
 
 /// The live aids over the viewfinder: the latest frame analysis (histogram, clipping, focus
-/// peaking, zebras and false color), the zebra level in use, and the live camera readout's
-/// values.
+/// peaking, zebras and false color), the zebra level and the focus peaking color and strength in
+/// use, and the live camera readout's values.
 ///
 /// Stability: stable since 1.2.
 ///
@@ -63,6 +63,14 @@ public final class LiveViewModel {
     /// reads the settings sets it (``setZebraLevel(_:)``), so the layer drawn on the picture,
     /// which has only the camera model, draws the level the person chose.
     public private(set) var zebraLevel = ZebraLevel.clipping
+
+    /// The color focus peaking marks edges in. Set as ``zebraLevel`` is, with
+    /// ``setFocusPeaking(color:strength:)``.
+    public private(set) var focusPeakingColor = FocusPeakingColor.magenta
+
+    /// The strength focus peaking marks edges at. Set as ``zebraLevel`` is, with
+    /// ``setFocusPeaking(color:strength:)``.
+    public private(set) var focusPeakingStrength = FocusPeakingStrength.medium
 
     /// Whether the analysis rests although something is asked for: while the app is in the
     /// background, Compare covers the aids, or the camera is paused for being idle (plan 1.1.0,
@@ -93,7 +101,7 @@ public final class LiveViewModel {
 
     /// Asks for what the screen shows now, and drops what it no longer needs.
     ///
-    /// - Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:isCleanView:)``.
+    /// - Parameter needs: What to measure; see ``LiveAnalysisNeeds/needed(for:showing:)``.
     ///
     /// Side effect: starts, changes or stops the backend's video analysis.
     public func setNeeds(_ needs: LiveAnalysisNeeds) async {
@@ -124,6 +132,17 @@ public final class LiveViewModel {
     /// - Parameter level: The person's zebra level.
     public func setZebraLevel(_ level: ZebraLevel) {
         zebraLevel = level
+    }
+
+    /// Sets how focus peaking marks edges. The analysis holds every strength
+    /// (``FocusPeakingMap``), so the marks follow at once, without a new frame.
+    ///
+    /// - Parameters:
+    ///   - color: The person's color.
+    ///   - strength: The person's strength.
+    public func setFocusPeaking(color: FocusPeakingColor, strength: FocusPeakingStrength) {
+        focusPeakingColor = color
+        focusPeakingStrength = strength
     }
 
     /// Turns the live readout on or off.
@@ -172,11 +191,12 @@ public final class LiveViewModel {
         }
     }
 
-    /// Applies the backend's readout values until its stream ends, while the readout is on.
+    /// Applies the backend's readout values until its stream ends, while the readout is on. Values of a
+    /// camera that sends no picture empty the readout (``ExposureReading/isMeasured(iso:exposureDuration:)``).
     public func observeStats() async {
         guard let backend else { return }
         for await reading in backend.statsReadings where showsStats {
-            stats = reading
+            stats = ExposureReading.isMeasured(iso: reading.iso, exposureDuration: reading.exposureDuration) ? reading : nil
         }
     }
 }

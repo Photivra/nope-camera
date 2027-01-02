@@ -15,6 +15,8 @@ relies on. Checks that need hardware say **Device**. Free, open-source or Apple 
    commit (`xcodebuild archive -scheme NopeApp -configuration Release`).
 2. Run every check in order on that archive and on the devices listed in the release notes:
    at least one iPhone with Bayer RAW on every lens, and one iPad.
+   The checks of 1.3.0 that need an iPhone, as steps for the person and for the Mac, are in
+   `docs/TESTING.md`, "Security checks on an iPhone (1.3.0, to be run)".
 3. Record each result in the audit report (an issue titled "Security audit: vX.Y.Z"): pass or
    fail, the evidence (command output, file, screenshot), the device and OS, and the commit.
 4. Rank each failure: **Blocker** (breaks a promise in AGENTS.md "Honesty" or "No network, no
@@ -68,9 +70,12 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
 
 - **Run:**
   - `scripts/check-security.sh` (allowlist check against every `Package.resolved`).
-  - Open each `Package.resolved` and confirm every pin has an exact `revision` and a `version`;
-    in `Package.swift` and the Xcode project, every requirement is `.exact(...)` or a revision,
-    never a range or branch.
+  - Open each `Package.resolved` and confirm every pin has an exact `revision` and a `version`,
+    and that `scripts/check-package-adoption.sh` passes: the four files pin the same versions,
+    every requirement in `Package.swift` is a version range (never a branch or a revision) that
+    holds the pinned version, and no lower bound is below `security/dependency-floors.txt`. The
+    Xcode projects name no remote package. When a dependency moves past an advisory, raise its
+    floor and its lower bound in the same pull request.
   - For the C2PA binary framework (`C2PAC.xcframework`), confirm the `binaryTarget` has a
     `checksum`, and recompute it: `swift package compute-checksum C2PAC.xcframework.zip`.
   - Check each pinned version against the GitHub Advisory Database and
@@ -78,33 +83,23 @@ MASVS-CODE-3. The only allowed dependencies are in `security/allowed-dependencie
     `c2pa-rs` at the version the framework was built from, from its release notes). For each
     Swift package, also read its own GitHub page of security advisories
     (`https://github.com/apple/<package>/security/advisories`): in the 1.2.0 audit, OSV
-    returned none of the five listed under "Reviewed exceptions: Swift packages" below.
+    returned none of the five advisories that were open for swift-crypto and swift-certificates.
   - For the C2PA library's Rust crates, query OSV for every crates.io package in
-    `c2pa-lib/Cargo.lock` (`api.osv.dev/v1/querybatch`). Reviewed exceptions are kept in
-    `c2pa-lib/README.md`, "Advisories"; an advisory that is neither fixed nor listed there fails
-    this check.
+    c2pa-swift-offline's `rust/Cargo.lock` at the pinned release (`api.osv.dev/v1/querybatch`).
+    Reviewed exceptions are kept in its `docs/ADVISORIES.md`; an advisory that is neither fixed
+    nor listed there fails this check.
   - Read each dependency's license at the pinned version and compare it with `THIRD_PARTY.md`.
   - GitHub Actions: every `uses:` in `.github/workflows/` is pinned to a full commit SHA
     (`grep -nE 'uses: [^@]+@[0-9a-f]{40}' .github/workflows/*.yml` matches every `uses:` line).
-- **Pass:** no unlisted dependency; every pin exact; checksum matches; no known vulnerability
+- **Pass:** no unlisted dependency; every `Package.resolved` pin exact and the same in all four files,
+  and every requirement a range at or above its floor; checksum matches; no known vulnerability
   that affects the code paths the app uses (or a documented, reviewed exception); every license
   GPL-3.0-only compatible and recorded; every Action pinned by SHA.
 
-**Reviewed exceptions: Swift packages.** Accepted by the maintainer on 2026-12-23 for 1.2.0; the
-update is planned for 1.3.0 (issue #409). An advisory that is neither fixed nor listed here, or in
-`c2pa-lib/README.md` for the Rust crates, fails this check.
-
-| Advisory | Package and version | Fixed in | Why it can't reach the app |
-|---|---|---|---|
-| GHSA-rch3-xxjq-365j (critical): X25519, on non-Apple platforms only | swift-crypto 4.5.2 | 5.1.2 | The app runs on Apple platforms only and does no key agreement. |
-| GHSA-jwv7-rv4f-rff2 (high): VOPRF input length | swift-crypto 4.5.2 | 5.0.3 | Nothing in the app calls VOPRF. |
-| GHSA-c24m-vphm-p22w (medium): scrypt memory limit | swift-crypto 4.5.2 | 5.1.2 | Nothing in the app calls scrypt. |
-| GHSA-48h7-29r9-gqp4 (high): excluded name constraints | swift-certificates 1.21.1 | 1.23.1 | The app verifies no certificate; it only makes its own. |
-| GHSA-jr8j-fgpq-6fx2 (low): names with a trailing period | swift-certificates 1.21.1 | 1.23.1 | The app verifies no certificate; it only makes its own. |
-
-The reasons rest on a search of `Sources/`, `App/` and `Vendor/` on 2026-12-23: no certificate
-verifier, key agreement, VOPRF or scrypt call. The app creates its certificate with `X509` and signs
-with CryptoKit (`Sources/NopeSigning/`).
+**Reviewed exceptions: Swift packages.** None. 1.2.0 accepted five advisories for swift-crypto
+4.5.2 and swift-certificates 1.21.1; 1.3.0 pins the versions that fix them (issue #409). An
+advisory that is neither fixed nor listed here, or in c2pa-swift-offline's `docs/ADVISORIES.md`
+for the Rust crates, fails this check.
 
 ### 2. Secrets in the repository and the binary
 
@@ -162,8 +157,9 @@ archive (`Products/Applications/nope.app`).
   linked binary is a Blocker, and a dynamic proof (check 8) that it never runs doesn't replace
   this check. c2pa-rs has optional features that fetch remote manifests, OCSP responses and
   timestamps over HTTP; the project builds it from source with every network feature off
-  (`scripts/build-c2pa-lib.sh`, inputs pinned in `c2pa-lib/`) and vendors the Swift wrapper
-  without its networking code (`Vendor/c2pa-swift`). Inspect the linked binary, not just the
+  with the Swift wrapper without its networking code, in its own package,
+  [c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline) (`rust/`,
+  `scripts/build.sh`, `docs/NETWORK-FREE.md` there). Inspect the linked binary, not just the
   source:
   - `scripts/check-no-networking.sh NopeApp.app/NopeApp` on the release app binary (without
     `--allow-rust-std`), and on every other binary in the app bundle. It checks for Rust
@@ -214,8 +210,9 @@ MASVS-PLATFORM-1, MASVS-PRIVACY-1, MASVS-PRIVACY-3.
   `InfoPlist.strings` in every `.lproj`.
 - **Pass:**
   - Usage strings exist only for what the app uses: `NSCameraUsageDescription`,
-    `NSPhotoLibraryAddUsageDescription`, and `NSLocationWhenInUseUsageDescription` (the location switch ships in 0.2.0). No `NSPhotoLibraryUsageDescription` (full library access), no
-    microphone, contacts, tracking (`NSUserTrackingUsageDescription`), Bluetooth or local
+    `NSPhotoLibraryAddUsageDescription`, `NSLocationWhenInUseUsageDescription` (the location switch ships in 0.2.0), and, since 1.3.0,
+    `NSMicrophoneUsageDescription` (sound in videos). No `NSPhotoLibraryUsageDescription` (full library access), no
+    contacts, tracking (`NSUserTrackingUsageDescription`), Bluetooth or local
     network strings.
   - Each string is accurate, says "nope.", and is present in every language that ships (English
     only in 1.0.0, issue #86; Spanish is in the backlog, issue #87).
@@ -257,7 +254,8 @@ tracking, no tracking domains and no collected data, and the required-reason API
 with `CA92.1` and `1C8F.1`, for the settings (`NopeSettings`, stored in the App Group's
 `UserDefaults` since 0.3.0, moved once from the app's own). The controls extension's manifest
 declares it with `1C8F.1` (it reads and writes night mode in the App Group); the Lock Screen
-camera's with `CA92.1` (its own container).
+camera's with `CA92.1` (its own container), and disk space with `E174.1` (a time-lapse stops before the
+storage is full).
 It also declares `NSPrivacyAccessedAPICategorySystemBootTime` with `35F9.1`, because Release
 code calls `ProcessInfo.systemUptime` to throttle exposure readings
 (`Sources/NopeCapture/SystemCaptureHardware.swift`), and
@@ -267,7 +265,7 @@ code calls `ProcessInfo.systemUptime` to throttle exposure readings
 | Category | Expected 1.0 use | Reason code (recheck on Apple's page before submission) |
 |---|---|---|
 | `NSPrivacyAccessedAPICategoryUserDefaults` | Settings: formats, the master switch and each metadata item, signing, manual controls, clean view (declared, `CA92.1` and `1C8F.1`) | `CA92.1`: read and write data only the app itself uses; `1C8F.1`: data shared with the app's own extensions in its App Group |
-| `NSPrivacyAccessedAPICategoryDiskSpace` | `volumeAvailableCapacityForImportantUsageKey` for the low storage warning, the number of photos that fit, and stopping a burst before storage runs out (declared, `App/NopeApp/Camera/DeviceStatusReader.swift`, issue #44) | `E174.1`: check space before writing files; `85F4.1`: show disk space to the person (as a number of photos) |
+| `NSPrivacyAccessedAPICategoryDiskSpace` | `volumeAvailableCapacityForImportantUsageKey` for the low storage warning, the number of photos that fit, and stopping a burst before storage runs out (declared, `App/NopeApp/Camera/DeviceStatusReader.swift`, issue #44); `volumeAvailableCapacityKey` before the two files of a video are copied at the same time and while a time-lapse or a video with a picture style is written (`SystemFreeSpace` in NopeCapture; NopeCore reads none, since the controls extension and the Watch app link it too and declare none) | `E174.1`: check space before writing files; `85F4.1`: show disk space to the person (as a number of photos) |
 | `NSPrivacyAccessedAPICategoryFileTimestamp` | `stat` and `fstat`, imported by the app and the Lock Screen camera from the Rust standard library in the C2PA library (declared since issue #314; no project code reads file dates) | `C617.1`: timestamps, size or other metadata of files inside the app container, app group container or the app's CloudKit container |
 | `NSPrivacyAccessedAPICategorySystemBootTime` | `ProcessInfo.systemUptime` for the exposure readings throttle (declared); any idle timer that uses it or `mach_absolute_time()` | `35F9.1`: measure elapsed time inside the app |
 | `NSPrivacyAccessedAPICategoryActiveKeyboards` | None expected | Not declared |
@@ -452,7 +450,10 @@ complete file protection and is deleted at once (AGENTS.md, "Photos never linger
     `.completeFileProtectionUntilFirstUserAuthentication` (`ResourceStaging.protection`), so a
     pair can be saved while the device is locked (the Lock Screen camera, or a save that ends
     after the screen locks), and `PhotoKitLibrary` removes it in a `defer` after the change.
-  - After a session of 50 photos in every format, download the container (Xcode › Devices and
+    Since 1.3.0 a recording is written to a temporary folder too, `tmp/NopeRecordingWhileLocked` or
+    `tmp/NopeRecording`, with the protection `docs/PRIVACY.md` describes ("Videos"), and removed once
+    it is in Photos, on failure and at the next launch.
+  - After a session of 50 photos in every format and, since 1.3.0, five videos, download the container (Xcode › Devices and
     Simulators › the app › Download Container, or `xcrun simctl get_app_container booted
     com.photivra.nope.dev data` on the Simulator) and list every file:
     `find <container> -type f -exec ls -la {} \;`.
@@ -534,7 +535,7 @@ MASVS-PRIVACY-1.
 MASVS-STORAGE-2, AGENTS.md "Battery" (release RAW buffers as soon as each photo is saved).
 
 - **Run (Device):** in Instruments, the Allocations and Leaks templates, take 30 photos in
-  every format; mark generations between photos. Use Xcode's memory graph after the last
+  every format and, since 1.3.0, three one-minute recordings; mark generations between photos. Use Xcode's memory graph after the last
   save.
 - **Pass:** RAW and developed buffers are freed after each save (memory returns to the
   baseline within one generation); no leaks of `AVCapturePhoto`, `CVPixelBuffer` or `Data`
@@ -547,7 +548,8 @@ MASVS-PRIVACY-1, MASVS-PRIVACY-4.
 
 - **Run:** on a reset device, install the release build and check every prompt: camera on
   first use; add-only Photos access on first save; location only when the user turns its
-  switch on; no prompt for anything else. Check Settings › Privacy & Security for the app's
+  switch on; since 1.3.0 the microphone the first time the
+  person opens Video with Sound on; no prompt for anything else. Check Settings › Privacy & Security for the app's
   entries, and that a library fetch with add-only access returns nothing.
 - **Pass:** only those prompts, at those moments; with "Remove all optional details" on, the
   app never asks for location.
@@ -559,9 +561,11 @@ MASVS-PLATFORM-1, MASVS-PLATFORM-2, MASVS-CODE-4.
 - **Run:** confirm in source and Info.plist: no web views, URL schemes, clipboard reads
   (`UIPasteboard`), drag-and-drop receivers or code loaded at run time, and no file import or
   document type but picture styles' (issue #362): the Files picker in
-  `App/NopeUI/PictureStylesSettingsView.swift`, and one opened-URL handler in
-  `App/NopeApp/NopeApp.swift` for the one `.cube` type (`scripts/check-security.sh`). Any byte-level parser (the project's own tag reader) has fuzz tests, and every
-  `Unsafe` use is in `security/allowed-unsafe.txt` (`scripts/check-security.sh`). App Intents
+  `App/NopeUI/PictureStylesSettingsView.swift` and one opened-URL handler in
+  `App/NopeApp/NopeApp.swift` for the one `.cube` type (`scripts/check-security.sh`).
+  Any byte-level parser (the project's own tag reader) has fuzz tests, and every `Unsafe` use is in `security/allowed-unsafe.txt` (`scripts/check-security.sh`). Every file that
+  loads from a URL is in `security/allowed-url-loads.txt`, and each reads only a bundled or a local
+  file. App Intents
   parameters are validated by `NopeCore` (`PhotoShortcut` clamps the delay to 0 to 60 seconds
   and the count to 1 to 50; `IntervalSettings` clamps an interval series; an unknown lens takes
   no photo and changes nothing), and the intents return only whether a photo was saved and
@@ -634,7 +638,7 @@ distribution-signed with `get-task-allow` false (check 4).
 
 Copy this into the audit report issue for each release.
 
-- [ ] 1. Dependencies allowlisted, pinned exactly, checksums verified, no known vulnerabilities, licenses recorded; Actions pinned by SHA
+- [ ] 1. Dependencies allowlisted, pinned in `Package.resolved` with ranges at or above their floors, checksums verified, no known vulnerabilities, licenses recorded; Actions pinned by SHA
 - [ ] 2. Full-history secret scan clean
 - [ ] 3. Binary: no secrets, no Debug tools, no networking symbols in the app or any linked binary (no exceptions); signature verifies
 - [ ] 4. Signed entitlements match the allowlist

@@ -19,6 +19,14 @@ struct HEIFReader {
     static let xmpContentType = "application/rdf+xml"
     /// The most boxes the reader reads before giving up.
     static let maximumBoxes = 4096
+    /// The extended type of the top-level `uuid` box that holds a Content Credentials manifest:
+    /// `D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.2, appendix A.5).
+    static let contentCredentialsBoxType: [UInt8] = [
+        0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81,
+    ]
+    /// The block name of a top-level `uuid` box with any other extended type, or too short to
+    /// have one. No allowlist holds it.
+    static let otherUUIDBlock = "heif:box:uuid:other"
 
     /// One box: its type and where its payload is.
     private struct Box: Equatable {
@@ -75,7 +83,7 @@ struct HEIFReader {
         let topLevel = boxes(in: 0..<bytes.count)
         guard topLevel.first?.type == "ftyp" else { return problem("no ftyp box first") }
         for box in topLevel {
-            inventory.blocks.append("heif:box:\(box.type)")
+            inventory.blocks.append(blockName(of: box))
             if box.type == "meta" { readMeta(box) }
         }
         for item in items {
@@ -84,11 +92,26 @@ struct HEIFReader {
         }
     }
 
+    /// The block name of a top-level box.
+    ///
+    /// Privacy rule (AGENTS.md, "Metadata is allowlisted and verified"): a signed file may hold
+    /// the manifest's `uuid` box and no other, so a `uuid` box is named `heif:box:uuid` only
+    /// when its extended type is the manifest's (``contentCredentialsBoxType``); any other is
+    /// ``otherUUIDBlock``, which no allowlist holds.
+    ///
+    /// - Parameter box: A top-level box.
+    /// - Returns: `heif:box:<type>`, or ``otherUUIDBlock``.
+    private func blockName(of box: Box) -> String {
+        guard box.type == "uuid" else { return "heif:box:\(box.type)" }
+        let extendedType = bytes[box.payloadStart..<min(box.payloadStart + Self.contentCredentialsBoxType.count, box.end)]
+        return extendedType.elementsEqual(Self.contentCredentialsBoxType) ? "heif:box:uuid" : Self.otherUUIDBlock
+    }
+
     /// Reads the boxes inside `meta` (a full box: 4 bytes of version and flags first).
     ///
     /// - Parameter meta: The `meta` box.
     private mutating func readMeta(_ meta: Box) {
-        for box in boxes(in: meta.payloadStart + 4..<meta.end) {
+        for box in boxes(from: meta.payloadStart + 4, to: meta.end) {
             inventory.blocks.append("heif:meta:\(box.type)")
             switch box.type {
             case "iinf": readItemInfo(box)
@@ -107,7 +130,7 @@ struct HEIFReader {
     private mutating func readItemInfo(_ box: Box) {
         guard let version = byte(box.payloadStart) else { return problem("unreadable iinf") }
         let entriesStart = box.payloadStart + 4 + (version == 0 ? 2 : 4)
-        for entry in boxes(in: entriesStart..<box.end) {
+        for entry in boxes(from: entriesStart, to: box.end) {
             guard entry.type == "infe", let entryVersion = byte(entry.payloadStart), entryVersion >= 2 else {
                 problem("an item entry HEIF doesn't define")
                 continue
@@ -183,7 +206,7 @@ struct HEIFReader {
     ///
     /// - Parameter box: The `iref` box.
     private mutating func readReferences(_ box: Box) {
-        for reference in boxes(in: box.payloadStart + 4..<box.end) {
+        for reference in boxes(from: box.payloadStart + 4, to: box.end) {
             inventory.blocks.append("heif:reference:\(reference.type)")
         }
     }
@@ -228,6 +251,20 @@ struct HEIFReader {
             data += bytes[range]
         }
         return data
+    }
+
+    /// Splits the part of a box after its own fields into boxes.
+    ///
+    /// - Parameters:
+    ///   - start: Where the fields end.
+    ///   - end: The end of the box.
+    /// - Returns: The boxes; none, with a problem, when the box is too short for its fields.
+    private mutating func boxes(from start: Int, to end: Int) -> [Box] {
+        guard start <= end else {
+            problem("a box is too short for its fields")
+            return []
+        }
+        return boxes(in: start..<end)
     }
 
     /// Splits a range of the file into boxes.

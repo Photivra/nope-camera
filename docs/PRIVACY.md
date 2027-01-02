@@ -15,11 +15,13 @@ for any user-facing claim comes from
   no collected data types. It declares four required-reason API categories: `UserDefaults`
   (`CA92.1` and `1C8F.1`), for the settings below; system boot time (`35F9.1`), because
   `ProcessInfo.systemUptime` throttles the exposure readings; disk space (`E174.1` and
-  `85F4.1`), for the low storage warning and the number of photos that fit (issue #44); and file
+  `85F4.1`), for the low storage warning and the number of photos that fit (issue #44), and for the room
+  the two files of a video with a LUT need while they are saved; and file
   timestamps (`C617.1`, files inside the app's container), because the C2PA library's Rust
   standard library imports `stat` and `fstat`; the only files the library can reach in the app
   are its own temporary files (issue #314). The Lock Screen camera's manifest declares `UserDefaults` with `CA92.1`,
-  system boot time and file timestamps, and no disk space, which it doesn't use; the controls
+  system boot time, file timestamps, and disk space with `E174.1` alone: a time-lapse stops before the
+  storage is full (issue #22), and the two files of a video need room while they are saved; the controls
   extension's declares `UserDefaults` with `1C8F.1`, and the watch app's `UserDefaults` with
   `CA92.1` (`docs/SECURITY_AUDIT.md`, check 6). `scripts/check-archive.sh` fails a release
   archive whose binaries use a category their manifest doesn't declare, or the reverse.
@@ -30,18 +32,85 @@ for any user-facing claim comes from
   access can't read the library. Location ("while using the app" only,
   `NSLocationWhenInUseUsageDescription`) is asked for only when the person turns on the Location
   switch, and never in the background (see "Location").
+  Microphone access (`NSMicrophoneUsageDescription`) is asked for only when the camera first
+  changes to Video with Sound on, never in Photo and never with Sound off; without it, videos are
+  recorded without sound (issue #22). The microphone is used while the camera runs in Video with
+  Sound on, also before a recording starts, so the level meter can show the sound; that sound is
+  measured, played to headphones if Headphone Monitoring is on, and never kept. The names of
+  microphones are shown in Settings only. The chosen microphone's identifier and
+  direction are stored with the app's settings, and in a preset; no name, identifier or direction is written into a video or a log.
+  iOS processes the sound before the app receives it. The app asks for the least of that
+  (`AVAudioSession.Mode.measurement`) unless the person turns on Settings › Video › iOS Sound
+  Processing, off by default (the maintainer's decision of 2026-12-29), which asks for iOS's
+  processing for video recording; the app can ask, and can't check what iOS then does.
+- **External drives (1.3.0, in development; issue #251):** with Settings › Video › Save To set to a
+  drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
+  iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's
+  place in the drive's `DCIM` folder and gives the app access to that file alone; the app can't list
+  or read anything else on the drive. The same check, copy and signing as for every video happen on
+  the drive, and a file that fails its check is deleted from it. **What the app can't do:** when the
+  drive is removed during a recording or its save, the unfinished file, or a copy being made, stays on
+  the drive. It wasn't checked, so it may hold details that are switched off, and the app can't reach
+  it again. The same holds when iOS closes the app during a recording. The camera says that the drive
+  was removed and that the video wasn't checked. A drive's file system can keep times of its own for
+  each file, whatever Date and Time Taken says, as for photos below; Help says so for both. While
+  the chosen drive isn't connected, a recording is written and saved as with no drive chosen: to the
+  temporary file and then Photos, and the camera and Settings say so. The
+  drive's identifier is stored with the app's settings, and in a preset; neither it nor the drive's
+  name is written into a video or a log.
+- **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save To
+  set to a drive, a photo's files are written to that drive and not to Photos. Each file is finished,
+  read back and signed in memory first, as for Photos, so nothing unchecked is written, and the drive
+  gets no temporary copy. iOS chooses the files' place and gives the app access to those files alone, as
+  for videos. When the drive isn't connected, isn't allowed or doesn't take every file of the photo, the
+  app deletes what it wrote, saves the photo to Photos and says so on the camera. **What the app can't
+  do:** when the drive is removed while a photo is being written, part of a checked file can stay on it.
+  A drive's file system can keep times of its own for each file, whatever Date and Time Taken says; what
+  each one shows isn't checked yet (docs/TESTING.md, "Photos on an external drive"). The drive's
+  identifier is stored with the app's settings, and in a preset, but not in the Lock Screen camera's
+  copy: that camera always saves to Photos.
+- **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
+  temporary folder, because a video doesn't fit in memory. Settings › Video › Finish Saving While
+  Locked decides the file's protection. On, the default (the maintainer's decision of 2026-12-23), it
+  is in `tmp/NopeRecordingWhileLocked` and is encrypted until the device is first unlocked after it
+  starts (`completeUntilFirstUserAuthentication`), as the second file of a RAW pair is: if the device
+  locks while the video is still being saved, the app can read the file and go on, for as long as iOS
+  lets it run. Off, it is in `tmp/NopeRecording` and can't be opened by anything once it is closed and
+  the device is locked (`completeUnlessOpen`), so a video still being saved then may be lost.
+  **Assumption:** this is Apple's description of the protection classes; it isn't checked on a device
+  yet (VS4). The same protection covers the copies below. When the
+  recording ends, every box and metadata item of the file, and the names its handlers and encoder
+  carry, is read back against the video
+  allowlist (`MovieAllowlist`; see "Videos" under "Metadata plan"). If it holds an entry the app
+  leaves out, or needs its timecode, the system's movie writer copies the same picture and sound
+  into a new file without it, and the copy is read back in the same way. If the entry is still
+  there, the app names it and asks whether to keep the video. If the app closes before the
+  person answers, a video on the device is deleted, and a video on a drive stays there as it was
+  recorded. With a LUT in use, a recording of standard video (HEVC or ProRes 422) is
+  written through the LUT by the app itself, into the same folder and under the same check; with Also Save
+  Unmodified on, a second file without it is recorded beside it, and both are checked. If neither passes, nothing is saved and
+  the camera says so. With Sign Each File on, a signed copy is then written to the same folder and
+  read back; it may add the Content Credentials box and nothing else, or the unsigned video is saved
+  and the camera says so (see "Content Credentials"). The file to save is moved into Photos with
+  add-only access, and any other is deleted. Whatever happens, no file is kept, and the folder is
+  emptied when the app is next opened. A ProRes recording that uses Pro Video Storage, the space
+  set aside in iOS Settings, is asked for at the same file address in the same folder, and is
+  checked, signed, moved and removed in the same way. **Assumption:** that iOS then keeps the
+  file's protection and frees the space when the file is removed, also after the app was ended
+  during a recording; Apple's documentation doesn't say, and it isn't checked on a device yet
+  (docs/TESTING.md, "Pro Video Storage on a device").
 - **Photos:** each photo's files are built in memory with metadata from the allowlist (below),
   read back and checked, and added to Photos with add-only access. Each file is its own Photos
-  asset, unless the person pairs a copy with the RAW in Settings › Formats › Paired with RAW (None by
+  asset, unless the person pairs a copy with the RAW in Settings › Format › Paired with RAW (None by
   default, `SaveSettings.rawPairing`, issues #50 and #362). Then the RAW and the chosen HEIF or JPEG
   are one asset: the processed file is the photo and the DNG its alternate
-  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its picture style. Pairing
+  (`PhotoKitMapping.resources(for:)`), so that Photos shows the copy, with its LUT. Pairing
   changes nothing in any file. The package's built-in
   format is RAW only (`SaveSettings`, issue #80). From 1.2, Photivra Nope Camera's factory settings
   add a HEIF copy (`FactorySettingsConfig`, the maintainer's decision of 2026-12-23); a person
   updating from an earlier version who never chose formats keeps RAW only
   (`SharedSettingsStore.keepEarlierFormats`), and settings a person saved before keep their
-  formats. Formats are changed in Settings › Formats. A lens without RAW saves its labeled
+  formats. Format are changed in Settings › Format. A lens without RAW saves its labeled
   processed fallback (see "Processing"). If a
   file fails the check, nothing is saved and the screen says "Not saved: Photivra Nope Camera
   couldn't confirm that the photo holds only the details you chose." Files aren't written to disk,
@@ -53,6 +122,13 @@ for any user-facing claim comes from
   a file with complete protection can't be written while the device is locked, so a pair taken
   with the Lock Screen camera, or still saving after the screen locked, would be split into two
   photos, and a JPEG couldn't be saved. It exists only for the moment the save takes.
+- **The camera's own HEIF or JPEG:** on a lens without RAW the system writes the file. If the
+  read-back finds an entry in it that the switches leave out, its metadata is written again from
+  the allowlist around the unchanged picture, and that copy is read back. It is saved only when it
+  passes and its picture is the camera's, byte for byte; otherwise the photo isn't saved
+  (`PhotoSaver.cleaned`). Such a copy never holds a location, also with Location on,
+  and lacks the two version numbers `ExifVersion` and `FlashpixVersion`, which the system's copy
+  leaves out.
 - **Signing:** every file is signed with Content Credentials when the signature switch is on
   (off by default, issue #80), and the screen says "Saved and signed." With it off, the screen
   says "Saved. Not signed: signing is off in Settings." If signing fails, the photo is saved
@@ -90,6 +166,16 @@ for any user-facing claim comes from
   and no picture is kept between launches (`docs/design/device-feedback-1.0.md`, section 1; the
   Honesty entry Your Photo Library Is Never Read). The Lock Screen camera can't open Photos,
   so its spot stays empty.
+- **Last video and its details** (issue #22): after a recording is checked, the app reads the first
+  frame of the file it saves (the one with the LUT, when there are two) with AVFoundation (`SystemMovieFrameReader`), before the file is signed and
+  moved. The thumbnail and the viewer's preview are made from that frame, in memory, under the
+  rules of a photo's. "What's in This Video" lists what the read-back found (`VideoDetails`): the
+  sound's format, channels and sample rate, the optional details written or left out and why, and the
+  metadata, tracks and boxes by name. It also shows what the file doesn't hold: the kind and gain
+  of the microphone, never its name, when the recording started and stopped, and whether it was paused
+  and resumed. All of it is kept
+  in memory until the app quits, and never stored or logged. The location reads "Hidden" until the
+  person taps Show Value. The app keeps no copy of the video, so it neither plays nor shares it.
 - **Last Photo viewer previews:** for the viewer that shows this session's photos inside the
   app (`docs/design/BUILD-SPEC.md`, 3.14; `PhotoViewer.swift`), each save also makes a screen-size preview from the
   same file as the thumbnail, in memory (`ImageIOPreviewer`, no cache): decoded upright at most
@@ -130,8 +216,12 @@ for any user-facing claim comes from
   request.
 - **Settings:** the person's choices (formats, the RAW pairing, metadata switches, signing, the
   HEIF and JPEG look and file options, front camera mirroring, manual controls) are stored in
-  `UserDefaults` on the device. They are never synced or sent. The name and copyright fields of
-  `SaveSettings` stay empty: Settings has no text entry for them yet. The privacy manifest
+  `UserDefaults` on the device. They are never synced or sent. The copyright line is
+  the person's own text (`CopyrightLine`: one line, at most 150 bytes, without the control characters a
+  tag can't hold; otherwise as typed); no preset holds a copy, and Factory Defaults removes it. Under the
+  empty field an example line is selectable text, copied only with the system's own text selection; the
+  app never puts it in the field or in a file. The artist name of
+  `SaveSettings` stays empty: Settings has no field for it. The privacy manifest
   declares the `UserDefaults` required-reason API with reasons `CA92.1` (the app's own data) and
   `1C8F.1` (data shared with the app's own extensions through its App Group). See "Settings
   shared with the extensions" below.
@@ -152,7 +242,7 @@ for any user-facing claim comes from
   exactly as without Compare. Identifying values (maker notes, location, unique IDs and serial
   numbers) are hidden until the person taps Show Value. The view's contents are hidden while
   the app isn't the active app. No network request is involved.
-- **Live Activity (issue #64):** off by default (Settings › Camera › Live Activity). While it is
+- **Live Activity (issue #64):** off by default (Settings › Photos › All Photo Settings › Live Activity). While it is
   on, an interval series, astro run, burst or self-timer shows a Live Activity on the Lock Screen
   and in the Dynamic Island: counts and status only ("Paused: 42 of 120 photos taken", "Saving: 4
   of 7 photos saved", whether the saved photos are signed), never image data, a thumbnail,
@@ -164,9 +254,10 @@ for any user-facing claim comes from
   saved, it asks iOS for a little time to finish saving them
   (`UIApplication.beginBackgroundTask`), which is not a background mode.
 - **Apple Watch app (issue #63):** the watch app sends the iPhone app only commands (the
-  status, take a photo after none, 3 or 10 seconds, cancel the timer) and gets back only short
-  status: whether the camera is ready, the seconds left, and whether a photo was saved and signed
-  or why not. No image data, preview, thumbnail or metadata goes to the watch. The messages go
+  status, take a photo or start a recording after none, 3 or 10 seconds, stop the recording, cancel
+  the timer) and gets back only short status: whether the camera is ready, the seconds left, how
+  long a recording runs, whether a photo or video was saved and signed or why not, and which tap to
+  play. No image data, sound, preview, thumbnail or metadata goes to the watch. The messages go
   through WatchConnectivity (`WCSession.sendMessageData`), which watchOS and iOS carry on their own
   connection between the paired devices; neither app opens a network connection, and
   `scripts/check-no-networking.sh` checks the watch app's binary too. The watch app stores nothing
@@ -215,10 +306,11 @@ for any user-facing claim comes from
   settings and presets on the device (see "Settings shared with the extensions"). The Lock Screen
   camera and the watch app have none. `security/allowed-entitlements.txt` also allows
   `com.apple.developer.locked-camera-capture`, which no target requests today.
-- **Files and logs:** Release builds write no files except the staged RAW above and a JPEG on its
-  way to Photos, protected the same way, which Photos moves into the library (photos otherwise go
-  from memory to Photos). A JPEG added from memory would be rewritten by Photos, without its
-  signature and with tags the app didn't write. They log only fixed
+- **Files and logs:** Release builds write no files of photos except the staged RAW above and a JPEG
+  on its way to Photos, protected the same way, which Photos moves into the library (photos otherwise
+  go from memory to Photos). A JPEG added from memory would be rewritten by Photos, without its
+  signature and with tags the app didn't write. A video's temporary file is described above. They
+  log only fixed
   error messages (for example that the camera couldn't be configured or a pair was saved as two
   photos) and, for a failed save to Photos or a settings hand-off, the error's domain and code
   and the resource types, marked private; never photo data or metadata. Debug builds include the
@@ -254,6 +346,10 @@ for any user-facing claim comes from
   that adds one. A HEIF or JPEG copy is developed from the same single frame as its RAW
   (claim 35, `Tests/NopeCoreTests/CopyDevelopmentTests.swift`). On a lens without Bayer RAW the
   phone processes the photo first (see "Processing").
+- **Video (Honesty, What Video Formats Still Process; claims 40 to 43):** a device that records
+  video has a section on what the camera still does to each format it records, on stabilization, HDR,
+  the sound, the microphone, the temporary file and recordings on a drive
+  (`HonestyVideoRow.rows(capabilities:offersDrives:)` chooses the entries).
 - **The preview inside a RAW file (Honesty, A Preview Inside RAW Files; claim 39):** each DNG
   holds a small preview made from the same RAW data, so file browsers can show a thumbnail. The
   preview is processed, carries no metadata of its own, and a signature covers it with the rest
@@ -267,13 +363,15 @@ so the app and its Control Center and Lock Screen controls read the same values 
 
 - **What is shared:** only the settings listed above, under keys that start with
   `NopeSettings.`: Booleans, the names of choices (formats, flash mode, look) and numbers (torch
-  brightness). No photo, thumbnail, metadata value, location, file name, date of use, counter or
-  identifier is stored or shared. Four markers sit beside the settings under other keys:
+  brightness). No photo, thumbnail, metadata value, location, file name, date of use or
+  identifier is stored or shared. Four markers and one count sit beside the settings under other keys:
   `NopeAstro.isNightModeFromAstro` (whether the astro helper turned night mode on),
   `NopeSharedSettings.migratedFromAppDefaults` and `NopeSharedSettings.keptEarlierFormats`
   (whether a one-time move of older settings has run), all three yes or no, and the assistant
   tip's counter `NopeAssistant.confirmedCount`, a number that stops at six ("Siri, Shortcuts
-  and assistants").
+  and assistants"). The count is `NopeRecordRun.end`, where the next video's timecode starts with
+  Record Run ("Timecode" under "Videos"): a frame number and its frame rate, zero until Record Run
+  is used and after Reset Record Run or Factory Defaults, with no date or time of day.
 - **Who can read it:** the app and its own extensions signed by the same team: today the
   controls extension (`NopeControls`), which reads and writes night mode. Another app can't read
   an App Group it doesn't belong to.
@@ -289,11 +387,19 @@ so the app and its Control Center and Lock Screen controls read the same values 
 - **The Lock Screen camera** (`NopeCaptureExtension`) can't open the App Group: Apple's
   LockedCameraCapture documentation says a capture extension "can't read from or write to the App
   Group's shared container". So the app (and the night mode control) hand it a copy of the same
-  settings through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
+  settings, with the copyright line, which that camera writes too, and only the video settings that
+  camera uses (no clip name and no drive), through the `appContext` of the "Open nope." intent (`NopeSettingsSnapshot`, at most
   4 KB, kept by the system on the device). The Lock Screen camera reads it when it opens; changes
   made there last until it closes, because the system erases the extension's own container. Its
   restrictions are unchanged: it has no location reader and no storage or battery reader, so a
-  photo taken there never carries a location even if the Location switch is on.
+  photo or video taken there never carries a location even if the Location switch is on.
+- **Video on the Lock Screen (issue #22):** the Lock Screen camera records video as the app does, with
+  the same allowlist, read-back and signing, and never to a drive. It never asks for the microphone:
+  without access given in the app before, the video has no sound. Its temporary file is in the
+  extension's own container and is readable while the device is locked, also with Finish Saving While
+  Locked off, because it couldn't be checked or saved otherwise. A video cut short because the system
+  ended the extension is deleted when the Lock Screen camera next opens; the system also erases the
+  container.
 
 ## Settings presets
 
@@ -304,14 +410,14 @@ drive and astro values, saved when the person taps Save Current Settings.
   same settings values as above and the camera values (lens identifier, kind and magnification,
   ISO, shutter, aperture, focus position, white balance, exposure compensation, metering, Close-Up,
   drive mode, bracket (frames, step and order), interval and astro choices), and the random
-  identifiers of the picture styles turned on, never their tables or names. No photo, location, date, counter or
+  identifiers of the LUTs turned on, never their tables or names. No photo, location, date, counter or
   device identifier. The lens identifier is the app's own name for the lens on this device and is
   never written to a photo.
 - **Where:** in the same on-device store as the settings (the App Group's `UserDefaults`, key
   `NopePresets.saved`). Presets are not part of the copy handed to the Lock Screen camera, and
   the app never syncs or sends them; device backups (iCloud Backup or a computer) include them as
-  they include the settings. The app's wording: "Photivra Nope Camera doesn't sync or send presets.
-  Your device backups include them, like other app settings."
+  they include the settings. The app's wording: "The app doesn't sync or send presets.
+  Device backups include them."
 - **Typing a name.** The preset's name is typed with the system keyboard. A third-party keyboard
   or dictation the person uses handles that text under its own rules; the app can't change that.
 - **Permissions are never bypassed.** Applying a preset that has Location on asks for location
@@ -341,7 +447,7 @@ Shortcuts app and other assistants that run App Intents may use the app's action
   camera's state or the Privacy settings' values.
 - **Preset names.** Apply Preset offers the names of saved presets, the person's own text, only
   while access is on; Factory Defaults is always offered. Through an assistant a preset applies
-  everything except the Privacy settings (Details in Each Photo, Location, Sign Each Photo) and
+  everything except the Privacy settings (Details in Each File, Location, Sign Each File) and
   Assistant Access, and the answer says so.
 - **Nothing indexed or donated.** No Core Spotlight or indexed entity, no
   `IntentDonationManager`, no `NSUserActivity`, no URL scheme and no on-screen content described
@@ -353,15 +459,16 @@ Shortcuts app and other assistants that run App Intents may use the app's action
 - **Outside the app's control:** photos saved to Photos, what a person lets an assistant see on
   the screen, and opening the app are the system's.
 
-## Picture styles (issue #362)
+## LUTs (issue #362)
 
-Picture styles (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
-color tables the person imports. They change the HEIF and JPEG copies. The RAW data is never
-changed. Only with Picture Style in RAW Files on (off by default) does the RAW file of a photo
-taken with a style hold the style as settings ("What a RAW file holds with a style" below).
+LUTs, named picture styles in 1.2.0 and still in the code (plan `docs/plans/1.2.0-picture-styles.md`, decisions PS1 to PS25) are `.cube`
+color tables the person imports. They change the HEIF and JPEG copies, and standard video, whose formats are marked
+Processed (HEVC · Processed and the four ProRes 422 formats that end in Processed). The RAW data is never
+changed. Only with LUT in RAW Files on (off by default) does the RAW file of a photo
+taken with a LUT hold the LUT as settings ("What a RAW file holds with a LUT" below).
 
-- **File import, the one exception.** The app reads a `.cube` file only when the person picks it
-  in Settings › Picture Styles › Import, through the system Files picker (`.fileImporter` in
+- **File import, the one exception.** For LUTs, the app reads a `.cube` file only when the person picks it
+  in Settings › LUTs › Import, through the system Files picker (`.fileImporter` in
   `App/NopeUI/PictureStylesSettingsView.swift`), or opens it in the app from another app ("Open
   in" or the share sheet; the maintainer's decision of 2026-12-22). For that, the app declares
   one document type, its `.cube` type (`com.photivra.nope.cube`), not opened in place: iOS copies
@@ -373,53 +480,82 @@ taken with a style hold the style as settings ("What a RAW file holds with a sty
   `.cube` reader's size limit plus one byte, and checked by the package's reader (issue #357):
   size caps, an exact table size, a strict number grammar with no NaN, infinity or hexadecimal,
   and values in range. A file that fails is refused, and the import summary counts it; no text from
-  a file is shown except a cleaned style name. A style's name is cleaned of control, bidirectional and
+  a file is shown except a cleaned LUT name. A LUT's name is cleaned of control, bidirectional and
   zero-width characters, and capped in length and in combining marks.
 - **What is stored.** In the app's own container (Application Support › Picture Styles), with
-  complete file protection: each style's table, re-written by the app from the checked values (so
-  no imported byte is kept), and an index (`styles.json`) of each style's random identifier,
-  name and switch. At most 25 styles. The index and every table are size-checked before they
-  are read, and a table is read, through the same value checks, only when its style is first
-  used. A damaged index never leads to deleting the tables: their styles come back, turned off,
-  as "Style 1", "Style 2" and so on. A backup is made and written one file at a time. No
+  complete file protection: each LUT's table, re-written by the app from the checked values (so
+  no imported byte is kept), and an index (`styles.json`) of each LUT's random identifier,
+  name and switch. At most 25 LUTs. The index and every table are size-checked before they
+  are read, and a table is read, through the same value checks, only when its LUT is first
+  used. A damaged index never leads to deleting the tables: their LUTs come back, turned off,
+  as "LUT 1", "LUT 2" and so on. A backup is made and written one file at a time. No
   photo, location, date or device identifier. Device backups include the folder as they include
-  the app's other data; the app never syncs or sends it. The app bundles no style.
-- **The Lock Screen camera** never reads the folder and applies no style.
+  the app's other data; the app never syncs or sends it. The app bundles no LUT for photos or video files; its two tables for previewing Log video are described below.
+- **The Lock Screen camera** never reads the folder and applies no LUT.
 - **Export Backup** writes one ZIP of the stored tables and a settings file (names, order,
   switches) to a temporary file with complete file protection, which the system Files mover
   saves where the person chooses; the temporary file is deleted afterwards and at the next
   launch.
-- **What a styled copy carries.** The same metadata as any copy: the style adds no EXIF, XMP or
-  other tag. With Sign Each Photo on, the Content Credentials add a `c2pa.color_adjustments`
-  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A picture
-  style the person chose was applied to this copy." With
-  Settings › Privacy › Details in Each Photo › Picture Style Name on (off by default), the
-  action also carries the style's name, in its own `name` parameter; the sentence stays the
+- **What a copy with a LUT carries.** The same metadata as any copy: the LUT adds no EXIF, XMP or
+  other tag. With Sign Each File on, the Content Credentials add a `c2pa.color_adjustments`
+  action after `c2pa.created` (wording approved by the maintainer, 2026-12-21): "A
+  LUT the person chose was applied to this copy." With
+  Settings › Privacy › Details in Each File › LUT Name on (off by default), the
+  action also carries the LUT's name, in its own `name` parameter; the sentence stays the
   same, so text from an imported file never becomes part of a signed sentence. The name is the
   person's own text, so it is off by default. The RAW and an unmodified
-  copy (Also Save Unmodified) carry no style action. A signed RAW that holds the style as settings
-  says so in its description, and with Picture Style Name on its `c2pa.created` action carries the
+  copy (Also Save Unmodified) carry no LUT action. A signed RAW that holds the LUT as settings
+  says so in its description, and with LUT Name on its `c2pa.created` action carries the
   name in the same `name` parameter ("Content Credentials (signing)" below).
-- **What a RAW file holds with a style.** With Settings › Picture Styles › Picture Style in RAW
+- **What a video with a LUT carries.** Nothing more in its metadata: the video allowlist has no item
+  for a LUT, and the file is read back like any other. With Sign Each File on, its Content Credentials
+  hold a `c2pa.color_adjustments` action too, "A LUT the person chose was applied to the video while it was
+  recorded.", with the LUT's name only with LUT
+  Name on. The unmodified video of Settings › Video › Also Save Unmodified holds no such action.
+- **What a RAW file holds with a LUT.** With Settings › LUTs › LUT in RAW
   Files off (the default; the maintainer's decision of 2026-12-23), nothing: the file is an unstyled
-  photo's, byte for byte, and the signature and What's in This Photo say nothing of a style in it.
-  With RAW as the only format the camera then uses no style. **Why it is off:** a style that only one
+  photo's, byte for byte, and the signature and What's in This Photo say nothing of a LUT in it.
+  With RAW as the only format the camera then uses no LUT. **Why it is off:** a LUT that only one
   person has, stored in RAW files, can link those files to each other and to that person's device,
-  with or without its name, because the same style gives the same table in every file. With the
+  with or without its name, because the same LUT gives the same table in every file. With the
   switch on, one more tag in IFD0, `XMLPacket` (700): an XMP packet
   with develop settings that a RAW editor can apply or turn off
-  (`docs/research/dng-look-settings.md`). It holds the style's color table (with a fixed curve of
-  the app's in front of it, unless Tone Curve with Styles is on), a group name, "Picture Styles",
-  and a name: "Picture Style", or the style's own name with Picture Style Name on. Its two
+  (`docs/research/dng-look-settings.md`). It holds the LUT's color table (with a fixed curve of
+  the app's in front of it, unless Tone Curve with LUTs is on), a group name, "LUTs",
+  and a name: "LUT", or the LUT's own name with LUT Name on. In files of 1.2.0 the two
+  names are "Picture Styles" and "Picture Style". Its two
   identifiers are computed from the table and the name. Nothing in it is random, a date, or read from
   the device or the photo; what it can link is said above. The RAW image data stays the camera's,
-  byte for byte. Without a style there is no such tag, and the file is the same as before. If the
+  byte for byte. Without a LUT there is no such tag, and the file is the same as before. If the
   settings can't be added, or the file with them fails the read-back, the RAW is saved without
   them. A copy shared without optional details never holds them.
-- **Siri and Shortcuts.** Choose Picture Style offers the names of turned-on styles only while
+- **Siri and Shortcuts.** Choose LUT offers the names of turned-on LUTs only while
   Assistant Access is on, like preset names, and is a gated action.
-- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the styled copy
+- **Colors.** The table is applied in sRGB; colors outside sRGB are clipped in the copy or video with the LUT
   only (decision PS25).
+
+## Normal Contrast LUT for Log video (issue #393)
+
+Normal Contrast LUT, a switch in All Video Settings, shows Log video with the contrast of ordinary
+video. It changes the viewfinder only: no recording, photo or metadata carries it.
+
+- **The app's own tables.** It uses two tables that come with the app, made from ACES 2.0 by the
+  project's library luts-from-aces. Nothing is downloaded, and the person can't import a table here.
+- **Said in Settings.** The line under the switch says that the recording isn't changed.
+- **Test builds.** Builds of 1.3.0 up to 26 could import tables. The app deletes them when it opens.
+
+## Clean Picture on Monitor
+
+Clean Picture on Monitor, a switch in All Video Settings, off by default, shows the camera's picture
+alone on a monitor connected to the device while the camera is in Video.
+
+- **Only a screen.** The live frames are drawn on the monitor's screen as they are on the device's
+  own: none is stored, copied or logged, and no photo, video or metadata changes.
+- **No network use by the app.** The app draws into a window that iOS places on the connected
+  display. A display the person connects over AirPlay is served by iOS, as its screen mirroring
+  is with the switch off; the app opens no connection and links no networking code.
+- **What others can see.** With the switch off, a connected monitor shows the whole screen, with
+  the Last Photo spot and Settings. With it on, in Video it shows the camera's picture only.
 
 ## The Quick Start guide (issues #117, #237)
 
@@ -432,9 +568,9 @@ stored otherwise.
 
 ## Content Credentials (signing)
 
-The app signs each saved file (DNG, HEIF, JPEG) with C2PA Content Credentials
+The app signs each saved file (DNG, HEIF, JPEG, and a recording's MOV) with C2PA Content Credentials
 (`ContentCredentialsSigner` in `NopeSigning`, called by `PhotoSaver` before the read-back).
-Signing has its own switch (Settings › Privacy › Sign Each Photo, `MetadataSettings.signsPhotos`),
+Signing has its own switch (Settings › Privacy › Sign Each File, `MetadataSettings.signsPhotos`),
 outside the "Remove all optional details" master switch. It is **off by default** (owner
 decision, issue #80): a signed file shows that it was made by Photivra Nope Camera and which
 version (the claim generator, below), so signing is the person's choice, and the switch's
@@ -466,7 +602,7 @@ the file as valid. That is expected.
    authority, no certificate status check (OCSP), no remote manifest and no trust list. The
    library the app links is built from source with every network feature off, and contains no
    networking code at all; CI checks the library and a linked iOS binary for networking symbols
-   on every pull request (`c2pa-lib/README.md`). Its settings also turn every fetch off and allow
+   on every pull request (c2pa-swift-offline's `docs/NETWORK-FREE.md`). Its settings also turn every fetch off and allow
    no network host. No App Attest.
 
 **What the signature contains.** Nothing in it identifies the person or the device, and nothing
@@ -478,7 +614,7 @@ random and made for that file alone.
 | Claim generator | "Photivra Nope Camera" and the app version (for example `0.1.0`); the C2PA library adds its own name and version (`org.contentauth.c2pa_rs`) | Same for everyone on that version |
 | Action | One `c2pa.created` action, an IPTC digital source type (below), and a fixed description (below) | Same for every file of that kind |
 | Instance ID | `xmp:iid:` and a random UUID | Random, per file |
-| Hash binding | A SHA-256 hash of the file's bytes, excluding the manifest itself (`c2pa.hash.data` for DNG and JPEG, `c2pa.hash.bmff.v3` for HEIF) | Depends only on the file |
+| Hash binding | A SHA-256 hash of the file's bytes, excluding the manifest itself (`c2pa.hash.data` for DNG and JPEG, `c2pa.hash.bmff.v3` for HEIF and MOV) | Depends only on the file |
 | Signature | ES256 by the file's own key | Per file |
 | Certificate subject and issuer | Common name "Photivra Nope Camera anonymous signer" only: no organization, email, location or device | Same for everyone |
 | Certificate validity | 2000-01-01 to 2099-12-31 | Same for everyone, so it doesn't reveal the capture time |
@@ -492,16 +628,27 @@ Descriptions (written into the file in English; owner-approved wording pending):
 
 - DNG: "Captured by Photivra Nope Camera as a single frame of RAW sensor data, with as little processing as the
   device allows."
-- A DNG that holds a picture style as develop settings (`XMLPacket`) adds (wording approved by the
-  maintainer, 2026-12-23): "The file also holds a picture style the person chose, as settings a RAW
+- A DNG that holds a LUT as develop settings (`XMLPacket`) adds (wording approved by the
+  maintainer, 2026-12-24): "The file also holds a LUT the person chose, as settings a RAW
   editor can apply. The RAW data is unchanged." It is added only when the read-back found the
-  settings in the file; a RAW without a style, or saved without its settings, has the first
-  sentence alone. The style's name is never in the sentence. With Picture Style Name on it is the
-  action's `name` parameter, as in a styled copy's claim (the maintainer's decision of 2026-12-23).
+  settings in the file; a RAW without a LUT, or saved without its settings, has the first
+  sentence alone. The LUT's name is never in the sentence. With LUT Name on it is the
+  action's `name` parameter, as in the claim of a copy with a LUT (the maintainer's decision of 2026-12-23).
 - HEIF or JPEG developed from the RAW: "Developed by Photivra Nope Camera on the device from a single frame of
   RAW sensor data."
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
   camera, because this lens can't save RAW."
+
+- A recording (1.3.0, in development; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
+  it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes 422 HQ. The device's camera reduced
+  noise and developed each frame." The codec is under Apple's name for it (ProRes RAW HQ, ProRes RAW,
+  ProRes 422 HQ, ProRes 422, ProRes 422 LT) or HEVC; the codec names in these
+  sentences were approved by the maintainer on 2026-12-28. The app doesn't offer ProRes 422 Proxy. With stabilization on, it ends with the level, for
+  example "Stabilization was on (Cinematic): the camera cropped and warped each frame.", as the camera
+  reported it when the recording started. A recording that was paused and resumed ends with "The recording was
+  paused and resumed, so it is not one unbroken take." (approved by the maintainer, 2026-12-28); how often and
+  how long is not in the file. The format is named because it says how much was processed;
+  the size, frame rate, length and sound are not.
 
 The digital source type (`DigitalSourceType` in `NopeSigning`, decision 211, question 9) comes
 from what the capture asked for, carried with the file as `PhotoFile.mayMergeFrames`, and is one of
@@ -517,6 +664,10 @@ two values of the IPTC Digital Source Type vocabulary:
   multi-image fusion techniques" (`AVCapturePhotoOutput.h`). No public API reports whether a
   given photo was merged, so this follows the request. Whether a `.speed` processed photo can
   itself be merged from several frames isn't stated in the header, and isn't checked on a device.
+
+A recording in ProRes RAW HQ or ProRes RAW carries `digitalCapture`, and one in any other format
+`computationalCapture`. **Assumption:** the camera's video noise reduction uses neighbouring frames; the
+1.3.0 plan's device check VS1 settles it.
 
 The value only replaces the value of the existing field: no other part of the manifest changes,
 and nothing about the Distortion Correction setting is written into the manifest.
@@ -535,6 +686,7 @@ read-back exactly as its unsigned original does:
 |---|---|---|
 | DNG | TIFF tag 52545 (`0xCD41`), type `UNDEFINED`, in IFD0, and the store at the end of the file | The app inserts the entry into IFD0 where it is, at its tag-number position, and moves every later byte (and every offset that points to it) 12 bytes on (`DNGManifestSlot`); no tag is removed or rewritten. The C2PA library then signs with its data-hash workflow, and the hash excludes only the store. (The library's own DNG writer moves IFD0 to the end of the file, and iOS can't open that file as a DNG: issue #66, `docs/TESTING.md`, "Signed DNG and ImageIO") |
 | HEIF | One top-level `uuid` box, UUID `D8FEC3D6-1B0E-483C-9297-5828877EC481`, after `ftyp` | No other box changes type or order. The hash excludes `/uuid`, `/ftyp`, `/mfra`, `/free` and `/skip`, the C2PA default exclusions for this format |
+| MOV (a recording) | The same `uuid` box, after `ftyp` | The media offsets (`stco`, `co64`) move by the box's length (`MovieManifestSlot`); no other byte changes. The hash has the same exclusions as HEIF |
 | JPEG | APP11 (`0xFFEB`) segments with JUMBF (common identifier `JP`), after APP0 | No other segment changes. The hash excludes only the APP11 segments |
 
 ImageIO reports no new property for the signed HEIF and JPEG (only the file size changes).
@@ -556,6 +708,10 @@ distortion correction off where the photo output offers them; the camera's geome
 correction off where the camera allows it, unless the person turns Distortion Correction on (below);
 and zoom 1.0.
 
+- **Center Stage** is off for photos and videos. It crops the picture and moves the crop with the
+  people in it. iOS lets the person turn it on in Control Center unless the app takes control, so the
+  app does, and turns it off, before the camera starts (`AVCaptureDevice.turnCenterStageOff()`). Not yet
+  checked on a device (docs/TESTING.md, "Center Stage on a device").
 - **Zero shutter lag and responsive capture (issue #179):** on a lens with Bayer RAW the app
   turns these two on where the photo output reports them supported
   (`ProcessingSwitches.bayerRAWSession(_:)`, `CapturePolicy.zeroShutterLag`). With zero shutter lag
@@ -580,7 +736,7 @@ and zoom 1.0.
   reduction, sharpening, local tone mapping and lens correction turned off. A new install saves RAW and a HEIF copy (from 1.2; RAW only before,
   issue #80).
 - **A lens without Bayer RAW (the processed fallback):** the phone's camera makes the HEIF (or
-  JPEG, on a lens without HEVC). AVFoundation offers apps no switch for how it turns the sensor
+  JPEG, on a lens without HEVC, or when the person chose JPEG without HEIF). AVFoundation offers apps no switch for how it turns the sensor
   data into that image (its colors, tone and any noise reduction and sharpening). The app saves
   the file without changing its pixels and writes only the allowlisted metadata. It asks the
   camera to compress the file at maximum quality (`AVVideoQualityKey` 1.0, Photivra Nope
@@ -603,7 +759,7 @@ and zoom 1.0.
   corrected, so the note says its photos may be corrected. The processing note and "What's in
   This Photo" (for a processed fallback) show it, with the setting applied
   (`CameraModel.selectedLensDistortionCorrection`).
-- **Distortion Correction (decision 211, item A7):** Settings › Photos › Distortion Correction,
+- **Distortion Correction (decision 211, item A7):** Settings › Camera › Distortion Correction,
   off by default (`FactorySettingsConfig`, `NopeSettings.correctsDistortion`); offered only on a
   device with a lens without Bayer RAW that has the switch. On, the app leaves the camera's
   geometric distortion correction on for a processed photo on such a lens
@@ -706,9 +862,11 @@ every file is read back against it before it is saved.
 **Master switch: "Remove all optional details", on by default.**
 - **When on,** every switch below is off, so files carry only the locked items, plus what the
   switches outside the master add: the Content Credentials signature (off by default), Standard
-  File Tags (on) and, from 1.2, Lens Correction Instructions (off), which Photivra Nope Camera
-  keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`, the maintainer's
-  decision of 2026-12-21). The Settings row then shows "Fewest Details".
+  File Tags (on), Preview in RAW Files (on; a switch from 1.3), and the details Photivra Nope
+  Camera keeps outside the master (`NopeConfiguration.app.itemsOutsideRemoveAll`): Lens Correction
+  Instructions (off, from 1.2; the maintainer's decisions of 2026-12-21 and 2026-12-25) and Noise
+  Data (off, a switch from 1.3; the decisions of 2026-12-24 and 2026-12-29). The Settings row then shows "Fewest
+  Details".
 - **Turning on any single item** turns the master off, and the screen shows "Custom".
 - **Turning the master back on** turns every item off again.
 - **With the master off,** the user sets each item one by one.
@@ -731,11 +889,14 @@ turning it off always starts from these defaults.
 | Lens make and model | Off | Apps can't show which lens took it | Present (`LensMake`, `LensModel`) |
 | Exact camera model for RAW editors (`UniqueCameraModel`) | Off | Some RAW editors can't choose their camera-specific color profile and use the file's own color data instead. The DNG standard requires this tag, so when it's off, the app writes a generic value rather than none | Present |
 | Lens correction instructions (DNG opcodes) | Off, with a switch of its own outside the master (from 1.2); settings and presets saved by 1.1.0 read it as off until the switch is set. The values might help link RAW files from one device | Editors can't use them to correct this lens's vignetting (darker corners). The pixels are never corrected either way | Present (`OpcodeList3`) |
+| Noise data (`NoiseProfile`, `NoiseReductionApplied`) | Off, with a switch of its own outside the master (from 1.3; before, every DNG held it; the maintainer's decision of 2026-12-29); settings saved earlier read it as off until the switch is set. The figures change with the ISO; whether they differ between two devices of one model isn't checked | RAW editors can't use iOS's figures to set their noise reduction. The pixels are the same either way | Present (`NoiseProfile`). With the switch off, `NoiseProfile` is left out. iOS still writes `NoiseReductionApplied` into every DNG, as 0/0, which the DNG specification defines as "unknown" (measured on an iPhone 16 Pro Max, iOS 27.3.1); the read-back lets exactly that value through and refuses any other |
 | Exposure settings (shutter, ISO, aperture, focal length) | Off | You can't see later how the photo was taken | Present (`ExposureTime`, `ISOSpeedRatings`, `FNumber`, `FocalLength` and related EXIF tags, in RAW and HEIF) |
 | iOS version | Off | Nothing visible | Present (`Software`, XMP `CreatorTool`) |
 | Maker notes (Apple) | Off | Nothing visible; they hold time since restart and per-photo IDs | Present (`0x927C`) |
-| Your name and copyright | Off | Nothing; only written if you enter them | Not written by the system |
+| Copyright line (your name and copyright) | Off | Nothing; only written if you enter it. The text can link files to the person | Not written by the system; written by the app |
 | App name and version ("Photivra Nope Camera" and its version) | Off | Apps can't show what made the file | Written by the app |
+| Room light (videos; from 1.3) | Off | Nothing known. iOS's one fixed value in standard ProRes stays either way; any other value is kept only with the switch on, or when the person says so | Present in standard ProRes (`amve`), with the fixed value in every recording read so far |
+| Preview in RAW Files (outside the master switch) | On (switch from 1.3) | Some apps may show no thumbnail for a RAW file. The RAW data is the same either way (see "The DNG's preview for file browsers") | Written by the app |
 | Content Credentials signature (outside the master switch) | Off (issue #80) | The photo can't be checked for changes. The signature never has a timestamp (see "Content Credentials") | Written by the app |
 
 Serial numbers, unique image IDs and raw data IDs are never written, by the system or by the app,
@@ -743,9 +904,9 @@ so they have no switch.
 
 **In the app:** Settings › Privacy shows the master switch, a switch for each item above with its
 "what turning it off costs" text, the signing switch, and the locked items, each with its
-reason (`NopeCore.MetadataSettings`, `NopeUI.PrivacySettingsView`). Location and "Your name and
-copyright" has no switch yet, because text entry isn't built; it stays off. Location has its
-switch and asks for location access when it is turned on (see "Location"). The app passes the settings to the save pipeline, which applies them to
+reason (`NopeCore.MetadataSettings`, `NopeUI.PrivacySettingsView`). Copyright Line shows a text
+field under its switch while it is on. Location asks for location access when it is turned on (see
+"Location"). The app passes the settings to the save pipeline, which applies them to
 the next photo.
 
 ### Location
@@ -755,7 +916,7 @@ details" turns it off like every other item.
 
 - **Asking:** turning the switch on asks for "while using the app" location access first
   (`LocationTagging.turnOn(in:)`); if access is declined or restricted, the switch stays off and
-  Details in Each Photo says how to allow it in Settings. The app never asks for "always" access and has no
+  Details in Each File says how to allow it in Settings. The app never asks for "always" access and has no
   background mode.
 - **When it runs:** location updates run only while the switch is on, access is allowed and the
   camera is running (`LocationTagging.update(isOn:cameraIsRunning:)`); they stop on any
@@ -763,14 +924,19 @@ details" turns it off like every other item.
   forgotten, so a photo never gets a location from an earlier session. A photo taken before the
   first location arrives has none. A reading that Core Location made more than 60 seconds before
   it delivered it is skipped (`CoreLocationProvider.maximumFixAge`, from the reading's
-  `timestamp`), so a place the device was at earlier isn't written either. Core Location's `CLLocationUpdate.liveUpdates()` delivers
+  `timestamp`), so a place the device was at earlier isn't written either. The last location is also
+  forgotten when Core Location reports that it has none, and when the updates end by themselves;
+  ended updates start again after a pause, a limited number of times. A location already delivered
+  has no age limit while updates go on: Core Location pauses them while the device is still
+  ([WWDC23, session 10180](https://developer.apple.com/videos/play/wwdc2023/10180)), so it is still
+  where the device is. Core Location's `CLLocationUpdate.liveUpdates()` delivers
   updates only while it is iterated.
 - **What is written:** exactly the GPS tags `GPSLatitudeRef`, `GPSLatitude`, `GPSLongitudeRef`,
   `GPSLongitude` and, when the system reports a valid altitude, `GPSAltitudeRef` and
   `GPSAltitude` (EXIF 3.0, 4.6.6), with the system's own values (`PhotoLocation`,
-  `MetadataField.gpsFields`). `GPSVersionID` is allowed because EXIF requires it in a GPS
-  directory and a writer may add it; ImageIO on the iOS 27.2 Simulator doesn't add it to HEIF or
-  JPEG. **Not written:** direction, speed, accuracy, satellites, GPS date or time, area or
+  `MetadataField.gpsFields`), and `GPSVersionID`, the fixed value 2.3.0.0, because EXIF requires
+  it in a GPS directory; ImageIO on the iOS 27.2 Simulator doesn't add it to HEIF or JPEG itself,
+  so the app writes it with every location (maintainer's decision of 2026-12-28). **Not written:** direction, speed, accuracy, satellites, GPS date or time, area or
   destination. The read-back rejects any other GPS tag (the GPS directory is no longer allowed
   as a whole).
 - **How:** the DNG and the processed fallback get the location in AVFoundation's replacement
@@ -805,28 +971,31 @@ choice saved before is ignored. Every combination is encoded and read back in th
 app can control, and what the app offers, is in
 [`research/capture-and-file-settings.md`](research/capture-and-file-settings.md).
 
-### Standard File Tags
+### Fixed tags and Color Space Tags
 
-Settings › Privacy › Details in Each Photo › Standard File Tags, **on by default** (owner decision,
-2026-11-16) and outside "Remove all optional details", like signing
-(`MetadataSettings.writesStandardFileTags`). It writes the tags the Exif standard requires that
-are fixed values and say nothing about the photo, the device or the person:
+The Exif standard asks for a few tags that are fixed values and say nothing about the photo, the
+device or the person. Until 1.3 one switch, Standard File Tags, covered them all. Since 1.3 (the
+maintainer's decisions of 2026-12-28) each belongs to its own subject, and that switch is gone:
 
-| Tag | Value | Files |
-|---|---|---|
-| EXIF `ExifVersion` (`0x9000`) | `0232`, where the system's metadata has none | HEIF and JPEG |
-| EXIF `ComponentsConfiguration` (`0x9101`) | Y, Cb, Cr (`1 2 3 0`) | HEIF and JPEG |
-| EXIF `FlashpixVersion` (`0xA000`) | `0100` | HEIF and JPEG |
-| EXIF `ColorSpace` (`0xA001`) | 1 (sRGB) for an sRGB copy, `0xFFFF` (Uncalibrated) for Display P3 | HEIF and JPEG; ImageIO drops it from a Display P3 JPEG |
-| GPS `GPSVersionID` (`0x0000`) | 2.3.0.0 | Every file with a location (Location on) |
-| IFD0 `DateTime` (`0x0132`) when Date and Time is off | 19 characters: blanks and colons, the Exif standard's form for an unknown date | DNG (instead of the empty text of issue #65) |
+| Tag | Value | Files | When it is written |
+|---|---|---|---|
+| EXIF `ExifVersion` (`0x9000`) | `0232`, where the system's metadata has none | HEIF and JPEG | Always ("Locked") |
+| EXIF `FlashpixVersion` (`0xA000`) | `0100` | HEIF and JPEG | Always ("Locked") |
+| EXIF `ComponentsConfiguration` (`0x9101`) | Y, Cb, Cr (`1 2 3 0`) | HEIF and JPEG | Color Space Tags |
+| EXIF `ColorSpace` (`0xA001`) | 1 (sRGB) for an sRGB copy, `0xFFFF` (Uncalibrated) for Display P3 | HEIF and JPEG; ImageIO drops it from a Display P3 JPEG | Color Space Tags |
+| GPS `GPSVersionID` (`0x0000`) | 2.3.0.0 | Every file with a location | With every location ("Location") |
+| IFD0 `DateTime` (`0x0132`) | The standard's blank date | DNG | Whenever Date and Time is off (below, "Four TIFF fields every DNG carries") |
+
+Settings › Privacy › Details in Each File › Color Space Tags (`MetadataSettings.writesColorSpaceTags`)
+is **on by default** and outside "Remove all optional details", like signing. Settings that had
+Standard File Tags off have Color Space Tags off. The Exif standard asks for both of its tags in a
+JPEG, so with it off the app's copies leave out two tags the standard requires.
 
 ImageIO writes `ExifVersion` itself into the copies it develops, but a processed fallback encoded
 from metadata without one had none. Each value comes from the allowlist
-(the locked image structure fields, or the Location item's GPS fields); a value the system's own
-metadata already has is kept. The blank date has no digits, so it says nothing about when the
-photo was taken. **Off** writes the minimal set the app wrote before: no added tags, and an empty
-`DateTime` in a DNG with the date off.
+(the locked image structure fields); a value the system's own metadata already has is kept.
+**Off** adds neither of the switch's tags. A DNG gets none either way, so the switch changes nothing
+in it. The color profile isn't part of Color Space Tags: every file keeps its own ("Locked").
 
 ImageIO can't write `YCbCrPositioning` (IFD0 `0x0213`), which exiftool also expects in a JPEG:
 `CGImageProperties.h` has no key for it, and neither a `{TIFF}` value nor an XMP
@@ -834,7 +1003,7 @@ ImageIO can't write `YCbCrPositioning` (IFD0 `0x0213`), which exiftool also expe
 `ColorSpace` in a Display P3 JPEG, would need the app to edit the file's bytes, which AGENTS.md
 allows only where no system API exists, with fuzzing; that is an open owner decision.
 
-### Locked (the photo breaks without these)
+### Locked (always saved)
 
 | Item | Why it can't be removed (shown in the app) |
 |---|---|
@@ -845,11 +1014,89 @@ allows only where no system API exists, with fuzzing; that is an open owner deci
 | DNG version | Required by the DNG standard; editors refuse the file without it |
 | Orientation | Without it the photo shows sideways or upside down |
 | Color profile (HEIF and JPEG) | Without it colors look washed out or oversaturated |
+| Version numbers (HEIF and JPEG): `ExifVersion` and `FlashpixVersion` | The photo file standard asks for them; the photo opens without them |
 
-The locked items describe the camera's sensor and color, not the person. Whether any of them
+The locked items describe the file and the camera's sensor and color, not the person. Whether any of them
 (the color matrices, the as-shot white balance, the black and white levels) differs between two
 devices of the same model hasn't been checked, so the app doesn't say they can't identify a
 device or link photos (`docs/TESTING.md`, "What was tested on real hardware").
+
+### Videos
+
+In development for 1.3.0 (issue #22). One set of switches, Settings › Privacy › Details in Each
+File, covers photos and videos, with the same defaults: Remove All Optional Details is on, so a
+video holds only what it needs to play.
+
+The allowlist is `MovieMetadataPolicy.documented` (`MovieMetadataField.catalog`). Its items are
+QuickTime metadata keys, in the movie or in one of its tracks. A name in the table starts with
+`com.apple.quicktime.`, except those written with `org.smpte.` or `com.apple.proresraw.`.
+
+**Assumption:** which of these iOS writes into a recording is not yet known from a recording checked
+on an iPhone (device check VS1). The names are those of AVFoundation's constants. A wrong name removes an item; it can't let one through.
+
+| Item | In a video | Written by |
+|---|---|---|
+| Location | `location.ISO6709`: one point, where the recording started; never a path or a compass direction | The app |
+| Date and time taken | `creationdate`, to the second, when the recording started | The app |
+| Time zone | The offset from UTC after that date, and the times in the movie's own headers, which are in UTC | The app; iOS |
+| Camera make and model | `make`, `model` | iOS |
+| Lens make and model | `camera.lens_model` | iOS |
+| Exposure settings | `camera.focal_length.35mm_equivalent`, `camera.lens_irisfnumber`, `camera.framereadouttimeinmicroseconds`, `org.smpte.rdd18.camera.isosensitivity`, `org.smpte.rdd18.camera.shutterspeed_time`, `org.smpte.rdd18.camera.shutterspeed_angle`, `org.smpte.rdd18.camera.whitebalance` | iOS |
+| iOS version / app name and version | `software`, as a photo's `Software` tag | The app |
+| Copyright line | `copyright`, only when entered (`author` for a name, which Settings has no field for) | The app |
+| Lens correction instructions | ProRes RAW only: whether the file keeps the lens's correction data (**assumption**, VS1). The picture is never corrected either way | iOS |
+| How a video above 60 frames a second is meant to play, always written | `com.apple.quicktime.full-frame-rate-playback-intent`: 1 for the rate recorded, 0 for slow motion | The app |
+| Needed to develop ProRes RAW, always kept | `com.apple.proresraw.whitebalance.bycct.colormatrices`, `com.apple.proresraw.whitebalance.bycct.whitebalancefactors` | iOS |
+
+Sub-second time, the exact model for RAW editors and maker notes have no counterpart in a video.
+
+- **The codec and its name.** A video's picture is in the one codec it was recorded in, and the
+  read-back refuses any other: HEVC (`hvc1`, `hev1`), ProRes 422 HQ (`apch`), ProRes 422 (`apcn`),
+  ProRes 422 LT (`apcs`), ProRes 422 Proxy (`apco`), ProRes RAW HQ (`aprh`) or ProRes RAW (`aprn`). The
+  encoder may write its name into the file; only "HEVC", "Apple ProRes 422 HQ", "Apple ProRes 422",
+  "Apple ProRes 422 LT", "Apple ProRes 422 Proxy", "Apple ProRes RAW" and "Apple ProRes RAW HQ" pass
+  (`MovieAllowlist.compressorNames`). **Assumption:** these are the names Core Media writes; none is
+  read from a recording of an iPhone yet (device check VS1). A file with another name isn't saved.
+- **The log curve.** The system marks a Log video's picture with the curve's name, in a box named `logs`:
+  `com.apple.rec2020.apple-log` for Apple Log and `com.apple.apple-wide-gamut.apple-log` for Apple Log 2
+  (`MovieAllowlist.logCurveName`). Only the name of the curve recorded passes, and only in a Log video.
+- **The nominal viewing room.** iOS marks standard ProRes video with the light of the room it is meant to be
+  seen in, in a box named `amve` (ITU-T H.274, "Ambient viewing environment"): 314 lux with the white point
+  D65. It is a fixed reference, the same in every recording read so far (an iPhone 16 Pro Max with iOS
+  27.3.1, 2026-12-30), not a measurement. Only exactly this value passes, and only in ProRes 422
+  (`MovieAllowlist.nominalViewingEnvironment`). Any other value, in any format, follows the Room Light
+  switch of Details in Each File (`MetadataItem.viewingEnvironment`, off by default): off, it is an entry
+  the app leaves out, and the app asks before it keeps such a video; on, the box is saved as iOS wrote it.
+- **The sample groups.** From 60 frames a second, iOS lists which frames of an HEVC video belong together in
+  a box named `csgm`, the compact form of `sbgp` (mp4ra.org). It holds numbers of frames and nothing about
+  the person, the place or the device.
+- **An item iOS writes is kept or removed, never made up.** An item the app writes is compared
+  with the app's own text when the file is read back.
+- **Never saved, whatever is on:** content identifiers, the camera's identifier, tracks that
+  record detected faces, bodies or animals, any other timed metadata, and iXML.
+- **The headers' times.** A QuickTime movie, its tracks and their media each hold a creation and a
+  modification time, in whole seconds, in UTC. iOS always writes them: `AVAssetWriter`,
+  `AVAssetExportSession` and `AVMutableMovie` offer no way to leave them out (measured on iOS 27.2 in
+  the Simulator, 2026-12-24; a recording straight from an iPhone's camera is checked in VS1). Unless
+  Date and Time Taken and Time Zone are both on, the app sets these fields to zero in the finished
+  file (`MovieHeaderTimes`), then reads the whole file back; a file that still holds a time isn't
+  saved. This is the one place where the app removes metadata by writing bytes, not through a system
+  API. An app that shows a creation time may then show January 1, 1904, or none.
+- **Timecode.** Each video has a timecode track with one value, its first frame's hours, minutes,
+  seconds and frames. With Settings › Video › Timecode on Time of Day, that is the time the
+  recording started, so it is written only while Date and Time Taken is on; otherwise the timecode
+  starts at zero. Record Run, which the person chooses, starts each video where the last one ended.
+  It holds no date or time of day, but it shows how much was recorded since it was last reset, and
+  lets someone put a person's videos in order. It goes on whether Date and Time Taken is on or off
+  (the maintainer's decision of 2026-12-28). The read-back checks the value. A video whose timecode
+  can't be added, for example because there is no room for the copy, is saved without one, and the
+  camera says so.
+- **File names.** A video saved to Photos is named like a photo: by its date only when the file
+  holds it and Neutral File Names is off, otherwise at random. Clip Names, for recordings on an
+  external drive, puts the camera's letter, the reel, the scene and the take the person set in the
+  file's name, never inside the file. Mark Good Take, on the camera after such a video was saved, adds
+  `_G` to that name on the drive and changes nothing in the file (`ExternalStorage.append`). iOS gives a new file on a drive a name of its own (`IMG_0001.MOV`); the app renames it once
+  the file has passed its check. If iOS refuses, the camera says that the file has another name.
 
 ## How each file's metadata is built and checked
 
@@ -873,7 +1120,7 @@ allow, from the system's metadata. A tag the system adds that isn't listed here 
   function is applied when it is encoded. It looks flat and low in contrast, for editing
   afterwards. Until 1.2.0 a Look setting also offered Standard, one global tone curve (Core
   Image's default for the camera); a stored or preset Standard is now read as no curve. A
-  picture style can add that curve before the style, with Tone Curve with Styles.
+  LUT can add that curve before the LUT, with Tone Curve with LUTs.
 
   The development never changes the RAW. (`CoreImageRAWRenderer`; on-screen appearance is a
   device check.)
@@ -888,8 +1135,8 @@ every HEIF box, item, item property and reference, and every XMP property. Image
 file as Photos would: it must be exactly one image of its format, and every key it reports must
 be allowed. `MetadataVerifier` rejects the whole photo, and nothing is saved, if:
 
-- any tag, block, XMP property or ImageIO key isn't on the allowlist, including one a future iOS
-  adds;
+- a tag, block, XMP property or ImageIO key is one the app leaves out: an optional detail whose
+  switch is off, or an entry on the left-out list (`docs/file-data.json`);
 - an allowed text has a value the app didn't write (for example the exact camera model when the
   generic one was asked for, or a date with a time zone when the time zone is off);
 - a tag a DNG can't be opened without is missing (`DNGVersion`, `UniqueCameraModel`,
@@ -897,6 +1144,13 @@ be allowed. `MetadataVerifier` rejects the whole photo, and nothing is saved, if
 - the DNG's RAW image data (IFD0's tiles or strips) isn't byte-for-byte the data of the system's
   own DNG for the same capture;
 - anything can't be read.
+
+**An entry the lists don't name (from 1.3.0).** Such an entry is kept as iOS wrote it, marked
+"Not recognized" on Every Tag, and the camera says so once after saving unless Note Unrecognized
+Entries is off. Before 1.3.0 it stopped the file from being saved, so an entry a new iOS version
+adds would have stopped every photo. An entry the app doesn't recognize could hold something that
+ties a file to a device; the entry sweep before each release (`docs/TESTING.md`) keeps the lists
+complete.
 
 The fuzz and property tests (`MetadataFailClosedFuzzTests`) inject random tags, a simulated
 future system tag (`0xC7FF`) in every format and directory, unexpected segments and items
@@ -930,13 +1184,13 @@ data that might help link the RAW files of one device.
 ### Exact tags by format
 
 Written by the system or by the app only when listed here. `MetadataPlanTests` asserts these sets
-for all 8,192 switch combinations in every format.
+for all 16,384 switch combinations in every format.
 
 | Group | DNG | HEIF and JPEG |
 |---|---|---|
 | Locked: image structure | IFD0 `NewSubfileType`, `ImageWidth`, `ImageLength`, `BitsPerSample`, `Compression`, `PhotometricInterpretation`, `StripOffsets`, `SamplesPerPixel`, `RowsPerStrip`, `StripByteCounts`, `PlanarConfiguration`, `TileWidth`, `TileLength`, `TileOffsets`, `TileByteCounts`, `DefaultCropOrigin`, `DefaultCropSize`, `ActiveArea`; EXIF `ExifVersion`, `PixelXDimension`, `PixelYDimension` | IFD0 `XResolution`, `YResolution`, `ResolutionUnit`, `YCbCrPositioning` (HEIF also `TileWidth`, `TileLength`); EXIF `ExifVersion`, `ComponentsConfiguration`, `FlashpixVersion`, `PixelXDimension`, `PixelYDimension` |
 | Locked: color filter pattern | `CFARepeatPatternDim`, `CFAPattern`, `CFAPlaneColor`, `CFALayout` | — |
-| Locked: levels | `BlackLevelRepeatDim`, `BlackLevel`, `WhiteLevel`, `BaselineExposure`, `NoiseProfile`, `NoiseReductionApplied` | — |
+| Locked: levels | `BlackLevelRepeatDim`, `BlackLevel`, `WhiteLevel`, `BaselineExposure` | — |
 | Locked: color calibration | `ColorMatrix1`, `ColorMatrix2`, `AsShotNeutral`, `CalibrationIlluminant1`, `CalibrationIlluminant2` | — |
 | Locked: DNG version | `DNGVersion`, `DNGBackwardVersion` | — |
 | Locked: orientation | `Orientation` | `Orientation` |
@@ -950,13 +1204,14 @@ for all 8,192 switch combinations in every format.
 | Always in a DNG, empty when their switch is off | `DateTime`, `Make`, `Model`, `Software`: the value above when the switch is on, an empty text when it is off (see below) | — (left out when off) |
 | Lens make and model | EXIF `LensMake`, `LensModel`, `LensSpecification`; DNG `LensInfo` | EXIF `LensMake`, `LensModel`, `LensSpecification` (never ImageIO's `{ExifAux}` copies, which it would write as XMP `aux:` properties) |
 | Lens correction instructions | `OpcodeList1`, `OpcodeList2`, `OpcodeList3` | — |
-| Exposure settings | EXIF `ExposureTime`, `FNumber`, `ExposureProgram`, `PhotographicSensitivity`, `SensitivityType`, `ShutterSpeedValue`, `ApertureValue`, `BrightnessValue`, `ExposureBiasValue`, `MaxApertureValue`, `MeteringMode`, `Flash`, `FocalLength`, `SubjectArea`, `SensingMethod`, `SceneType`, `ExposureMode`, `WhiteBalance`, `FocalLengthIn35mmFilm`, `SceneCaptureType` | same |
+| Noise data | `NoiseProfile`, `NoiseReductionApplied` | — |
+| Exposure settings | EXIF `ExposureTime`, `FNumber`, `ExposureProgram`, `PhotographicSensitivity`, `SensitivityType`, `ShutterSpeedValue`, `ApertureValue`, `BrightnessValue`, `ExposureBiasValue`, `MaxApertureValue`, `MeteringMode`, `Flash`, `FocalLength`, `SubjectArea`, `SensingMethod`, `SceneType`, `ExposureMode`, `WhiteBalance`, `FocalLengthIn35mmFilm`, `SceneCaptureType`, `LightSource`, `FlashEnergy` | same |
 | iOS version / app name and version | `Software`: "Photivra Nope Camera 0.x.y" (app), the system's version (iOS), or "Photivra Nope Camera 0.x.y (27.2.1)" (both) | same, plus HEIF XMP `xmp:CreatorTool` with the same value. A HEIF or JPEG developed from the DNG takes the system's version back out of the DNG's value, so it never nests the app's name (`MetadataPlan.systemVersion(fromSoftware:)`) |
 | Maker notes | EXIF `MakerNote` | same |
-| Your name and copyright | `Artist`, `Copyright`, only when entered | same, plus HEIF XMP `dc:creator`, `dc:rights` with the same values |
-| A picture style as develop settings (only for a photo with a style in use and Picture Style in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
-| Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box (C2PA 2.1, appendix A) |
-| Locked: the preview for file browsers (issue #131) | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
+| Copyright line | `Copyright`, only when entered (`Artist` for a name, which Settings has no field for) | same, plus HEIF XMP `dc:rights` (`dc:creator` for a name) with the same value |
+| A LUT as develop settings (only for a photo with a LUT in use and LUT in RAW Files on, issue #362) | IFD0 `XMLPacket` (`0x02BC`, 700), only with exactly the bytes the app made for this photo | — |
+| Content Credentials (signed files only) | IFD0 tag `0xCD41` | JPEG `APP11`; HEIF top-level `uuid` box with the manifest's identifier `D8FEC3D6-1B0E-483C-9297-5828877EC481` (C2PA 2.1, appendix A); a `uuid` box of any other kind is refused |
+| The preview for file browsers (issue #131), unless Preview in RAW Files is off | IFD0 `SubIFDs`, pointing to one preview directory that holds only `NewSubfileType` (1, a preview), `ImageWidth`, `ImageLength` (longest side at most 1024), `BitsPerSample` (8, 8, 8), `Compression` (7, JPEG), `PhotometricInterpretation` (6, YCbCr), `StripOffsets`, `SamplesPerPixel` (3), `RowsPerStrip`, `StripByteCounts` and `PlanarConfiguration` (1). A DNG without a preview is allowed too (see below) | — |
 
 **Four TIFF fields every DNG carries (issue #65).** On an iPhone 16 Pro Max with iOS 27.2.1,
 `AVCapturePhoto.fileDataRepresentation(with:)` returns no file at all for a Bayer RAW photo unless
@@ -965,12 +1220,11 @@ the replacement metadata's `{TIFF}` dictionary has `DateTime`, `Make`, `Model` a
 `HostComputer` and the resolution keys aren't needed; an empty text for each of the four works,
 and `NSNull` doesn't. So every DNG's dictionary has all four (`MetadataPlan.requiredRAWTIFFFields`):
 the real value when the item's switch is on, and an empty text, never a made-up value, when it is
-off. An empty field says nothing about the date, camera or software. With Standard File Tags on
-(the default), `DateTime` is instead the Exif standard's unknown form, blanks and colons
-(`MetadataPlan.unknownDateTime`), which `exiftool -validate` accepts where it reports the empty
+off. An empty field says nothing about the date, camera or software. `DateTime` is instead the Exif
+standard's unknown form, 19 characters of blanks and colons (`MetadataPlan.unknownDateTime`), which `exiftool -validate` accepts where it reports the empty
 text as an invalid date; it holds no date either. The read-back accepts each of the four when its
 switch is off only if it is that value (empty: one NUL, a count of 0, only NULs, or the tag left
-out; and for `DateTime` with Standard File Tags on, any blank date: at most 19 characters, each a
+out; and for `DateTime`, any blank date: at most 19 characters, each a
 blank or a colon, with or without NUL padding): which encoding AVFoundation writes is a device
 check below; a digit or any other text fails. HEIF
 and JPEG don't need them, so they leave them out when the switch is off. `UniqueCameraModel`
@@ -986,7 +1240,7 @@ item, the XMP item when an XMP property above is on, and the image's layout prop
 thumbnails (`thmb`) or auxiliary images (`auxl`, such as depth or gain maps).
 
 **The DNG's preview for file browsers (issue #131).** Every DNG the app saves holds one small
-JPEG picture when one can be made, so Finder, Files and other browsers can show a thumbnail. The app makes it from the
+JPEG picture when one can be made, unless Preview in RAW Files is off (from 1.3), so Finder, Files and other browsers can show a thumbnail. The app makes it from the
 same RAW data (`DNGPreviewWriter`, `NopeDevelop`) and adds it before the file is read back and
 signed, so a signature covers it. It is extra data: the RAW image data in IFD0 is the camera's,
 byte for byte, which the read-back checks with and without the preview. The preview holds no
@@ -1000,18 +1254,21 @@ Photivra Nope Camera's configuration (`FilesConfig.dngPreview`); the writer and
 the read-back both take them from the app, and an app that turns the preview off saves every DNG
 as the camera wrote it, where a preview then fails the read-back. A HEIF
 or JPEG with a preview, a DNG with a second embedded picture, or a preview that breaks any of these
-rules fails the read-back. The preview is optional data, not an optional detail: when it can't be
+rules fails the read-back. The preview is optional data, not an optional detail, so its switch is outside "Remove all
+optional details" (`MetadataSettings.writesRAWPreview`). With the switch off no preview is made
+and one in the file fails the read-back; a copy made with When Sharing keeps the preview its saved
+file has. When it can't be
 made, or the file with it fails the read-back, the DNG is saved as the camera wrote it, without a
 preview, and the photo is saved; when signing fails only with the preview, the DNG is saved signed
 without it.
 
-**A picture style in the DNG (issue #362).** The read-back records the bytes of tag 700 in a
-DNG's IFD0 and accepts them only when a style is in use, Picture Style in RAW Files is on and they equal, byte for byte, the packet
+**A LUT in the DNG (issue #362).** The read-back records the bytes of tag 700 in a
+DNG's IFD0 and accepts them only when a LUT is in use, LUT in RAW Files is on and they equal, byte for byte, the packet
 the app made for this photo (`DNGLookSettings`). Any other packet, a second one, the tag in
-another directory or in another format, or the tag in a photo without a style fails the read-back.
+another directory or in another format, or the tag in a photo without a LUT fails the read-back.
 The settings go in before the preview and the signature, so both checks and the signature cover
 them. The copy without optional details is made without them: that copy is checked against the
-allowlist alone, with no style's packet to compare with, and a style's name is an optional detail.
+allowlist alone, with no LUT's packet to compare with, and a LUT's name is an optional detail.
 ImageIO reports no additional key for the tag (macOS 27.3, 2026-12-22).
 
 **ImageIO's own keys.** When the read-back opens a file with ImageIO, it also accepts the keys
@@ -1034,6 +1291,13 @@ Simulator has no camera and no real DNG can be made in a unit test:
   metadata, and keeps the required DNG tags);
 - the reference RAW image data matches the saved DNG's (the two flattenings give identical
   sensor data);
+- AVFoundation writes the noise tags only when they are in the replacement dictionary: with Noise
+  Data off a RAW is still saved, holds neither tag, and opens in Photos and a RAW editor. Checked
+  off a device on 2026-12-30: three of the app's own DNGs with both tags taken out of the first
+  directory open in LibRaw 0.22, dcraw 9.28 and darktable 4.6.1 with the same sensor data and the
+  same developed picture as with them, and pass `exiftool -validate`. Not checked: Apple's RAW
+  decoder, Lightroom, Camera Raw and Capture One, and a file the app itself saved with the switch
+  off;
 - with Lens Correction Instructions on, the saved DNG's `OpcodeList3` equals the one in the system's
   own DNG byte for byte, and with it off the saved DNG has none ("Lens correction instructions"
   above);
@@ -1044,11 +1308,10 @@ Simulator has no camera and no real DNG can be made in a unit test:
   which shows the HEIF, with HEIF chosen in Paired with RAW;
 - an exiftool dump of each saved file matches the tables above;
 - with "Remove all optional details" on (the default) and with every switch on, a RAW is saved
-  (issue #65), and the saved DNG's `DateTime`, `Make`, `Model` and `Software` are empty with the
+  (issue #65), and the saved DNG's `Make`, `Model` and `Software` are empty with the
   switches off: note which encoding AVFoundation uses (one NUL, a count of 0, or the tag left
-  out), and that the read-back accepts it; with Standard File Tags on (the default), a RAW is
-  still saved and its `DateTime` is the 19-character blank date, byte for byte (exiftool
-  `-IFD0:ModifyDate -b`), and `exiftool -validate` reports no date warning; with it off, as before;
+  out), and that the read-back accepts it; with Date and Time off, a RAW is saved, its `DateTime` is the 19-character blank date, byte for byte (exiftool
+  `-IFD0:ModifyDate -b`), and `exiftool -validate` reports no date warning;
 - on a lens without Bayer RAW, the processed fallback HEIF (and JPEG) is saved with "Remove all
   optional details" on: it is written through the same `fileDataRepresentation(with:)` call
   without the four TIFF fields, and whether AVFoundation needs them for a processed photo too

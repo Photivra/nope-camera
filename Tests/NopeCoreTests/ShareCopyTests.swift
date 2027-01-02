@@ -380,6 +380,16 @@ struct ShareWithoutDetailsSummaryTests {
         #expect(summary.rows.allSatisfy { !$0.wasInSavedFile })
         #expect(summary.savedWasSigned)
         #expect(summary.formats.isEmpty)
+        #expect(summary.unrecognizedEntryNames.isEmpty)
+    }
+
+    @Test func theUnrecognizedEntriesOfAllCopiesAreListedOnceInOrder() {
+        var copies = [PhotoFormat.raw, .heif].map { ShareCopyTests.copy(of: PhotoFile(format: $0, data: Data([1]))) }
+        copies[0].unrecognizedEntryNames = ["A", "B"]
+        copies[1].unrecognizedEntryNames = ["B", "C"]
+        let summary = ShareWithoutDetails.summary(
+            of: copies, savedSignature: .signed, name: ExportFileName(base: "A", isDated: false))
+        #expect(summary.unrecognizedEntryNames == ["A", "B", "C"])
     }
 
     @Test func aDetailIsRemovedOnlyWhenTheSavedFileHeldIt() {
@@ -397,16 +407,18 @@ struct ShareWithoutDetailsSummaryTests {
         #expect(summary.formats == [.jpeg])
     }
 
-    @Test func theCopyHoldsOnlyTheStandardFileTagsChoice() {
+    @Test func theCopyHoldsOnlyTheColorSpaceTagsChoice() {
         var current = MetadataSettings()
         current.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { current.set(item, isOn: true) }
         current.signsPhotos = true
+        current.writesRAWPreview = false
         for standard in [false, true] {
-            current.writesStandardFileTags = standard
+            current.writesColorSpaceTags = standard
             let settings = ShareWithoutDetails.settings(from: current)
-            #expect(settings.writesStandardFileTags == standard)
+            #expect(settings.writesColorSpaceTags == standard)
             #expect(!settings.signsPhotos)
+            #expect(settings.writesRAWPreview, "a copy keeps the preview the saved file has")
             #expect(MetadataItem.allCases.allSatisfy { !settings.isOn($0) })
         }
     }

@@ -20,7 +20,8 @@ used.
 ## Use the front camera {#choose}
 
 1. Tap **{ui:Switch Camera}**; it fills, and the front camera opens.
-2. The lens buttons keep showing the rear lenses, none of them filled. Tap one to go back to it.
+2. With two or more rear lenses, the lens buttons keep showing them, none of them filled. Tap
+   one to go back to it.
 3. Or tap **{ui:Switch Camera}** again to go back to the rear lens you used last.
 
 Pinching never reaches the front camera. In Siri and Shortcuts, the lenses Front and Front Ultra
@@ -37,5 +38,5 @@ On iPad Air (5th generation), 0.5× sees about 83° across, up to 4032 × 3024 p
 about 63°, up to 3088 × 2316. Both report a 1.65 mm focal length; in 35 mm terms 1× is 28 mm
 and 0.5× 19 mm, so 1× shows a smaller part of the same picture.
 
-The front camera can't save RAW, so it is marked **{ui:No RAW}** where lenses are listed. It has
+The front camera can't save RAW, so the format line says **{ui:Processed}**. It has
 its own [Photo Size](topic:photo-size).

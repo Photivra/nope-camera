@@ -155,7 +155,7 @@ extension ImageIOTests {
             for item in MetadataItem.allCases where item != .makerNotes { settings.set(item, isOn: true) }
             settings.ownerName = "A. Person"
             settings.copyrightNotice = "© A. Person"
-            settings.writesStandardFileTags = standardTags
+            settings.writesColorSpaceTags = standardTags
             return settings
         }
 
@@ -231,7 +231,7 @@ extension ImageIOTests {
         @Test(arguments: [PhotoFormat.heif, .jpeg], [true, false])
         func aFileWithNoOptionalDetailsGivesAPassingCopy(format: PhotoFormat, standardTags: Bool) throws {
             var settings = MetadataSettings()
-            settings.writesStandardFileTags = standardTags
+            settings.writesColorSpaceTags = standardTags
             try Self.checkedCopy(of: try Self.saved(format, settings: settings), format: format, settings: settings)
         }
 

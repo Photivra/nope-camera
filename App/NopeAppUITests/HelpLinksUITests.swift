@@ -15,14 +15,17 @@ extension NopeAppUITests {
     /// the topic its "?" opens (the help map in the manual's file). Photo Size is on the pages
     /// only where a lens offers a choice, and is checked where it is drawn.
     static let settingsPagesWithHelp: [(page: String, title: String, topic: String)] = [
-        ("settings.formats", "Formats", "Shoot RAW"),
+        ("settings.formats", "Format", "Shoot RAW"),
+        ("settings.allPhotoSettings", allPhotoSettingsTitle, "All Photo Settings"),
         ("settings.copies", "HEIF and JPEG Copies", "File options for HEIF and JPEG copies"),
-        ("settings.details", "Details in Each Photo", "Choose the details in each photo"),
+        ("settings.details", "Details in Each File", "Choose the details in each file"),
         ("settings.whenSharing", "When Sharing", "Share a copy"),
         ("settings.assistantAccess", "Assistant Access", "Assistant Access"),
         ("settings.fastShutter", "Fast Shutter", "Fast Shutter"),
         ("settings.shootingModes", "Shooting Modes", "Shooting Modes"),
         ("settings.overlays", "Viewfinder Overlays", "Viewfinder Overlays"),
+        ("settings.overlayOpacity", "Overlay Opacity", "Overlay Opacity"),
+        ("settings.manualControls", "Manual Controls", "Choose the manual controls"),
         ("settings.accessibility", "Accessibility", "The Accessibility page"),
         ("settings.honesty", "Honesty", "The Honesty screen"),
         ("settings.about", "About and Licenses", "About and Licenses"),
@@ -30,11 +33,11 @@ extension NopeAppUITests {
     ]
 
     /// The Learn More links of the Settings list, by group: at most three in each
-    /// (`docs/design/manual-1.1.md`, 20.10, decision 1).
+    /// (`docs/design/manual-1.1.md`, 20.10, decision 1). Mirror Front Camera's and Shutter Sound's
+    /// are on All Photo Settings, with their rows.
     static let settingsListLearnMore: [String: [String]] = [
-        "Photos": ["settings.mirrorFrontCamera"],
         "Privacy": ["settings.signEachPhoto"],
-        "Camera": ["settings.focusOnFaces", "settings.shutterSound"],
+        "Camera": ["settings.focusOnFaces"],
         "Screen": ["settings.startInCleanView", "settings.nightMode", "settings.dimAfter"],
     ]
 
@@ -72,7 +75,7 @@ extension NopeAppUITests {
         let app = launch("manual")
         openSettings(app)
         for (page, title, topic) in Self.settingsPagesWithHelp {
-            let row = settingsElement(app, page)
+            let row = settingsListElement(app, page)
             XCTAssertTrue(row.exists, "no \(page) row")
             row.tap()
             XCTAssertTrue(app.navigationBars[title].appears(timeout: 5), "\(page) didn't open")
@@ -82,6 +85,7 @@ extension NopeAppUITests {
             XCTAssertTrue(app.navigationBars[title].buttons["help.button.\(page)"].exists, "the \"?\" of \(title) is in the bar")
             pushHelpTopic(app, from: help, title: topic, on: title)
             app.navigationBars[title].buttons["BackButton"].tap()
+            leaveAllPhotoSettings(app, after: page)
             XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         }
         // Pages with no "?" on purpose: the License (a document).
@@ -121,7 +125,7 @@ extension NopeAppUITests {
         app.navigationBars["Help"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         app.navigationBars["Shoot RAW"].buttons["BackButton"].tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
     }
 
     @MainActor
@@ -137,7 +141,7 @@ extension NopeAppUITests {
             }
         }
         let expected = Set(Self.settingsListLearnMore.values.flatMap { $0 })
-        for row in ["settings.mirrorFrontCamera", "settings.signEachPhoto", "settings.focusOnFaces", "settings.shutterSound", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
+        for row in ["settings.signEachPhoto", "settings.focusOnFaces", "settings.startInCleanView", "settings.nightMode", "settings.dimAfter"] {
             XCTAssertTrue(settingsElement(app, "help.learnMore.\(row)").exists, "no Learn More under \(row)")
             collect()
         }
@@ -158,6 +162,14 @@ extension NopeAppUITests {
         // The row keeps its own action: the switch above the link still turns.
         let focus = settingsElement(app, "help.learnMore.settings.focusOnFaces")
         pushHelpTopic(app, from: focus, title: "Focus on Faces", on: "Settings")
+        // Mirror Front Camera's Learn More is on All Photo Settings, under its row.
+        settingsListElement(app, "settings.mirrorFrontCamera")
+        let mirror = settingsElement(app, "help.learnMore.settings.mirrorFrontCamera")
+        pushHelpTopic(app, from: mirror, title: "Mirror Front Camera", on: Self.allPhotoSettingsTitle)
+        // Shutter Sound's too, since the row moved there from the Camera group: two on the page.
+        let shutterSound = settingsElement(app, "help.learnMore.settings.shutterSound")
+        XCTAssertEqual(shutterSound.label, "Learn more about Shutter Sound")
+        pushHelpTopic(app, from: shutterSound, title: "Shutter Sound", on: Self.allPhotoSettingsTitle)
     }
 
     @MainActor
@@ -165,14 +177,14 @@ extension NopeAppUITests {
         let app = launch("manual")
         openSettings(app)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
-        for (screen, title) in [("settings.details.location", "Location"), ("settings.details.standardFileTags", "Standard File Tags")] {
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
+        for (screen, title) in [("settings.details.location", "Location"), ("settings.details.colorSpaceTags", "Color Space Tags")] {
             let link = settingsElement(app, "help.learnMore.\(screen)")
             XCTAssertEqual(link.label, "Learn more about \(title)")
-            pushHelpTopic(app, from: link, title: title, on: "Details in Each Photo")
+            pushHelpTopic(app, from: link, title: title, on: "Details in Each File")
         }
-        app.navigationBars["Details in Each Photo"].buttons["BackButton"].tap()
-        settingsElement(app, "settings.copies").tap()
+        app.navigationBars["Details in Each File"].buttons["BackButton"].tap()
+        settingsListElement(app, "settings.copies").tap()
         XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
         let development = settingsElement(app, "help.learnMore.settings.copies.development")
         pushHelpTopic(app, from: development, title: "How HEIF and JPEG copies are developed", on: "HEIF and JPEG Copies")
@@ -338,11 +350,11 @@ extension NopeAppUITests {
         XCTAssertFalse(app.descendants(matching: .any)["settings.help"].exists, "a Help row in the Lock Screen camera")
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "Help in the Lock Screen camera")
         settingsElement(app, "settings.formats").tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5))
         XCTAssertFalse(elements(app, startingWith: "help.").firstMatch.exists, "a \"?\" on a page in the Lock Screen camera")
         // Without picture styles, Quick Start has eight pages; without Help, its last page has no
         // link.
-        app.navigationBars["Formats"].buttons["BackButton"].tap()
+        app.navigationBars["Format"].buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
@@ -365,9 +377,9 @@ extension NopeAppUITests {
         for arguments in [[], Self.nightModeOn, Self.largestTextSize, Self.rightToLeft] {
             let app = launch("manual", extraArguments: arguments)
             openSettings(app)
-            // A page with a "?" and Learn More: Details in Each Photo.
+            // A page with a "?" and Learn More: Details in Each File.
             settingsElement(app, "settings.details").tap()
-            XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
             XCTAssertTrue(helpControl(app, "button", "settings.details").appears(timeout: 5))
             try audit(app, checksDynamicType: arguments == Self.largestTextSize)
             let link = settingsElement(app, "help.learnMore.settings.details.location")

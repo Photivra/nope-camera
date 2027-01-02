@@ -101,7 +101,7 @@ struct ManualViewsTests {
         let topic = Manual.Span(text: "Beta", topic: "beta", anchor: "more")
         #expect(ManualLink.of(topic) == .topic("beta", anchor: "more"))
         #expect(ManualLink.of(Manual.Span(text: "Top", topic: "beta")) == .topic("beta", anchor: nil))
-        #expect(ManualLink.of(Manual.Span(text: "Formats", setting: "settings.formats")) == .setting(.formats))
+        #expect(ManualLink.of(Manual.Span(text: "Format", setting: "settings.formats")) == .setting(.formats))
         #expect(ManualLink.of(Manual.Span(text: "Plain")) == nil)
         #expect(ManualLink.of(Manual.Span(text: "Gone", setting: "settings.gone")) == nil)
         #expect(ManualLink(url: try #require(URL(string: "https://example.com/topic/beta"))) == nil)
@@ -115,7 +115,7 @@ struct ManualViewsTests {
         #expect(String(text.characters) == "Open Beta")
         // Where Settings can't be opened (a topic in a sheet of its own), a setting's link is
         // plain words; a topic's link stays.
-        let setting = Manual.Span(text: "Formats", setting: "settings.formats")
+        let setting = Manual.Span(text: "Format", setting: "settings.formats")
         #expect(ManualSentence.attributed([setting]).runs.first?.link != nil)
         let plain = ManualSentence.attributed([setting, topic], linksSettings: false)
         #expect(plain.runs.count == 2)
@@ -194,15 +194,27 @@ struct ManualViewsTests {
         let names = [
             "hasPresets", "offersPhotoSize", "hasFrontCamera", "offersLocation", "offersProcessedMarker", "offersDistortionCorrection",
             "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage", "offersRateOrReview",
+            "offersVideo", "offersSlowMotion", "offersDrives", "offersPhotoDrives", "offersReservedStorage", "offersWatchHaptics",
+            "offersVideoSmoothFocus", "offersFlickerHint", "offersCleanMonitor", "offersOpticalStabilization",
+            "offersCameraControl", "offersTooCloseHint", "offersLensFocalLengths",
         ]
         let none = SettingsSearch.Availability(
             hasPresets: false, offersPhotoSize: false, hasFrontCamera: false, offersLocation: false,
             offersProcessedMarker: false, offersDistortionCorrection: false, offersLiveActivity: false, offersAstro: false,
-            offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false)
+            offersKeepScreenOn: false, offersPinch: false, offersAssistantAccessPage: false, offersRateOrReview: false,
+            offersVideo: false, offersSlowMotion: false, offersFlickerHint: false, offersCleanMonitor: false,
+            offersDrives: false, offersPhotoDrives: false, offersReservedStorage: false,
+            offersWatchHaptics: false, offersVideoSmoothFocus: false,
+            offersOpticalStabilization: false, offersCameraControl: false, offersTooCloseHint: false,
+            offersLensFocalLengths: false)
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true, offersProcessedMarker: true,
             offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true, offersKeepScreenOn: true, offersPinch: true,
-            offersAssistantAccessPage: true, offersRateOrReview: true)
+            offersAssistantAccessPage: true, offersRateOrReview: true, offersVideo: true, offersSlowMotion: true, offersFlickerHint: true,
+            offersCleanMonitor: true, offersDrives: true,
+            offersPhotoDrives: true, offersReservedStorage: true, offersWatchHaptics: true,
+            offersVideoSmoothFocus: true, offersOpticalStabilization: true,
+            offersCameraControl: true, offersTooCloseHint: true, offersLensFocalLengths: true)
         for name in names {
             #expect(!none.has(name), "\(name)")
             #expect(all.has(name), "\(name)")
@@ -233,6 +245,11 @@ struct ManualViewsTests {
         #expect(ManualPictureViewer.clamped(0.5) == 1)
         #expect(ManualPictureViewer.clamped(2.5) == 2.5)
         #expect(ManualPictureViewer.clamped(9) == 4)
+        // The accessibility zoom action steps by one, and stops at both ends.
+        #expect(ManualPictureViewer.stepped(1, zoomsIn: true) == 2)
+        #expect(ManualPictureViewer.stepped(4, zoomsIn: true) == 4)
+        #expect(ManualPictureViewer.stepped(2.5, zoomsIn: false) == 1.5)
+        #expect(ManualPictureViewer.stepped(1, zoomsIn: false) == 1)
     }
 }
 

@@ -558,7 +558,7 @@ struct BracketSheet: View {
                 Section {
                     startDelayPicker
                 } footer: {
-                    Text("Waits before the first frame, so touching the phone doesn't shake it.", bundle: .module, comment: "Footer under Start Delay in Bracket Settings. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                    Text("Waits before the first frame, so touching the phone doesn't shake it.", bundle: .module, comment: "Footer under Start Delay in Bracket Settings. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
                 }
                 if let plan = manual.bracketPlan {
                     Section {
@@ -676,10 +676,8 @@ struct BracketTypeList: View {
                     HStack {
                         Text(verbatim: FocusBracketText.name(type))
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        if selection.wrappedValue == type {
-                            Image(systemName: "checkmark")
-                                .accessibilityHidden(true)
-                        }
+                        Image(systemName: "checkmark")
+                            .checkmark(isShown: selection.wrappedValue == type)
                     }
                 }
                 .foregroundStyle(.primary)

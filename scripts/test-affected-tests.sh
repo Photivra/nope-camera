@@ -35,7 +35,7 @@ extension NopeAppUITests {
 EOF
 cat >"$tree/App/NopeAppUITests/ViewerUITests.swift" <<'EOF'
 final class ViewerUITests: XCTestCase {
-    func testViewerCloses() {}
+    @MainActor func testViewerCloses() {}
 }
 EOF
 

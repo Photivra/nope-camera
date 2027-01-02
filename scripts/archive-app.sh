@@ -19,7 +19,8 @@
 #      C2PA library is linked into the app, whose dSYM has its symbols);
 #   2. the checks of docs/RELEASING.md, "Check the archive": the bundle identifier and versions,
 #      scripts/check-launch-screen.sh, scripts/check-app-store-id.sh and scripts/check-archive.sh
-#      with the commit, which every bundle must carry.
+#      with the commit, which every bundle must carry; and scripts/check-no-networking.sh on every
+#      binary in the archived app, so what is uploaded is checked and not only CI's own build of it.
 # Run from the repository root. XCODEBUILD and DSYMUTIL name other commands, as the test does.
 # Never turns on command tracing.
 set -euo pipefail
@@ -83,4 +84,5 @@ PY
 scripts/check-launch-screen.sh "$app"
 scripts/check-app-store-id.sh
 scripts/check-archive.sh "$archive" --commit "$commit"
+scripts/check-no-networking.sh "$app"
 echo "==> $archive"

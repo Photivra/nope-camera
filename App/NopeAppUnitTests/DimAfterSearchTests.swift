@@ -45,7 +45,7 @@ struct DimAfterSearchTests {
             "1 Minute", "2 Minutes", "5 Minutes", "15 Minutes", "30 Minutes", "45 Minutes", "1 Hour", "Never",
         ])
         let never = String(
-            localized: "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
+            localized: "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot.",
             table: "Honesty", bundle: .module)
         #expect(never.contains("Low Power Mode"))
     }

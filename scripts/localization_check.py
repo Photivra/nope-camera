@@ -18,7 +18,7 @@ STATES = {"translated", "needs_review"}
 # App/Shared/ too: Siri and Shortcuts answers, Shortcuts action descriptions, the Live Activity and
 # the control. Their keys stay as the code looks them up, so there the rule reads the English text
 # a person sees: the English value where the entry has one, the key where it hasn't. Its three
-# exceptions are the control's name ("Open nope.", decision 100), a quoted Siri phrase (the
+# exceptions are the control's name ("Open nope.", decision 100, and "Open nope. in Video", issue #22), a quoted Siri phrase (the
 # pattern below) and the permission prompts, which are in App/NopeApp/InfoPlist.xcstrings and
 # name the app as iOS lists it, outside the rule.
 NAME_RULE_DIRS = ("App/NopeUIResources/", "App/Shared/")
@@ -34,8 +34,10 @@ NAME_ALLOWED_KEYS = {
         "To take photos, turn on camera access for nope. in the Settings app.",
         "Not saved: nope. isn't allowed to add photos. You can allow it in the Settings app.",
         "Reason: nope. isn't allowed to add photos.",
-        "Location access is off for nope., so photos can't include a location. To add one, allow location access in Settings.",
+        "Location access is off for nope., so photos and videos can't include a location. To add one, allow location access in Settings.",
         "Location stays off, because location access isn't allowed for nope. You can allow it in Settings.",
+        # The wordmark itself, not the app: Show Logo's note (issue #449), as the maintainer approved it.
+        "The nope. mark etched into the metal, where there is room.",
         # The guide is "Quick Start" (issue #237; docs/design/release-1.1-final.md, section 15):
         # its name no longer holds "nope.", so no string of it needs an exception here.
     },
@@ -43,6 +45,7 @@ NAME_ALLOWED_KEYS = {
         # The control's name, in Control Center and on the Lock Screen, beside the app's icon like
         # the Home Screen name (issue #227, decision 100 (a)).
         "Open nope.",
+        "Open nope. in Video",
     },
 }
 

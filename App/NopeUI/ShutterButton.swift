@@ -13,7 +13,8 @@ import SwiftUI
 /// The disc says what a press does (docs/design/BUILD-SPEC.md, 3.5): with the self-timer chosen
 /// and idle it shows the delay ("3" or "10") in black; while a series or countdown runs, the disc
 /// gives way to a stop square, because a press stops it. Its name stays "Take Photo"; the
-/// VoiceOver value says the mode (`shutterDriveValue(_:)`).
+/// VoiceOver value says the mode (`shutterDriveValue(_:)`). In Video it is the record button, with
+/// a name of its own (``name(for:)``).
 ///
 /// In burst mode it also reports when it goes down and comes up (`onPhase`), so holding it
 /// takes a burst (docs/design/BURST.md, 3.1). The disc shrinks while it is held, without
@@ -31,6 +32,56 @@ struct ShutterButton: View {
 
         /// A stop square: a series or countdown runs, and a press stops it.
         case stop
+
+        /// A red disc: in Video, a press starts a recording (docs/design/release-1.3.md,
+        /// section 2). In Night Mode it says "REC", since everything is red there. For a
+        /// time-lapse it carries a small clock (decision V22), also in Night Mode.
+        case record(isTimeLapse: Bool)
+
+        /// A red rounded square: a recording runs, and a press stops it.
+        case stopRecording
+
+        /// A spinner in the ring: a recording was stopped and is still being finished and saved, and
+        /// a press does nothing. That can take longer than the recording did: 78 seconds for a 7
+        /// second video on a slow drive (docs/TESTING.md, "Every ProRes codec on a device").
+        ///
+        /// Nothing else on the camera shows the save (the maintainer's decision of 2026-12-30), so the
+        /// button's name says in words whether the video is being signed.
+        case savingRecording(isSigning: Bool)
+
+        /// What the record button shows.
+        ///
+        /// - Parameters:
+        ///   - state: The recording.
+        ///   - saveStep: What a save is doing (`VideoModel.saveStep`).
+        ///   - waitsToStart: Whether a pressed recording waits for the camera (`VideoModel.waitsToStart`).
+        ///   - isTimeLapse: Whether a press records a time-lapse.
+        /// - Returns: The stop square from the press that starts a recording, the spinner while it waits
+        ///   for the camera and from the press that stops it until the video is saved, otherwise the red disc.
+        static func recording(
+            _ state: RecordingState, saveStep: RecordingSaveStep = .saving, waitsToStart: Bool = false, isTimeLapse: Bool
+        ) -> Face {
+            switch state {
+            case .idle where waitsToStart, .saved where waitsToStart, .failed where waitsToStart: .waitingToRecord(isTimeLapse: isTimeLapse)
+            case .starting, .recording, .paused: .stopRecording
+            case .stopping: .savingRecording(isSigning: false)
+            case .saving: .savingRecording(isSigning: saveStep != .saving)
+            case .idle, .saved, .failed: .record(isTimeLapse: isTimeLapse)
+            }
+        }
+
+        /// The same spinner: record was pressed while the camera was still being set up for a changed
+        /// setting (`VideoModel.waitsToStart`). The recording starts by itself, and a press does nothing.
+        case waitingToRecord(isTimeLapse: Bool)
+
+        /// Whether the button records: its haptic is then the recording's own
+        /// (``RecordingFeedback``), not the press's.
+        var records: Bool {
+            switch self {
+            case .record, .stopRecording, .savingRecording, .waitingToRecord: true
+            case .photo, .timer, .stop: false
+            }
+        }
     }
 
     /// Whether a photo can be taken now.
@@ -95,7 +146,7 @@ struct ShutterButton: View {
         Button {
             // The touch already reported its press, which took the photo or the burst.
             guard !pressWasReported else { return }
-            presses += 1
+            if !face.records { presses += 1 }
             action()
         } label: {
             // The style draws the ring and disc, since only it knows whether the shutter is held.
@@ -123,13 +174,31 @@ struct ShutterButton: View {
         // The shutter goes away with the finger down (a fold or unfold, a layout that rebuilds
         // it): its touch ends with it (issue #101).
         .onDisappear { endTouch(.cancelled) }
-        .accessibilityLabel(Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button."))
+        .accessibilityLabel(Self.name(for: face))
         .accessibilityShowsLargeContentViewer {
             Label {
-                Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
+                Self.name(for: face)
             } icon: {
-                Image(systemName: "camera.circle")
+                Image(systemName: face.records ? "record.circle" : "camera.circle")
             }
+        }
+    }
+
+    /// The button's name for VoiceOver, Voice Control and the Large Content Viewer.
+    ///
+    /// - Parameter face: What the disc shows.
+    /// - Returns: "Take Photo", or in Video "Record", "Record time-lapse", "Stop Recording",
+    ///   "Saving video…" or "Signing video…"; its name doesn't change while a recording waits to start.
+    static func name(for face: Face) -> Text {
+        switch face {
+        case .photo, .timer, .stop:
+            Text("Take Photo", bundle: .module, comment: "VoiceOver and Voice Control name of the shutter button.")
+        case .record(let isTimeLapse), .waitingToRecord(let isTimeLapse):
+            Text(verbatim: VideoText.recordButtonName(.idle, isTimeLapse: isTimeLapse))
+        case .stopRecording:
+            Text(verbatim: VideoText.recordButtonName(.starting))
+        case .savingRecording(let isSigning):
+            Text(verbatim: isSigning ? VideoText.signing : VideoText.saving)
         }
     }
 
@@ -225,9 +294,39 @@ struct ShutterStyle: ButtonStyle {
     /// Whether Increase Contrast is on.
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Whether the person chose the theme's color for recording.
+    @Environment(\.choosesThemeColorForRecording) private var choosesThemeColor
+
+    /// Whether the record button has the theme's color now.
+    private var recordsInThemeColor: Bool { NopeColor.recordsInThemeColor(choosesThemeColor) }
+
+    /// The skin of this part of the screen.
+    @ControlSkin private var bodySkin
+
+    /// The skin the shutter is drawn with: none while a photo can't be taken, which the flat disabled
+    /// color shows.
+    private var skin: NopeSkinPalette? { isEnabled ? bodySkin : nil }
+
+    /// The color of a word or symbol on the disc.
+    ///
+    /// - Parameter isOnMetal: Whether the disc is a skin's metal.
+    private func ink(isOnMetal: Bool) -> Color {
+        if isOnMetal, let skin { return NopeColor.swatch(skin.engraving) }
+        return isNightMode ? NopeColor.nightInkDark : NopeColor.selectedLabel
+    }
+
+    /// The pixels in a point.
+    @Environment(\.displayScale) private var displayScale
+
+    /// How far the spinner is moved right and down to be in the middle of the ring, in points: iOS draws
+    /// it 0.7 to 1 point up and left of the middle of its own frame (iOS 27.2 Simulator, 2026-12-30:
+    /// 0.67 at three pixels a point, 0.75 at two on an iPhone and 1 on an iPad). Whole pixels, so that it
+    /// stays sharp: two of either size.
+    private var spinnerShift: CGFloat { (0.75 * displayScale).rounded() / displayScale }
+
     /// The dark hairline outside the ring, so the shutter's edge shows over a white scene
     /// (issue #68, "Contrast").
-    private static var hairlineOpacity: Double { 0.6 }
+    static var hairlineOpacity: Double { 0.6 }
 
     /// Creates the style.
     ///
@@ -252,11 +351,19 @@ struct ShutterStyle: ButtonStyle {
         configuration.label
             .overlay {
                 ZStack {
-                    Circle().strokeBorder(color, lineWidth: NopeSize.shutterRing)
-                    Circle().strokeBorder(NopeColor.hairline.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
+                    if let skin {
+                        SkinShutterRing(palette: skin)
+                    } else {
+                        Circle().strokeBorder(color, lineWidth: NopeSize.shutterRing)
+                        Circle().strokeBorder(NopeColor.hairline.opacity(Self.hairlineOpacity), lineWidth: NopeSize.outline)
+                    }
                     disc(isHeld: showsHeld && configuration.isPressed, color: isEnabled ? NopeColor.selectedFill : color)
                 }
             }
+            // The button's own circle, for touches and for assistive technologies: a skin's ring is drawn
+            // 4 points past it, and without this the element was that much larger on every side (iPad
+            // Air 11-inch Simulator, iOS 27.2; `testCameraColumnGivesTheShutterRoom`).
+            .contentShape([.interaction, .accessibility], Circle())
             .onChange(of: configuration.isPressed) { _, isPressed in onPressChange(isPressed) }
     }
 
@@ -273,6 +380,23 @@ struct ShutterStyle: ButtonStyle {
         isEnabled ? NopeColor.label : NopeColor.disabledLabel(isNightMode: isNightMode, increaseContrast: increaseContrast)
     }
 
+    /// The shutter's own disc: the skin's metal brushed in circles, or the color.
+    ///
+    /// - Parameter color: The flat disc's color.
+    @ViewBuilder private func plainDisc(color: Color) -> some View {
+        if let skin { SkinShutterDisc(palette: skin) } else { Circle().fill(color) }
+    }
+
+    /// A shape inside the ring: a face of the skin's metal, or the color.
+    ///
+    /// - Parameters:
+    ///   - shape: The shape.
+    ///   - color: The flat color.
+    ///   - isMetal: Whether a skin draws it in metal.
+    @ViewBuilder private func mark<S: InsettableShape>(_ shape: S, color: Color, isMetal: Bool) -> some View {
+        if isMetal, let skin { SkinFace(palette: skin, shape: shape, isSelected: true) } else { shape.fill(color) }
+    }
+
     /// The disc inside the ring, for the face.
     ///
     /// - Parameters:
@@ -282,23 +406,57 @@ struct ShutterStyle: ButtonStyle {
         switch face {
         case .photo:
             let side = isHeld ? NopeSize.shutterDiscHeld : NopeSize.shutterDisc
-            Circle().fill(color)
+            plainDisc(color: color)
                 .frame(width: side, height: side)
         case .timer(let seconds):
-            Circle().fill(color)
+            plainDisc(color: color)
                 .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
                 .overlay {
                     // The number is the delay in the person's numbering system.
                     Text(seconds, format: .number)
                         .font(NopeFont.q.monospacedDigit())
-                        .foregroundStyle(NopeColor.selectedLabel)
+                        .foregroundStyle(skin.map { NopeColor.swatch($0.engraving) } ?? NopeColor.selectedLabel)
                         .minimumScaleFactor(0.5)
                         .accessibilityHidden(true)
                 }
         case .stop:
-            RoundedRectangle(cornerRadius: NopeRadius.small / 2)
-                .fill(color)
+            mark(RoundedRectangle(cornerRadius: NopeRadius.small / 2), color: color, isMetal: true)
                 .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
+        case .record(let isTimeLapse):
+            // Red stays flat; the theme's color is the metal's (issue #449).
+            mark(
+                Circle(), color: isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color,
+                isMetal: recordsInThemeColor)
+                .frame(width: NopeSize.shutterDisc, height: NopeSize.shutterDisc)
+                .overlay {
+                    if isTimeLapse {
+                        Image(systemName: "timelapse")
+                            .font(NopeFont.q)
+                            .foregroundStyle(ink(isOnMetal: recordsInThemeColor))
+                            .accessibilityHidden(true)
+                    } else if isNightMode || recordsInThemeColor {
+                        // Without red of its own, a word tells the disc from the shutter's.
+                        Text(verbatim: VideoText.rec)
+                            .font(NopeFont.status)
+                            .foregroundStyle(ink(isOnMetal: recordsInThemeColor))
+                            .minimumScaleFactor(0.5)
+                            .accessibilityHidden(true)
+                    }
+                }
+        case .stopRecording:
+            mark(
+                RoundedRectangle(cornerRadius: NopeRadius.small / 2),
+                color: isEnabled ? NopeColor.recording(inThemeColor: recordsInThemeColor) : color, isMetal: recordsInThemeColor)
+                .frame(width: ShutterButton.stopSide, height: ShutterButton.stopSide)
+        case .savingRecording, .waitingToRecord:
+            // In the text color, not the dimmed one: it is the sign that the app is still at work.
+            ProgressView()
+                .controlSize(.large)
+                .tint(NopeColor.label)
+                // The shutter has one size, so the spinner has too: at the largest text it reached the ring.
+                .dynamicTypeSize(.large)
+                .offset(x: spinnerShift, y: spinnerShift)
+                .accessibilityHidden(true)
         }
     }
 }

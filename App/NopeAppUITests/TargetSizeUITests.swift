@@ -283,7 +283,7 @@ extension NopeAppUITests {
         XCTAssertTrue(use.appears(timeout: 5))
         scrollUntilHittable(app, use)
         assertTargetSize(use, "the Light Meter's Use")
-        let suggested = use.label.contains("1/640") ? "Manual, 1/640" : "Manual, 1/160"
+        let suggested = use.label.contains("1/640") ? "Manual, 1/640 second" : "Manual, 1/160 second"
         nearTargetLowerEdge(app, of: use.frame).tap()
         // Use sets the manual shutter to the value it names.
         app.navigationBars.buttons.firstMatch.tap()

@@ -10,15 +10,14 @@ related: manual-controls, focus-aids, focus-peaking
 tests: ManualControlsUITests/testManualDialForEachControl, ManualControlsModelTests, ManualValueTests
 ---
 
-These are the last two readouts that [Manual Controls](topic:manual-controls) show. Tap one
-to open its dial.
+These are the last two [Manual Controls](topic:manual-controls). Tap one to open its dial.
 
 ## Focus {#focus}
 
 The **{ui:Focus}** dial moves the lens on its own scale, from its closest focus to far, in
-{fact:manual.focusSteps} steps. The readout says **{ui:Near}**, **{ui:Middle}** or
-**{ui:Far}**, and the dial's range is **{ui:Closest to Far}**. These are positions, not
-distances: iPhone doesn't report focus as a distance.
+{fact:manual.focusSteps} steps. The control shows a number from 0, the closest, to 100, far, so you
+can come back to a focus. VoiceOver and the list at the largest text sizes add **{ui:Near}**,
+**{ui:Middle}** or **{ui:Far}**, as in **Far 82**. These are positions, not distances: iPhone doesn't report focus as a distance.
 
 To see what is sharp while you focus, use Magnify or Focus Peaking: see
 [Close-Up, Far Focus and Magnify](topic:focus-aids) and [Focus Peaking](topic:focus-peaking).
@@ -31,6 +30,10 @@ The **{ui:White Balance}** dial sets the color temperature in kelvin, in steps o
 - **{ui:Tint}** moves the color between green and magenta.
 - **{ui:Presets}** sets a temperature and tint for a kind of light: **{ui:Tungsten}**,
   **{ui:Fluorescent}**, **{ui:Daylight}**, **{ui:Cloudy}** or **{ui:Shade}**.
+- **{ui:Measure}** sets it [from a gray card](topic:gray-card-white-balance).
+
+**ProRes RAW** needs one white balance for the whole video. On automatic, the camera measures it
+once and holds it, and the control shows a lock. To measure again, choose **{ui:Auto}**.
 
 ## Good to know {#notes}
 

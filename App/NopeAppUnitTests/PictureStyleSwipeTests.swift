@@ -94,7 +94,7 @@ struct PictureStyleStatusTests {
         #expect(PictureStyleText.statusName(PictureStyleStatus.none) == nil)
     }
 
-    /// Show Style Name off hides the applied style's name.
+    /// Show LUT Name off hides the applied style's name.
     @Test func showStyleNameOffHidesTheName() {
         #expect(PictureStyleStatus.of(applied: "Warm", showsName: false) == PictureStyleStatus.none)
     }

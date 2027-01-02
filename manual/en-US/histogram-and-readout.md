@@ -8,7 +8,7 @@ index: Histogram = settings.overlays.histogram; Highlights clipped > #histogram;
 settings: settings.overlays.histogram, settings.overlays.liveReadout
 controls: q.liveReadout
 since: 1.0.0
-related: viewfinder-overlays, manual-controls, manual-tools, move-overlays
+related: viewfinder-overlays, manual-controls, manual-tools, move-overlays, video-histogram-readout
 tests: OverlayUITests, OverlayTextTests, LiveViewTests
 ---
 
@@ -18,7 +18,7 @@ on.
 
 ## Histogram {#histogram}
 
-{ui:Shows the brightness of the processed live preview, not of the RAW.}
+{ui:Shows the brightness of the processed live preview, not of the RAW. For Apple Log video, it shows the Log signal as recorded.}
 It reads **{ui:Preview}** under the graph, and **{ui:Highlights clipped}** or
 **{ui:Shadows clipped}** when part of the preview is pure white or pure black.
 
@@ -26,7 +26,7 @@ It reads **{ui:Preview}** under the graph, and **{ui:Highlights clipped}** or
 - In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
 The histogram shows in Auto and with [Manual Controls](topic:manual-controls), and hides with
-the other controls.
+the other controls unless you [keep it](topic:clean-view-tools).
 
 ## Live Camera Readout {#readout}
 
@@ -37,7 +37,7 @@ names the lens and the format of the next photo.
 - In [Viewfinder Overlays](settings:settings.overlays.liveReadout).
 - In **{ui:Manual Tools}**, under **{ui:Live Aids}**.
 
-The readout hides with the other controls.
+The readout hides with the other controls too, unless you keep it.
 
 ## Good to know {#notes}
 

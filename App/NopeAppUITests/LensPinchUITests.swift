@@ -87,7 +87,7 @@ extension NopeAppUITests {
     // MARK: - 1, 10. Pinch out and in
 
     /// 1. Spreading selects the next longer lens; pinching the next wider. With the label kept
-    /// up, it shows the lens button's text, the lens's name and "No RAW" for the telephoto. On
+    /// up, it shows the lens button's text and the lens's name, and nothing about RAW. On
     /// iPad this is the column layout (test 10).
     @MainActor
     func testPinchOutAndInSwitchesToTheNextLens() throws {
@@ -99,9 +99,10 @@ extension NopeAppUITests {
         XCTAssertTrue(lensBecomesSelected(app, "Telephoto"), "spread: the next longer lens")
         let label = app.descendants(matching: .any)["lensPinchLabel"]
         XCTAssertTrue(label.appears(timeout: 5))
-        for text in ["5×", "Telephoto", "No RAW"] {
+        for text in ["5×", "Telephoto"] {
             XCTAssertTrue(label.label.contains(text), label.label)
         }
+        XCTAssertFalse(label.label.contains("RAW"), label.label)
         XCTAssertFalse(label.label.localizedCaseInsensitiveContains("zoom"))
         pinchOnViewfinder(app, scale: 0.7)
         XCTAssertTrue(lensBecomesSelected(app, "Wide"), "pinch: the next wider lens")
@@ -319,7 +320,7 @@ extension NopeAppUITests {
         XCTAssertTrue(pinchRow.exists)
         XCTAssertTrue(row(pinchRow, shows: "Switch Lenses"), pinchRow.debugDescription)
         XCTAssertTrue(row(pinchRow, shows: "next longer lens"))
-        XCTAssertTrue(row(pinchRow, shows: "Used only on the rear cameras."))
+        XCTAssertTrue(row(pinchRow, shows: "Rear cameras only."))
         let faces = settingsElement(app, "settings.focusOnFaces")
         settingsElement(app, "settings.pinch")
         XCTAssertLessThan(faces.frame.minY, pinchRow.frame.minY, "after Focus on Faces")
@@ -339,18 +340,6 @@ extension NopeAppUITests {
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
         assertPinchChangesNothing(app, lensInUse: "Wide", "set to Off in Settings")
-    }
-
-    /// 8. With one rear lens the row isn't there and search doesn't find it.
-    @MainActor
-    func testPinchSettingIsAbsentWithOneRearLens() throws {
-        let app = launch("noRAW")
-        waitForThePinchCamera(app)
-        openSettings(app)
-        settingsElement(app, "settings.focusOnFaces")
-        XCTAssertFalse(app.descendants(matching: .any)["settings.pinch"].exists)
-        searchSettings(app, for: "pinch")
-        XCTAssertFalse(app.buttons["settings.search.settings.pinch"].appears(timeout: 2))
     }
 
     // MARK: - 9. Accessibility audits

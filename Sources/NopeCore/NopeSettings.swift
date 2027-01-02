@@ -59,6 +59,22 @@ public final class NopeSettings {
     /// or ``setOverlays(_:)``.
     public private(set) var overlays: OverlayOptions
 
+    /// How solid the backgrounds of everything over the live picture are (issue #446), for the
+    /// interface to draw with; the package only stores it. One choice for Photo and Video, in the Lock
+    /// Screen camera's copy, and in no preset (``Key/presetExcludedKeys``). ``OverlayOpacity/solid``
+    /// where neither the person nor the app's factory settings chose one. It changes nothing in a
+    /// saved photo or video.
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var overlayOpacity: OverlayOpacity
+
+    /// The viewfinder tools that stay while the controls are hidden, in Photo and in Video (issue #447).
+    /// ``CleanViewTools/none`` where neither the person nor the app's factory settings chose. In the
+    /// Lock Screen camera's copy, and in no preset (``Key/presetExcludedKeys``).
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var cleanViewTools: CleanViewTools
+
     /// How fast a shutter full auto prefers. ``FastShutter/handheld`` by default; the camera
     /// screen applies it with ``AutoControlIntent/setFastShutter(_:)``.
     public private(set) var fastShutter: FastShutter
@@ -98,6 +114,24 @@ public final class NopeSettings {
     /// setting, so presets and the Lock Screen camera's snapshot don't carry it.
     public private(set) var isNightModeFromAstro: Bool
 
+    /// Where the next recording's timecode starts while Timecode is Record Run (``RecordRun``).
+    ///
+    /// Kept under a key outside ``SharedSettingsStore/keyPrefix``: it is a count, not a setting, so presets,
+    /// Factory Defaults and the Lock Screen camera's copy don't carry it.
+    public private(set) var recordRun: RecordRun
+
+    /// Whether the app says, after saving, that a file holds an entry it doesn't recognize, once for
+    /// each new entry name (``noteUnrecognizedEntries(_:)``). On unless the person turned it off. The
+    /// entry is marked in the file's details either way
+    /// (``PhotoDetails/TagEntry/Control/notRecognized``).
+    public private(set) var notesUnrecognizedEntries: Bool
+
+    /// The names of the unrecognized entries the person was already told about, so each is said once.
+    ///
+    /// Privacy: these are names of parts of a file format, such as `moov/trak/abcd` or
+    /// `primary 0xC7FF`, never a value from a photo or a video. Factory Defaults forgets them.
+    public private(set) var notedUnrecognizedEntries: Set<String>
+
     /// Whether night mode also tints the live viewfinder red. Off by default: the viewfinder
     /// keeps its natural colors. Only the preview on screen is tinted; photos never change.
     public private(set) var tintsViewfinderInNightMode: Bool
@@ -124,6 +158,41 @@ public final class NopeSettings {
     /// app passes it to ``CameraModel/manual`` with ``AutoControlIntent/setFollowsFaces(_:)``.
     public private(set) var followsFaces: Bool
 
+    /// Whether autofocus moves the lens more slowly in Photo. Off by default: the slower movement is
+    /// meant for video (`AVCaptureDevice.isSmoothAutoFocusEnabled`), which has its own choice
+    /// (``VideoSettings/smoothsFocus``). The app passes it to ``CameraModel`` with
+    /// ``AutoControlIntent/setSmoothsPhotoFocus(_:)``.
+    public private(set) var smoothsPhotoFocus: Bool
+
+    /// Whether photos ask the camera to hold the lens steady while they are taken (Optical
+    /// Stabilization; new in 1.3). Its first value is the app's (``FactorySettings/stabilizesLens``);
+    /// a value neither the store nor the factory settings hold is off, as the package took photos
+    /// before the choice existed. The app passes it to ``CameraModel`` with
+    /// ``CameraIntent/setLensStabilization(_:)``.
+    ///
+    /// The lens moves; the picture isn't processed, and nothing about it is written into a file
+    /// (``CaptureRequest/stabilizesLens``). Presets store it, as a choice about how a photo is
+    /// taken.
+    public private(set) var stabilizesLens: Bool
+
+    /// What a light press of the capture button offers (the Camera Control; new in 1.3), in the
+    /// order of `CaptureControlItem.allCases`. Its first value is the app's
+    /// (``FactorySettings/captureControlItems``); a value neither the store nor the factory
+    /// settings hold is no item, with which the button is the shutter only, as before the choice
+    /// existed. The app passes it to ``CameraModel`` with
+    /// ``CameraIntent/setCaptureControlItems(_:)``. Presets store it.
+    public private(set) var captureControlItems: [CaptureControlItem]
+
+    /// Whether the interface offers to lock the controls against touches (new in 1.3). Its first
+    /// value is the app's (``FactorySettings/offersControlsLock``); a value neither the store nor the
+    /// factory settings hold is off, so nothing about the camera screen changes until the person asks
+    /// for it. Presets store it.
+    ///
+    /// It says only that the lock is offered. The lock itself is ``CameraModel/areControlsLocked``,
+    /// which is never stored; an interface that turns this off while the controls are locked unlocks
+    /// them (``CameraIntent/setControlsLocked(_:)``).
+    public private(set) var offersControlsLock: Bool
+
     /// What a pinch on the viewfinder does (issue #95): ``PinchAction/switchLenses`` by default.
     /// The camera screen reads it with ``CameraModel/pinchSwitchesLenses(setting:)``.
     public private(set) var pinch: PinchAction
@@ -138,6 +207,17 @@ public final class NopeSettings {
     /// preset never changes which controls exist (``Key/presetExcludedKeys``). Factory Defaults
     /// empties it. A stored mode this device doesn't offer is kept and has no effect.
     public private(set) var hiddenDriveModes: Set<ShootingMode>
+
+    /// The manual controls left out of the camera's row (issue #441), one choice for Photo and Video.
+    /// Empty, every control shown, where neither the person nor the app's factory settings chose. It
+    /// never holds all of them (``ManualControlVisibility``).
+    ///
+    /// The app gives it to ``ManualControlsModel/hiddenControls``. It is in the Lock Screen camera's
+    /// copy, and in no preset, so applying one never changes which controls exist
+    /// (``Key/presetExcludedKeys``).
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var hiddenManualControls: Set<ManualControl>
 
     /// The self-timer's delay, remembered between launches (issue #265;
     /// docs/design/release-1.1-final.md, section 37). ``SelfTimerDelay/threeSeconds`` by default,
@@ -185,6 +265,15 @@ public final class NopeSettings {
     /// every warning are unchanged. Stored, in presets and in the Lock Screen camera's snapshot,
     /// as Show Processed Marker is; Factory Defaults turns it on.
     public private(set) var showsSteadyHint: Bool
+
+    /// Whether the camera says that the subject may be too close to focus, and suggests the ultra
+    /// wide lens, in Photo and in Video. On by default, also for people who update from a version
+    /// without the setting, which stored no value. Off hides that hint only
+    /// (``CameraModel/closeUpLens``). Stored, in presets and in the Lock Screen camera's snapshot,
+    /// as ``showsSteadyHint`` is.
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var showsCloseUpHint: Bool
 
     /// The chosen appearance (Appearance, issue #138; docs/design/release-1.1.md, section 13), as
     /// an open identifier: the package stores it and gives it back, and what it means is the
@@ -250,6 +339,16 @@ public final class NopeSettings {
     /// reads "No RAW" with the lens.
     public private(set) var showsNoRAWOnLensButtons: Bool
 
+    /// Whether the lens buttons name each lens by its 35 mm equivalent focal length in
+    /// millimeters (``Lens/equivalentFocalLength``), such as 24, in place of its magnification,
+    /// such as 1× (the maintainer's decision of 2026-12-29). Off by default, also for people who
+    /// update from a version without the setting, which stored no value. It changes only what is
+    /// drawn: the lenses, and what a photo or a video holds, stay as they are. Stored and in
+    /// presets, as ``showsNoRAWOnLensButtons`` is.
+    ///
+    /// Stability: stable since 1.3.
+    public private(set) var showsFocalLengths: Bool
+
     /// The photo size chosen for each lens that offers a choice (``Lens/photoSizeChoices``,
     /// issue #57). Empty by default: every lens at its default size. The app passes it to the
     /// camera with ``CameraIntent/setPhotoSizes(_:)``. Lens identifiers are the app's own and
@@ -291,6 +390,28 @@ public final class NopeSettings {
     /// stores or changes it (``Key/presetExcludedKeys``); Factory Defaults turns it off (the
     /// maintainer, 2026-12-22). A stored value outside the range is moved inside it.
     public private(set) var meterMatch: MeterMatch
+
+    /// Every video choice (issue #22). An interface sends them to the camera with
+    /// ``VideoIntent/setSettings(_:)``. In presets; the Lock Screen camera's copy has the ones it uses
+    /// (``makeLockScreenSnapshot()``).
+    public private(set) var video: VideoSettings
+
+    /// Every video choice before the person changes it: the configuration's factory settings
+    /// (``NopeConfiguration/factorySettings``). An interface compares ``video`` with it, or
+    /// returns a choice to it.
+    public let factoryVideo: VideoSettings
+
+    /// Whether the camera was left in Photo or Video, where it opens next, the Lock Screen camera
+    /// too. In presets.
+    public private(set) var cameraMode: CameraMode
+
+    /// The modes the camera offers, the Lock Screen camera too: Settings › Camera › Camera Modes
+    /// (decision V29). In presets.
+    public private(set) var cameraModeOffer: CameraModeOffer
+
+    /// The stored values of the app's own settings (``AppSetting``), by key, in their stored form.
+    /// Read and changed through ``value(of:)``, ``setValue(_:of:)`` and ``resetValue(of:)``.
+    var appValues: [String: Data]
 
     /// Where the settings are stored. ``SharedSettingsSync`` watches it and
     /// ``makeSnapshot()`` copies it.
@@ -343,6 +464,10 @@ public final class NopeSettings {
         // store, a preset) or an unknown one is the default, Photos.
         lastPhotoOpens = reader.string(forKey: Key.lastPhotoOpens).flatMap(LastPhotoOpens.init(rawValue:)) ?? .photos
         overlays = OverlayOptions(reader: reader)
+        overlayOpacity =
+            reader.object(forKey: Key.overlayOpacity) == nil
+            ? .solid : OverlayOpacity(percent: reader.integer(forKey: Key.overlayOpacity))
+        cleanViewTools = CleanViewTools(storedValue: reader.integer(forKey: Key.cleanViewTools))
         // An unknown stored value, for example from a later version, falls back to the default.
         fastShutter = reader.string(forKey: Key.fastShutter).flatMap(FastShutter.init(rawValue:)) ?? .handheld
         flashMode = reader.string(forKey: Key.flashMode).flatMap(FlashMode.init(rawValue:)) ?? .off
@@ -358,9 +483,23 @@ public final class NopeSettings {
         // A missing value is the default, off: leaving Astro restores night mode.
         keepsNightModeAfterAstro = reader.bool(forKey: Key.keepsNightModeAfterAstro)
         isNightModeFromAstro = reader.bool(forKey: Key.isNightModeFromAstro)
+        // A missing or unreadable count starts at zero.
+        recordRun = reader.data(forKey: Key.recordRun)
+            .flatMap { try? JSONDecoder().decode(RecordRun.self, from: $0) } ?? .zero
+        // A missing value is the default, on; a missing or unreadable list is empty.
+        notesUnrecognizedEntries =
+            reader.object(forKey: Key.notesUnrecognizedEntries) == nil || reader.bool(forKey: Key.notesUnrecognizedEntries)
+        notedUnrecognizedEntries = Set(reader.object(forKey: Key.notedUnrecognizedEntries) as? [String] ?? [])
         showsLiveActivity = reader.bool(forKey: Key.showsLiveActivity)
         // A missing value is the default, off.
         followsFaces = reader.bool(forKey: Key.followsFaces)
+        smoothsPhotoFocus = reader.bool(forKey: Key.smoothsPhotoFocus)
+        // A missing value (a store and factory settings from before the setting) is off.
+        stabilizesLens = reader.bool(forKey: Key.stabilizesLens)
+        // A missing value is no item; a name this version doesn't know is left out.
+        captureControlItems = CaptureControlItem.ordered(
+            (reader.stringArray(forKey: Key.captureControlItems) ?? []).compactMap(CaptureControlItem.init(rawValue:)))
+        offersControlsLock = reader.bool(forKey: Key.offersControlsLock)
         // A missing value (settings or a preset from before 1.0.0) or an unknown one is the
         // default, Switch Lenses.
         pinch = reader.string(forKey: Key.pinch).flatMap(PinchAction.init(rawValue:)) ?? .switchLenses
@@ -368,6 +507,8 @@ public final class NopeSettings {
         // later version's mode) is dropped, and Single is never hidden.
         hiddenDriveModes = DriveModeVisibility.storable(
             Set((reader.stringArray(forKey: Key.hiddenDriveModes) ?? []).compactMap(ShootingMode.init(rawValue:))))
+        hiddenManualControls = ManualControlVisibility.storable(
+            Set((reader.stringArray(forKey: Key.hiddenManualControls) ?? []).compactMap(ManualControl.init(rawValue:))))
         // A missing value (a fresh install, the settings of 1.0.0, a preset from before 1.1.0) or an
         // unknown one is the default: 3 seconds, Fast, and not on Timer (issue #265).
         timerDelay = SelfTimerDelay(rawValue: reader.integer(forKey: Key.timerDelay)) ?? .threeSeconds
@@ -379,6 +520,8 @@ public final class NopeSettings {
         // A missing value (a fresh install, the settings of 1.0.0, or a preset from before the
         // setting) is the default, on.
         showsSteadyHint = reader.object(forKey: Key.showsSteadyHint) == nil || reader.bool(forKey: Key.showsSteadyHint)
+        // A missing value (a store or a preset from before 1.3.0) is the default, on.
+        showsCloseUpHint = reader.object(forKey: Key.showsCloseUpHint) == nil || reader.bool(forKey: Key.showsCloseUpHint)
         // Any stored identifier is kept, a later version's included; the app says what it means.
         // A missing value (the factory settings give none) is nil.
         appearance = reader.string(forKey: Key.appearance).map(AppearanceIdentifier.init(rawValue:))
@@ -400,6 +543,8 @@ public final class NopeSettings {
             reader.object(forKey: Key.showsProcessedMarker) == nil || reader.bool(forKey: Key.showsProcessedMarker)
         showsNoRAWOnLensButtons =
             reader.object(forKey: Key.showsNoRAWOnLensButtons) == nil || reader.bool(forKey: Key.showsNoRAWOnLensButtons)
+        // A missing value (a store or a preset from before 1.3.0) is the default, off.
+        showsFocalLengths = reader.bool(forKey: Key.showsFocalLengths)
         // Unreadable sizes fall back to the defaults: every lens at its default size.
         photoSizes = reader.data(forKey: Key.photoSizes).flatMap {
             try? JSONDecoder().decode([Lens.ID: PhotoDimensions].self, from: $0)
@@ -411,11 +556,19 @@ public final class NopeSettings {
         correctsDistortion = reader.bool(forKey: Key.correctsDistortion)
         // A missing value (a store from before the setting) is 0, Off.
         meterMatch = MeterMatch(thirds: reader.integer(forKey: Key.meterMatch))
+        video = reader.videoSettings()
+        factoryVideo = reader.factoryVideoSettings()
+        // A missing value (a store from before 1.3.0) or an unknown one is Photo, and both modes.
+        cameraMode = reader.string(forKey: Key.cameraMode).flatMap(CameraMode.init(rawValue:)) ?? .photo
+        cameraModeOffer =
+            reader.string(forKey: Key.cameraModeOffer).flatMap(CameraModeOffer.init(rawValue:)) ?? .photoAndVideo
+        appValues = AppSettingScope.storedValues(in: store)
         // Never encoded with the save settings; carried in them to the camera (issues #132,
         // #133 and #178).
         save.neutralFileNames = neutralFileNames
         save.whenSharing = whenSharing
         save.showsSteadyHint = showsSteadyHint
+        save.showsCloseUpHint = showsCloseUpHint
         migrateManualControlsOption()
         removeRetiredSettings()
     }
@@ -526,6 +679,21 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Changes the copyright line written while ``MetadataItem/nameAndCopyright`` is on, and saves
+    /// the change. The switch doesn't change.
+    ///
+    /// The line is about the person, not about how a photo is taken, so no saved preset stores or
+    /// changes it; Factory Defaults applied in the app removes it.
+    ///
+    /// - Parameter line: The line as typed, stored as ``CopyrightLine/cleaned(_:)`` gives it. Empty
+    ///   means that nothing is written.
+    public func setCopyrightNotice(_ line: String) {
+        let line = CopyrightLine.cleaned(line)
+        guard line != save.metadata.copyrightNotice else { return }
+        save.metadata.copyrightNotice = line
+        storeSave()
+    }
+
     /// Turns signing on or off, and saves the change.
     ///
     /// - Parameter isOn: Whether each photo is signed.
@@ -534,11 +702,27 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Turns the standard file tags on or off, and saves the change.
+    /// Turns the color space tags on or off, and saves the change.
     ///
-    /// - Parameter isOn: See ``MetadataSettings/writesStandardFileTags``.
+    /// - Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
+    public func setWritesColorSpaceTags(_ isOn: Bool) {
+        save.metadata.writesColorSpaceTags = isOn
+        storeSave()
+    }
+
+    /// The name of ``setWritesColorSpaceTags(_:)`` in 1.2, when the choice covered more tags.
+    ///
+    /// - Parameter isOn: See ``MetadataSettings/writesColorSpaceTags``.
+    @available(*, deprecated, renamed: "setWritesColorSpaceTags(_:)")
     public func setWritesStandardFileTags(_ isOn: Bool) {
-        save.metadata.writesStandardFileTags = isOn
+        setWritesColorSpaceTags(isOn)
+    }
+
+    /// Turns the RAW files' preview for file browsers on or off, and saves the change.
+    ///
+    /// - Parameter isOn: See ``MetadataSettings/writesRAWPreview``.
+    public func setWritesRAWPreview(_ isOn: Bool) {
+        save.metadata.writesRAWPreview = isOn
         storeSave()
     }
 
@@ -585,6 +769,17 @@ public final class NopeSettings {
         storeSave()
     }
 
+    /// Sets the external drive photos are saved to, or Photos, and saves the change
+    /// (``SaveSettings/photoDriveID``).
+    ///
+    /// Stability: stable since 1.3.
+    ///
+    /// - Parameter id: The drive (``ExternalDrive/id``), or `nil` for Photos.
+    public func setPhotoDrive(_ id: String?) {
+        save.photoDriveID = id
+        storeSave()
+    }
+
     /// Chooses the picture style for the HEIF and JPEG copies, or None, and saves the choice
     /// (plan decisions PS6 and PS7). The interface passes what ``PictureStyleLibrary/step(_:from:)``
     /// returns for a swipe, or the person's pick in the format menu or Settings.
@@ -595,7 +790,7 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Sets Tone Curve with Styles (plan decision PS24), and saves the change.
+    /// Sets Tone Curve with LUTs (plan decision PS24), and saves the change.
     ///
     /// - Parameter isOn: Whether a styled copy gets the standard tone curve first.
     public func setToneCurveWithStyles(_ isOn: Bool) {
@@ -603,7 +798,7 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Sets Show Style Name (issue #362), and saves the change.
+    /// Sets Show LUT Name (issue #362), and saves the change.
     ///
     /// - Parameter isOn: Whether the camera shows the active picture style's name.
     public func setShowsPictureStyleName(_ isOn: Bool) {
@@ -628,7 +823,7 @@ public final class NopeSettings {
         storeSave()
     }
 
-    /// Sets Picture Style in RAW Files (issue #362), and saves the change.
+    /// Sets LUT in RAW Files (issue #362), and saves the change.
     ///
     /// Stability: stable since 1.2.
     ///
@@ -640,7 +835,7 @@ public final class NopeSettings {
     }
 
     /// Sets whether a styled photo names its picture style (plan decision PS8, the switch on
-    /// Details in Each Photo), and saves the change.
+    /// Details in Each File), and saves the change.
     ///
     /// - Parameter isOn: Whether a styled photo names its style. See
     ///   ``MetadataSettings/namesPictureStyle``.
@@ -823,6 +1018,8 @@ public final class NopeSettings {
             update(\.startsInCleanView, from: stored),
             update(\.lastPhotoOpens, from: stored),
             update(\.overlays, from: stored),
+            update(\.overlayOpacity, from: stored),
+            update(\.cleanViewTools, from: stored),
             update(\.fastShutter, from: stored),
             update(\.flashMode, from: stored),
             update(\.torchLevel, from: stored),
@@ -832,15 +1029,24 @@ public final class NopeSettings {
             update(\.dimAfter, from: stored),
             update(\.keepsNightModeAfterAstro, from: stored),
             update(\.isNightModeFromAstro, from: stored),
+            update(\.recordRun, from: stored),
+            update(\.notesUnrecognizedEntries, from: stored),
+            update(\.notedUnrecognizedEntries, from: stored),
             update(\.showsLiveActivity, from: stored),
             update(\.followsFaces, from: stored),
+            update(\.smoothsPhotoFocus, from: stored),
+            update(\.stabilizesLens, from: stored),
+            update(\.captureControlItems, from: stored),
+            update(\.offersControlsLock, from: stored),
             update(\.pinch, from: stored),
             update(\.hiddenDriveModes, from: stored),
+            update(\.hiddenManualControls, from: stored),
             update(\.timerDelay, from: stored),
             update(\.burstSpeed, from: stored),
             update(\.startsOnTimer, from: stored),
             update(\.interval, from: stored),
             update(\.showsSteadyHint, from: stored),
+            update(\.showsCloseUpHint, from: stored),
             update(\.appearance, from: stored),
             update(\.customColors, from: stored),
             update(\.shutterSound, from: stored),
@@ -848,11 +1054,16 @@ public final class NopeSettings {
             update(\.neutralFileNames, from: stored),
             update(\.showsProcessedMarker, from: stored),
             update(\.showsNoRAWOnLensButtons, from: stored),
+            update(\.showsFocalLengths, from: stored),
             update(\.photoSizes, from: stored),
             update(\.assistantAccess, from: stored),
             update(\.assistantAsk, from: stored),
             update(\.correctsDistortion, from: stored),
             update(\.meterMatch, from: stored),
+            update(\.video, from: stored),
+            update(\.cameraMode, from: stored),
+            update(\.cameraModeOffer, from: stored),
+            update(\.appValues, from: stored),
         ]
         return changes.contains(true)
     }
@@ -871,12 +1082,120 @@ public final class NopeSettings {
         return true
     }
 
+    /// Changes the video choices, and saves the change. Numbers outside their range are brought
+    /// inside it.
+    ///
+    /// - Parameter video: Every video choice.
+    public func setVideo(_ video: VideoSettings) {
+        self.video = video.clamped
+        // Encoding a struct of numbers, strings and string-backed cases can't fail.
+        store.set(try? JSONEncoder().encode(self.video), forKey: Key.video)
+    }
+
+    /// Turns the note about unrecognized entries on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the app says so after saving.
+    public func setNotesUnrecognizedEntries(_ isOn: Bool) {
+        notesUnrecognizedEntries = isOn
+        store.set(isOn, forKey: Key.notesUnrecognizedEntries)
+    }
+
+    /// Says which of a saved file's unrecognized entries the person hasn't been told about, and
+    /// remembers them as told.
+    ///
+    /// - Parameter names: The names of the file's unrecognized entries
+    ///   (``PhotoDetails/unrecognizedEntryNames``, ``VideoDetails/unrecognizedEntryNames``).
+    /// - Returns: The new names, in the order given; empty when there are none or the note is off,
+    ///   in which case nothing is remembered, so the note comes once it is turned on again.
+    public func noteUnrecognizedEntries(_ names: [String]) -> [String] {
+        guard notesUnrecognizedEntries else { return [] }
+        var seen = notedUnrecognizedEntries
+        let new = names.filter { seen.insert($0).inserted }
+        guard !new.isEmpty else { return [] }
+        notedUnrecognizedEntries = seen
+        store.set(seen.sorted(), forKey: Key.notedUnrecognizedEntries)
+        return new
+    }
+
+    /// Turns the note about unrecognized entries on again and forgets which entries were already
+    /// noted: what Factory Defaults does. Undo doesn't bring the list back, so a note may come again.
+    public func resetUnrecognizedEntryNotes() {
+        setNotesUnrecognizedEntries(true)
+        notedUnrecognizedEntries = []
+        store.set([String](), forKey: Key.notedUnrecognizedEntries)
+    }
+
+    /// Keeps where the next recording's timecode starts with Record Run, for the next launch.
+    ///
+    /// - Parameter recordRun: ``VideoModel/recordRun`` after a recording was saved, or ``RecordRun/zero``
+    ///   when the person resets it.
+    public func setRecordRun(_ recordRun: RecordRun) {
+        self.recordRun = recordRun
+        // Encoding two numbers, or a number and a string, can't fail.
+        store.set(try? JSONEncoder().encode(recordRun), forKey: Key.recordRun)
+    }
+
+    /// Remembers whether the camera is in Photo or Video, for the next launch.
+    ///
+    /// - Parameter mode: The mode the camera is in (``VideoModel/mode``).
+    public func setCameraMode(_ mode: CameraMode) {
+        cameraMode = mode
+        store.set(mode.rawValue, forKey: Key.cameraMode)
+    }
+
+    /// Sets which modes the camera offers, and saves the change.
+    ///
+    /// - Parameter offer: Photo and Video, Photo Only or Video Only.
+    public func setCameraModeOffer(_ offer: CameraModeOffer) {
+        cameraModeOffer = offer
+        store.set(offer.rawValue, forKey: Key.cameraModeOffer)
+    }
+
     /// Turns Face Detection on or off, and saves the change.
     ///
     /// - Parameter isOn: Whether detected faces steer autofocus and auto exposure.
     public func setFollowsFaces(_ isOn: Bool) {
         followsFaces = isOn
         store.set(isOn, forKey: Key.followsFaces)
+    }
+
+    /// Turns smooth autofocus in Photo on or off, and saves the change.
+    ///
+    /// - Parameter isOn: Whether autofocus moves the lens more slowly in Photo.
+    public func setSmoothsPhotoFocus(_ isOn: Bool) {
+        smoothsPhotoFocus = isOn
+        store.set(isOn, forKey: Key.smoothsPhotoFocus)
+    }
+
+    /// Turns Optical Stabilization on or off, and saves the change. It applies from the next photo
+    /// (``CameraIntent/setLensStabilization(_:)``).
+    ///
+    /// - Parameter isOn: Whether photos ask the camera to hold the lens steady.
+    public func setStabilizesLens(_ isOn: Bool) {
+        stabilizesLens = isOn
+        store.set(isOn, forKey: Key.stabilizesLens)
+    }
+
+    /// Adds an item to what a light press of the capture button offers, or takes it away, and
+    /// saves the change. The app then sends ``captureControlItems`` to the camera
+    /// (``CameraIntent/setCaptureControlItems(_:)``).
+    ///
+    /// - Parameters:
+    ///   - item: The item.
+    ///   - isOn: Whether the button offers it.
+    public func setCaptureControl(_ item: CaptureControlItem, isOn: Bool) {
+        let items = isOn ? captureControlItems + [item] : captureControlItems.filter { $0 != item }
+        captureControlItems = CaptureControlItem.ordered(items)
+        store.set(captureControlItems.map(\.rawValue), forKey: Key.captureControlItems)
+    }
+
+    /// Turns the offer to lock the controls on or off, and saves the change
+    /// (``offersControlsLock``). It locks and unlocks nothing itself.
+    ///
+    /// - Parameter isOn: Whether the interface offers the lock.
+    public func setOffersControlsLock(_ isOn: Bool) {
+        offersControlsLock = isOn
+        store.set(isOn, forKey: Key.offersControlsLock)
     }
 
     /// Sets what a pinch on the viewfinder does, and saves the change.
@@ -909,6 +1228,34 @@ public final class NopeSettings {
         hiddenDriveModes = DriveModeVisibility.storable(hidden)
         // Sorted, so the same choice is always stored the same way.
         store.set(hiddenDriveModes.map(\.rawValue).sorted(), forKey: Key.hiddenDriveModes)
+    }
+
+    /// Shows or hides one control in the row of manual controls, and saves the change. The last one
+    /// shown can't be hidden: hiding it does nothing (``ManualControlVisibility/canHide(_:hidden:)``).
+    ///
+    /// It doesn't change the camera by itself: the interface that hides a control also sends
+    /// ``CameraModel/leaveHiddenManualControl(_:)``.
+    ///
+    /// - Parameters:
+    ///   - control: The control.
+    ///   - isShown: Whether the row shows it.
+    public func setManualControl(_ control: ManualControl, isShown: Bool) {
+        var hidden = hiddenManualControls
+        if isShown {
+            hidden.remove(control)
+        } else if ManualControlVisibility.canHide(control, hidden: hidden) {
+            hidden.insert(control)
+        }
+        setHiddenManualControls(hidden)
+    }
+
+    /// Replaces the hidden manual controls, and saves the change.
+    ///
+    /// - Parameter hidden: The controls to leave out of the row.
+    func setHiddenManualControls(_ hidden: Set<ManualControl>) {
+        hiddenManualControls = ManualControlVisibility.storable(hidden)
+        // Sorted, so the same choice is always stored the same way.
+        store.set(hiddenManualControls.map(\.rawValue).sorted(), forKey: Key.hiddenManualControls)
     }
 
     /// The Timer, Burst and Interval choices as stored (issues #265 and #274).
@@ -983,6 +1330,15 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.showsSteadyHint)
     }
 
+    /// Shows or hides the close-up hint on the camera, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the camera says that the subject may be too close to focus.
+    public func setShowsCloseUpHint(_ isOn: Bool) {
+        showsCloseUpHint = isOn
+        save.showsCloseUpHint = isOn
+        store.set(isOn, forKey: Key.showsCloseUpHint)
+    }
+
     /// Chooses an appearance, and saves the change. The custom colors are kept, so Custom can be
     /// returned to; choosing ``AppearanceIdentifier/custom`` applies them.
     ///
@@ -1038,6 +1394,16 @@ public final class NopeSettings {
         return values?[Key.appearance] != nil
     }
 
+    /// Whether a snapshot holds the video choices: a preset saved in 1.3.0 or later does; an
+    /// unreadable one is treated as holding none.
+    ///
+    /// - Parameter snapshot: A snapshot or a preset's settings.
+    /// - Returns: `true` when it stores ``video``.
+    static func holdsVideo(_ snapshot: NopeSettingsSnapshot) -> Bool {
+        let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? [String: Any]
+        return values?[Key.video] != nil
+    }
+
     /// Turns Shutter Sound on or off, and saves the change. It applies from the next photo.
     ///
     /// - Parameter isOn: Whether the system plays its shutter sound for each photo.
@@ -1082,6 +1448,15 @@ public final class NopeSettings {
         store.set(isOn, forKey: Key.showsNoRAWOnLensButtons)
     }
 
+    /// Names the lens buttons by focal length or by magnification, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the lens buttons show each lens's 35 mm equivalent focal length
+    ///   in millimeters in place of its magnification.
+    public func setShowsFocalLengths(_ isOn: Bool) {
+        showsFocalLengths = isOn
+        store.set(isOn, forKey: Key.showsFocalLengths)
+    }
+
     /// Turns Distortion Correction on or off, and saves the change. The camera applies it from
     /// its next start (``CameraIntent/setDistortionCorrection(_:)``).
     ///
@@ -1090,6 +1465,22 @@ public final class NopeSettings {
     public func setCorrectsDistortion(_ isOn: Bool) {
         correctsDistortion = isOn
         store.set(isOn, forKey: Key.correctsDistortion)
+    }
+
+    /// Sets how solid the backgrounds over the live picture are, and saves the change.
+    ///
+    /// - Parameter opacity: The opacity, 10% to 100%.
+    public func setOverlayOpacity(_ opacity: OverlayOpacity) {
+        overlayOpacity = opacity
+        store.set(opacity.percent, forKey: Key.overlayOpacity)
+    }
+
+    /// Sets which viewfinder tools stay while the controls are hidden, and saves the change.
+    ///
+    /// - Parameter tools: What stays in Photo and in Video.
+    public func setCleanViewTools(_ tools: CleanViewTools) {
+        cleanViewTools = tools
+        store.set(tools.storedValue, forKey: Key.cleanViewTools)
     }
 
     /// Sets Calibration, and saves the change, on the device only. The Light Meter shows the
@@ -1141,7 +1532,7 @@ public final class NopeSettings {
         store.set(level.rawValue, forKey: Key.assistantAsk)
     }
 
-    /// Puts back the Privacy group's photo settings (Details in Each Photo, Location and Sign
+    /// Puts back the Privacy group's photo settings (Details in Each File, Location and Sign
     /// Each Photo, all held in ``metadata``), Assistant Access, Shutter Sound, When Sharing,
     /// Neutral File Names, Shooting Modes and Last Photo Opens, after a preset replaced the other
     /// settings. Privacy rule
@@ -1166,11 +1557,18 @@ public final class NopeSettings {
     ///     when a preset from before 1.1.0, which holds no look, is applied.
     ///   - meterMatch: The Calibration adjustment to keep, or `nil` to keep the preset's,
     ///     which holds none: Off, for Factory Defaults.
+    ///   - overlayOpacity: The overlay opacity to keep, or `nil` to keep the preset's, which holds
+    ///     none: the app's first value, for Factory Defaults.
+    ///   - hiddenManualControls: The hidden manual controls to keep, or `nil` to keep the preset's,
+    ///     which holds none: the app's first value, for Factory Defaults.
+    ///   - cleanViewTools: The tools kept while the controls are hidden, or `nil` to keep the preset's,
+    ///     which holds none: the app's first value, for Factory Defaults.
     func restore(
         metadata: MetadataSettings?, assistant: (isOn: Bool, ask: AssistantAskLevel)?, shutterSound: Bool?,
         whenSharing: WhenSharing? = nil, neutralFileNames: Bool? = nil, hiddenDriveModes: Set<ShootingMode>? = nil,
         lastPhotoOpens: LastPhotoOpens? = nil, look: (appearance: AppearanceIdentifier?, colors: ThemeCustomColors)? = nil,
-        meterMatch: MeterMatch? = nil
+        meterMatch: MeterMatch? = nil, overlayOpacity: OverlayOpacity? = nil,
+        hiddenManualControls: Set<ManualControl>? = nil, cleanViewTools: CleanViewTools? = nil
     ) {
         if let metadata {
             save.metadata = metadata
@@ -1195,6 +1593,15 @@ public final class NopeSettings {
         setLastPhotoOpens(lastPhotoOpens ?? self.lastPhotoOpens)
         if let meterMatch {
             setMeterMatch(meterMatch)
+        }
+        if let overlayOpacity {
+            setOverlayOpacity(overlayOpacity)
+        }
+        if let cleanViewTools {
+            setCleanViewTools(cleanViewTools)
+        }
+        if let hiddenManualControls {
+            setHiddenManualControls(hiddenManualControls)
         }
         if let look {
             storeCustomColors(look.colors)
@@ -1273,16 +1680,39 @@ public final class NopeSettings {
         /// Whether the astro helper turned night mode on, a Boolean. Not a setting, so outside
         /// ``SharedSettingsStore/keyPrefix``: presets and snapshots don't carry it.
         static let isNightModeFromAstro = "NopeAstro.isNightModeFromAstro"
+        /// Where Record Run's next timecode starts, as JSON (``RecordRun``). Not a setting, so outside
+        /// ``SharedSettingsStore/keyPrefix``.
+        static let recordRun = "NopeRecordRun.end"
+        /// Whether the note about unrecognized entries is on, a Boolean. Not a camera setting, so
+        /// outside ``SharedSettingsStore/keyPrefix``: no preset or snapshot holds it.
+        static let notesUnrecognizedEntries = "NopeUnrecognizedEntries.notes"
+        /// The names of the entries already noted, sorted strings; outside the prefix for the same reason.
+        static let notedUnrecognizedEntries = "NopeUnrecognizedEntries.noted"
         /// Whether the Live Activity is on, a Boolean.
         static let showsLiveActivity = "NopeSettings.showsLiveActivity"
         /// Whether detected faces steer autofocus and auto exposure, a Boolean.
         static let followsFaces = "NopeSettings.followsFaces"
+        /// Whether autofocus moves the lens more slowly in Photo, a Boolean.
+        static let smoothsPhotoFocus = "NopeSettings.smoothsPhotoFocus"
+        /// Whether photos ask the camera to hold the lens steady, a Boolean.
+        static let stabilizesLens = "NopeSettings.stabilizesLens"
+        /// What a light press of the capture button offers, an array of ``CaptureControlItem``
+        /// raw values in the order of its cases.
+        static let captureControlItems = "NopeSettings.captureControlItems"
+        /// Whether the lock of the controls is offered.
+        static let offersControlsLock = "NopeSettings.offersControlsLock"
         /// What a pinch on the viewfinder does, a ``PinchAction`` raw value.
         static let pinch = "NopeSettings.pinch"
         /// The modes left out of the camera's row, an array of ``ShootingMode`` raw values.
         /// Inside ``SharedSettingsStore/keyPrefix``, so the Lock Screen camera's snapshot carries
         /// it; presets leave it out (``presetExcludedKeys``).
         static let hiddenDriveModes = "NopeSettings.hiddenDriveModes"
+        /// What stays while the controls are hidden, one number (``CleanViewTools/storedValue``; issue
+        /// #447); presets leave it out (``presetExcludedKeys``).
+        static let cleanViewTools = "NopeSettings.cleanViewTools"
+        /// The manual controls left out of the row, a sorted list of ``ManualControl`` raw values
+        /// (issue #441); presets leave it out (``presetExcludedKeys``).
+        static let hiddenManualControls = "NopeSettings.hiddenManualControls"
         /// The self-timer's delay, a ``SelfTimerDelay`` raw value in seconds (issue #265). In the
         /// snapshot and in presets.
         static let timerDelay = "NopeSettings.timerDelay"
@@ -1292,6 +1722,8 @@ public final class NopeSettings {
         static let startsOnTimer = "NopeSettings.startsOnTimer"
         /// Whether the steady hint is shown, a Boolean.
         static let showsSteadyHint = "NopeSettings.showsSteadyHint"
+        /// Whether the close-up hint is shown, a Boolean. In the snapshot and in presets.
+        static let showsCloseUpHint = "NopeSettings.showsCloseUpHint"
         /// The chosen appearance, an ``AppearanceIdentifier`` raw value. In the snapshot and in
         /// presets.
         static let appearance = "NopeSettings.appearance"
@@ -1323,6 +1755,8 @@ public final class NopeSettings {
         static let showsProcessedMarker = "NopeSettings.showsProcessedMarker"
         /// Whether the lens buttons say "No RAW", a Boolean (issue #267).
         static let showsNoRAWOnLensButtons = "NopeSettings.showsNoRAWOnLensButtons"
+        /// Whether the lens buttons show focal lengths in millimeters, a Boolean. In presets.
+        static let showsFocalLengths = "NopeSettings.showsFocalLengths"
         /// The photo size chosen for each lens, as JSON-encoded `[Lens.ID: PhotoDimensions]`.
         static let photoSizes = "NopeSettings.photoSizes"
         /// Whether Assistant Access is on, a Boolean. Inside ``SharedSettingsStore/keyPrefix``,
@@ -1334,9 +1768,18 @@ public final class NopeSettings {
         /// Whether Distortion Correction is on, a Boolean (decision 211, item A7). In the
         /// snapshot and in presets.
         static let correctsDistortion = "NopeSettings.correctsDistortion"
+        /// The opacity of the backgrounds over the picture, a whole number of percent (issue #446);
+        /// presets leave it out (``presetExcludedKeys``).
+        static let overlayOpacity = "NopeSettings.overlayOpacity"
         /// Calibration, a whole number of thirds of a stop (issue #391). Inside
         /// ``SharedSettingsStore/keyPrefix``; presets leave it out (``presetExcludedKeys``).
         static let meterMatch = "NopeSettings.meterMatch"
+        /// Every video choice, as JSON-encoded ``VideoSettings``.
+        static let video = "NopeSettings.video"
+        /// The mode the camera was left in, a ``CameraMode`` raw value.
+        static let cameraMode = "NopeSettings.cameraMode"
+        /// The modes the camera offers, a ``CameraModeOffer`` raw value.
+        static let cameraModeOffer = "NopeSettings.cameraModeOffer"
         /// The Assistant Access keys, which no preset stores or applies.
         static let assistantKeys: Set<String> = [assistantAccess, assistantAsk]
         /// Every key no preset stores or applies: Assistant Access; Shutter Sound, because
@@ -1345,10 +1788,14 @@ public final class NopeSettings {
         /// holds (3.9); Neutral File Names (3.10); Shooting Modes, so applying a preset never
         /// changes which controls exist (docs/design/release-1.1.md, section 27); and Last Photo
         /// Opens, which is how the camera screen behaves, not how a photo is taken
-        /// (docs/design/release-1.1-final.md, 35.1); and Calibration, which is about the
-        /// device and the person's meter (issue #391).
+        /// (docs/design/release-1.1-final.md, 35.1); Calibration, which is about the
+        /// device and the person's meter (issue #391); the overlay opacity, which is about the
+        /// person's eyes and the light they stand in, not how a photo is taken (issue #446); the
+        /// hidden manual controls, for the reason of Shooting Modes (issue #441); and the tools kept
+        /// while the controls are hidden, which is how the camera screen behaves (issue #447).
         static let presetExcludedKeys: Set<String> = assistantKeys.union([
             shutterSound, whenSharing, neutralFileNames, hiddenDriveModes, lastPhotoOpens, meterMatch,
+            overlayOpacity, hiddenManualControls, cleanViewTools,
         ])
     }
 }
@@ -1433,6 +1880,22 @@ struct SettingsReader {
     /// - Returns: The string, or `nil`.
     func string(forKey key: String) -> String? {
         source(for: key).string(forKey: key)
+    }
+
+    /// The video choices, value by value: the stored one, else the factory settings' one, else
+    /// ``VideoSettings/neutral``'s.
+    ///
+    /// - Returns: The choices.
+    func videoSettings() -> VideoSettings {
+        let base = factoryVideoSettings()
+        return store.data(forKey: NopeSettings.Key.video).map { VideoSettings.decoded(from: $0, base: base) } ?? base
+    }
+
+    /// The factory settings' video choices, value by value, else ``VideoSettings/neutral``'s.
+    ///
+    /// - Returns: The choices.
+    func factoryVideoSettings() -> VideoSettings {
+        factory?.data(forKey: NopeSettings.Key.video).map { VideoSettings.decoded(from: $0, base: .neutral) } ?? .neutral
     }
 
     /// The value as an array of strings, as ``SettingsStoring/stringArray(forKey:)`` reads it.

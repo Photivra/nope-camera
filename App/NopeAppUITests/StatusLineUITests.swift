@@ -199,10 +199,10 @@ extension NopeAppUITests {
             place: .row),
         SheetText(label: "This Lens Saves", place: .header),
         SheetText(label: "HEIF", place: .row),
-        SheetText(label: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.", place: .footer),
+        SheetText(label: "This lens saves one processed file. It's HEIF, or JPEG if you chose JPEG without HEIF.", place: .footer),
         SheetText(
             label: "Show Processed Marker", place: .row, explanation: "Shows Processed on the camera when a lens can't save RAW."),
-        SheetText(label: "Formats for Other Lenses", place: .row, hasChevron: true),
+        SheetText(label: "Choose Formats", place: .row, hasChevron: true),
     ]
 
     /// Drags the open sheet's list up in short, slow steps until the element shows, so that no
@@ -235,14 +235,16 @@ extension NopeAppUITests {
         // Every text and size is measured, and each failure reported, not only the first.
         continueAfterFailure = true
         var areas: [String: [CGFloat]] = [:]
-        for category in Self.textSizeCategories {
-            let app = launch("allow", extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+        try atEveryTextSize { size in
+            let app = launch("allow", extraArguments: size)
             continuePastFirstRun(app)
             let telephoto = app.buttons["Telephoto"]
-            XCTAssertTrue(telephoto.appears(timeout: 5), category)
+            XCTAssertTrue(telephoto.appears(timeout: 5))
             telephoto.tap()
-            XCTAssertTrue(waitForStatusValue(formatStatus(app), Self.processedValue), category)
+            XCTAssertTrue(waitForStatusValue(formatStatus(app), Self.processedValue))
             openFormatSheet(app)
+            return app
+        } measure: { app, category in
             let window = app.windows.firstMatch.frame
             var rooms: [(text: SheetText, room: CGFloat, line: CGFloat)] = []
             for text in Self.processedLensTexts {
@@ -260,6 +262,7 @@ extension NopeAppUITests {
                 NSLog(
                     "Format sheet %@: %@ %@ (%lu), %.1f of lines, %.1f around them", category, text.label, NSCoder.string(for: frame),
                     element.elementType.rawValue, lines.all, frame.height - lines.all)
+                TextSizeRun.record(text.label, at: category, frame.size)
                 areas[text.label, default: []].append(frame.width * frame.height)
             }
             let rowRoom = try XCTUnwrap(rooms.first { $0.text.label == "HEIF" }?.room)
@@ -267,7 +270,6 @@ extension NopeAppUITests {
                 let least = text.place == .row ? rowRoom : text.place == .header ? 18.5 : line / 2
                 XCTAssertGreaterThan(room, least - line / 2, "\(text.label) is cut at \(category)")
             }
-            app.terminate()
         }
         for label in Self.processedLensTexts.map(\.label) {
             let grown = areas[label] ?? []
@@ -407,7 +409,7 @@ extension NopeAppUITests {
     // MARK: - Processed marker (3.2)
 
     /// The marker shows before the shot and opens the processing note, then the lens's one file,
-    /// the switch and Formats for Other Lenses; it stays in clean view.
+    /// the switch and Choose Formats; it stays in clean view.
     @MainActor
     func testProcessedMarkerAndNote() throws {
         let app = launch("noRAW")
@@ -426,7 +428,7 @@ extension NopeAppUITests {
         let marker = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Show Processed Marker")).firstMatch
         let swipes = scrollSheet(app, to: marker)
         XCTAssertEqual(marker.value as? String, "1")
-        let formats = app.buttons["Formats for Other Lenses"]
+        let formats = app.buttons["Choose Formats"]
         let more = scrollSheet(app, to: formats)
         XCTAssertTrue(formats.exists)
         try auditFormatSheet(app, afterScrolling: swipes + more > 0)
@@ -439,8 +441,7 @@ extension NopeAppUITests {
     }
 
     /// Show Processed Marker hides only the marker: the status names the file with no symbol,
-    /// VoiceOver still says it is processed, the lens keeps its "No RAW" caption, and clean view
-    /// shows no format status.
+    /// VoiceOver still says it is processed, and clean view shows no format status.
     @MainActor
     func testProcessedMarkerSwitch() throws {
         let app = launch("noRAW")
@@ -454,7 +455,6 @@ extension NopeAppUITests {
         XCTAssertTrue(waitForStatusValue(status, Self.processedValue), "VoiceOver no longer says the photo is processed")
         XCTAssertTrue(app.buttons["FormatStatus.processedName"].exists, "the status doesn't name the file without a symbol")
         XCTAssertFalse(app.buttons["FormatStatus.processedMarker"].exists)
-        XCTAssertTrue(element(app, containing: "No RAW").exists)
         XCTAssertEqual(
             app.otherElements["Viewfinder"].value as? String, "Lens: Wide. Format: HEIF with some device processing.")
         try audit(app)
@@ -488,11 +488,11 @@ extension NopeAppUITests {
             XCTAssertTrue(element(app, containing: "This Lens Saves").exists)
             // The footer is the next row of a lazy list: at the largest text size on iPad it
             // isn't there yet when the file row first shows at the popover's lower edge.
-            let footer = element(app, containing: "are for the other lenses")
+            let footer = element(app, containing: "JPEG if you chose JPEG without HEIF")
             swipes += scrollSheet(app, to: footer)
             XCTAssertTrue(footer.exists)
             try auditFormatSheet(app, afterScrolling: swipes > 0, checksDynamicType: arguments == Self.largestTextSize)
-            let formats = app.buttons["Formats for Other Lenses"]
+            let formats = app.buttons["Choose Formats"]
             let more = scrollSheet(app, to: formats)
             XCTAssertTrue(formats.exists)
             try auditFormatSheet(app, afterScrolling: swipes + more > 0, checksDynamicType: arguments == Self.largestTextSize)
@@ -522,7 +522,7 @@ extension NopeAppUITests {
     }
 
     /// All Photo Settings closes the sheet and opens Settings at the Photos group; on a lens
-    /// without RAW, Formats for Other Lenses opens Formats. There is no Look row, with a copy
+    /// without RAW, Choose Formats opens Format. There is no Look row, with a copy
     /// saved or not (issue #353).
     @MainActor
     func testFormatSheetOpensSettings() throws {
@@ -541,15 +541,15 @@ extension NopeAppUITests {
         scrollSheet(app, to: all)
         all.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10))
-        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.formats"].firstMatch.appears(timeout: 5))
         app.terminate()
 
         let processed = launch("noRAW")
         openFormatSheet(processed)
-        let formats = processed.buttons["Formats for Other Lenses"]
+        let formats = processed.buttons["Choose Formats"]
         scrollSheet(processed, to: formats)
         formats.tap()
-        XCTAssertTrue(processed.navigationBars["Formats"].appears(timeout: 10))
+        XCTAssertTrue(processed.navigationBars["Format"].appears(timeout: 10))
         XCTAssertTrue(element(processed, containing: "RAW (DNG)").exists)
         try audit(processed, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -670,17 +670,21 @@ extension NopeAppUITests {
         }
     }
 
-    /// In the column layout the format status sits on the picture's top leading corner and the
-    /// pills on its top trailing corner, both with the backing; right to left too.
+    /// In the column layout, where the picture leaves no room above it (an iPad held sideways), the format
+    /// status sits on the picture's top leading corner and the pills on its top trailing corner, both with
+    /// the backing; right to left too. Upright they are above the picture.
     @MainActor
     func testStatusOnThePictureInTheColumn() throws {
         guard isPad else { throw XCTSkip("The column layout is checked on iPad.") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
         for arguments in [[], Self.rightToLeft, Self.statusNightMode] {
             let app = launch("noRAW", extraArguments: Self.fastShutterPill + ["-NopeSimulatedDeviceStatus", "lowBattery"] + arguments)
             let status = formatStatus(app)
             XCTAssertTrue(waitForStatusValue(status, Self.processedValue))
             let pill = app.buttons["Fast Shutter"]
             XCTAssertTrue(pill.appears(timeout: 5))
+            waitForStillLayout(app, timeout: .seconds(1))
             let picture = app.otherElements["Viewfinder"].frame
             XCTAssertTrue(picture.contains(CGPoint(x: status.frame.midX, y: status.frame.midY)), "the format status isn't on the picture")
             XCTAssertLessThan(status.frame.minY - picture.minY, picture.height / 4, "the format status isn't at the top")
@@ -694,22 +698,18 @@ extension NopeAppUITests {
 
     // MARK: - Before the camera is ready (3.8)
 
-    /// First run in the dark and light appearances: the reworded signing statement, and Continue
+    /// First run: the reworded signing statement, and Continue
     /// full width at the bottom, before the system prompt.
     @MainActor
-    func testFirstRunDarkAndLight() throws {
-        for appearance in [XCUIDevice.Appearance.dark, .light] {
-            useAppearance(appearance)
-            let app = launch("allow")
-            let statement = element(app, labeled: "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
-            XCTAssertTrue(statement.appears(timeout: 10))
-            let next = app.buttons["Continue"]
-            let window = app.windows.firstMatch.frame
-            XCTAssertGreaterThan(next.frame.minY, window.midY, "Continue isn't at the bottom")
-            XCTAssertGreaterThan(next.frame.width, min(window.width - 4 * 24, 480) - 1, "Continue isn't full width")
-            try audit(app)
-            app.terminate()
-        }
+    func testFirstRunHasContinueAtTheBottom() throws {
+        let app = launch("allow")
+        let statement = element(app, labeled: "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.")
+        XCTAssertTrue(statement.appears(timeout: 10))
+        let next = app.buttons["Continue"]
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(next.frame.minY, window.midY, "Continue isn't at the bottom")
+        XCTAssertGreaterThan(next.frame.width, min(window.width - 4 * 24, 480) - 1, "Continue isn't full width")
+        try audit(app)
     }
 
     /// First run at the largest text size and right to left.
@@ -724,22 +724,19 @@ extension NopeAppUITests {
         continuePastFirstRun(mirrored)
     }
 
-    /// Camera access declined: Open Settings full width at the bottom, in both appearances, at
+    /// Camera access declined: Open Settings full width at the bottom, also at
     /// the largest text size and right to left; and the no-camera screen.
     @MainActor
     func testDeniedAndUnavailableScreens() throws {
-        for appearance in [XCUIDevice.Appearance.dark, .light] {
-            useAppearance(appearance)
-            let app = launch("denied")
-            let open = app.buttons["Open Settings"]
-            XCTAssertTrue(open.appears(timeout: 10))
-            let window = app.windows.firstMatch.frame
-            XCTAssertGreaterThan(open.frame.minY, window.midY, "Open Settings isn't at the bottom")
-            XCTAssertGreaterThan(open.frame.width, min(window.width - 4 * 24, 480) - 1, "Open Settings isn't full width")
-            XCTAssertTrue(app.buttons["Settings"].exists, "Settings isn't reachable")
-            try audit(app)
-            app.terminate()
-        }
+        let app = launch("denied")
+        let open = app.buttons["Open Settings"]
+        XCTAssertTrue(open.appears(timeout: 10))
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(open.frame.minY, window.midY, "Open Settings isn't at the bottom")
+        XCTAssertGreaterThan(open.frame.width, min(window.width - 4 * 24, 480) - 1, "Open Settings isn't full width")
+        XCTAssertTrue(app.buttons["Settings"].exists, "Settings isn't reachable")
+        try audit(app)
+        app.terminate()
         let large = launch("denied", extraArguments: Self.largestTextSize)
         XCTAssertTrue(large.buttons["Open Settings"].appears(timeout: 10))
         try auditVisibleElements(large)

@@ -348,7 +348,7 @@ extension NopeAppUITests {
         XCTAssertTrue(location.exists)
         XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)
         XCTAssertLessThan(location.frame.minY, revealShareElement(app, "share.summary.dateAndTime").frame.minY)
-        // In the order of Details in Each Photo.
+        // In the order of Details in Each File.
         let removed = ["dateAndTime", "cameraMakeAndModel", "lensMakeAndModel", "exposureSettings", "appNameAndVersion"]
         for item in removed {
             let row = revealShareElement(app, "share.summary.\(item)")
@@ -381,12 +381,47 @@ extension NopeAppUITests {
         closeShareSheet(app)
     }
 
+    /// An entry the app doesn't recognize stays in the copy, and the summary names it under What
+    /// Stays in the File. A UI test, because only the running app shows that the row is there and
+    /// read as one element; its names are unit-tested (`PhotoSaverShareTests`, `ShareCopyTests`).
+    @MainActor
+    func testTheSummaryNamesAnEntryTheAppDoesNotRecognize() throws {
+        let app = launch(
+            "manual",
+            extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails")
+                + Self.simulatedShare("unrecognizedEntry"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15), "the summary wasn't shown")
+        // In small steps from the row two above it, so the list stops before its end. At the end the
+        // audit's enlarged text pushed Continue past the lower edge and left the list 95 points higher
+        // than it found it, so the finding named a place where the whole button had not been
+        // (docs/TESTING.md, "The summary's audit before the list's end").
+        revealShareElement(app, "share.fileName")
+        let entry = shareElement(app, "share.summary.notRecognized")
+        let window = app.windows.firstMatch.frame
+        var steps = 0
+        while !(entry.exists && entry.isHittable && window.contains(entry.frame)) && steps < 12 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            steps += 1
+        }
+        XCTAssertTrue(entry.exists && window.contains(entry.frame), "the whole row isn't on screen")
+        XCTAssertTrue(self.row(entry, shows: "Not recognized"), entry.label)
+        XCTAssertTrue(self.row(entry, shows: "primary 0xC7FF"), entry.label)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        XCTAssertTrue(revealShareElement(app, "share.continue").isEnabled)
+    }
+
     @MainActor
     func testCancelOnTheSummarySharesNothing() throws {
         let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails"))
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
+        XCTAssertFalse(shareElement(app, "share.summary.notRecognized").exists, "every entry is recognized")
         // Nothing optional was saved, and the photo wasn't signed: every row says so.
         let location = revealShareElement(app, "share.summary.location")
         XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)
@@ -473,11 +508,14 @@ extension NopeAppUITests {
         XCTAssertFalse(proceed.isEnabled, "Continue waits for a choice")
         XCTAssertTrue(shareElement(app, "share.chooseOne").exists || element(app, containing: "Choose one to continue.").exists)
         XCTAssertFalse(shareElement(app, "share.fileName").exists, "no name before a choice")
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
 
         // As Saved: the saved files' dated name.
-        asSaved.tap()
-        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { asSaved.isSelected })
+        assertTargetSize(without, "Without Optional Details")
+        assertTargetSize(asSaved, "As Saved")
+        nearTargetLowerEdge(app, of: asSaved.frame).tap()
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(5)) { asSaved.isSelected }, "As Saved didn't answer a tap 3 points inside its target's lower edge")
         XCTAssertFalse(without.isSelected)
         XCTAssertTrue(proceed.isEnabled)
         let name = shareElement(app, "share.fileName")
@@ -490,7 +528,7 @@ extension NopeAppUITests {
         XCTAssertTrue(waitUntil(timeout: .seconds(5)) { without.isSelected })
         XCTAssertEqual(name.label, "File name, random")
         XCTAssertEqual(name.value as? String, "KHDSGXUT.dng, KHDSGXUT.heic")
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, afterScrolling: true, checksDynamicType: false)
 
         // Cancel closes the step and shares nothing.
         shareElement(app, "share.cancel").tap()

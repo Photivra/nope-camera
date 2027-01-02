@@ -84,7 +84,8 @@ enum TestConfiguration {
         lowStoragePhotoCount: 5, lowBatteryLevel: 0.2, seriesStopBatteryLevel: 0.3, dimmedBrightness: 0.4,
         liveActivityStaleMarginSeconds: 5, liveActivitySavingStaleSeconds: 10,
         liveActivityUnattendedStaleSeconds: 100, liveActivityMinimumUpdateInterval: 7,
-        liveActivityEndedDuration: 15)
+        liveActivityEndedDuration: 15, steadyHintQuietTime: .seconds(600), flickerHintQuietTime: .seconds(300), tooBrightHintQuietTime: .seconds(240),
+        closeUpHintQuietTime: .seconds(180), recordingLockSettleTime: .seconds(2), recordingPauseLimit: .seconds(60))
 
     /// The lists and limits of 1.1.0, written out (decision 211, item A17): exposure brackets of
     /// 3, 5 or 7 frames 1/3, 2/3, 1 or 2 EV apart, focus brackets of 3 to 50 frames, astro runs of
@@ -113,23 +114,30 @@ enum TestConfiguration {
         overlays.gridStyle = .thirds
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
+        overlays.focusPeakingColor = .magenta
+        overlays.focusPeakingStrength = .medium
         overlays.showsHistogram = false
+        overlays.showsWaveform = false
+        overlays.waveformStyle = .brightness
+        overlays.showsVectorscope = false
         overlays.showsLiveReadout = false
         overlays.showsZebras = false
         overlays.zebraLevel = .clipping
         overlays.showsFalseColor = false
         return FactorySettings(
             save: SaveSettings(), showsManualControls: false, startsInCleanView: false, lastPhotoOpens: .photos,
-            overlays: overlays, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
+            overlays: overlays, overlayOpacity: .solid, cleanViewTools: .none, fastShutter: .handheld, flashMode: .off, torchLevel: 0.25, isNightModeOn: false,
             tintsViewfinderInNightMode: false, keepsScreenOn: false, dimAfter: .twoMinutes, keepsNightModeAfterAstro: false,
-            showsLiveActivity: false, followsFaces: false, pinch: .switchLenses, hiddenDriveModes: [],
+            showsLiveActivity: false, followsFaces: false, smoothsPhotoFocus: false, stabilizesLens: false,
+            captureControlItems: [], offersControlsLock: false,
+            pinch: .switchLenses, hiddenDriveModes: [], hiddenManualControls: [],
             timerDelay: .threeSeconds, burstSpeed: .fast, startsOnTimer: false, interval: nil,
-            showsSteadyHint: true,
+            showsSteadyHint: true, showsCloseUpHint: true,
             appearance: "standard",
             customColors: ThemeCustomColors(background: NopeRGB(hex: 0x000000), foreground: NopeRGB(hex: 0xFFFFFF)),
-            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, photoSizes: [:],
+            shutterSound: true, whenSharing: .asSaved, neutralFileNames: false, showsProcessedMarker: true, showsNoRAWOnLensButtons: true, showsFocalLengths: false, photoSizes: [:],
             assistantAccess: false, assistantAsk: .everyAction, correctsDistortion: false,
-            meterMatch: .off)
+            meterMatch: .off, video: .neutral, cameraMode: .photo, cameraModeOffer: .photoAndVideo)
     }
 }
 

@@ -1,7 +1,7 @@
 // A minimal program that links NopeSigning the way the app does (statically, with dead-code
 // stripping) and calls its signer and the C2PA reader path, so the linked binary contains
 // everything signing can reach. CI builds it for iOS and runs scripts/check-no-networking.sh on
-// it (c2pa-lib/README.md, "Proving there is no networking code"). It is never shipped or run.
+// it (docs/SECURITY_AUDIT.md; c2pa-swift-offline's docs/NETWORK-FREE.md). It is never shipped or run.
 import Foundation
 import NopeCore
 import NopeSigning

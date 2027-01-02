@@ -129,7 +129,8 @@ struct ShareSettingsTests {
         for change in SettingsPresetsTests.settingChanges.values { change(settings) }
         settings.setWhenSharing(.withoutOptionalDetails)
         settings.setNeutralFileNames(true)
-        #expect(try settings.makeSnapshot().encodedSize() <= NopeSettingsSnapshot.appContextLimit)
+        // What the app sends, in the form it checks before sending (`LockScreenCopyStatus`).
+        #expect(try LockScreenSettingsCopy(settings.makeLockScreenSnapshot()).encodedSize() <= NopeSettingsSnapshot.appContextLimit)
     }
 
     // MARK: - Presets and Factory Defaults

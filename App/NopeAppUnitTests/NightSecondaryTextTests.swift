@@ -40,18 +40,39 @@ struct NightSecondaryTextTests {
         #expect(NopeRGB(hex: 0xFF0000).contrast(with: .black) >= 4.5)
     }
 
-    /// "Meter", the ticks and the stops, left of the marker, which stands at the right end.
-    @Test func theMeterScaleIsDrawnInTheFullNightRed() throws {
+    /// "−3", left of the marker, which stands at the right end: in the text color
+    /// in both modes, which keeps 7:1 over the live picture (`OverlayContrastTests`).
+    @Test func theMeterScalesTextIsInTheTextColorInBothModes() throws {
         let scale = MeterScale(offset: 3).frame(width: 360)
         #expect(try brightest(scale, isNight: true, width: 180) > 0.97)
-        #expect(try brightest(scale, isNight: false, width: 180) < 0.85, "gray outside night mode")
+        #expect(try brightest(scale, isNight: false, width: 180) > 0.97)
     }
 
-    /// The label of a device's only lens, with and without "No RAW".
-    @Test(arguments: [nil, "bgg4"])
-    func theLensLabelIsDrawnInTheFullNightRed(format: String?) throws {
-        let label = LensInfoLabel(lens: Lens(id: "wide", kind: .wide, bayerRAWFormat: format, magnification: 1))
-        #expect(try brightest(label, isNight: true, width: 200) > 0.97)
-        #expect(try brightest(label, isNight: false, width: 200) < 0.85, "gray outside night mode")
+    /// In night mode a fixed value and a control that steps back keep the full red: the secondary gray
+    /// is too dark there. Outside it they take the secondary color.
+    @Test(arguments: [ManualControlLook.fixed, .automatic, .held])
+    func aControlThatStepsBackKeepsTheFullNightRed(look: ManualControlLook) throws {
+        let text = ReadoutText(value: "888")
+        let cell = ManualControlValue(look: look, label: "ISO", text: text, widest: text)
+            .modifier(ManualControlTile(look: look, isOpen: false, isDimmed: true))
+            .frame(width: 100)
+        #expect(try brightest(cell, isNight: true, width: 100) > 0.97)
+        #expect(try brightest(cell, isNight: false, width: 100) < 0.97)
+    }
+
+    /// The detail line of a mode card and the end labels of the focus bracket's track are in the text
+    /// color in both modes. The title is empty and the track has no marks, so nothing else is white.
+    @Test(arguments: [false, true]) func theModeCardsSmallTextIsInTheTextColor(isNight: Bool) throws {
+        let lines = ModeCardLines(title: Text(verbatim: ""), detail: Text(verbatim: "WWWW"))
+        #expect(try brightest(lines, isNight: isNight, width: 60) > 0.97)
+        #expect(try brightest(FocusTrack(positions: []).frame(width: 300), isNight: isNight, width: 60) > 0.97)
+    }
+
+    /// The marks on the sound level meter's bars, with no sound: the bar and the peak line, white
+    /// in both modes, are then not drawn.
+    @Test func theSoundMetersMarksAreDrawnInTheFullNightRed() throws {
+        let silent = SoundMeter(levels: SoundLevels(peaks: [-200], isClipping: false))
+        #expect(try brightest(SoundMeterView(meter: silent) {}, isNight: true, width: 200) > 0.97)
+        #expect(try brightest(SoundMeterView(meter: silent) {}, isNight: false, width: 200) < 0.85, "gray outside night mode")
     }
 }

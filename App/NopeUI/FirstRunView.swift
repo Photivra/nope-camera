@@ -5,7 +5,7 @@ import SwiftUI
 /// 3.8, figures `first-run` and `first-run-light`): the app's name, three statements about what it
 /// does, and Continue, which shows the system camera prompt in context. A note says Photos access
 /// is asked the first time a photo is saved, with Learn More under it (Help's topic
-/// `camera-access`). It follows the system's light or dark appearance.
+/// `camera-access`). It is dark, as every screen (`ScreenAppearance`).
 ///
 /// The statements are honesty claims, so they live in `Honesty.xcstrings`; the second says that
 /// photos can be cryptographically signed, and that signing is the person's choice and off until
@@ -39,16 +39,16 @@ struct FirstRunView: View {
                         statement(
                             Text(
                                 "Photos with as little processing as this phone allows.", tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
+                                comment: "First-run statement 1 of 3. Must not claim more than the English: as little processing as the phone allows, never zero. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
                         statement(
                             Text(
-                                "You can cryptographically sign each photo, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.",
+                                "You can cryptographically sign each photo and video, so anyone can check that the file hasn't changed since it was signed. Signing is off until you turn it on.",
                                 tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release."))
+                                comment: "First-run statement 2 of 3: signing is the person's choice and off by default. \"Cryptographically\" is said here, at the first mention of signing on the screen. Must not claim more than the English: the signature shows whether the file changed after it was signed, not who took the photo. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-23."))
                         statement(
                             Text(
                                 "Photivra Nope Camera never connects to the internet and collects nothing about you.", tableName: "Honesty", bundle: .module,
-                                comment: "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Draft for the Honesty review."))
+                                comment: "First-run statement 3 of 3. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. \"Collects\" matches the Honesty heading No Data Collected: the app keeps settings and presets on the device, but sends nothing. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         Text(

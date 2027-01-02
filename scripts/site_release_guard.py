@@ -63,7 +63,10 @@ except build_site.BuildError as error:
     sys.exit(f"build-site: {error}")
 """
 TEXT_SUFFIXES = {".html", ".xml", ".txt", ".css", ".json", ".webmanifest", ".svg", ".js"}
-COPYRIGHT_YEARS = re.compile("© ([0-9]{4})(?:–([0-9]{4}))?")
+# The site's own notice: the years, then the holder of store/metadata/en-US/copyright.txt. Any other
+# "© 2026" (Help's example of a copyright line, the developer reference's code samples) is text,
+# whose year stays as written, so it's compared like the rest of the page.
+COPYRIGHT_YEARS = re.compile("© ([0-9]{4})(?:–([0-9]{4}))?(?= Shackelford Creative, LLC)")
 
 
 class GuardError(Exception):

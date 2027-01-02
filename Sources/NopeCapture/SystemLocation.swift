@@ -50,15 +50,20 @@ final class SystemLocationAuthorization: NSObject, LocationAuthorizing, CLLocati
 enum SystemLocation {
     /// The fixes from `CLLocationUpdate.liveUpdates()`, which delivers updates only while its loop
     /// runs and stops when the iterating task is cancelled (`CLLocationUpdate` documentation).
-    /// An update without a location is skipped.
+    /// An update without a location means that none is available ("Discover streamlined location
+    /// updates", WWDC23; a device that stands still gets an update with a location, then none until
+    /// it moves), and is passed on as `nil`.
     ///
     /// - Returns: The fixes; the stream ends when the updates end.
-    static func liveFixes() -> AsyncStream<LocationFix> {
+    static func liveFixes() -> AsyncStream<LocationFix?> {
         AsyncStream { continuation in
             let task = Task {
                 do {
                     for try await update in CLLocationUpdate.liveUpdates() {
-                        guard let location = update.location else { continue }
+                        guard let location = update.location else {
+                            continuation.yield(nil)
+                            continue
+                        }
                         continuation.yield(
                             LocationFix(
                                 latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,

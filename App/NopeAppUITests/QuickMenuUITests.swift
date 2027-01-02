@@ -9,7 +9,7 @@ extension NopeAppUITests {
     /// The tiles' identifiers in display order (``QuickControls/builders``).
     static let quickTileOrder = [
         "flash", "light", "exposure", "closeUp", "farFocus", "fastShutter", "magnifier", "focusPeaking", "grid", "level",
-        "liveReadout", "night", "lightMeter", "compare", "presets", "appearance",
+        "liveReadout", "night", "lockControls", "lightMeter", "compare", "presets", "appearance",
     ]
 
     /// The launch arguments that turn manual controls on.
@@ -105,7 +105,11 @@ extension NopeAppUITests {
         let hide = app.buttons["quick.hideControls"], settings = app.buttons["quick.settings"]
         XCTAssertTrue(hide.exists && settings.exists)
         XCTAssertGreaterThan(hide.frame.minY, quickTile(app, shown.last!).frame.maxY)
-        XCTAssertLessThanOrEqual(panel.frame.maxY, app.buttons["Take Photo"].frame.minY)
+        let shutter = app.buttons["Take Photo"].frame
+        // Beside the picture the shutter may be level with the panel, never under it.
+        XCTAssertTrue(
+            hasControlsBesideThePicture(app) ? !panel.frame.intersects(shutter) : panel.frame.maxY <= shutter.minY,
+            "Q's panel \(panel.frame) runs into the shutter \(shutter)")
         attachQuickScreenshot("Q, full auto")
         try audit(app)
         // Q closes it again; so do the shutter and a tap on the picture above the panel.
@@ -115,10 +119,16 @@ extension NopeAppUITests {
         app.buttons["Take Photo"].tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         let reopened = openQuickMenu(app)
-        // Halfway between the picture's top and the panel's.
-        let viewfinder = app.otherElements["Viewfinder"].frame
-        let y = (max(viewfinder.minY, app.buttons["Photo Format"].frame.maxY) + reopened.frame.minY) / 2
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: viewfinder.midX, dy: y)).tap()
+        // Halfway between the picture's top and the panel's; under the panel where it reaches past
+        // the picture's top or leaves less than a fingertip there (an iPhone Duo with its controls
+        // beside the picture).
+        let viewfinder = app.otherElements["Viewfinder"].frame, panelFrame = reopened.frame
+        let top = max(viewfinder.minY, app.buttons["Photo Format"].frame.maxY)
+        let y = panelFrame.minY > top + 8 ? (top + panelFrame.minY) / 2 : (panelFrame.maxY + viewfinder.maxY) / 2
+        // From the picture's own origin: on the iPhone Duo Simulator held turned, a point from the
+        // app's origin lands elsewhere (iOS 27.2).
+        app.otherElements["Viewfinder"].coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: viewfinder.width / 2, dy: y - viewfinder.minY)).tap()
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
     }
 
@@ -209,7 +219,7 @@ extension NopeAppUITests {
         let freeze = app.buttons["Freeze Motion (1/500 s)"]
         XCTAssertTrue(freeze.appears(timeout: 5))
         freeze.tap()
-        XCTAssertEqual(fastShutter.value as? String, "1/500")
+        XCTAssertEqual(fastShutter.value as? String, "1/500 s")
         attachQuickScreenshot("Q, tiles on")
         try audit(app)
         // Exposure is a button tile: it closes the panel and opens its dial.
@@ -284,11 +294,12 @@ extension NopeAppUITests {
         level.tap()
         app.buttons["quick.done"].tap()
         XCTAssertTrue(list.waitForNonExistence(timeout: 5))
-        openQuickMenu(app)
+        // On the list, not the app: on an open iPhone Duo a swipe of the app lands beside it (iOS 27.2 Simulator).
+        let reopened = openQuickMenu(app)
         let settings = app.buttons["quick.settings"]
         var swipes = 0
         while !settings.isHittable && swipes < 8 {
-            app.swipeUp()
+            reopened.swipeUp()
             swipes += 1
         }
         settings.tap()
@@ -468,10 +479,14 @@ extension NopeAppUITests {
                 panel.swipeUp()
                 XCTAssertEqual(quickTile(app, firstID).frame, first, "\(context): the panel scrolls: \(measured)")
             }
-            // On iPad upright the panel fits above Q's line, so its bottom is level with Q's.
+            // On iPad upright the panel's bottom is level with Q's. Where it is too tall for that it starts
+            // at the picture's top, under the status (`QuickPanelMetrics.columnTopInset`), and ends lower.
             if isPad, !orientation.isLandscape {
-                let quick = quickMenuButton(app).frame
-                XCTAssertEqual(panel.frame.maxY, quick.maxY, accuracy: 0.5, "\(context): Q's bottom \(quick.maxY), \(measured)")
+                let quick = quickMenuButton(app).frame, picture = app.otherElements["Viewfinder"].frame
+                let bottom = max(quick.maxY, picture.minY + panel.frame.height)
+                XCTAssertEqual(
+                    panel.frame.maxY, bottom, accuracy: 0.5,
+                    "\(context): Q's bottom \(quick.maxY), the picture's top \(picture.minY), \(measured)")
             }
             attachQuickScreenshot("Q's foot, \(context)")
             quickMenuButton(app).tap()

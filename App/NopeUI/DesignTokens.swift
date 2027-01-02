@@ -24,7 +24,7 @@ import SwiftUI
 /// ```
 enum NopeSpace {
     /// 4 points: the gap between a symbol and its text in a pill, inside the lens group, and
-    /// between manual readouts.
+    /// between the parts of a manual control's line.
     static let xxs: CGFloat = 4
 
     /// 8 points: the gap between controls and between tiles, the inset of items from the
@@ -64,24 +64,15 @@ enum NopeSpace {
     /// accessibility text sizes (issue #220; release-1.1-final.md, section 4).
     static let panelMargin: CGFloat = 64
 
-    /// 2 points: between the two lines of a lens item that reads "1×" over "No RAW", and of the
-    /// pinch label (issue #219; release-1.1-final.md, section 2). Off the 4-point grid on
-    /// purpose: a 36-point item holds a 15-point and a 13-point line with 3 points above and
-    /// below.
+    /// 2 points: between the lines of the pinch label (issue #219; release-1.1-final.md, section 2).
+    /// Off the 4-point grid on purpose.
     static let lensLines: CGFloat = 2
-
-    /// 4 points: the least space between the "No RAW" text's frame, or the struck "RAW" that
-    /// stands for it, and the lens item's outline on each side (issue #266; docs/design/release-1.2.md,
-    /// section 2.1). Upright the two-line item grows from 36 to about 39 points to keep it, inside
-    /// the 44-point row.
-    static let noRAWInset: CGFloat = 4
 
     /// The spacings named for one use, each equal to or derived from the scale, that aren't rows
     /// of the scale's table in docs/design/tokens.md: they are listed under the table there.
     static var additional: [(name: String, value: CGFloat)] {
         [
             ("rowLines", rowLines), ("rowTitleToValue", rowTitleToValue), ("panelMargin", panelMargin), ("lensLines", lensLines),
-            ("noRAWInset", noRAWInset),
         ]
     }
 }
@@ -101,16 +92,6 @@ enum NopeRadius {
     /// Every radius token with its name in docs/design/tokens.md, for the tests and the gallery.
     static var all: [(name: String, value: CGFloat)] {
         [("small", small), ("large", large)]
-    }
-
-    /// 10 points, continuous: the corners of a lens item with two lines, "1×" over "No RAW", so
-    /// the second line isn't inside a capsule's curve (issue #219; release-1.1-final.md, section 2).
-    static let lensItemTwoLine: CGFloat = 10
-
-    /// The radii named for one use that aren't rows of the table in docs/design/tokens.md: they
-    /// are listed under the table there.
-    static var additional: [(name: String, value: CGFloat)] {
-        [("lensItemTwoLine", lensItemTwoLine)]
     }
 }
 
@@ -163,8 +144,8 @@ enum NopeSize {
     /// 36 points: the height of one lens inside the 44-point lens group.
     static let lensItem: CGFloat = 36
 
-    /// 40 points: the smallest width of one lens inside the lens group.
-    static let lensItemMinWidth: CGFloat = 40
+    /// 44 points: the smallest length of one lens along the lens group, its whole target.
+    static let lensItemMinWidth: CGFloat = 44
 
     /// 32 points: the visible height of a drive word; its target is 44.
     static let driveWord: CGFloat = 32
@@ -175,8 +156,8 @@ enum NopeSize {
     /// 56 points: the smallest height of a tile; it grows when the name wraps.
     static let tileMin: CGFloat = 56
 
-    /// 48 points: the height of a manual readout.
-    static let readout: CGFloat = 48
+    /// 44 points: the height of a manual control in the row (issue #442).
+    static let readout: CGFloat = 44
 
     /// 44 points: the status line of the stacked layout.
     static let statusRow: CGFloat = 44
@@ -187,9 +168,9 @@ enum NopeSize {
     /// 44 points: the drive strip of the stacked layout.
     static let driveRow: CGFloat = 44
 
-    /// 88 points: the smallest height of the shutter row; it takes the spare height the gap
-    /// under the lens row leaves (`CameraLayout.rowGap(spareHeight:)`, issue #116): 94 points on
-    /// a 402 × 874-point screen, 114 on a 440 × 956-point screen.
+    /// 88 points: the smallest height of the shutter row; it takes the half of the spare height that
+    /// the space above the lens row and the gap under it leave (`CameraLayout.lensRowTopGap(spareHeight:)`,
+    /// `rowGap(spareHeight:)`, issue #116).
     static let shutterRowMin: CGFloat = 88
 
     /// 104 points: the width of the trailing column in the column layout.
@@ -292,19 +273,27 @@ enum NopeFont {
     /// Footnote, semibold (13 points): pills, chips, small capsules and card details.
     static var pill: Font { .footnote.weight(.semibold) }
 
-    /// Caption, medium (12 points): tile names and readout values.
+    /// Caption, medium (12 points): tile names.
     static var tileName: Font { .caption.weight(.medium) }
 
     /// Subheadline, semibold (15 points): tile values.
     static var tileValue: Font { .subheadline.weight(.semibold) }
 
-    /// Caption 2, bold (11 points): the A or M on a readout.
+    /// Caption 2, bold (11 points): the small text beside a manual control's value: its name, its
+    /// lock and the shutter's angle.
     static var readoutMode: Font { .caption2.weight(.bold) }
 
-    /// Caption, medium, monospaced digits (12 points): the values of the manual readouts, so
-    /// "1/111" and "1/888" are the same width and a tile can be measured with its setting's
-    /// widest value (issue #229; docs/design/release-1.1-final.md, 2A).
-    static var readoutValue: Font { .caption.weight(.medium).monospacedDigit() }
+    /// Body, monospaced digits (17 points): the values of the manual controls, so "1/111" and
+    /// "1/888" are the same width and a control can be measured with its widest value (issues #229
+    /// and #442).
+    static var readoutValue: Font { .body.monospacedDigit() }
+
+    /// Body, bold, monospaced digits (17 points): the value of a manual control set by hand.
+    static var readoutValueSet: Font { .body.weight(.bold).monospacedDigit() }
+
+    /// Title, semibold, monospaced digits (28 points): the value over the knob of a manual control's
+    /// slider while it is held.
+    static var dialBubble: Font { .title.weight(.semibold).monospacedDigit() }
 
     /// Body, semibold, monospaced digits (17 points): dial values.
     static var dialValue: Font { .body.weight(.semibold).monospacedDigit() }
@@ -312,7 +301,7 @@ enum NopeFont {
     /// Footnote, semibold, monospaced digits (13 points): lens labels.
     static var lens: Font { .footnote.weight(.semibold).monospacedDigit() }
 
-    /// Title 3, bold (20 points): the letter Q.
+    /// Title 3, bold (20 points): the letters of the round buttons, Q, C (Show Controls), and A and M (Manual Controls).
     static var q: Font { .title3.weight(.bold) }
 
     /// The countdown number at its default size, 96 points, bold, without scaling. Use
@@ -338,7 +327,8 @@ enum NopeFont {
     static var all: [(name: String, font: Font)] {
         [
             ("status", status), ("pill", pill), ("tileName", tileName), ("tileValue", tileValue),
-            ("readoutMode", readoutMode), ("readoutValue", readoutValue), ("dialValue", dialValue), ("lens", lens), ("q", q),
+            ("readoutMode", readoutMode), ("readoutValue", readoutValue),
+            ("readoutValueSet", readoutValueSet), ("dialBubble", dialBubble), ("dialValue", dialValue), ("lens", lens), ("q", q),
             ("countdown", countdown),
         ]
     }
@@ -378,7 +368,7 @@ extension View {
 /// exactly its 1.0.0 value, the system colors included; with another theme, its color from the
 /// theme's palette (`NopeThemePalette`). The fixed tokens are the same in every theme: warnings
 /// and Stop, Night Mode's colors, focus peaking, the guides drawn on the picture, the privacy
-/// covers and the launch mark. The call sites don't change.
+/// covers' black, and the launch image's own colors. The call sites don't change.
 ///
 /// Night mode keeps `NightModeStyle`, which multiplies everything by pure red: a view under it
 /// draws ``nightInk`` for the night red and uses ``nightOutlineUnderMultiply`` for an outline.
@@ -473,8 +463,8 @@ enum NopeColor {
     static var cameraBackground: Color { themed(launchBackground, \.background) }
 
     /// Themed. The page behind a screen or sheet that isn't the camera: the system's
-    /// `.background` with Standard, which follows the light or dark setting as in 1.0.0; the
-    /// theme's ``background`` otherwise.
+    /// `.background` with Standard, in the dark appearance every screen has
+    /// (``ScreenAppearance``); the theme's ``background`` otherwise.
     static var pageStyle: AnyShapeStyle {
         drawn.theme.isStandard ? AnyShapeStyle(.background) : AnyShapeStyle(background)
     }
@@ -531,8 +521,8 @@ enum NopeColor {
         #endif
     }
 
-    /// Themed. The system's label color: the fill of the prominent button on the screens that
-    /// follow the system's light or dark setting (first run, the guide, camera access declined).
+    /// Themed. The system's label color, white in the dark appearance: the fill of the prominent
+    /// button on first run, the guide and camera access declined.
     /// Its words are ``primaryActionLabel``.
     static var primaryActionFill: Color {
         #if os(watchOS)
@@ -655,8 +645,7 @@ enum NopeColor {
         isNightMode ? nightDisabledFillUnderMultiply : disabledFill
     }
 
-    /// Whether the theme drawn now is Standard, which follows the system's light or dark setting
-    /// on the screens that aren't the camera.
+    /// Whether the theme drawn now is Standard, which draws the system's own rows and pages.
     static var isStandardTheme: Bool { drawn.theme.isStandard }
 
     // MARK: Fixed in every theme
@@ -685,6 +674,33 @@ enum NopeColor {
     /// below the 4.5:1 WCAG 2.2 asks for text (1.4.3) at 15 points semibold, so this is the
     /// nearest red that passes.
     static var destructive: Color { Color(.sRGB, red: 1, green: 0x71 / 255, blue: 0x69 / 255) }
+
+    /// System red (`#FF453A` in the dark appearance, 6.2:1 on black): the record button's disc, the
+    /// dot beside "REC" and the red frame, always with a shape or word that says the same
+    /// (docs/design/release-1.3.md, section 2). With Theme Color for Recording on, a theme other than
+    /// Standard has its own text color here instead (docs/design/release-1.3-ux.md, F5), which
+    /// the app's own themes keep at 7:1; Night Mode draws Standard.
+    ///
+    /// - Parameter inThemeColor: Whether the person chose the theme's color
+    ///   (``recordsInThemeColor(_:theme:)``).
+    /// - Returns: The color.
+    static func recording(inThemeColor: Bool) -> Color { inThemeColor ? label : .red }
+
+    /// Whether recording has the theme's color now: the person chose it and the theme drawn isn't
+    /// Standard.
+    ///
+    /// - Parameters:
+    ///   - isChosen: Whether Theme Color for Recording is on.
+    ///   - theme: The theme drawn.
+    /// - Returns: Whether the theme's color replaces red.
+    static func recordsInThemeColor(_ isChosen: Bool, theme: NopeTheme = NopeThemeState.drawn.theme) -> Bool {
+        isChosen && !theme.isStandard
+    }
+
+    /// A dark red (`#C1121F`): the watch's screen while the phone records, under white words (6.2:1),
+    /// which the system's red doesn't carry (3.4:1). The same in every theme
+    /// (docs/design/release-1.3-ux.md, section 9).
+    static var recordingScreen: Color { Color(.sRGB, red: 0xC1 / 255, green: 0x12 / 255, blue: 0x1F / 255) }
 
     /// Pure sRGB red (`#FF0000`, 5.25:1 on black): night mode's one color.
     static var night: Color { Color(.sRGB, red: 1, green: 0, blue: 0) }
@@ -726,18 +742,29 @@ enum NopeColor {
     /// Not in tokens.md.
     static var swipeFillLight: Color { Color(.sRGB, red: 0x6C / 255, green: 0x6C / 255, blue: 0x70 / 255) }
 
-    /// The system's gray for a row of a grouped list while its swipe buttons are uncovered
-    /// (`systemGray5`, `#E5E5EA` in the light appearance and `#2C2C2E` in the dark one, as measured
-    /// in Reminders and Safari, iOS 27.2), with Standard outside night mode
-    /// (``SwipedRowBackground``). Not in tokens.md. The rows' own gray on watchOS, which has no
-    /// such color and no settings pages.
+    /// The gray of a grouped list's row while its swipe buttons are uncovered, with Standard
+    /// outside night mode (``SwipedRowBackground``): `systemGray5`, `#E5E5EA` in the light
+    /// appearance and `#2C2C2E` in the dark one, as measured in Reminders and Safari (iOS 27.2).
+    /// In a sheet the dark rows at rest are `#2C2C2E` too (``systemGroupedRow``), so an open row
+    /// was lost among them; there it is `systemGray4`, `#3A3A3C`, as far from the rows as the
+    /// system's is on a page (1.2:1). Not in tokens.md. The rows' own gray on watchOS, which has
+    /// no such color and no settings pages.
     static var systemSwipedRow: Color {
         #if os(watchOS)
         systemGroupedRow
         #else
-        Color(uiColor: .systemGray5)
+        Color(uiColor: swipedRowGray)
         #endif
     }
+
+    #if !os(watchOS)
+    /// ``systemSwipedRow``'s color, made once: two dynamic colors made separately never compare
+    /// equal.
+    private static let swipedRowGray = UIColor { traits in
+        let isDarkSheet = traits.userInterfaceStyle == .dark && traits.userInterfaceLevel == .elevated
+        return (isDarkSheet ? UIColor.systemGray4 : .systemGray5).resolvedColor(with: traits)
+    }
+    #endif
 
     /// Black (`#000000`): night mode's background, behind and inside the Night Mode search field
     /// (docs/design/night-search-field.md), which stays black under the red multiply. Not in
@@ -777,14 +804,53 @@ enum NopeColor {
     /// A bright magenta (`#FF33D9`, 6.7:1 on black): focus peaking only.
     static var peaking: Color { Color(.sRGB, red: 1, green: 0.2, blue: 0.85) }
 
+    /// A bright red (`#FF3333`): focus peaking only, when the person chooses it. Not in the table
+    /// of tokens.md, as the next three.
+    static var peakingRed: Color { Color(.sRGB, red: 1, green: 0.2, blue: 0.2) }
+
+    /// A bright green (`#33FF33`): focus peaking only, when the person chooses it.
+    static var peakingGreen: Color { Color(.sRGB, red: 0.2, green: 1, blue: 0.2) }
+
+    /// A bright blue (`#3385FF`), lighter than pure blue, which is hard to see on a dark scene:
+    /// focus peaking only, when the person chooses it.
+    static var peakingBlue: Color { Color(.sRGB, red: 0.2, green: 133 / 255, blue: 1) }
+
+    /// White: focus peaking only, when the person chooses it.
+    static var peakingWhite: Color { .white }
+
+    /// The color of a focus peaking choice, the same in every theme.
+    ///
+    /// - Parameter color: The choice.
+    static func peaking(_ color: FocusPeakingColor) -> Color {
+        switch color {
+        case .magenta: peaking
+        case .red: peakingRed
+        case .green: peakingGreen
+        case .blue: peakingBlue
+        case .white: peakingWhite
+        }
+    }
+
     /// White: the guides drawn on the picture itself (the grid, the level, the focus square, the
     /// histogram, the Compare divider), which no theme changes (release-1.1.md, 13.3). Not in
     /// tokens.md.
     static var pictureGuide: Color { .white }
 
+    /// A medium gray (`#808080`, 5.3:1 on black, 3.9:1 on white): the frame guide's line (the maintainer's
+    /// decision of 2026-12-28). On a picture as gray as the line, its dark edge (``pictureGuideEdge``)
+    /// shows it. Not in tokens.md.
+    static var frameGuide: Color { Color(.sRGB, red: 128 / 255, green: 128 / 255, blue: 128 / 255) }
+
     /// Black: the dark edge of the guides drawn on the picture (``pictureGuide``), so they show
     /// on a bright scene. Not in tokens.md.
     static var pictureGuideEdge: Color { .black }
+
+    /// Near white (`#F2F2F2`): the light picture of Overlay Opacity's sample, which stands for a
+    /// bright scene behind a control. Not in tokens.md.
+    static var sampleLightPicture: Color { Color(white: 0.95) }
+
+    /// Near black (`#141414`): the sample's dark picture. Not in tokens.md.
+    static var sampleDarkPicture: Color { Color(white: 0.08) }
 
     /// A 15% gray: the place of a picture in Compare when there is none to show. Not in
     /// tokens.md.
@@ -808,14 +874,51 @@ enum NopeColor {
     /// screen in the light and the dark appearance (docs/design/LAUNCH-SCREEN.md, 6.1).
     static var launchBackground: Color { Color(.sRGB, red: 0, green: 0, blue: 0) }
 
-    /// The app icon's `#EDEDEE`: the frame and the "n" of the launch mark (``StartMark``). Fixed,
-    /// like the launch image, which can't follow Increase Contrast.
+    /// The app icon's `#EDEDEE`: the frame and the "n" of the launch mark (``StartMark``) with
+    /// Standard, and on the privacy cover in every theme. Fixed, like the launch image, which
+    /// can't follow Increase Contrast. During the first start in another theme:
+    /// ``startMark(drawing:)``.
     static var mark: Color { Color(.sRGB, red: 0xED / 255, green: 0xED / 255, blue: 0xEE / 255) }
 
-    /// The app icon's `#40C8E0`: the period of the launch mark. Fixed: the system teal of
-    /// ``fact`` changes with Increase Contrast, and the launch image can't. The icon's color,
-    /// not a verified fact.
+    /// The app icon's `#40C8E0`: the period of the launch mark with Standard. Fixed: the system
+    /// teal of ``fact`` changes with Increase Contrast, and the launch image can't. The icon's
+    /// color, not a verified fact. In another theme: ``startMarkPeriod(drawing:)`` and
+    /// ``coverMarkPeriod(drawing:)``.
     static var markPeriod: Color { Color(.sRGB, red: 0x40 / 255, green: 0xC8 / 255, blue: 0xE0 / 255) }
+
+    /// The frame and the "n" of the mark during the camera's first start, on the theme's own
+    /// colors: ``mark`` with Standard, the theme's text color in another theme.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func startMark(
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        themed(mark, \.label, drawing: drawn)
+    }
+
+    /// The mark's period during the camera's first start: ``markPeriod`` with Standard, the
+    /// theme's accent (its text color) in another theme, as ``fact`` is.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func startMarkPeriod(
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        themed(markPeriod, \.accent, drawing: drawn)
+    }
+
+    /// The mark's period on the privacy cover, which is black in every theme: ``markPeriod``
+    /// with Standard, the lighter of the theme's two colors in another theme
+    /// (`NopeTheme.lighterColor`), such as Pink's pink or Purple's yellow.
+    ///
+    /// - Parameter drawn: The theme drawn and its palette; the theme drawn now by default.
+    /// - Returns: The color.
+    static func coverMarkPeriod(
+        drawing drawn: (theme: NopeTheme, palette: NopeThemePalette) = NopeThemeState.drawn
+    ) -> Color {
+        drawn.theme.isStandard ? markPeriod : Color(drawn.theme.lighterColor)
+    }
 
     /// Every color token whose name is a row of docs/design/tokens.md, for the tests and the
     /// gallery. The colors this file adds are in ``additional``.
@@ -845,6 +948,8 @@ enum NopeColor {
             ("nightBackground", nightBackground), ("hairline", hairline), ("nightInk", nightInk),
             ("nightInkDark", nightInkDark), ("nightTrackUnderMultiply", nightTrackUnderMultiply),
             ("unmultiplied", unmultiplied), ("pictureGuide", pictureGuide), ("pictureGuideEdge", pictureGuideEdge),
+            ("frameGuide", frameGuide), ("peakingRed", peakingRed), ("peakingGreen", peakingGreen),
+            ("peakingBlue", peakingBlue), ("peakingWhite", peakingWhite),
             ("pictureEmpty", pictureEmpty), ("viewfinderPlaceholder", viewfinderPlaceholder),
             ("privacyCover", privacyCover), ("hitArea", hitArea),
             ("warningFill", warningFill), ("stopFill", stopFill), ("markInk", markInk),
@@ -885,12 +990,13 @@ extension Color {
 /// card.nopeBackground(.backing, in: RoundedRectangle(cornerRadius: NopeRadius.large))
 /// ```
 ///
-/// Every background over the live picture reads one number, ``backingDimming``: ``backing``,
-/// the backing under ``tile`` and ``rowOverlay`` (issue #250). Q's panel is ``solid`` (issue
+/// Every background over the live picture has one opacity, the person's Overlay Opacity: ``backing``,
+/// the backing under ``tile`` and ``rowOverlay`` (issues #250, #446). Q's panel is ``solid`` (issue
 /// #264), and the viewer and Compare keep ``photoBacking``.
 enum NopeMaterial: CaseIterable, Sendable {
     /// The shared token over the live picture: the system's ultra-thin material under
-    /// ``NopeColor/panel`` (black with Standard) at ``backingDimming``; solid with Reduce
+    /// ``NopeColor/panel`` (black with Standard) at the person's Overlay Opacity (issue #446;
+    /// ``SwiftUICore/EnvironmentValues/overlayOpacity``); solid with Reduce
     /// Transparency, Increase Contrast or in Night Mode. Everything on the picture: cards, the
     /// readout row's meter scale, dials, hints, notices in the note and line forms, the live aids,
     /// the false color legend and the status over the picture.
@@ -901,14 +1007,15 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// must be readable over any scene.
     case solid
 
-    /// A 30% system gray over ``backing``: tiles and buttons in dials, the readout tiles, and the
+    /// A 30% system gray over ``backing``, fainter with an Overlay Opacity under the default
+    /// (``tileFillOpacity(at:)``): tiles and buttons in dials, the readout tiles, and the
     /// tiles inside Q. In a theme other than Standard the gray is the theme's
     /// ``NopeColor/controlFill``, at the same 30% over the backing, and solid with Reduce
-    /// Transparency or Increase Contrast (``tileOverlay(isSolid:)``). Inside a ``solid``
+    /// Transparency or Increase Contrast (``tileOverlay(isSolid:opacity:)``). Inside a ``solid``
     /// background (Q) its backing is the solid panel, so nothing behind Q shows through it.
     case tile
 
-    /// ``NopeColor/background`` (black with Standard) at ``backingDimming``: the lens row and
+    /// ``NopeColor/background`` (black with Standard) at the person's Overlay Opacity: the lens row and
     /// drive strip where they overlay the picture on the smallest iPhones. Solid in the same
     /// cases as ``backing``.
     case rowOverlay
@@ -919,12 +1026,18 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// (docs/design/release-1.1-final.md, section 25, "Sheets, the viewer, Compare").
     case photoBacking
 
-    /// Themed. The opacity of ``NopeColor/panel`` over the material in ``backing`` and of
-    /// ``NopeColor/background`` in ``rowOverlay``, for the theme drawn now
-    /// (``backingDimming(for:)``).
-    static var backingDimming: Double { backingDimming(for: NopeThemeState.drawn.theme.identifier) }
+    /// The first value of Overlay Opacity, 90% in every theme and with Custom colors (issue #446;
+    /// the maintainer's decision of 2026-12-30): the lowest one value at which the text of every
+    /// built-in theme passes (``passingDimming(for:)``). `FactorySettingsConfig` sets the same
+    /// value, which a unit test compares: this file is also built without it.
+    static let defaultOverlayOpacity: Double = 0.9
 
-    /// The opacity of the panel over the live picture for a theme (issue #250; decision 138):
+    /// Themed. ``passingDimming(for:)`` for the theme drawn now.
+    static var passingDimming: Double { passingDimming(for: NopeThemeState.drawn.theme.identifier) }
+
+    /// The lowest opacity of the panel over the live picture at which a theme's text passes
+    /// (issue #250; decision 138). Before Overlay Opacity (issue #446) the panels were drawn at it;
+    /// now it is where the text's thin edge starts (``showsEdge(opacity:isSolid:for:)``):
     /// 80% with Standard, 88% with Blue and White, 90% with the other provided themes and Custom.
     /// The dark themes of 1.2.0 (issue #257) follow the same rule: 84% with Dark Pink, Dark Red
     /// and Dark Blue, 86% with Dark Green, Dark Orange and Dark Gray, 90% with Dark Purple.
@@ -940,7 +1053,7 @@ enum NopeMaterial: CaseIterable, Sendable {
     ///
     /// - Parameter theme: The theme's identifier.
     /// - Returns: The opacity, 0 to 1.
-    static func backingDimming(for theme: NopeTheme.Identifier) -> Double {
+    static func passingDimming(for theme: NopeTheme.Identifier) -> Double {
         switch theme {
         case .standard: 0.8
         case .darkHotPink, .darkRed, .darkBlue: 0.84
@@ -968,12 +1081,55 @@ enum NopeMaterial: CaseIterable, Sendable {
     static let simulatesReduceTransparency = false
     #endif
 
-    /// The opacity of the system gray in ``tile``: 30%.
+    /// The opacity of the system gray in ``tile``: 30%, at the default Overlay Opacity and above.
     static let tileFillOpacity: Double = 0.3
 
-    /// Themed. The opacity of ``NopeColor/background`` in ``rowOverlay``: the shared token,
-    /// ``backingDimming`` (issue #250). Before 1.1.0 it was 72% with Standard and 95% in a theme.
-    static var rowOverlayOpacity: Double { backingDimming }
+    /// The share of its usual strength that what lies under or over the panel keeps at an Overlay
+    /// Opacity (issue #446): the system material and the tiles' gray. All of it at the default and
+    /// above; below, as much less as the panel, so that at 10% a background is almost gone and not
+    /// a clear panel over a blurred picture.
+    ///
+    /// - Parameter opacity: The Overlay Opacity, 0.1 to 1.
+    /// - Returns: The share, 0 to 1.
+    static func strength(at opacity: Double) -> Double { min(opacity / defaultOverlayOpacity, 1) }
+
+    /// The opacity of the gray of ``tile`` at an Overlay Opacity: ``tileFillOpacity`` at its
+    /// ``strength(at:)``.
+    ///
+    /// - Parameter opacity: The Overlay Opacity, 0.1 to 1.
+    /// - Returns: The gray's opacity, 0 to 0.3.
+    static func tileFillOpacity(at opacity: Double) -> Double { tileFillOpacity * strength(at: opacity) }
+
+    /// Whether the text and symbols on a background over the picture get a thin edge in the panel's
+    /// color: at an Overlay Opacity under the theme's passing one, where a bright scene (with light
+    /// text) or a dark one (with dark text) could hide them (the maintainer's decision of
+    /// 2026-12-30). Never on a solid background.
+    ///
+    /// - Parameters:
+    ///   - opacity: The Overlay Opacity, 0.1 to 1.
+    ///   - isSolid: Whether the background is solid (``isSolid(reduceTransparency:increaseContrast:isNightMode:)``).
+    ///   - theme: The theme's identifier.
+    /// - Returns: `true` when the edge shows.
+    static func showsEdge(opacity: Double, isSolid: Bool, for theme: NopeTheme.Identifier) -> Bool {
+        !isSolid && opacity < passingDimming(for: theme)
+    }
+
+    /// How strongly a mark on the picture (a line of the grid, the level, a frame guide, the focus
+    /// square) is drawn at an Overlay Opacity, as a share of its full strength (issue #446; the
+    /// maintainer's decision of 2026-12-30). Each mark has a scale of its own: its lowest passing
+    /// strength at the default, full strength at 100%, and below the default fainter with the
+    /// backgrounds. Full strength where backgrounds are solid.
+    ///
+    /// - Parameters:
+    ///   - passing: The mark's lowest passing strength, 0 to 1 (`PictureMark.passingStrength`).
+    ///   - opacity: The Overlay Opacity, 0.1 to 1.
+    ///   - isSolid: Whether backgrounds over the picture are solid.
+    /// - Returns: The share, 0 to 1.
+    static func markStrength(passing: Double, opacity: Double, isSolid: Bool) -> Double {
+        if isSolid { return 1 }
+        guard opacity > defaultOverlayOpacity else { return passing * strength(at: opacity) }
+        return passing + (1 - passing) * (opacity - defaultOverlayOpacity) / (1 - defaultOverlayOpacity)
+    }
 
     /// The material's name in docs/design/tokens.md.
     var name: String {
@@ -1031,10 +1187,14 @@ enum NopeMaterial: CaseIterable, Sendable {
     /// control fill instead, so the tile is the theme's button fill exactly (release-1.1.md,
     /// 13.12, item 3); Standard keeps 1.0.0's 30% gray over the solid black.
     ///
-    /// - Parameter isSolid: Whether the backing is solid.
+    /// - Parameters:
+    ///   - isSolid: Whether the backing is solid.
+    ///   - opacity: The Overlay Opacity, 0.1 to 1. The default by default, and what a tile on a
+    ///     solid surface takes.
     /// - Returns: The overlay's color.
-    static func tileOverlay(isSolid: Bool) -> Color {
-        isSolid && !NopeColor.isStandardTheme ? tileGray : tileGray.opacity(tileFillOpacity)
+    static func tileOverlay(isSolid: Bool, opacity: Double = defaultOverlayOpacity) -> Color {
+        if isSolid { return NopeColor.isStandardTheme ? tileGray.opacity(tileFillOpacity) : tileGray }
+        return tileGray.opacity(tileFillOpacity(at: opacity))
     }
 }
 
@@ -1062,6 +1222,15 @@ extension EnvironmentValues {
     /// ``NightModeStyle``. Declared here, beside the materials that read it, because this file is
     /// also built on its own into targets without the rest of NopeUI.
     @Entry var isNightMode = false
+
+    /// How solid the backgrounds over the live picture are (Overlay Opacity, issue #446), 0.1 to
+    /// 1: the camera screen sets the person's choice, and the setting's page shows its sample with
+    /// it. The default elsewhere. Here for the same reason as ``isNightMode``.
+    @Entry var overlayOpacity = NopeMaterial.defaultOverlayOpacity
+
+    /// Whether buttons lie on the live picture itself, with no row behind them, as a wide video's
+    /// lens row does: their fill then follows Overlay Opacity (``NopeOnPictureFill``).
+    @Entry var controlsLieOnPicture = false
 }
 
 /// Draws a ``NopeMaterial`` behind content, in a shape, following Reduce Transparency,
@@ -1085,6 +1254,9 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
     /// The surface this background is drawn on.
     @Environment(\.nopeSurface) private var surface
 
+    /// The person's Overlay Opacity.
+    @Environment(\.overlayOpacity) private var opacity
+
     /// Creates the background.
     ///
     /// - Parameters:
@@ -1104,24 +1276,32 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
             increaseContrast: contrast == .increased, isNightMode: isNightMode)
     }
 
+    /// Whether the content gets the thin edge: only on what follows Overlay Opacity, so not on
+    /// Q's panel, its tiles or a saved photo's labels.
+    private var showsEdge: Bool {
+        guard material != .solid, material != .photoBacking, surface != .solid else { return false }
+        return NopeMaterial.showsEdge(opacity: opacity, isSolid: isSolid, for: NopeThemeState.drawn.theme.identifier)
+    }
+
     /// Puts the material behind the content, and tells the content what it is drawn on.
     ///
     /// - Parameter content: The content.
     func body(content: Content) -> some View {
         content
             .environment(\.nopeSurface, material.surface ?? surface)
+            .modifier(NopeThinEdge(isShown: showsEdge))
             .background {
                 switch material {
                 case .backing:
-                    backing(dimming: NopeMaterial.backingDimming)
+                    backing(dimming: opacity, strength: NopeMaterial.strength(at: opacity))
                 case .solid:
                     shape.fill(NopeColor.panel)
                 case .tile:
                     tile
                 case .rowOverlay:
-                    shape.fill(NopeColor.background.opacity(isSolid ? 1 : NopeMaterial.rowOverlayOpacity))
+                    shape.fill(NopeColor.background.opacity(isSolid ? 1 : opacity))
                 case .photoBacking:
-                    backing(dimming: NopeMaterial.photoBackingDimming)
+                    backing(dimming: NopeMaterial.photoBackingDimming, strength: 1)
                 }
             }
     }
@@ -1133,19 +1313,119 @@ struct NopeMaterialBackground<S: Shape>: ViewModifier {
         if surface == .solid {
             shape.fill(NopeColor.panel).overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
         } else {
-            backing(dimming: NopeMaterial.backingDimming).overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid)))
+            backing(dimming: opacity, strength: NopeMaterial.strength(at: opacity))
+                .overlay(shape.fill(NopeMaterial.tileOverlay(isSolid: isSolid, opacity: opacity)))
         }
     }
 
     /// The backing: the dimmed material, or the solid panel.
     ///
-    /// - Parameter dimming: The opacity of the panel over the material.
-    @ViewBuilder private func backing(dimming: Double) -> some View {
+    /// - Parameters:
+    ///   - dimming: The opacity of the panel over the material.
+    ///   - strength: The opacity of the material itself (``NopeMaterial/strength(at:)``).
+    @ViewBuilder private func backing(dimming: Double, strength: Double) -> some View {
         if isSolid {
             shape.fill(NopeColor.panel)
         } else {
-            shape.fill(.ultraThinMaterial).overlay(shape.fill(NopeColor.panel.opacity(dimming)))
+            shape.fill(.ultraThinMaterial.opacity(strength)).overlay(shape.fill(NopeColor.panel.opacity(dimming)))
         }
+    }
+}
+
+/// A thin edge in the panel's color around text and symbols, for a background over the picture
+/// that is more transparent than the theme's text allows (issue #446;
+/// ``NopeMaterial/showsEdge(opacity:isSolid:for:)``): black around Standard's white text.
+///
+/// Two shadows without an offset: one is too soft at the letters' sides to read as an edge.
+struct NopeThinEdge: ViewModifier {
+    /// Whether the edge shows. Without it the content is drawn as it is, with no shadow at all.
+    let isShown: Bool
+
+    /// The shadows' radius, in points. This app's choice.
+    static let radius: CGFloat = 0.6
+
+    /// Creates the edge.
+    ///
+    /// - Parameter isShown: Whether the edge shows.
+    init(isShown: Bool) {
+        self.isShown = isShown
+    }
+
+    /// The content, with its edge.
+    ///
+    /// - Parameter content: The text and symbols.
+    @ViewBuilder func body(content: Content) -> some View {
+        if isShown {
+            content
+                .shadow(color: NopeColor.panel, radius: Self.radius)
+                .shadow(color: NopeColor.panel, radius: Self.radius)
+        } else {
+            content
+        }
+    }
+}
+
+/// The fill of a button or of the lens group: solid on the camera's own rows, and at the person's
+/// Overlay Opacity where it lies on the picture itself
+/// (``SwiftUICore/EnvironmentValues/controlsLieOnPicture``; issue #446), solid there too with
+/// Reduce Transparency, Increase Contrast or in Night Mode.
+struct NopeOnPictureFill<S: Shape>: ViewModifier {
+    /// The fill.
+    let color: Color
+
+    /// The button's shape.
+    let shape: S
+
+    /// Whether Reduce Transparency is on.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// Whether Increase Contrast is on.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Whether Night Mode is on.
+    @Environment(\.isNightMode) private var isNightMode
+
+    /// The person's Overlay Opacity.
+    @Environment(\.overlayOpacity) private var opacity
+
+    /// Whether the button lies on the picture itself.
+    @Environment(\.controlsLieOnPicture) private var liesOnPicture
+
+    /// Creates the fill.
+    ///
+    /// - Parameters:
+    ///   - color: The fill.
+    ///   - shape: The button's shape.
+    init(color: Color, shape: S) {
+        self.color = color
+        self.shape = shape
+    }
+
+    /// Whether the fill is solid here.
+    private var isSolid: Bool {
+        !liesOnPicture
+            || NopeMaterial.backing.isSolid(
+                reduceTransparency: reduceTransparency || NopeMaterial.simulatesReduceTransparency,
+                increaseContrast: contrast == .increased, isNightMode: isNightMode)
+    }
+
+    /// The button's label over its fill.
+    ///
+    /// - Parameter content: The label.
+    func body(content: Content) -> some View {
+        content
+            .modifier(
+                NopeThinEdge(
+                    isShown: NopeMaterial.showsEdge(
+                        opacity: opacity, isSolid: isSolid, for: NopeThemeState.drawn.theme.identifier)))
+            .background {
+                if isSolid {
+                    shape.fill(color)
+                } else {
+                    shape.fill(.ultraThinMaterial.opacity(NopeMaterial.strength(at: opacity)))
+                        .overlay(shape.fill(color.opacity(opacity)))
+                }
+            }
     }
 }
 
@@ -1285,8 +1565,17 @@ enum NopeHaptic {
     /// A photo wasn't saved.
     static var notSaved: SensoryFeedback { .error }
 
+    /// A recording started, or stopped.
+    static var recordingChanged: SensoryFeedback { .impact }
+
+    /// The camera changed between Photo and Video.
+    static var cameraModeChanged: SensoryFeedback { .selection }
+
     /// The lens changed.
     static var lensChanged: SensoryFeedback { .selection }
+
+    /// A manual control was held and went back to Auto.
+    static var controlToAuto: SensoryFeedback { .impact(weight: .light) }
 
     /// One second of a countdown passed.
     static var countdownSecond: SensoryFeedback { .impact(weight: .light) }
@@ -1326,6 +1615,9 @@ enum NopeHaptic {
 
     /// Manual Controls turned on or off (new in 1.0.0, extending the lens rule).
     static var manualControlsChanged: SensoryFeedback { .selection }
+
+    /// The controls were locked, or unlocked (issue #22): the finger that holds the pill covers it.
+    static var controlsLockChanged: SensoryFeedback { .impact }
 
     /// Each photo of a burst after the first: one light tap, beside the count on the card and
     /// the system's shutter sound (docs/design/BURST.md, 4.3).

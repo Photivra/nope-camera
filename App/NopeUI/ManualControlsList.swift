@@ -1,8 +1,8 @@
 import NopeCore
 import SwiftUI
 
-/// The manual controls at accessibility text sizes: one row per control, in the readout row's
-/// order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
+/// The manual controls at accessibility text sizes: one row per control the readout row
+/// would show, in its order, with an Auto/Manual switch and a stepper, so nothing is clipped (AGENTS.md, "Larger
 /// Text"; docs/design/BUILD-SPEC.md, 3.12).
 ///
 /// It shows the same values as the readout row and sends the same intents, and the meter scale
@@ -21,7 +21,7 @@ struct ManualControlsList: View {
     /// One row per control.
     var body: some View {
         VStack(alignment: .leading, spacing: NopeSpace.m) {
-            ForEach(ManualControl.allCases, id: \.self) { control in
+            ForEach(ManualControlRow.shown(isShown: model.manual.isShown), id: \.self) { control in
                 ControlRow(model: model, control: control)
             }
             if model.manual.showsMeterScale, let reading = model.manual.reading {
@@ -71,7 +71,7 @@ struct ControlRow: View {
                     Text(verbatim: ControlText.mode(isManual: true))
                 }
                 Stepper {
-                    Text(verbatim: SlotValue.text(for: control, in: manual))
+                    Text(verbatim: SlotValue.withAngle(SlotValue.text(for: control, in: manual), angle: SlotValue.angle(for: control, in: model)))
                         .monospacedDigit()
                 } onIncrement: {
                     Task { await model.send(.manual(.step(control, by: 1))) }
@@ -80,7 +80,10 @@ struct ControlRow: View {
                 }
                 .nopeStepperColors()
                 .accessibilityLabel(Text(verbatim: ControlText.name(control)))
-                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual)))
+                .accessibilityValue(Text(verbatim: SlotValue.spoken(for: control, in: manual, angle: SlotValue.spokenAngle(for: control, in: model), isHeld: SlotValue.isHeld(control, in: model))))
+                if MatchingShutterButton.isOffered(for: control, in: manual) {
+                    MatchingShutterButton(model: model)
+                }
             } else {
                 Text(verbatim: SlotValue.spoken(for: control, in: manual))
                     .foregroundStyle(CameraStyle.secondaryText)

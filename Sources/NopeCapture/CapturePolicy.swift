@@ -236,6 +236,11 @@ struct SessionConfiguration: Equatable, Sendable {
     let photoSettings: PhotoSettingsPlan
     /// The processing switches.
     let switches: ProcessingSwitches
+    /// The format the app added that the session takes, and its size, or `nil` for one of the
+    /// package's own formats. With it, the camera is first set up as for a processed photo
+    /// (``photoSettings``, ``switches``), and the app's capture step then prepares the photo
+    /// output (``AddedPhotoCapturing``).
+    let added: AddedFormatSession?
 
     /// Creates a session configuration.
     ///
@@ -244,14 +249,37 @@ struct SessionConfiguration: Equatable, Sendable {
     ///   - maxPhotoDimensions: The photo output's maximum photo size, or `nil`.
     ///   - photoSettings: The photo settings to prepare.
     ///   - switches: The processing switches.
+    ///   - added: The format the app added that the session takes. Defaults to `nil`, one of
+    ///     the package's own formats.
     init(
         deviceID: String, maxPhotoDimensions: PhotoDimensions?, photoSettings: PhotoSettingsPlan,
-        switches: ProcessingSwitches
+        switches: ProcessingSwitches, added: AddedFormatSession? = nil
     ) {
         self.deviceID = deviceID
         self.maxPhotoDimensions = maxPhotoDimensions
         self.photoSettings = photoSettings
         self.switches = switches
+        self.added = added
+    }
+}
+
+/// The format an app added that a session takes (`AddedPhotoFormat`), with the size the app
+/// chose.
+struct AddedFormatSession: Equatable, Sendable {
+    /// The format.
+    let format: AddedPhotoFormat
+    /// The photo size, one of the format's sizes, or `nil` to leave the size to the app's capture
+    /// step.
+    let size: PhotoDimensions?
+
+    /// Creates the value.
+    ///
+    /// - Parameters:
+    ///   - format: The format.
+    ///   - size: The photo size, or `nil`.
+    init(format: AddedPhotoFormat, size: PhotoDimensions?) {
+        self.format = format
+        self.size = size
     }
 }
 
@@ -272,6 +300,19 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     /// ``PhotoSettingsFactory`` sets `isShutterSoundSuppressionEnabled` from it only where the
     /// photo output reports `isShutterSoundSuppressionSupported`.
     let silent: Bool
+    /// Whether the photo asks the camera to hold its lens steady (`CaptureRequest.stabilizesLens`).
+    /// Not a processing switch: the lens moves, and nothing in the file is changed.
+    /// ``PhotoSettingsFactory`` asks only where the photo output reports
+    /// `isLensStabilizationDuringBracketedCaptureSupported`
+    /// (``PhotoSettingsFactory/stabilizedFrame(for:supported:maxBracketedPhotoCount:iso:exposureDuration:)``,
+    /// ``PhotoSettingsFactory/stabilizesBracket(_:supported:)``).
+    let stabilizesLens: Bool
+    /// Whether a processed photo taken with the flash lets the camera reduce red eyes
+    /// (`CaptureRequest.reducesRedEye`). A processing switch of one photo, not of the session:
+    /// the camera changes the eyes in the picture where it finds red ones. ``PhotoSettingsFactory``
+    /// sets `AVCapturePhotoSettings.isAutoRedEyeReductionEnabled` from it on every photo
+    /// (``PhotoSettingsFactory/reducesRedEye(_:supported:)``), so the camera never decides.
+    let reducesRedEye: Bool
 
     /// Creates a photo plan.
     ///
@@ -282,15 +323,21 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     ///   - deviceID: The camera's `uniqueID`, or `nil` for a plan not yet tied to a camera.
     ///   - silent: Whether the photo asks for silence. Defaults to `true`, as
     ///     `CaptureRequest.silent` does.
+    ///   - stabilizesLens: Whether the photo asks for lens stabilization. Defaults to `false`, as
+    ///     `CaptureRequest.stabilizesLens` does.
+    ///   - reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes.
+    ///     Defaults to `false`, as `CaptureRequest.reducesRedEye` does.
     init(
         rawPixelFormat: UInt32?, processedFormat: ProcessedFallback?, switches: ProcessingSwitches,
-        deviceID: String? = nil, silent: Bool = true
+        deviceID: String? = nil, silent: Bool = true, stabilizesLens: Bool = false, reducesRedEye: Bool = false
     ) {
         self.rawPixelFormat = rawPixelFormat
         self.processedFormat = processedFormat
         self.switches = switches
         self.deviceID = deviceID
         self.silent = silent
+        self.stabilizesLens = stabilizesLens
+        self.reducesRedEye = reducesRedEye
     }
 
     /// The same plan, made for one camera.
@@ -300,7 +347,7 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func forCamera(_ deviceID: String) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent)
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
     }
 
     /// The same plan, asking for silence or not.
@@ -310,7 +357,29 @@ struct PhotoSettingsPlan: Equatable, Sendable {
     func askingForSilence(_ silent: Bool) -> PhotoSettingsPlan {
         PhotoSettingsPlan(
             rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
-            silent: silent)
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
+    }
+
+    /// The same plan, asking for lens stabilization or not.
+    ///
+    /// - Parameter stabilizesLens: Whether the photo asks the camera to hold its lens steady
+    ///   (`CaptureRequest.stabilizesLens`).
+    /// - Returns: The plan with ``stabilizesLens`` set.
+    func askingForLensStabilization(_ stabilizesLens: Bool) -> PhotoSettingsPlan {
+        PhotoSettingsPlan(
+            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
+    }
+
+    /// The same plan, letting the camera reduce red eyes or not.
+    ///
+    /// - Parameter reducesRedEye: Whether a processed flash photo lets the camera reduce red eyes
+    ///   (`CaptureRequest.reducesRedEye`).
+    /// - Returns: The plan with ``reducesRedEye`` set.
+    func allowingRedEyeReduction(_ reducesRedEye: Bool) -> PhotoSettingsPlan {
+        PhotoSettingsPlan(
+            rawPixelFormat: rawPixelFormat, processedFormat: processedFormat, switches: switches, deviceID: deviceID,
+            silent: silent, stabilizesLens: stabilizesLens, reducesRedEye: reducesRedEye)
     }
 }
 
@@ -333,27 +402,39 @@ enum CapturePolicy {
     /// - Parameters:
     ///   - request: The lens and format.
     ///   - options: The app's capture options.
+    ///
+    /// For a format the app added (`CaptureFormat.added`), the camera is set up as for a processed
+    /// photo at the lens's default size, with the distortion correction off, and the configuration
+    /// names the format and the size the app chose (``SessionConfiguration/added``): the app's
+    /// capture step prepares the photo output for it afterwards, the size included.
+    ///
     /// - Returns: The configuration, or `nil` if the request's RAW format code is invalid.
     static func sessionConfiguration(for request: CaptureRequest, options: CaptureOptions) -> SessionConfiguration? {
         guard let plan = photoSettings(for: request.format, options: options) else { return nil }
         let correctsDistortion = correctsDistortion(for: request)
         let session: ProcessingSwitches = plan.rawPixelFormat == nil ? .processed(options) : .bayerRAWSession(options)
+        let added = request.format.addedFormat.map { AddedFormatSession(format: $0, size: request.photoSize) }
         return SessionConfiguration(
             deviceID: request.lens.id,
-            maxPhotoDimensions: request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil }
-                ?? request.lens.defaultPhotoSize,
+            // An added format's size is its own, not one of the lens's: the app's step sets it.
+            maxPhotoDimensions: added == nil
+                ? request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil }
+                    ?? request.lens.defaultPhotoSize
+                : request.lens.defaultPhotoSize,
             photoSettings: PhotoSettingsPlan(
                 rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
                 switches: plan.switches.correctingDistortion(correctsDistortion), deviceID: request.lens.id,
                 silent: plan.silent),
-            switches: session.correctingDistortion(correctsDistortion)
+            switches: session.correctingDistortion(correctsDistortion),
+            added: added
         )
     }
 
     /// Whether the camera's geometric distortion correction is on for a request (decision 211,
     /// item A7): only for a processed photo, on a lens whose camera lets apps turn it off
     /// (`Lens.distortionCorrection`), when the request asks for it
-    /// (`CaptureRequest.correctsDistortion`). Never for Bayer RAW: Apple's header says "RAW photo
+    /// (`CaptureRequest.correctsDistortion`). Never for a format the app added, whose own capture
+    /// step configures the camera. Never for Bayer RAW: Apple's header says "RAW photo
     /// captures never have GDC applied" (`AVCaptureDevice.h`), and keeping it off on a Bayer RAW
     /// session leaves the DNG and the viewfinder as they were. On a lens without the switch the
     /// value would not be applied (``SystemCaptureHardware`` sets it only where
@@ -363,7 +444,7 @@ enum CapturePolicy {
     /// - Parameter request: The request.
     /// - Returns: The value of ``ProcessingSwitches/geometricDistortionCorrection``.
     static func correctsDistortion(for request: CaptureRequest) -> Bool {
-        !request.format.isBayerRAW && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
+        request.format.isProcessedFallback && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
     }
 
     /// Whether the photo output's zero shutter lag is turned on (design 37.4, rule 1): only when
@@ -500,7 +581,43 @@ enum CapturePolicy {
         PhotoSettingsPlan(
             rawPixelFormat: plan.rawPixelFormat, processedFormat: plan.processedFormat,
             switches: plan.switches.withFlashMode(flashMode.captureFlashMode), deviceID: plan.deviceID,
-            silent: plan.silent)
+            silent: plan.silent, stabilizesLens: plan.stabilizesLens, reducesRedEye: plan.reducesRedEye)
+    }
+
+    /// What a photo taken during a recording asks for (decision V18): the least processed photo the
+    /// photo output gives beside the recording, which is Bayer RAW where there is one, else HEIF. Apple
+    /// ProRAW is never taken. Whether a camera gives Bayer RAW then isn't documented, so the output is
+    /// asked each time (`AVCapturePhotoOutput.availableRawPhotoPixelFormatTypes`).
+    ///
+    /// The photo gets the switches of any photo in its format, without zero shutter lag: nothing is
+    /// buffered beside the recording.
+    ///
+    /// - Parameters:
+    ///   - offer: What the photo output gives.
+    ///   - wanted: The person's choice.
+    ///   - lens: The lens.
+    ///   - options: The app's capture options.
+    /// - Returns: The plan, or `nil` when no photo can or should be taken.
+    static func videoPhoto(
+        _ offer: VideoPhotoOffer, wanted: VideoSettings.PhotoWhileRecording, lens: Lens, options: CaptureOptions
+    ) -> PhotoSettingsPlan? {
+        // An app that never takes RAW, or a lens it doesn't offer RAW on, doesn't get it here either.
+        let takesRAW = wanted == .leastProcessed && CaptureFormat(for: lens, preference: options.preference).isBayerRAW
+        let raw = takesRAW ? offer.rawPixelFormats.first(where: offer.bayerPixelFormats.contains) : nil
+        guard wanted != .off, raw != nil || offer.hasHEIF else { return nil }
+        return PhotoSettingsPlan(
+            rawPixelFormat: raw, processedFormat: raw == nil ? .heif : nil,
+            switches: raw == nil ? .processed(options) : .bayerRAWPhoto(options), deviceID: lens.id)
+    }
+
+    /// The format a photo plan takes, as `NopeCore` names it: the other way round from
+    /// ``photoSettings(for:options:)``.
+    ///
+    /// - Parameter plan: The plan.
+    /// - Returns: The format.
+    static func captureFormat(of plan: PhotoSettingsPlan) -> CaptureFormat {
+        plan.rawPixelFormat.map { .bayerRAW(pixelFormat: FourCharacterCode.string($0)) }
+            ?? .processedFallback(plan.processedFormat ?? .heif)
     }
 
     /// Whether the attached camera is the one a photo was planned for, so the hardware may take
@@ -576,6 +693,11 @@ enum CapturePolicy {
     ///   - format: The format the model chose.
     ///   - options: The app's capture options: ``ProcessingSwitches/bayerRAWPhoto(_:)`` for Bayer
     ///     RAW, ``ProcessingSwitches/processed(_:)`` for the processed path.
+    ///
+    /// A format the app added gets the processed path's plan, in JPEG when its file is a JPEG and
+    /// otherwise in HEIF: the photo output is prepared with it before the app's capture step sets
+    /// the output up for the format itself, and no photo of an added format is taken with it.
+    ///
     /// - Returns: The plan, or `nil` if a Bayer pixel format isn't a valid four-character code.
     static func photoSettings(for format: CaptureFormat, options: CaptureOptions) -> PhotoSettingsPlan? {
         switch format {
@@ -584,6 +706,9 @@ enum CapturePolicy {
             return PhotoSettingsPlan(rawPixelFormat: code, processedFormat: nil, switches: .bayerRAWPhoto(options))
         case .processedFallback(let fallback):
             return PhotoSettingsPlan(rawPixelFormat: nil, processedFormat: fallback, switches: .processed(options))
+        case .added(let added):
+            return PhotoSettingsPlan(
+                rawPixelFormat: nil, processedFormat: added.container == .jpeg ? .jpeg : .heif, switches: .processed(options))
         }
     }
 }

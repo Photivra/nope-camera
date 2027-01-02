@@ -100,6 +100,17 @@ public, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
 
 The phone's end replies to each message with the answer, as in 1.1.0.
 
+## `PhoneWatchSession/hapticTrial`
+
+public, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
+
+```swift
+@MainActor let hapticTrial: WatchHapticTrial
+```
+
+Plays a Watch Haptics pattern on the watch for the settings screen (issue #22). Kept current
+with the watch's reachability.
+
 ## `PhoneWatchSession/init(session:)`
 
 public, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
@@ -112,6 +123,17 @@ Creates the link.
 
 - Parameter session: The WatchConnectivity session: the system's by default.
 
+## `PhoneWatchSession/isNightModeOn`
+
+public, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
+
+```swift
+@MainActor var isNightModeOn: @MainActor () -> Bool
+```
+
+Whether the phone is in Night Mode, which the watch's recording screen follows. Set it, before
+``serve(model:inbox:)``, to read the person's setting (`NopeSettings.isNightModeOn`).
+
 ## `PhoneWatchSession/isServing`
 
 internal, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
@@ -121,6 +143,16 @@ internal, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
 ```
 
 Whether a camera screen serves the watch now; for tests.
+
+## `PhoneWatchSession/isSupported`
+
+public, declared in `Sources/NopeWatchLink/PhoneWatchSession.swift`
+
+```swift
+@MainActor var isSupported: Bool { get }
+```
+
+Whether an Apple Watch can be paired with this device: not on iPad.
 
 ## `PhoneWatchSession/isWatchReachable`
 

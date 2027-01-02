@@ -1,7 +1,7 @@
 import Foundation
 
-/// A copy of every stored ``NopeSettings`` value, for a process that can't read the shared store:
-/// the Lock Screen camera (issue #42).
+/// A copy of stored ``NopeSettings`` values: for the Lock Screen camera, which can't read the shared
+/// store (issue #42), for presets and for the factory settings.
 ///
 /// Stability: stable since 1.2.
 ///
@@ -12,11 +12,13 @@ import Foundation
 /// own settings with ``NopeSettings/apply(_:)``, so it saves photos in the person's formats, with
 /// their metadata and signing choices and their night mode.
 ///
-/// The snapshot holds settings only: Booleans, names of choices and numbers. It holds no photo,
-/// location or other personal data, and stays on the device.
+/// The snapshot holds settings only: Booleans, names of choices, numbers and the copyright line the
+/// person typed (``CopyrightLine``), which the Lock Screen camera writes too. It holds no photo or
+/// location, and stays on the device.
 ///
-/// It copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts, so a setting added later
-/// is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
+/// ``NopeSettings/makeSnapshot()`` copies every key ``SharedSettingsStore/isSettingsKey(_:)`` accepts,
+/// and ``NopeSettings/makeLockScreenSnapshot()`` too, with less of the video settings, so a setting
+/// added later is included without changing this type: Shutter Sound (issue #128) among them, so the Lock
 /// Screen camera asks for silence exactly when the app does, and with no snapshot uses the
 /// default, off.
 public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
@@ -50,6 +52,24 @@ public struct NopeSettingsSnapshot: Codable, Sendable, Equatable {
     public func encodedSize() throws -> Int {
         try JSONEncoder().encode(self).count
     }
+
+    /// What stands for ``SharedSettingsStore/keyPrefix`` in the Lock Screen camera's copy
+    /// (``NopeSettings/makeLockScreenSnapshot()``), whose size is limited: written out in every key, the
+    /// prefix would take about 120 of its bytes.
+    static let shortKeyPrefix = "."
+
+    /// The values by the keys the settings are stored under, whichever form the snapshot's keys have.
+    ///
+    /// - Returns: The values, or `nil` when they aren't a property list of a dictionary. A key that belongs
+    ///   to no setting is returned as it is.
+    public func storedValues() -> [String: Any]? {
+        guard let values = try? PropertyListSerialization.propertyList(from: values, format: nil) as? [String: Any] else { return nil }
+        let named = values.map { key, value in
+            (key.hasPrefix(Self.shortKeyPrefix) ? SharedSettingsStore.keyPrefix + key.dropFirst(Self.shortKeyPrefix.count) : key, value)
+        }
+        // A key in both forms, which no app writes, keeps one of them.
+        return Dictionary(named) { first, _ in first }
+    }
 }
 
 extension NopeSettings {
@@ -66,10 +86,51 @@ extension NopeSettings {
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
 
+    /// Copies every stored setting the Lock Screen camera uses: all of ``makeSnapshot()``, with only
+    /// the video choices that camera uses and that differ from the factory settings. That keeps the
+    /// copy under Apple's limit (``NopeSettingsSnapshot/appContextLimit``), and leaves out the names a
+    /// person types for clips and the drives' identifiers: that camera saves to no drive. It also
+    /// leaves out where the waveform and the vectorscope were moved to
+    /// (``MovableOverlay/leftOutOfTheLockScreenCopy``): on that camera they stand in the app's places.
+    ///
+    /// The camera takes the video choices the copy doesn't hold from the factory settings
+    /// (``factoryVideo``), which are the same in the app and its Lock Screen camera.
+    ///
+    /// Its keys are written short; ``NopeSettingsSnapshot/storedValues()`` gives them as stored.
+    ///
+    /// - Returns: The snapshot.
+    /// - Throws: As ``makeSnapshot()``.
+    public func makeLockScreenSnapshot() throws -> NopeSettingsSnapshot {
+        var values = storedSettings().filter { Self.isCopied($0.key) }
+        if values[Key.video] != nil { values[Key.video] = try video.lockScreenCopy(factory: factoryVideo) }
+        if save.photoDriveID != nil {
+            var copied = save
+            copied.photoDriveID = nil
+            // Sorted, so that the same settings always give the same copy (`LockScreenCopyStatus`).
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            values[Key.save] = try encoder.encode(copied)
+        }
+        // The waveform's and the vectorscope's places stay out, to keep the copy under its limit
+        // (``MovableOverlay/leftOutOfTheLockScreenCopy``); their switches and the style are copied.
+        if let places = values[OverlayOptions.placesKey] as? String {
+            values[OverlayOptions.placesKey] =
+                OverlayPlaces(storedValue: places).leavingOut(MovableOverlay.leftOutOfTheLockScreenCopy).storedValue
+        }
+        let prefix = SharedSettingsStore.keyPrefix
+        let short = values.map { key, value in
+            (key.hasPrefix(prefix) ? NopeSettingsSnapshot.shortKeyPrefix + key.dropFirst(prefix.count) : key, value)
+        }
+        return NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(
+                fromPropertyList: Dictionary(uniqueKeysWithValues: short), format: .binary, options: 0))
+    }
+
     /// Copies every stored setting a preset holds: all of ``makeSnapshot()`` except the keys no
     /// preset stores (``Key/presetExcludedKeys``), such as Assistant Access
     /// (`docs/design/assistant-access.md`, 3.5), Shutter Sound (docs/plans/1.1.0.md, decision 5)
-    /// and Shooting Modes (docs/design/release-1.1.md, section 27).
+    /// and Shooting Modes (docs/design/release-1.1.md, section 27), and without the copyright line
+    /// (``setCopyrightNotice(_:)``).
     ///
     /// - Returns: The snapshot.
     /// - Throws: As ``makeSnapshot()``.
@@ -81,6 +142,16 @@ extension NopeSettings {
         // applying it returns moved overlays to the app's places; one saved before holds none
         // and leaves them as they are (docs/design/release-1.2.md, section 13).
         if values[OverlayOptions.placesKey] == nil { values[OverlayOptions.placesKey] = OverlayPlaces().storedValue }
+        // Likewise the video choices, the mode and the modes offered, from 1.3.0: a preset from
+        // before holds none and leaves them as they are.
+        if values[Key.video] == nil { values[Key.video] = try JSONEncoder().encode(video) }
+        // Privacy: the copyright line is the person's own text, kept in one place, so that removing
+        // it leaves no copy in a preset.
+        if values[Key.save] != nil, !save.metadata.copyrightNotice.isEmpty {
+            var save = save
+            save.metadata.copyrightNotice = ""
+            values[Key.save] = try JSONEncoder().encode(save)
+        }
         return NopeSettingsSnapshot(
             values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
     }
@@ -98,7 +169,7 @@ extension NopeSettings {
     /// the astro helper no longer turns it off when it ends (``isNightModeFromAstro``).
     ///
     /// A snapshot without Last Photo Opens removes it, as a preset's does; the caller writes it
-    /// back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:)``,
+    /// back with ``restore(metadata:assistant:shutterSound:whenSharing:neutralFileNames:hiddenDriveModes:lastPhotoOpens:look:meterMatch:overlayOpacity:hiddenManualControls:cleanViewTools:)``,
     /// which always stores it. Left removed, the next launch would decide it again from 1.0.0's
     /// marker (``SharedSettingsStore/decideLastPhotoOpens(in:)``), which every store holds after
     /// its first 1.1.0 launch, and give Viewer.
@@ -107,10 +178,7 @@ extension NopeSettings {
     /// - Returns: `true` when the snapshot could be read.
     @discardableResult
     public func apply(_ snapshot: NopeSettingsSnapshot) -> Bool {
-        guard
-            let values = try? PropertyListSerialization.propertyList(from: snapshot.values, format: nil)
-                as? [String: Any]
-        else { return false }
+        guard let values = snapshot.storedValues() else { return false }
         for key in storedSettingsKeys() where values[key] == nil {
             store.removeValue(forKey: key)
         }

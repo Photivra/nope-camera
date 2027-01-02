@@ -4,15 +4,13 @@ import Testing
 @testable import NopeCore
 
 struct MetadataPresentationTests {
-    @Test func locationIsOfferedAndNameIsNotYet() {
-        #expect(MetadataItem.location.isOfferedInSettings)
-        #expect(!MetadataItem.nameAndCopyright.isOfferedInSettings)
-        #expect(MetadataItem.offeredInSettings.count == MetadataItem.allCases.count - 1)
+    @Test func everyItemIsOffered() {
+        #expect(MetadataItem.offeredInSettings == MetadataItem.allCases)
         #expect(MetadataItem.offeredInSettings.first == .location)
     }
 
     @Test func lockedItemsMatchThePrivacyPlan() {
-        #expect(LockedMetadataItem.allCases.count == 7)
+        #expect(LockedMetadataItem.allCases.count == 8)
     }
 }
 
@@ -326,6 +324,28 @@ struct NopeSettingsTests {
         #expect(!settings.showsSteadyHint)
     }
 
+    // MARK: - Too Close Hint
+
+    @Test func theCloseUpHintIsOnByDefaultAndStored() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(settings.showsCloseUpHint)
+        #expect(settings.save.showsCloseUpHint)
+        settings.setShowsCloseUpHint(false)
+        #expect(!settings.showsCloseUpHint)
+        #expect(!settings.save.showsCloseUpHint, "carried to the camera")
+        #expect(settings.showsSteadyHint, "the steady hint has its own switch")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.showsCloseUpHint) as? Bool == false)
+        let loaded = NopeSettings(defaults: scratch.defaults)
+        #expect(!loaded.showsCloseUpHint && !loaded.save.showsCloseUpHint)
+        settings.setShowsCloseUpHint(true)
+        #expect(NopeSettings(defaults: scratch.defaults).showsCloseUpHint)
+        // Another process's change is picked up by reload.
+        scratch.defaults.set(false, forKey: NopeSettings.Key.showsCloseUpHint)
+        #expect(settings.reload())
+        #expect(!settings.showsCloseUpHint)
+    }
+
     @Test func theProcessedMarkerSwitchIsSavedAndReloaded() {
         let scratch = ScratchDefaults()
         let settings = NopeSettings(defaults: scratch.defaults)
@@ -358,5 +378,25 @@ struct NopeSettingsTests {
         #expect(other.showsNoRAWOnLensButtons)
         scratch.defaults.set("NO", forKey: NopeSettings.Key.showsNoRAWOnLensButtons)
         #expect(!NopeSettings(defaults: scratch.defaults).showsNoRAWOnLensButtons)
+    }
+
+    /// Lens Buttons in mm (the maintainer's decision of 2026-12-29): off by default, saved,
+    /// reloaded, and separate from the "No RAW" switch.
+    @Test func theFocalLengthsSwitchIsOffByDefaultAndStored() {
+        let scratch = ScratchDefaults()
+        let settings = NopeSettings(defaults: scratch.defaults)
+        #expect(!settings.showsFocalLengths)
+        settings.setShowsFocalLengths(true)
+        #expect(settings.showsFocalLengths)
+        #expect(settings.showsNoRAWOnLensButtons, "the No RAW switch is its own")
+        #expect(scratch.defaults.object(forKey: NopeSettings.Key.showsFocalLengths) as? Bool == true)
+        #expect(NopeSettings(defaults: scratch.defaults).showsFocalLengths)
+        let other = NopeSettings(defaults: scratch.defaults)
+        settings.setShowsFocalLengths(false)
+        #expect(!settings.showsFocalLengths)
+        // Another process's change is picked up by reload.
+        #expect(other.reload())
+        #expect(!other.showsFocalLengths)
+        #expect(!NopeSettings(defaults: scratch.defaults).showsFocalLengths)
     }
 }

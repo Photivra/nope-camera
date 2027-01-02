@@ -52,7 +52,7 @@
       }
     },
     "%lld photos" : {
-      "comment" : "Watch, under the status line while a burst runs: the phone's count of photos taken so far. Draft wording for the Honesty review.",
+      "comment" : "Watch, under the status line while a burst runs: the phone's count of photos taken so far. Approved by the maintainer, 2026-12-31.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -75,10 +75,10 @@
       }
     },
     "%lld photos saved · %@" : {
-      "comment" : "Watch, the Last Burst sheet: the photos saved and the time from the first to the last, such as \"4.9 seconds\", from the phone. Used for a burst of two photos, which has no rate. Draft wording for the Honesty review."
+      "comment" : "Watch, the Last Burst sheet: the photos saved and the time from the first to the last, such as \"4.9 seconds\", from the phone. Used for a burst of two photos, which has no rate. Approved by the maintainer, 2026-12-31."
     },
     "%lld photos saved · %@ · %@ a second" : {
-      "comment" : "Watch, the Last Burst sheet: the photos saved, the time from the first to the last, such as \"4.9 seconds\", and the rate measured from the photos, such as 2.4, from the phone. A measurement, not a promise. Draft wording for the Honesty review."
+      "comment" : "Watch, the Last Burst sheet: the photos saved, the time from the first to the last, such as \"4.9 seconds\", and the rate measured from the photos, such as 2.4, from the phone. A measurement, not a promise. Approved by the maintainer, 2026-12-31."
     },
     "%lld · %@" : {
       "comment" : "Watch, the chip after a burst: the number of photos saved and the age, such as \"12 · 1 min\" or \"12 · now\"."
@@ -90,7 +90,7 @@
       "comment" : "Watch instruction in Burst with a delay set: the burst starts after the delay, such as \"10 seconds\", and runs until Stop."
     },
     "Burst ended. %lld photos saved." : {
-      "comment" : "VoiceOver announcement on the watch when a burst ends: the phone's count of photos saved. Draft wording for the Honesty review."
+      "comment" : "VoiceOver announcement on the watch when a burst ends: the phone's count of photos saved. Approved by the maintainer, 2026-12-31."
     },
     "Burst in %@" : {
       "comment" : "Watch status while the phone's self-timer counts down before a burst. The placeholder is a duration such as \"7 seconds\"."
@@ -113,8 +113,17 @@
     "Camera ready" : {
       "comment" : "Watch status: the phone's camera can take a photo."
     },
+    "Camera ready · Time-lapse" : {
+      "comment" : "Watch status: the phone's camera is in Video with Time-lapse on and can start recording."
+    },
+    "Camera ready · Video" : {
+      "comment" : "Watch status: the phone's camera is in Video and can start recording."
+    },
+    "Camera ready · Video, no sound" : {
+      "comment" : "Watch status: the phone's camera is in Video and can start recording; the video will have no sound, because Sound is off or the app may not use the microphone."
+    },
     "Can't confirm the photo. Check your phone." : {
-      "comment" : "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Draft wording for the Honesty review."
+      "comment" : "Watch result: the phone stopped waiting for the photo before it was taken and saved, so the watch can't say whether it was saved; the phone shows it. Approved by the maintainer, 2026-12-31."
     },
     "Can't reach your iPhone." : {
       "comment" : "Watch remote, under Try Again: shown when the phone has not answered and the watch stopped asking. iPhone is Apple's device name. Must not say why."
@@ -123,13 +132,16 @@
       "comment" : "Watch warning: the paired phone can't be reached, for example because it is locked or the app is closed."
     },
     "Cancel Timer" : {
-      "comment" : "Watch button that stops the phone's self-timer countdown, so no photo is taken."
+      "comment" : "Watch button that stops the phone's self-timer countdown, so no photo is taken and no video is recorded."
     },
     "Connecting…" : {
       "comment" : "Watch status while the watch app reaches the app on the phone."
     },
     "Delay" : {
       "comment" : "Watch control: how long the phone waits before taking the photo or starting the burst."
+    },
+    "Drive" : {
+      "comment" : "Watch, under the time while the phone records a video to an external drive."
     },
     "Just now" : {
       "comment" : "Watch, the last result's age: under a minute."
@@ -167,6 +179,9 @@
     "Not saved. Your phone shows why." : {
       "comment" : "Watch result: the photo wasn't saved; the reason is on the phone's screen."
     },
+    "Nothing recorded." : {
+      "comment" : "Watch result: the phone could not start recording a video; the phone shows why. Approved by the maintainer, 2026-12-31."
+    },
     "Off" : {
       "comment" : "Watch Delay: no delay before the photo."
     },
@@ -185,14 +200,32 @@
     "Photos saved, not all signed" : {
       "comment" : "Watch result: a bracket or burst of photos was saved on the phone, but some aren't signed."
     },
+    "REC" : {
+      "comment" : "Watch, large on the red screen while the phone records a video: the usual short mark for recording on cameras (string VT34). Keep it very short."
+    },
+    "Recording in %@" : {
+      "comment" : "Watch status while the phone's self-timer counts down before a video recording. The placeholder is a duration such as \"3 seconds\"."
+    },
+    "Recording started." : {
+      "comment" : "VoiceOver announcement on the watch when a video recording begins on the phone."
+    },
+    "Recording stopped. Check your iPhone." : {
+      "comment" : "Watch warning: a video recording on the phone ended on an error, for example because the drive was disconnected or the storage is full; the phone says what happened (string VT36). iPhone is Apple's name. Must not say whether a video was saved."
+    },
+    "Recording to a drive, %@" : {
+      "comment" : "VoiceOver on the watch while the phone records a video to an external drive. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\"."
+    },
+    "Recording, %@" : {
+      "comment" : "VoiceOver on the watch while the phone records a video. The placeholder is the elapsed time, such as \"12 minutes, 4 seconds\"."
+    },
     "Saved and signed" : {
-      "comment" : "Watch result: the photo was saved to Photos on the phone and signed with Content Credentials."
+      "comment" : "Watch result: the photo or video was saved by the phone and signed with Content Credentials."
     },
     "Saved, not signed" : {
-      "comment" : "Watch result: the photo was saved on the phone but isn't signed with Content Credentials."
+      "comment" : "Watch result: the photo or video was saved by the phone but isn't signed with Content Credentials."
     },
     "Saving %lld photos…" : {
-      "comment" : "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Draft wording for the Honesty review.",
+      "comment" : "Watch status after a burst stopped, while the phone saves its photos. The number is the phone's count of the burst's photos. Approved by the maintainer, 2026-12-31.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -214,23 +247,52 @@
         }
       }
     },
-    "Sign Each Photo is off in the app's settings on your phone." : {
-      "comment" : "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each Photo\" is the setting's name in the app. Draft wording for the Honesty review."
+    "Saving video…" : {
+      "comment" : "Watch status after a recording stopped, while the phone checks and saves the video (string VT71)."
+    },
+    "Sign Each File is off in the app's settings on your phone." : {
+      "comment" : "Watch, the Last Photo sheet: the photo isn't signed because the person turned signing off. \"Sign Each File\" is the setting's name in the app. Approved by the maintainer, 2026-12-31."
     },
     "Signing failed, so the photo was saved without a signature. Open the photo on your phone for details." : {
-      "comment" : "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Draft wording for the Honesty review."
+      "comment" : "Watch, the Last Photo sheet: signing was on and failed, so the photo was saved unsigned. Approved by the maintainer, 2026-12-31."
+    },
+    "Signing failed, so the video was saved without a signature." : {
+      "comment" : "Watch, the Last Photo sheet: signing was on and failed, so the video was saved unsigned. Approved by the maintainer, 2026-12-31."
     },
     "Signing wasn't available for this photo. Open the photo on your phone for details." : {
-      "comment" : "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Draft wording for the Honesty review."
+      "comment" : "Watch, the Last Photo sheet: signing was on but couldn't be used for this photo. Says no more than the phone reported. Approved by the maintainer, 2026-12-31."
     },
     "Start Burst" : {
       "comment" : "Watch button in Burst that starts a burst on the phone, which runs until Stop."
+    },
+    "Start Recording" : {
+      "comment" : "Watch button in Video that starts recording a video on the phone, which runs until Stop (string VT76)."
+    },
+    "Start Time-lapse" : {
+      "comment" : "Watch button in Video with Time-lapse on: starts recording a time-lapse on the phone, which runs until Stop (string VT78)."
+    },
+    "Starting…" : {
+      "comment" : "Watch status between Start Recording and the start of the recording on the phone, a moment."
     },
     "Stop" : {
       "comment" : "Watch button that stops the burst running on the phone. VoiceOver reads it as \"Stop Burst\"."
     },
     "Stop Burst" : {
       "comment" : "VoiceOver name of the watch's Stop button while a burst runs on the phone."
+    },
+    "Stop Recording" : {
+      "comment" : "VoiceOver name of the watch's Stop button while the phone records a video."
+    },
+    "Stop recording: Stop" : {
+      "comment" : "Watch button that stops the video recording on the phone (string VT77). VoiceOver reads it as \"Stop Recording\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
     },
     "Take Photo" : {
       "comment" : "Watch button that takes a photo with the phone's camera."
@@ -239,16 +301,19 @@
       "comment" : "Watch status: the phone is taking or saving a photo."
     },
     "The burst ended because the watch lost its connection." : {
-      "comment" : "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Draft wording for the Honesty review."
-    },
-    "The burst ends on your phone if the watch stays out of reach." : {
-      "comment" : "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Draft wording for the Honesty review."
+      "comment" : "Watch, the Last Burst sheet: the phone ended the burst because the watch was out of reach for a short time. Approved by the maintainer, 2026-12-31."
     },
     "The camera was busy. No photo taken." : {
       "comment" : "Watch result: the phone was already taking a photo, counting down or in a burst, or was no longer in Burst, so nothing was taken."
     },
+    "The phone ends the burst if this lasts." : {
+      "comment" : "Watch instruction when the phone can't be reached during a burst the watch started: the phone ends the burst after a short wait. Gives no number of seconds on purpose. Approved by the maintainer, 2027-01-01."
+    },
     "Timer canceled. No photo taken." : {
       "comment" : "Watch result: the self-timer was canceled, so no photo was taken."
+    },
+    "Timer canceled. Nothing recorded." : {
+      "comment" : "Watch result: the self-timer was canceled, so no video was recorded."
     },
     "Try Again" : {
       "comment" : "Watch remote, button: asks the phone for its status again after the watch stopped asking."
@@ -262,6 +327,26 @@
     "Update the app on your phone and watch" : {
       "comment" : "Watch warning: the phone and watch apps are different versions, so they can't work together until both are updated."
     },
+    "Video" : {
+      "comment" : "Watch, the last result: it is a video, not a photo."
+    },
+    "Video saved, frames missing" : {
+      "comment" : "Watch result: a video was saved by the phone, and frames are missing from it because the phone couldn't keep up (issue #22, string VT104). Only shown when frames were found missing. Approved by the maintainer, 2026-12-27."
+    },
+    "Video · %@" : {
+      "comment" : "Watch, the Last Photo sheet after a video: its length, such as \"12 minutes, 4 seconds\", from the phone."
+    },
+    "Video, %@, %@" : {
+      "comment" : "VoiceOver name of the watch's last result after a video: its age, such as \"2 minutes ago\" or \"Just now\", and the result, such as \"Saved and signed\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video, %1$@, %2$@"
+          }
+        }
+      }
+    },
     "Your iPhone shows why the others weren't." : {
       "comment" : "Watch result, second line (string 516), under \"3 of 5 photos saved.\": the phone's screen says why the other photos weren't saved. iPhone is Apple's name. Must not say why."
     },
@@ -270,6 +355,21 @@
     },
     "now" : {
       "comment" : "Watch, the chip: the age under a minute where \"Just now\" doesn't fit, alone or after a burst's count, as in \"12 · now\"."
+    },
+    "PAUSED" : {
+      "comment" : "Watch, large in place of REC while a video recording on the phone is paused. In capitals like REC. Keep it very short. Approved by the maintainer, 2026-12-28."
+    },
+    "Recording paused" : {
+      "comment" : "VoiceOver announcement on the watch when a video recording on the phone is paused. Approved by the maintainer, 2026-12-28."
+    },
+    "Recording paused, %@" : {
+      "comment" : "VoiceOver on the watch while a video recording is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Approved by the maintainer, 2026-12-28."
+    },
+    "Recording resumed" : {
+      "comment" : "VoiceOver announcement on the watch when a paused video recording on the phone goes on. Approved by the maintainer, 2026-12-28."
+    },
+    "Recording to a drive paused, %@" : {
+      "comment" : "VoiceOver on the watch while a video recording to an external drive is paused on the phone. The placeholder is the time recorded so far, such as \"12 minutes, 4 seconds\". Approved by the maintainer, 2026-12-28."
     }
   },
   "version" : "1.0"

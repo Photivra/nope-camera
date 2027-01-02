@@ -359,6 +359,50 @@ struct KeepScreenOnTests {
         clock.wakeAll()
     }
 
+    // MARK: - A recording (issue #22)
+
+    /// A recording keeps the screen awake with Keep Screen On off, for as long as it lasts, and
+    /// never dims it; leaving the app or the end lets it lock again.
+    @Test func aRecordingKeepsTheScreenAwakeAndBright() async {
+        let (keeper, screen, clock) = Self.keeper(brightness: 0.7)
+        let off = Self.conditions { $0.isSwitchOn = false }
+        for isInForeground in [true, false] {
+            keeper.update(isSeriesRunning: false, isRecording: true, isInForeground: true, keepScreenOn: off)
+            keeper.update(isSeriesRunning: false, isRecording: true, isInForeground: true, keepScreenOn: off)
+            #expect(screen.isIdleTimerDisabled)
+            await Self.advance(clock, by: .seconds(7200))
+            #expect(screen.isIdleTimerDisabled && !keeper.isDimmed)
+            keeper.update(isSeriesRunning: false, isRecording: !isInForeground, isInForeground: isInForeground, keepScreenOn: off)
+            #expect(!screen.isIdleTimerDisabled)
+        }
+        #expect(screen.brightnessChanges == 0)
+        clock.wakeAll()
+    }
+
+    /// A recording brightens a screen Keep Screen On dimmed, and afterwards Keep Screen On counts
+    /// from zero. A time-lapse is a series too, which wins.
+    @Test func aRecordingBetweenKeepScreenOnAndASeries() async {
+        let (keeper, screen, clock) = Self.keeper(brightness: 0.7)
+        keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions())
+        await Self.advance(clock, by: .seconds(120))
+        #expect(keeper.isDimmed)
+        keeper.update(isSeriesRunning: false, isRecording: true, isInForeground: true, keepScreenOn: Self.conditions())
+        #expect(!keeper.isDimmed && screen.brightness == 0.7)
+        await Self.advance(clock, by: .seconds(7200))
+        #expect(!keeper.isDimmed && screen.isIdleTimerDisabled)
+        keeper.update(isSeriesRunning: true, isRecording: true, isInForeground: true, keepScreenOn: Self.conditions())
+        #expect(keeper.isDimmed)
+        // The time-lapse has ended and is being saved.
+        keeper.update(isSeriesRunning: false, isRecording: true, isInForeground: true, keepScreenOn: Self.conditions())
+        #expect(!keeper.isDimmed && screen.isIdleTimerDisabled)
+        keeper.update(isSeriesRunning: false, isInForeground: true, keepScreenOn: Self.conditions())
+        await Self.advance(clock, by: .seconds(119))
+        #expect(!keeper.isDimmed)
+        await Self.advance(clock, by: .seconds(1))
+        #expect(keeper.isDimmed)
+        clock.wakeAll()
+    }
+
     /// Issue #99: a series doesn't dim a screen already at 10% or darker, and shows no cover.
     @Test func aSeriesDoesNotDimAScreenAlreadyDark() {
         for brightness in [0.1, 0.05, 0] {

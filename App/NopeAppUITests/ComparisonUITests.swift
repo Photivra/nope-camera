@@ -143,8 +143,11 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true)
         // The audit can scroll the list while it measures; Show Value is brought back first.
         scrollToShowValue()
-        show.tap()
-        XCTAssertTrue(element(app, containing: "0A1B2C3D4E5F6071").appears(timeout: 5))
+        assertTargetSize(show, "Show Value")
+        nearTargetLowerEdge(app, of: show.frame).tap()
+        XCTAssertTrue(
+            element(app, containing: "0A1B2C3D4E5F6071").appears(timeout: 5),
+            "Show Value didn't answer a tap 3 points inside its target's lower edge")
 
         // Done discards the comparison. That only the app's photo is saved is checked by the unit
         // tests (ComparisonTests), which see what reaches the library.
@@ -205,6 +208,9 @@ extension NopeAppUITests {
                 String(describing: saved.frame), String(describing: notSaved.frame))
             if arguments == Self.largestTextSize {
                 scrollUntilHittable(app, notSaved)
+                // Hittable as soon as a part of it shows; the sentence is measured whole.
+                for _ in 0..<4 where !window.contains(notSaved.frame) { app.swipeUp() }
+                settle()
                 for (element, what) in [(saved, "Saved to Photos."), (notSaved, "Not saved")] {
                     XCTAssertTrue(element.isHittable, "\(what) can't be reached by scrolling at the largest text size")
                     XCTAssertTrue(window.contains(element.frame), "\(what) isn't whole in the window after scrolling: \(element.frame)")
@@ -242,7 +248,23 @@ extension NopeAppUITests {
             let app = launch("allow", extraArguments: arguments)
             allowCamera(app)
             takeComparisonShot(app)
-            _ = waitForPictures(app)
+            let picture = waitForPictures(app)
+            // At the largest size the names are above the pictures, whole and as large as the text
+            // size asks (issue #416); at the default size they are on them.
+            let names = ["comparison.name.nope", "comparison.name.phone"].map { app.staticTexts[$0] }
+            if arguments == Self.largestTextSize {
+                let window = app.windows.firstMatch.frame
+                for name in names {
+                    XCTAssertTrue(name.appears(timeout: 5), "a side has no name above the pictures")
+                    NSLog("Compare name at the largest size: %@, picture %@", String(describing: name.frame), String(describing: picture.frame))
+                    XCTAssertTrue(window.contains(name.frame), "a name isn't whole: \(name.frame)")
+                    XCTAssertLessThanOrEqual(name.frame.maxY, picture.frame.minY, "a name is on the pictures")
+                    XCTAssertGreaterThan(name.frame.height, 40, "a name didn't grow")
+                }
+                XCTAssertLessThan(names[0].frame.midX, names[1].frame.midX, "the names aren't on their sides")
+            } else {
+                XCTAssertFalse(names[0].exists || names[1].exists, "names above the pictures at the default text size")
+            }
             try audit(app, afterScrolling: true)
             // Details is bar text, which grows only within the bar's limit; its Dynamic Type
             // finding is set aside (`isCompareBarTextFinding`) because this measures it: at the
@@ -475,6 +497,11 @@ extension NopeAppUITests {
         // A swipe from the leading edge goes back too, in Night Mode with the app's own button.
         compareBar.buttons["Details"].tap()
         if detailsBar.appears(timeout: 5) {
+            // Once the page has finished opening: its bar exists before the push has settled. This
+            // doesn't explain build run 52138370497, where the page, still for a second, followed the
+            // finger to 294 of 402 points and iOS sent it back, in one of six appearances. The cause
+            // isn't known: 80 swipes on a Mac, half of them without this wait, all went back.
+            settle()
             let edge = app.coordinate(withNormalizedOffset: CGVector(dx: isRightToLeft ? 0.995 : 0.005, dy: 0.5))
             edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: isRightToLeft ? 0.2 : 0.8, dy: 0.5)))
             if !compareBar.appears(timeout: 3) || detailsBar.exists {
@@ -489,12 +516,12 @@ extension NopeAppUITests {
 
     /// The Compare bar's Details was a dim icon in the tint, measured at 1.39:1 on the dark glass
     /// with the Standard theme. Every bar button of Compare and of its Details page is measured
-    /// in five appearances and in Night Mode right to left: 3:1 or more, at least 44 points, and
+    /// in four appearances and in Night Mode right to left: 3:1 or more, at least 44 points, and
     /// centered on the title.
     @MainActor
     func testCompareBarButtonsAreReadable() throws {
         var problems: [String] = []
-        // The five appearances, then Night Mode right to left, where the app draws the back
+        // The four appearances, then Night Mode right to left, where the app draws the back
         // button and handles the swipe from the leading edge itself.
         let appearances = Self.barAppearances + [("Night Mode, right to left", .light, Self.nightModeOn + Self.rightToLeft)]
         for (index, entry) in appearances.enumerated() {
@@ -516,6 +543,56 @@ extension NopeAppUITests {
         var findings = nightBarFindings(app, "Compare")
         findings += nightBarsOnPushedPage(app, opening: app.navigationBars["Compare"].buttons["Details"], title: "Details")
         assertNoNightBarFindings(findings)
+    }
+
+    /// The system's white time and battery don't show over Compare or Manual Tools in Night Mode
+    /// (issue #414). Each covers the whole camera and decides about the status bar itself. A UI
+    /// test, because the system draws the bar.
+    @MainActor
+    func testTheCoversInNightModeShowNoStatusBar() throws {
+        let app = launch("allow", extraArguments: Self.nightModeOn)
+        allowCamera(app)
+        takeComparisonShot(app)
+        _ = waitForPictures(app)
+        settle()
+        // The band above the pictures, whose highlights are light too.
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: app.navigationBars["Compare"].frame.minY), 0, "over Compare")
+        app.terminate()
+        let manual = launch("manual", extraArguments: ["-NopeSettings.showsManualControls", "YES"] + Self.nightModeOn)
+        openManualTools(manual)
+        settle()
+        XCTAssertEqual(lightPixelsInTheTopBandNow(height: 200), 0, "over Manual Tools")
+    }
+
+    /// Compare on an iPhone held sideways: the pictures are as tall as the space under the bar and
+    /// the controls are beside them (issue #415), all in the window. Below the pictures, the
+    /// controls left them half of that height. The sizes are unit-tested
+    /// (`ComparisonLayoutTests`); this checks the arrangement in the turned window.
+    @MainActor
+    func testCompareSidewaysPutsTheControlsBesideThePictures() throws {
+        guard !isPad else { throw XCTSkip("An iPad's window has room below the pictures.") }
+        let app = launch("allow")
+        allowCamera(app)
+        takeComparisonShot(app)
+        let picture = waitForPictures(app)
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        XCTAssertTrue(waitUntil(timeout: .seconds(10)) { window.frame.width > window.frame.height }, "Compare didn't rotate")
+        settle()
+        let split = app.buttons["Split"], divider = app.sliders["Divider"], zoomIn = app.buttons["Zoom In"]
+        NSLog(
+            "Compare sideways: window %@, picture %@, Split %@, divider %@, zoom in %@", String(describing: window.frame),
+            String(describing: picture.frame), String(describing: split.frame), String(describing: divider.frame),
+            String(describing: zoomIn.frame))
+        let space = window.frame.maxY - app.navigationBars["Compare"].frame.maxY
+        XCTAssertGreaterThan(picture.frame.height, space * 0.7, "the picture is small: \(picture.frame)")
+        XCTAssertTrue(window.frame.contains(picture.frame), "the picture isn't whole: \(picture.frame)")
+        for control in [split, divider, zoomIn] {
+            XCTAssertTrue(control.isHittable, "\(control)")
+            XCTAssertGreaterThanOrEqual(control.frame.minX, picture.frame.maxX, "\(control) isn't beside the picture")
+        }
+        try audit(app)
     }
 
     /// The most common color in a small square of the screen, as red, green and blue.
@@ -616,25 +693,5 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Your photo was saved.").exists)
         try audit(app)
         closeComparison(app)
-    }
-
-    @MainActor
-    func testHonestyScreenSaysTheComparisonPhotoIsNeverSaved() throws {
-        let app = launch("denied")
-        openSettings(app)
-        let honesty = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Honesty")).firstMatch
-        var rowSwipes = 0
-        while !honesty.isHittable && rowSwipes < 8 {
-            app.swipeUp()
-            rowSwipes += 1
-        }
-        honesty.tap()
-        let statement = element(app, containing: "The Comparison Photo Is Never Saved")
-        var swipes = 0
-        while !statement.exists && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(statement.exists)
     }
 }

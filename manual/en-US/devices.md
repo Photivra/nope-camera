@@ -30,12 +30,12 @@ iPadOS 26 and 27, and watchOS 26 and 27 for the Apple Watch app.
 The app checks what each camera can do when it runs, and shows only what this device
 supports. Settings search lists only those settings too. For example:
 
-- On a device whose cameras can't save RAW, Formats says
+- On a device whose cameras can't save RAW, Format says
   {ui:This device's cameras don't provide unprocessed RAW.}
 - A lens that can't save RAW shows **{ui:Processed}**. See
   [When a lens says Processed](topic:processed-marker).
 - [Photo Size](topic:photo-size) shows only with a lens that offers more than one size.
-- With one rear lens, the lens row shows it as text, not as a button.
+- With one rear lens, there are no lens buttons: there is nothing to choose.
 - **{ui:Pinch}** shows only with two or more rear lenses. See
   [Switch lenses and cameras](topic:lenses).
 - **{ui:Mirror Front Camera}** shows only on a device with a front camera.

@@ -1,6 +1,6 @@
 """Which UI tests a change of test sources can affect, declaration by declaration (docs/TESTING.md,
-"A test-only fix after a failed run").
-scripts/test_only_fix.py uses it; it has no command line.
+"Draft pull requests and tests that already passed" and "A test-only fix after a failed run").
+scripts/ui_test_plan.py and scripts/test_only_fix.py use it; it has no command line.
 
 compare(root, before) compares the UI test sources as they were with those in `root` and returns, for
 the iPhone and iPad tests ("app") and the watch tests ("watch"), two sets of Class/test:

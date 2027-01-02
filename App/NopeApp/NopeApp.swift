@@ -23,8 +23,7 @@ struct NopeApp: App {
     private static let backend = makeBackend()
 
     /// The camera model shared by the app's single scene.
-    @State private var model = CameraModel(
-        driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: Self.backend, saver: Self.makeSaver(), deviceStatusReader: Self.makeDeviceStatusReader())
+    @State private var model = Self.makeModel()
 
     /// Keeps the screen awake and dimmed during an interval series and for Keep Screen On.
     @State private var screenKeeper = Self.makeScreenKeeper()
@@ -34,7 +33,10 @@ struct NopeApp: App {
 
     /// The settings object, created once so the App Intents change the same one the camera
     /// screen shows (``SetNightModeIntent``).
-    private static let sharedSettings = NopeSettings(store: UserDefaultsSettingsStore(makeSettingsStore()), configuration: .app)
+    private static let sharedSettings = NopeSettings(store: settingsStore, configuration: .app)
+
+    /// The settings' store, made once: a UI test's store is emptied each time it is made.
+    private static let settingsStore = UserDefaultsSettingsStore(makeSettingsStore())
 
     /// Keeps the settings in step with the Control Center controls (issue #42); `nil` without the
     /// App Group and in UI tests, whose settings are their own.
@@ -52,7 +54,7 @@ struct NopeApp: App {
     /// app's own container that the Lock Screen camera never reads (plan decision PS22).
     @State private var pictureStyles = Self.sharedPictureStyles
 
-    /// The picture style library, created once so Choose Picture Style lists and checks the same
+    /// The picture style library, created once so Choose LUT lists and checks the same
     /// styles Settings shows (``ChoosePictureStyleIntent``).
     private static let sharedPictureStyles = makePictureStyles()
 
@@ -61,7 +63,16 @@ struct NopeApp: App {
 
     /// The presets object, created once so the Apply Preset action lists and applies the same
     /// presets the camera screen shows (``ApplyPresetIntent``).
-    private static let sharedPresets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
+    private static let sharedPresets = makePresets()
+
+    /// Creates the presets, and says which of the app's own settings older ones leave as they are.
+    ///
+    /// - Returns: The presets.
+    private static func makePresets() -> SettingsPresets {
+        let presets = SettingsPresets(settings: sharedSettings, pictureStyles: sharedPictureStyles)
+        presets.olderPresetsKeepTheSkin()
+        return presets
+    }
 
     /// Requests from Siri and Shortcuts (issue #62), which the camera screen serves.
     private static let shortcuts = ShortcutInbox()
@@ -119,15 +130,22 @@ struct NopeApp: App {
         AppDependencyManager.shared.add(dependency: assistantGate)
         // The Light Meter control opens the page in this app (issue #390).
         LightMeterControlActions.open = { ScreenRequest.shared.requestLightMeter() }
+        // The Open in Video control (issue #22).
+        VideoControlActions.open = { ScreenRequest.shared.requestVideo() }
         _ = Self.settingsSync
+        // The watch's recording screen is red on black in Night Mode (issue #22).
+        Self.watchSession.isNightModeOn = { settings.isNightModeOn }
         Self.watchSession.activate()
         // Leave less behind (issue #135): delete what an earlier run left in the temporary
         // folders, before the camera starts. Debug builds read the container scan first
-        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`).
+        // (`-NopeContainerScan`) and can leave a file afterwards (`-NopeSimulatedLeftover`). The
+        // simulated drive's folder isn't the app's own, so it is emptied before the scan.
         #if DEBUG
+        SimulatedVideo.eraseDrives()
         ContainerScan.beforeSweep()
         #endif
         TemporaryFiles.app.sweep()
+        ImportedViewfinderTables.delete(in: .applicationSupportDirectory)
         #if DEBUG
         ContainerScan.afterSweep(.app)
         #endif
@@ -167,8 +185,13 @@ struct NopeApp: App {
             case .none where NoticeGallery.isRequested:
                 // UI tests only: every notice form (`-NopeNoticeGallery`, issue #221).
                 NoticeGallery()
+            case .none where TextRuleGallery.isRequested:
+                // UI tests only: whole and broken texts (`-NopeTextRuleGallery`).
+                TextRuleGallery()
             case .none:
                 cameraScreen
+                    // Device checks only: the entry sweep (`-NopeDeviceSweep`).
+                    .modifier(RunsDeviceSweep(model: model, settings: settings, pictureStyles: pictureStyles))
             }
             #else
             cameraScreen
@@ -217,8 +240,8 @@ struct NopeApp: App {
         cameraWithControls
             // .cube files another app opens in this app ("Open in", the share sheet; issue #362, the
             // maintainer's decision of 2026-12-22). The one opened-URL handler in the app: it takes
-            // only local .cube files (``ScreenRequest/requestPictureStyleImport(_:)``), and Picture
-            // Styles reads and checks them as picked files.
+            // only local .cube files (``ScreenRequest/requestPictureStyleImport(_:)``), and LUTs
+            // reads and checks them as picked files.
             .onOpenURL { url in ScreenRequest.shared.requestPictureStyleImport(url) }
             // The battery and Low Power Mode warnings follow the system's change notifications;
             // nothing polls (AGENTS.md, "Battery").
@@ -236,7 +259,7 @@ struct NopeApp: App {
             // The compare view's pictures (issue #55); set once, as for the location below.
             .task { if model.comparison.renderer == nil { model.comparison.renderer = Self.makeComparisonRenderer() } }
             // The person's save settings (formats, metadata, signing) apply from the next photo, with
-            // the copies' compression and bit depth always the app's (`FilesConfig`).
+            // the copies' compression, bit depth and size always the app's (`FilesConfig`).
             .onChange(of: settings.save, initial: true) { _, save in
                 model.saveSettings = FilesConfig.withCopyQuality(save)
             }
@@ -245,6 +268,8 @@ struct NopeApp: App {
             .onChange(of: pictureStyles.library, initial: true) { _, library in model.pictureStyles = library }
             // Shutter Sound applies from the next photo (issue #128).
             .onChange(of: settings.shutterSound, initial: true) { _, isOn in model.shutterSoundIsOn = isOn }
+            // Manual Controls in Settings (issue #441): which controls the row shows.
+            .onChange(of: settings.hiddenManualControls, initial: true) { _, hidden in model.manual.hiddenControls = hidden }
             // Location runs only while the Location switch is on and the camera is running
             // (AGENTS.md, "Battery"); LocationTagging holds the rule.
             .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
@@ -268,6 +293,22 @@ struct NopeApp: App {
             .task(id: settings.followsFaces) {
                 await model.send(.auto(.setFollowsFaces(settings.followsFaces)))
             }
+            // A setting the app offers no more: a choice stored by a test build is undone.
+            .task(id: settings.smoothsPhotoFocus) { RemovedSettings.reset(in: settings) }
+            // Optical Stabilization: applied when the camera opens and whenever it changes. It applies from
+            // the next photo and never restarts the camera.
+            .task(id: settings.stabilizesLens) {
+                await model.send(.setLensStabilization(settings.stabilizesLens))
+            }
+            // Camera Control: the settings a light press on the button changes, applied when the
+            // camera opens and whenever they change; the camera keeps the button's pickers in step
+            // with its state, and performs what the person picks there.
+            .task(id: settings.captureControlItems) {
+                model.captureControls.labels = CameraControlButton.labels
+                await model.send(.setCaptureControlItems(settings.captureControlItems))
+            }
+            .task { await model.observeCaptureControls() }
+            .task { await model.serveCaptureControlPicks() }
             // The photo size of each lens that offers a choice (issue #57).
             .task(id: settings.photoSizes) {
                 await model.send(.setPhotoSizes(settings.photoSizes))
@@ -299,7 +340,9 @@ struct NopeApp: App {
                     ScreenRequest.shared.discardOpenedFiles(whileImporting: Self.sharedPictureStyles.isImporting)
                 }
                 // Picture styles that couldn't be read while the device was locked are read now.
-                if phase == .active { Self.sharedPictureStyles.reloadIfNeeded() }
+                if phase == .active {
+                    Self.sharedPictureStyles.reloadIfNeeded()
+                }
                 if phase == .active, Self.settingsSync != nil {
                     if settings.reload() { Self.settingsDidChange() } else { Self.lockScreenCopy.returnedToForeground() }
                 }
@@ -310,6 +353,78 @@ struct NopeApp: App {
             }
     }
 
+    /// The app's marketing version, such as 1.3.0.
+    private static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    /// How the viewfinder shows Log video, or `nil` for as recorded (issue #393).
+    private var viewfinderPreview: LogPreview? {
+        LogPreview(settings: settings, isInVideo: model.video.isOn, plan: model.video.plan)
+    }
+
+    /// What a connected monitor shows: the camera's picture alone in Video while Clean Picture on
+    /// Monitor is on, else the iPhone's mirrored screen.
+    private var monitorLook: CleanMonitorRule.Look {
+        CleanMonitorRule.look(
+            isOn: settings.video.showsCleanMonitorPicture, isInVideo: model.video.isOn,
+            recordsLog: model.video.plan?.format.logCurve != nil, style: model.appliedPictureStyle,
+            preview: viewfinderPreview)
+    }
+
+    /// The device's external drives, for videos and photos (issue #251), or `nil` for none: in the
+    /// simulated Lock Screen camera, which saves to Photos only, as the real one does, and in a
+    /// simulated camera without a simulated drive.
+    private static let driveStorage: (any ExternalStorage)? = {
+        guard !simulatesLockScreenCamera else { return nil }
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil { return SimulatedVideo.storage }
+        #endif
+        return SystemExternalStorage(brand: .app)
+    }()
+
+    /// The camera model, with the app's video choices and the saver of its recordings.
+    private static func makeModel() -> CameraModel {
+        let model = CameraModel(
+            driveOptions: DriveConfig.options, timingOptions: TimingConfig.options, backend: backend,
+            saver: makeSaver().savingToDrives(of: driveStorage), deviceStatusReader: makeDeviceStatusReader())
+        model.video.runsOverLockScreen = simulatesLockScreenCamera
+        model.video.options = VideoConfig.options
+        model.video.metadataOptions = VideoConfig.metadata(appVersion: appVersion)
+        model.video.pictureStyleOptions = PictureStylesConfig.rendering
+        #if DEBUG
+        if SimulatedCameraLaunch.scenario != nil {
+            model.video.storage = driveStorage
+            model.video.saver = SimulatedRecordingSaver(storage: SimulatedVideo.storage)
+            return model
+        }
+        #endif
+        model.video.storage = driveStorage
+        model.video.saver = RecordingSaver(
+            library: movieLibrary, rewriter: SystemMovieRewriter(brand: .app), signer: makeSigner(),
+            storage: driveStorage,
+            pictures: MoviePictures(
+                reader: SystemMovieFrameReader(), previewer: makePreviewer(), limits: NopeConfiguration.app.viewer),
+            freeBytes: SystemFreeSpace.bytes(at:))
+        return model
+    }
+
+    /// Where recordings go: Photos. In Debug builds a device sweep keeps none (``DeviceSweep``).
+    private static var movieLibrary: any MovieLibrary {
+        #if DEBUG
+        if DeviceSweepLaunch.isRequested { return DiscardingMovieLibrary() }
+        #endif
+        return PhotoKitMovieLibrary(brand: .app)
+    }
+
+    /// Where photos go: Photos. In Debug builds a device sweep keeps none (``DeviceSweep``).
+    private static var photoLibrary: any PhotoLibrary {
+        #if DEBUG
+        if DeviceSweepLaunch.isRequested { return DiscardingPhotoLibrary() }
+        #endif
+        return PhotoKitLibrary(brand: .app)
+    }
+
     /// The first part of ``cameraScreen``: the camera with its viewfinder and the values the app
     /// puts in its environment.
     private var cameraWithEnvironment: some View {
@@ -317,21 +432,26 @@ struct NopeApp: App {
             #if DEBUG
             // The UI tests' simulated pictures (``SimulatedViewfinderPlaceholder``).
             Viewfinder(source: source) { SimulatedViewfinderPlaceholder() }
-                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
+                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview, monitor: monitorLook))
             #else
             Viewfinder(source: source, background: Color(white: ViewfinderConfig.backgroundWhite))
-                .modifier(RedViewfinder(style: model.saveSettings.pictureStyle))
+                .modifier(RedViewfinder(style: model.appliedPictureStyle, preview: viewfinderPreview, monitor: monitorLook))
             #endif
         }
         .environment(\.cameraUprightRotation, orientation.rotation)
         // On a foldable iPhone, the front camera beside the display the camera is shown on.
         .modifier(FollowsDisplay(model: model))
+        // The Photo or Video mode and the video settings (issue #22).
+        .modifier(FollowsVideoSettings(model: model, settings: settings, storesMode: !Self.simulatesLockScreenCamera, backgroundTime: SystemBackgroundTime()))
         .environment(\.simulatesAssistiveTechnology, Self.simulatesAssistiveTechnology)
         // The Assistant Access hints, cards and session list (issue #82). The simulated Lock Screen
         // camera has none, as the capture extension has none.
         .environment(\.assistantSession, Self.simulatesLockScreenCamera ? nil : Self.assistantSession)
         // The Quick Start guide's invitation card (issue #117). The Lock Screen camera shows none.
         .environment(\.guideInvitation, Self.simulatesLockScreenCamera ? nil : Self.guideInvitation)
+        // Quick Start's page about video: beside Photo, or first where the camera is in Video only
+        // (issue #22).
+        .environment(\.guideVideo, GuideVideo(isAvailable: model.video.isAvailable, offer: model.video.offer))
         // The notice in Settings while the Lock Screen camera hasn't received a change (issue
         // #134). The Lock Screen camera shows none: it can't know a newer copy exists.
         .environment(\.lockScreenCopyStatus, Self.simulatesLockScreenCamera ? nil : Self.lockScreenCopy)
@@ -345,10 +465,12 @@ struct NopeApp: App {
         // bug list).
         .environment(\.manualImages, .app)
         .modifier(FollowsWindowSizeClasses())
-        // Settings and the screens that aren't the camera follow the system's light or dark setting.
-        .modifier(ProvidesSystemAppearance())
+        // Every screen is dark, whatever the device's light or dark setting.
+        .modifier(SetsWindowAppearance())
         .environment(\.cameraGravitySource, Self.gravitySource)
-        .environment(\.cameraPresentsSheet, SheetPresentationAction { AppDelegate.setSheetPresented($0) })
+        .environment(\.whiteBalanceBoxSide, ViewfinderConfig.whiteBalanceBoxSide)
+        .environment(\.safeAreaShare, ViewfinderConfig.safeAreaShare)
+        .environment(\.cameraPresentsSheet, SheetPresentationAction { [orientation] in AppDelegate.setSheetPresented($0, held: orientation.rotation) })
         // A tap anywhere on a Custom Colors row opens UIKit's color picker (release-1.2.md, 9.2).
         // The Lock Screen camera has no Appearance sheet.
         .environment(\.colorPickerPresenter, Self.simulatesLockScreenCamera ? nil : SystemColorPicker.presenter)
@@ -408,16 +530,20 @@ struct NopeApp: App {
     /// simulated events.
     private var cameraWithControls: some View {
         cameraWithEnvironment
-            .onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
-                let phase: ShutterPhase =
-                    switch event.phase {
-                    case .began: .pressed
-                    case .ended: .released
-                    default: .cancelled
-                    }
-                // Straight to the model, with no task in between: the events arrive on the main
-                // actor in the order the system made them (issue #100).
-                model.shutter(phase, from: .hardware)
+            // The view the capture events put the camera in reaches the screen's lower edge, so the
+            // record button under a wide video's picture takes its touches there (issue #439).
+            .reachingLowerEdge { camera in
+                camera.onCameraCaptureEvent(isEnabled: model.handlesHardwareButtons) { event in
+                    let phase: ShutterPhase =
+                        switch event.phase {
+                        case .began: .pressed
+                        case .ended: .released
+                        default: .cancelled
+                        }
+                    // Straight to the model, with no task in between: the events arrive on the main
+                    // actor in the order the system made them (issue #100).
+                    model.shutter(phase, from: .hardware)
+                }
             }
             // A press that is down as the buttons are given back may never report its end (S6).
             .onChange(of: model.handlesHardwareButtons) { _, isOn in
@@ -473,6 +599,7 @@ struct NopeApp: App {
             .task { await Self.watchSession.serve(model: model, inbox: Self.shortcuts) }
             // The burst card says when the phone ended a watch burst for a lost link (string 168).
             .environment(\.watchBurstGuard, Self.watchSession.burstGuard)
+            .environment(\.watchHapticTrial, Self.watchSession.isSupported ? Self.watchSession.hapticTrial : nil)
             #if DEBUG
             // UI tests only: `-NopeSimulatedShortcut <seconds>` sends a Take Photo request.
             .task { await SimulatedShortcut.run(with: Self.shortcuts, gate: Self.assistantGate) }
@@ -486,6 +613,8 @@ struct NopeApp: App {
             .task { await SimulatedMemoryWarning.run() }
             // UI tests only: `-NopeSimulatedWatchBurst <seconds>` sends the watch's Start Burst.
             .task { await SimulatedWatchBurst.run(model: model, inbox: Self.shortcuts, burstGuard: Self.watchSession.burstGuard) }
+            // UI tests only: `-NopeSimulatedTextSizes` changes the text size when a test asks.
+            .task { await SimulatedTextSize.run() }
             // UI tests only: `-NopeSimulatedDriveChange` sets Single from outside the camera screen.
             .task { await SimulatedDriveChange.run(model: model) }
             // UI tests only: `-NopeSimulatedShareName <name>` gives every share that random name.
@@ -558,6 +687,8 @@ struct NopeApp: App {
         #if DEBUG
         if let store = SimulatedCameraLaunch.settingsStore() { return store }
         #endif
+        // Before the store is prepared, which makes a new install look like an update (issue #449).
+        if let shared = SharedSettings.store() { NopeStoredDataUpdates.run(in: UserDefaultsSettingsStore(shared)) }
         return SharedSettings.appStore()
     }
 
@@ -599,7 +730,9 @@ struct NopeApp: App {
         #if DEBUG
         if let simulated = SimulatedHandOff.status(settings: sharedSettings) { return simulated }
         #endif
-        return LockScreenCopyStatus(settings: sharedSettings, handOff: SystemLockScreenCopyHandOff())
+        return LockScreenCopyStatus(
+            settings: sharedSettings, handOff: SystemLockScreenCopyHandOff(),
+            automaticRetryDelays: TimingConfig.lockScreenCopyRetryDelays)
     }
 
     /// The location service for this launch: a simulated one for a UI test scenario in Debug
@@ -618,7 +751,7 @@ struct NopeApp: App {
     /// Secure Enclave key per file on a device (`platformKeyProvider()`), fully offline. If
     /// signing fails, the photo is saved unsigned and the status says so.
     private static func makeSaver() -> PhotoSaver {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let version = appVersion
         #if DEBUG
         if let saver = SimulatedCameraLaunch.saver(appVersion: version) { return saver }
         #endif
@@ -633,10 +766,8 @@ struct NopeApp: App {
         #endif
         return PhotoSaver(
             developer: RAWDeveloper(options: NopeConfiguration.app.development),
-            signer: ContentCredentialsSigner(
-                keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
-                certificateName: NopeBrand.app.certificateName),
-            reader: ImageIOReadBack(), library: PhotoKitLibrary(brand: .app),
+            signer: makeSigner(),
+            reader: ImageIOReadBack(), library: photoLibrary,
             appVersion: version, softwareName: NopeBrand.app.softwareName,
             thumbnailer: ImageIOThumbnailer(maximumPixelSize: NopeConfiguration.app.viewer.thumbnailPixelSize),
             previewer: previewer, makesPreviews: makesPreviews, shareStaging: ShareStaging(),
@@ -646,6 +777,14 @@ struct NopeApp: App {
             // Save, Sign and Read back in Instruments' Points of Interest, beside the capture's
             // signposts (issue #254; docs/TESTING.md, "Capture timing").
             .signposted(by: SystemSaveSignposter(brand: .app))
+    }
+
+    /// The signer of photos and recordings, with a new key for each file.
+    private static func makeSigner() -> ContentCredentialsSigner {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        return ContentCredentialsSigner(
+            keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: NopeBrand.app.signerName, version: version),
+            certificateName: NopeBrand.app.certificateName)
     }
 
     /// The picture style library for this launch, in Application Support's
@@ -697,7 +836,10 @@ struct NopeApp: App {
         #if DEBUG
         if let backend = SimulatedCameraLaunch.backend() { return backend }
         #endif
-        return AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture)
+        return AVFoundationCaptureBackend(brand: .app, capture: NopeConfiguration.app.capture) { look in
+            let renderer = MovieLookRenderer(look: look)
+            return { try renderer.render($0, into: $1) }
+        }
     }
 }
 

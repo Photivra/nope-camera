@@ -78,7 +78,7 @@ change scripts/preview-site.sh; scope "the site's preview script alone" false "$
 summary_has "the preview script is in the site group" "site  scripts/preview-site.sh"
 change scripts/preview-site.sh scripts/check-repo.sh; scope "the site's preview script and another script" true "$start" "$tip"
 # The scripts that only the website or the store text use (issue #280).
-for f in build-site.py check-site.sh site_api.py site_checks.py site_manual.py site_release_guard.py site_style_chart.py test-check-site.sh test_check_site.py test_site_api.py test_site_style_chart.py; do
+for f in build-site.py check-site.sh site_api.py site_checks.py site_manual.py site_release_guard.py site_style_chart.py site_file_data.py test-check-site.sh test_check_site.py test_site_api.py test_site_style_chart.py test_site_file_data.py; do
   change "scripts/$f"; scope "the site script $f alone" false "$start" "$tip"
   summary_has "$f is in the site group" "site  scripts/$f"
 done
@@ -144,19 +144,30 @@ scope "a base with no common ancestor" true "$other" "$tip"
 scope "no arguments" true "" "" ; (cd "$repo" && NOPE_CI_EVENT=pull_request scripts/ci-scope.sh >"$work/out" 2>/dev/null) || true
 if [[ $(cat "$work/out") == app=true ]]; then ok "no arguments at all: app=true"; else bad "no arguments at all" "$(cat "$work/out")"; fi
 
-# A rules file the script can't use is a full run.
-change docs/guide.md
-cp "$repo/scripts/ci-scope-rules.txt" "$work/rules.txt"
-echo "bogus line with three words" >>"$repo/scripts/ci-scope-rules.txt"
-scope "a bad line in the rules file" true "$start" "$tip"
-cp "$work/rules.txt" "$repo/scripts/ci-scope-rules.txt"
-echo "unknown docs/*" >>"$repo/scripts/ci-scope-rules.txt"
-scope "an unknown group in the rules file" true "$start" "$tip"
-printf '# only comments\n' >"$repo/scripts/ci-scope-rules.txt"
-scope "a rules file with no rules" true "$start" "$tip"
-rm "$repo/scripts/ci-scope-rules.txt"
-scope "no rules file" true "$start" "$tip"
-cp "$work/rules.txt" "$repo/scripts/ci-scope-rules.txt"
+# The rules are the base commit's. rules_scope <name> <want> <text in the summary> <rules, or "-" for
+# no file>: a documents change on a base with those rules.
+rules_scope() {
+  local first=$start
+  g checkout -q --detach "$first"
+  if [[ $4 == - ]]; then g rm -q scripts/ci-scope-rules.txt; else printf '%b' "$4" >"$repo/scripts/ci-scope-rules.txt"; g add -A; fi
+  g commit -q -m rules
+  start=$(g rev-parse HEAD)
+  change docs/guide.md
+  scope "$1" "$2" "$start" "$tip"
+  summary_has "$1: the summary says why" "$3"
+  start=$first
+}
+rules_scope "good rules at the base" false "Light run" 'docs docs/*\n'
+rules_scope "a bad line in the rules file" true "isn't \"<group> <pattern>\"" 'docs docs/*\nbogus line with three words\n'
+rules_scope "an unknown group in the rules file" true "isn't \"<group> <pattern>\"" 'docs docs/*\nunknown docs/*\n'
+rules_scope "a rules file with no rules" true "has no rules" '# only comments\n'
+rules_scope "no rules file" true "the base commit's rules file scripts/ci-scope-rules.txt can't be read" -
+# A change to the rules doesn't decide its own run.
+change Sources/NopeKit/A.swift
+printf 'docs *\n' >"$repo/scripts/ci-scope-rules.txt"; g commit -q -a --amend -m "app code and a rule for it"; tip=$(g rev-parse HEAD)
+scope "a change that also edits the rules" true "$start" "$tip"
+summary_has "the edited rules file is a script" "ci    scripts/ci-scope-rules.txt"
+g checkout -q --detach "$start"
 
 # --- ci-scope.sh: the events, branches and labels -------------------------------------------------
 change docs/guide.md
@@ -292,6 +303,15 @@ hot "UI: a hot run that failed goes to the proof check" fail "proof check: ui-te
 hot "UI: hot tests that didn't run go to the proof check" fail "proof check: ui-tests-ipad skipped" "${proof[@]}" ui-tests-ipad success true skipped
 hot "a check other than the UI's ignores the note" pass "Ran and passed." docs success true success
 
+# A run with a UI test plan: the note is written whatever the result, and decides nothing.
+planned() { NOPE_PLAN_NOTE="3 of 858 UI tests ran now." required "$@"; }
+planned "UI: a planned run that passed goes to the proof check" pass "proof check: ui-tests success" "${proof[@]}" ui-tests success true success
+if grep -qF "3 of 858 UI tests ran now." "$work/summary"; then ok "UI: the summary says what a planned run rests on"; else bad "UI: the summary says what a planned run rests on"; fi
+planned "UI: a planned run that failed goes to the proof check" fail "proof check: ui-tests failure" "${proof[@]}" ui-tests success true failure
+if grep -qF "3 of 858 UI tests ran now." "$work/summary"; then ok "UI: so does the summary of one that failed"; else bad "UI: so does the summary of one that failed"; fi
+planned "a check other than the UI's ignores the plan" pass "Ran and passed." docs success true success
+if grep -qF "3 of 858" "$work/summary"; then bad "the other check's summary has no plan"; else ok "the other check's summary has no plan"; fi
+
 # --- build.yml: every job follows the scope rule --------------------------------------------------
 # check_workflow <file>: every job but `scope` needs `scope`. A job that does work runs only when
 # `!cancelled()` and the scope didn't say app=false; a reporting job runs `if: always()` and
@@ -350,13 +370,13 @@ expect_workflow_fails() { # expect_workflow_fails <name> <file>
   if out=$(check_workflow "$2"); then bad "the workflow check finds $1"; else ok "the workflow check finds $1 (${out//$'\n'/; })"; fi
 }
 cp "$workflow" "$work/no-scope.yml"
-printf '\n  extra:\n    name: extra\n    needs: c2pa-lib\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-scope.yml"
+printf '\n  extra:\n    name: extra\n    needs: release-checks\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-scope.yml"
 expect_workflow_fails "a job that doesn't need scope" "$work/no-scope.yml"
 cp "$workflow" "$work/no-gate.yml"
-printf '\n  extra:\n    name: extra\n    needs: [scope, c2pa-lib]\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-gate.yml"
+printf '\n  extra:\n    name: extra\n    needs: [scope, release-checks]\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/no-gate.yml"
 expect_workflow_fails "a work job without the app=false condition" "$work/no-gate.yml"
 cp "$workflow" "$work/list-needs.yml"
-printf '\n  extra:\n    name: extra\n    needs:\n      - c2pa-lib\n    if: always()\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/list-needs.yml"
+printf '\n  extra:\n    name: extra\n    needs:\n      - release-checks\n    if: always()\n    runs-on: xcode-27\n    steps:\n      - run: true\n' >>"$work/list-needs.yml"
 expect_workflow_fails "a job whose needs list leaves out scope" "$work/list-needs.yml"
 sed 's#scripts/ci-required.sh unit-tests #scripts/check-something.sh unit-tests #' "$workflow" >"$work/no-report.yml"
 expect_workflow_fails "a required check that stops reporting" "$work/no-report.yml"

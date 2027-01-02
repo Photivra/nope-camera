@@ -194,24 +194,11 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testHelpInTheDarkAppearance() throws {
-        useAppearance(.dark)
-        let app = launchHelp()
-        try auditHelp(app)
-        app.buttons["help.group.saving"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5))
-        try auditHelp(app)
-        app.buttons["help.topic.shoot-raw"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
-        try auditHelp(app)
-    }
-
-    @MainActor
     func testHelpGroupListsItsTopicsWithTheirSummaries() throws {
         let app = launchHelp()
         app.buttons["help.group.saving"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Choose what gets saved"].appears(timeout: 5))
-        XCTAssertTrue(element(app, containing: "RAW, HEIF and JPEG copies, size, styles").exists, "the group's second line")
+        XCTAssertTrue(element(app, containing: "RAW, HEIF and JPEG copies, size, LUTs").exists, "the group's second line")
         let shootRAW = app.buttons["help.topic.shoot-raw"].firstMatch
         XCTAssertTrue(shootRAW.exists)
         XCTAssertTrue(shootRAW.label.hasPrefix("Shoot RAW"))
@@ -235,7 +222,7 @@ extension NopeAppUITests {
         XCTAssertTrue(spoken.exists, "VoiceOver reads the step's number with its text")
         XCTAssertTrue(app.staticTexts["help.title"].firstMatch.exists, "the whole title is the first row")
         try auditHelp(app)
-        // The foot's last row, Open Formats in Settings, ends the list: near the sheet's lower
+        // The foot's last row, Open Format in Settings, ends the list: near the sheet's lower
         // edge on iPad, where the audit enlarges it past the edge and reports it clipped although
         // the list scrolls. It is measured at the largest text size instead
         // (testHelpAtTheLargestTextSize: it grows and stays whole), so that one finding is set
@@ -247,9 +234,9 @@ extension NopeAppUITests {
         try auditSettingAside(
             app, checksDynamicType: false, checksContrast: false, measured: ["help.openSetting.settings.formats", "help.related"])
         let open = helpElement(app, "help.openSetting.settings.formats")
-        XCTAssertEqual(open.label, "Open Formats in Settings")
+        XCTAssertEqual(open.label, "Open Format in Settings")
         open.tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "Settings opens at Formats")
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5), "Settings opens at Format")
     }
 
     @MainActor
@@ -267,10 +254,10 @@ extension NopeAppUITests {
     @MainActor
     func testHelpTopicOpensAtItsHeading() throws {
         // A heading in the middle of a long topic, with more below it than the screen holds.
-        let app = launchHelp("details-in-each-photo#details", title: "Choose the details in each photo")
+        let app = launchHelp("details-in-each-photo#details", title: "Choose the details in each file")
         let heading = app.descendants(matching: .any).matching(identifier: "help.heading.details").firstMatch
         XCTAssertTrue(heading.appears(timeout: 5))
-        let bar = app.navigationBars["Choose the details in each photo"].frame
+        let bar = app.navigationBars["Choose the details in each file"].frame
         XCTAssertTrue(
             waitUntil(timeout: .seconds(5)) { heading.isHittable && heading.frame.minY < bar.maxY + 60 },
             "the page starts at the heading: \(heading.frame) under \(bar)")
@@ -293,27 +280,36 @@ extension NopeAppUITests {
         try auditSettingAside(app)
         let fastShutter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fast Shutter")).firstMatch
         let found = helpElementMatching(app, fastShutter)
-        XCTAssertTrue(found.label.contains("Camera"), "the place Settings search uses: \(found.label)")
+        XCTAssertTrue(found.label.contains("All Photo Settings"), "the place Settings search uses: \(found.label)")
         found.tap()
         XCTAssertTrue(app.navigationBars["Fast Shutter"].appears(timeout: 5))
     }
 
-    /// Scrolls Help's list until an element found by a query is hittable: down the list in drags
+    /// Scrolls Help's list until an element found by a query is hittable, and in Night Mode clear
+    /// of the red search field's band: down the list in drags
     /// of a third of its height, then back up, so no row is skipped (in the iPad sheet a full
-    /// swipe flings past rows); then, while the list can scroll, out of its lowest third.
+    /// swipe flings past rows); then, while the list can scroll, out of its lowest third. At most 80
+    /// drags each way: Help's A to Z has over 640 entries, and "Fast Shutter" is its 164th.
     @MainActor
     func helpElementMatching(_ app: XCUIApplication, _ element: XCUIElement, line: UInt = #line) -> XCUIElement {
         let list = app.collectionViews.firstMatch
+        // In Night Mode the list runs up under the red search field's band, where a row reads as
+        // hittable while a tap on it lands on the band: such a row is not found yet.
+        func canBeTapped() -> Bool {
+            guard element.exists, element.isHittable else { return false }
+            guard let bandBottom = nightSearchBandBottom(app) else { return true }
+            return element.frame.midY > bandBottom
+        }
         for direction in [CGFloat(-1), 1] {
             var drags = 0
-            while !(element.exists && element.isHittable) && drags < 40 {
+            while !canBeTapped() && drags < 80 {
                 let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.7 : 0.35))
                 let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: direction < 0 ? 0.35 : 0.7))
                 start.press(forDuration: 0.05, thenDragTo: end)
                 drags += 1
             }
         }
-        XCTAssertTrue(element.exists && element.isHittable, "not found in the list", line: line)
+        XCTAssertTrue(canBeTapped(), "not found in the list", line: line)
         // Away from the list's lower edge, where the audit enlarges text past the edge and
         // reports it clipped (`isEnlargedPastTheLowerEdge` in NopeAppUITests).
         var nudges = 0
@@ -338,7 +334,7 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Shoot RAW"].appears(timeout: 5))
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5), "back keeps the search")
-        XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Formats setting is listed")
+        XCTAssertTrue(helpElement(app, "help.setting.settings.formats").exists, "the Format setting is listed")
         XCTAssertTrue(element(app, containing: "In Settings").exists)
         try auditHelp(app, afterScrolling: true)
     }
@@ -527,28 +523,42 @@ extension NopeAppUITests {
     func testHelpAtTheLargestTextSize() throws {
         let app = launchHelp(extraArguments: Self.largestTextSize)
         try auditHelpPageRowByRow(app)
-        let topic = launchHelp("shoot-raw", extraArguments: Self.largestTextSize, title: "Shoot RAW")
-        let step = helpElement(topic, "help.step.1")
-        XCTAssertTrue(step.exists)
-        try auditHelpPageRowByRow(topic)
         // The rows below are found by scrolling, from the top.
-        topic.terminate()
+        app.terminate()
         let shootRAW = launchHelp("shoot-raw", extraArguments: Self.largestTextSize, title: "Shoot RAW")
         // The last row grows with the text and is whole: taller than the default row (52 points)
         // and inside the window.
         let open = helpElement(shootRAW, "help.openSetting.settings.formats")
-        XCTAssertGreaterThan(open.frame.height, 70, "Open Formats in Settings grows: \(open.frame)")
-        XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(open.frame), "Open Formats in Settings is whole on screen")
+        XCTAssertGreaterThan(open.frame.height, 70, "Open Format in Settings grows: \(open.frame)")
+        XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(open.frame), "Open Format in Settings is whole on screen")
         // The Related header grows too (about 22 points tall at the default size) and is whole.
         let related = helpElement(shootRAW, "help.related")
         XCTAssertGreaterThan(related.frame.height, 30, "the Related header grows: \(related.frame)")
         XCTAssertTrue(shootRAW.windows.firstMatch.frame.contains(related.frame), "the Related header is whole on screen")
         let index = launchHelp("a-z", extraArguments: Self.largestTextSize, title: "A to Z")
         try auditSettingAside(index)
+    }
+
+    /// Two topics at the largest text size, each audited to its end.
+    @MainActor
+    func testHelpTopicsAtTheLargestTextSize() throws {
+        let topic = launchHelp("shoot-raw", extraArguments: Self.largestTextSize, title: "Shoot RAW")
+        XCTAssertTrue(helpElement(topic, "help.step.1").exists)
+        try auditHelpPageRowByRow(topic)
         let problem = launchHelp("photo-not-saved", extraArguments: Self.largestTextSize, title: "A photo was not saved")
         try auditHelpPageRowByRow(problem)
-        let results = launchHelp("search:raw", extraArguments: Self.largestTextSize)
-        XCTAssertTrue(results.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5))
+    }
+
+    /// The results of a search at the largest text size. "raw" finds over 30 topics, more than a
+    /// test can scroll through, so its first screen is audited; "paired raw" finds a few topics and
+    /// settings, audited to their end.
+    @MainActor
+    func testHelpSearchAtTheLargestTextSize() throws {
+        let long = launchHelp("search:raw", extraArguments: Self.largestTextSize)
+        XCTAssertTrue(long.buttons["help.result.shoot-raw"].firstMatch.appears(timeout: 5))
+        try audit(long)
+        let results = launchHelp("search:paired raw", extraArguments: Self.largestTextSize)
+        XCTAssertTrue(results.buttons["help.result.paired-with-raw"].firstMatch.appears(timeout: 5))
         try auditHelpPageRowByRow(results)
     }
 
@@ -566,6 +576,10 @@ extension NopeAppUITests {
     /// ``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``,
     /// and every row is audited whole as the page is scrolled.
     ///
+    /// ``testVideoDetailsAtTheLargestTextSize()`` and ``testVideoInLastPhotoAndItsDetails()`` use the same
+    /// rule for What's in This Video, a sheet too (the maintainer's decisions of 2026-12-25;
+    /// docs/TESTING.md, "The text size in What's in This Video").
+    ///
     /// - Parameters:
     ///   - type: The finding's audit type.
     ///   - namesElement: Whether the finding names an element.
@@ -575,9 +589,15 @@ extension NopeAppUITests {
         isPad && type == .dynamicType && !namesElement
     }
 
-    /// Audits a Help page at the top, then once for each screen as it is scrolled to its end, so
-    /// every row is audited whole, setting aside only what ``isSetAsideOnAHelpSheet(_:namesElement:isPad:)``
-    /// does. Each finding set aside is logged.
+    /// Audits a Help page at the top, then as often as it takes for every text to have been in view
+    /// in an audit, setting aside only what ``isSetAsideOnAHelpSheet(_:namesElement:isPad:)`` does.
+    /// Each finding set aside is logged. A page whose end isn't reached, or a text that never comes
+    /// into view, fails.
+    ///
+    /// An audit can leave the list somewhere else, so a count of scrolls doesn't say what was
+    /// checked: until 1.3.0 this stopped after 12 scrolls, short of every long page's end. The page
+    /// is read to its end first, for its texts in order; then the texts not audited yet are scrolled
+    /// to, from the last to the first.
     @MainActor
     func auditHelpPageRowByRow(_ app: XCUIApplication, line: UInt = #line) throws {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
@@ -586,20 +606,123 @@ extension NopeAppUITests {
             if aside { NSLog("Help sheet: set aside %@ with no element (decision of 2026-12-18)", issue.compactDescription) }
             return aside
         }
-        try audit(app, alsoIgnoring: setAside, line: line)
         let list = app.collectionViews.firstMatch
-        guard list.exists else { return }
-        // A screen at a time, until a scroll moves nothing; each screen's rows are then whole on
-        // one of the audits.
-        // The first row the list holds marks where it is: rows are made and dropped as they scroll.
-        let firstRow = { (try? list.snapshot())?.children.first.map { "\($0.identifier)\($0.label)\($0.frame)" } }
-        for _ in 1...12 {
-            let before = firstRow()
-            list.swipeUp(velocity: .slow)
+        guard list.exists else { return try audit(app, alsoIgnoring: setAside, line: line) }
+        settle()
+        var audited = Set(wholeHelpTexts(app, list))
+        try audit(app, alsoIgnoring: setAside, line: line)
+
+        let (order, repeated) = readHelpPageToItsEnd(app, list, line: line)
+        var audits = 1
+        while let target = order.last(where: { !audited.contains($0) && !repeated.contains($0) }) {
+            guard scrollHelp(app, list, to: target, order: order, repeated: repeated) else {
+                return XCTFail("\"\(target)\" didn't come into view", line: line)
+            }
             settle()
-            if firstRow() == before { break }
+            audited.formUnion(wholeHelpTexts(app, list))
+            // Counted even if it moved a little while the screen settled, so the loop ends.
+            audited.insert(target)
             try audit(app, afterScrolling: true, alsoIgnoring: setAside, line: line)
+            audits += 1
         }
+        NSLog("Help page: %ld texts, %ld audits, in view only by chance: %@", order.count, audits, "\(repeated.subtracting(audited).sorted())")
+    }
+
+    /// The texts of a Help page that show, from the top, with their frames, and the part of the
+    /// list they show in.
+    @MainActor
+    private func shownHelpTexts(_ app: XCUIApplication, _ list: XCUIElement) -> (texts: [(label: String, frame: CGRect)], area: CGRect) {
+        guard let root = try? list.snapshot() else { return ([], .null) }
+        let area = visibleSettingsFrame(root.frame, in: app)
+        var texts: [(label: String, frame: CGRect)] = []
+        func collect(_ element: any XCUIElementSnapshot) {
+            let isText = element.elementType == .staticText || element.elementType == .button
+            if isText, !element.label.isEmpty, element.frame.intersects(area) { texts.append((element.label, element.frame)) }
+            element.children.forEach(collect)
+        }
+        collect(root)
+        return (texts.sorted { $0.frame.minY < $1.frame.minY }, area)
+    }
+
+    /// The texts of a Help page that are whole on screen; a text too tall for that counts while it
+    /// fills half of the list.
+    @MainActor
+    private func wholeHelpTexts(_ app: XCUIApplication, _ list: XCUIElement) -> [String] {
+        let (texts, area) = shownHelpTexts(app, list)
+        return texts.filter { text in
+            text.frame.minY >= area.minY - 1 && text.frame.maxY <= area.maxY + 1
+                || text.frame.intersection(area).height >= area.height / 2
+        }.map(\.label)
+    }
+
+    /// Drags a Help page by a part of its height, without a throw: up for a positive part.
+    @MainActor
+    private func dragHelp(_ list: XCUIElement, by part: CGFloat) {
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55 + part / 2))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55 - part / 2))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
+    }
+
+    /// Drags a Help page slowly by what is cut off of a text that shows in part. A drag of a fixed
+    /// length glided on by 305 points on the iPad at the largest text size and jumped to and fro over the
+    /// 265 points in which a long text is whole.
+    @MainActor
+    private func bringWhole(_ list: XCUIElement, _ text: CGRect, _ area: CGRect) {
+        let isBelow = text.maxY > area.maxY && text.minY > area.minY
+        // Twenty points more: the first ten are the system's to tell a drag from a tap.
+        let cutOff = (isBelow ? text.maxY - area.maxY : area.minY - text.minY) + 20
+        let distance = min(max(cutOff, 20), area.height * 0.4) * (isBelow ? 1 : -1)
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).withOffset(CGVector(dx: 0, dy: distance / 2))
+        start.press(
+            forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow,
+            thenHoldForDuration: 0.3)
+    }
+
+    /// Scrolls a Help page to its end and returns its texts in order, and those that are there more
+    /// than once, which say nothing about where the page is.
+    @MainActor
+    private func readHelpPageToItsEnd(_ app: XCUIApplication, _ list: XCUIElement, line: UInt) -> (order: [String], repeated: Set<String>) {
+        var order: [String] = []
+        var repeated: Set<String> = []
+        var before: [String] = []
+        var unmoved = 0
+        for _ in 0..<120 {
+            let texts = shownHelpTexts(app, list).texts
+            let labels = texts.map(\.label)
+            for (index, label) in labels.enumerated() {
+                if labels.firstIndex(of: label) != index || (order.contains(label) && !before.contains(label)) {
+                    repeated.insert(label)
+                }
+                if !order.contains(label) { order.append(label) }
+            }
+            before = labels
+            dragHelp(list, by: 0.5)
+            let after = shownHelpTexts(app, list).texts
+            unmoved = after.map(\.frame) == texts.map(\.frame) && after.map(\.label) == labels ? unmoved + 1 : 0
+            // Twice, so one drag the list didn't take isn't the end.
+            if unmoved == 2 { return (order, repeated) }
+        }
+        XCTFail("the page's end wasn't reached", line: line)
+        return (order, repeated)
+    }
+
+    /// Scrolls a Help page until a text is whole on screen.
+    @MainActor
+    private func scrollHelp(
+        _ app: XCUIApplication, _ list: XCUIElement, to target: String, order: [String], repeated: Set<String>
+    ) -> Bool {
+        guard let goal = order.firstIndex(of: target) else { return false }
+        for _ in 0..<120 {
+            if wholeHelpTexts(app, list).contains(target) { return true }
+            let (texts, area) = shownHelpTexts(app, list)
+            if let frame = texts.first(where: { $0.label == target })?.frame {
+                bringWhole(list, frame, area)
+            } else {
+                let places = texts.filter { !repeated.contains($0.label) }.compactMap { order.firstIndex(of: $0.label) }
+                dragHelp(list, by: (places.max() ?? order.count) < goal ? 0.5 : -0.5)
+            }
+        }
+        return false
     }
 
     @MainActor

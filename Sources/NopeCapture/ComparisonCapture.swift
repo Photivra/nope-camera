@@ -80,12 +80,14 @@ extension AVFoundationCaptureBackend: ComparisonCaptureBackend {
     /// - Parameter request: the app's request; must match the last ``startSession(_:)``.
     /// - Returns: The photo.
     /// - Throws: `CaptureError.notRunning` if the session isn't configured for this request,
-    ///   `CaptureError.captureFailed` if the hardware can't take it, or the hardware's error.
+    ///   `CaptureError.captureFailed` if the hardware can't take it or the session takes a format
+    ///   the app added, or the hardware's error.
     public func captureComparison(_ request: CaptureRequest) async throws(CaptureError) -> PhoneProcessedPhoto {
         guard let configuration = activeConfiguration,
             configuration == CapturePolicy.sessionConfiguration(for: request, options: capture)
         else { throw .notRunning }
-        guard let comparisonHardware else { throw .captureFailed }
+        // The phone's version repeats the package's own request, which an added format has none of.
+        guard let comparisonHardware, configuration.added == nil else { throw .captureFailed }
         let plan = CapturePolicy.comparisonPlan(for: request)
         let photo = try await comparisonHardware.captureComparison(plan, restoring: configuration.photoSettings)
         let format = CapturePolicy.fileFormat(of: plan)

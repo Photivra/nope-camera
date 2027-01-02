@@ -14,14 +14,12 @@ import SwiftUI
 struct ManualControlsButton: View {
     /// How the button is drawn for its place on the camera.
     enum Presentation: Equatable {
-        /// The slider symbol and "Auto" or "Manual" in a capsule: the lens row and the column.
+        /// The slider symbol and "Auto" or "Manual" in a capsule: the lens row where it has room.
         case capsule
 
-        /// The same, in the small capsule of the narrow column layout.
-        case compactCapsule
-
-        /// "A" or "M" in a 44-point circle: the lens row of an iPhone held sideways, where a
-        /// word turned upright would not fit the row's height.
+        /// "A" or "M" in a 44-point circle: every column beside the picture, where the word would
+        /// be wider than the buttons around it, a lens row without room for the word, and the lens row
+        /// of an iPhone held sideways, where a word turned upright would not fit the row's height.
         case letter
 
         /// A full-width row with the name over the state: the scrolling layout at accessibility
@@ -66,7 +64,7 @@ struct ManualControlsButton: View {
     /// The button in the style of its presentation.
     @ViewBuilder private var styled: some View {
         switch presentation {
-        case .capsule, .compactCapsule:
+        case .capsule:
             Button(action: toggle) {
                 Label {
                     stateWord
@@ -75,16 +73,20 @@ struct ManualControlsButton: View {
                 }
                 .labelStyle(NopePillLabelStyle())
             }
-            .buttonStyle(NopeCapsuleStyle(isSelected: isOn, isCompact: presentation == .compactCapsule))
+            .buttonStyle(NopeCapsuleStyle(isSelected: isOn))
+            // Its own width: a scroll view offered a rounded width, a third of a point short, and
+            // the word broke ("Aut / o" on the open iPhone Duo, turned; iOS 27.2 Simulator).
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityShowsLargeContentViewer {
                 Label { Self.name } icon: { Image(systemName: Self.systemImage) }
             }
         case .letter:
             Button(action: toggle) {
                 // "A" and "M" are the mode letters of the manual readouts (ControlText), the same
-                // in every launch language.
+                // in every launch language. They are as large and bold as Q (the maintainer's
+                // decision of 2026-12-31).
                 Text(verbatim: isOn ? "M" : "A")
-                    .font(NopeFont.status)
+                    .font(NopeFont.q)
             }
             .buttonStyle(NopeIconButtonStyle(isSelected: isOn))
             .accessibilityShowsLargeContentViewer {
@@ -97,6 +99,19 @@ struct ManualControlsButton: View {
             }
             .buttonStyle(NopeTileStyle(isOn: isOn, minHeight: NopeSize.scrollingRowButton))
         }
+    }
+
+    /// The size of the capsule with the wider of its two words, drawn hidden and out of
+    /// VoiceOver's reach: the lens row measures it, so that a tap on the button never changes
+    /// between the word and the letter.
+    static var wordRoom: some View {
+        ZStack {
+            Self(isOn: false) {}
+            Self(isOn: true) {}
+        }
+        .hidden()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 
     /// "Auto" or "Manual", the visible word.
@@ -137,9 +152,6 @@ struct CameraRowLabel: View {
     /// The row's value, such as "Off" or "1×", or `nil` for none.
     let value: Text?
 
-    /// A further line under the value, such as "No RAW", or `nil` for none.
-    let detail: Text?
-
     /// The SF Symbol before the name, or `nil` for none.
     let systemImage: String?
 
@@ -151,12 +163,10 @@ struct CameraRowLabel: View {
     /// - Parameters:
     ///   - name: The row's name.
     ///   - value: The row's value, or `nil` for none.
-    ///   - detail: A further line under the value, or `nil` for none.
     ///   - systemImage: The SF Symbol before the name, or `nil` for none.
-    init(name: Text, value: Text?, detail: Text? = nil, systemImage: String? = nil) {
+    init(name: Text, value: Text?, systemImage: String? = nil) {
         self.name = name
         self.value = value
-        self.detail = detail
         self.systemImage = systemImage
     }
 
@@ -171,12 +181,11 @@ struct CameraRowLabel: View {
                 name
             }
             .font(NopeFont.status)
-            Group {
-                if let value { value }
-                if let detail { detail }
+            if let value {
+                value
+                    .font(NopeFont.pill)
+                    .foregroundStyle(secondaryLabel)
             }
-            .font(NopeFont.pill)
-            .foregroundStyle(secondaryLabel)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

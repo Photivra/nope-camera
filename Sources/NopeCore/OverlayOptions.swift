@@ -15,9 +15,41 @@ public enum GridStyle: String, CaseIterable, Sendable {
     case square
 }
 
+/// What the waveform shows (issue #417; docs/design/waveform.md).
+///
+/// Stability: stable since 1.3.
+public enum WaveformStyle: String, CaseIterable, Sendable {
+    /// One graph of brightness: the default.
+    case brightness = "luma"
+
+    /// Three graphs side by side: red, green and blue.
+    case rgb
+}
+
+/// The color focus peaking marks edges in. The package names the choice; an interface decides the
+/// exact color it draws.
+///
+/// Stability: stable since 1.3.
+public enum FocusPeakingColor: String, CaseIterable, Sendable {
+    /// Magenta: the default, and the only color before 1.3.
+    case magenta
+
+    /// Red.
+    case red
+
+    /// Green.
+    case green
+
+    /// Blue.
+    case blue
+
+    /// White.
+    case white
+}
+
 /// The viewfinder overlays the person turned on: guides (grid, level) and live aids (focus
-/// peaking, histogram, live camera readout, zebras and false color). Every overlay is off by
-/// default (issues #40, #47, #51, #52 and #207).
+/// peaking, histogram, waveform, vectorscope, live camera readout, zebras and false color). Every overlay is
+/// off by default (issues #40, #47, #51, #52, #207 and #417).
 ///
 /// Stability: stable since 1.2.
 ///
@@ -37,8 +69,27 @@ public struct OverlayOptions: Equatable, Sendable {
     /// Whether in-focus edges are highlighted (focus peaking).
     public var showsFocusPeaking = false
 
+    /// The color the edges are marked in while ``showsFocusPeaking`` is on, and while an end of a
+    /// focus bracket's range is set: magenta by default.
+    public var focusPeakingColor = FocusPeakingColor.magenta
+
+    /// How readily an edge is marked, wherever ``focusPeakingColor`` is used: medium by default.
+    public var focusPeakingStrength = FocusPeakingStrength.medium
+
     /// Whether the live histogram and clipping indicators are shown.
     public var showsHistogram = false
+
+    /// Whether the live waveform is shown (issue #417): the brightness levels in each part of the
+    /// picture, from left to right. Off by default.
+    public var showsWaveform = false
+
+    /// What the waveform shows while ``showsWaveform`` is on: brightness by default, or red, green
+    /// and blue side by side.
+    public var waveformStyle = WaveformStyle.brightness
+
+    /// Whether the live vectorscope is shown (issue #417): how much of the picture has each color.
+    /// Off by default.
+    public var showsVectorscope = false
 
     /// Whether the live camera readout ("stats for nerds") is shown.
     public var showsLiveReadout = false
@@ -55,7 +106,7 @@ public struct OverlayOptions: Equatable, Sendable {
     /// on, zebras are not drawn. Off by default.
     public var showsFalseColor = false
 
-    /// Where the person moved the histogram, the false-color legend and the live camera readout,
+    /// Where the person moved the histogram, the waveform, the vectorscope, the false-color legend and the live camera readout,
     /// per layout (issue #259). Empty by default: each is where the app puts it. Stored, in
     /// presets and in the Lock Screen camera's snapshot; Reset All Settings empties it.
     public var places = OverlayPlaces()
@@ -77,7 +128,15 @@ public struct OverlayOptions: Equatable, Sendable {
         gridStyle = reader.string(forKey: Key.gridStyle).flatMap(GridStyle.init(rawValue:)) ?? .thirds
         showsLevel = reader.bool(forKey: Key.showsLevel)
         showsFocusPeaking = reader.bool(forKey: Key.showsFocusPeaking)
+        // A color or strength this version doesn't have reads as magenta or medium.
+        focusPeakingColor = reader.string(forKey: Key.focusPeakingColor).flatMap(FocusPeakingColor.init(rawValue:)) ?? .magenta
+        focusPeakingStrength =
+            reader.string(forKey: Key.focusPeakingStrength).flatMap(FocusPeakingStrength.init(rawValue:)) ?? .medium
         showsHistogram = reader.bool(forKey: Key.showsHistogram)
+        showsWaveform = reader.bool(forKey: Key.showsWaveform)
+        // A style this version doesn't have reads as brightness.
+        waveformStyle = reader.string(forKey: Key.waveformStyle).flatMap(WaveformStyle.init(rawValue:)) ?? .brightness
+        showsVectorscope = reader.bool(forKey: Key.showsVectorscope)
         showsLiveReadout = reader.bool(forKey: Key.showsLiveReadout)
         showsZebras = reader.bool(forKey: Key.showsZebras)
         // A level this version doesn't have reads as Clipping.
@@ -97,7 +156,12 @@ public struct OverlayOptions: Equatable, Sendable {
         store.removeValue(forKey: Key.removedSpiralPlacement)
         store.set(showsLevel, forKey: Key.showsLevel)
         store.set(showsFocusPeaking, forKey: Key.showsFocusPeaking)
+        store.set(focusPeakingColor.rawValue, forKey: Key.focusPeakingColor)
+        store.set(focusPeakingStrength.rawValue, forKey: Key.focusPeakingStrength)
         store.set(showsHistogram, forKey: Key.showsHistogram)
+        store.set(showsWaveform, forKey: Key.showsWaveform)
+        store.set(waveformStyle.rawValue, forKey: Key.waveformStyle)
+        store.set(showsVectorscope, forKey: Key.showsVectorscope)
         store.set(showsLiveReadout, forKey: Key.showsLiveReadout)
         store.set(showsZebras, forKey: Key.showsZebras)
         store.set(zebraLevel.rawValue, forKey: Key.zebraLevel)
@@ -106,7 +170,8 @@ public struct OverlayOptions: Equatable, Sendable {
     }
 
     /// Whether the live camera readout is shown on a camera screen: when it is on, and not
-    /// in clean view, which hides it with the other controls (issue #52).
+    /// in clean view, which hides it with the other controls (issue #52). An interface that lets the
+    /// person keep it there reads ``CameraModel/shownTools(keeping:)`` instead.
     ///
     /// - Parameter isCleanView: Whether clean view is on.
     /// - Returns: `true` if the readout is shown.
@@ -116,8 +181,8 @@ public struct OverlayOptions: Equatable, Sendable {
 
     /// Whether any overlay is on, for the settings row's summary.
     public var isAnyOn: Bool {
-        showsGrid || showsLevel || showsFocusPeaking || showsHistogram || showsLiveReadout || showsZebras
-            || showsFalseColor
+        showsGrid || showsLevel || showsFocusPeaking || showsHistogram || showsWaveform || showsVectorscope
+            || showsLiveReadout || showsZebras || showsFalseColor
     }
 
     /// The `UserDefaults` keys, one per value.
@@ -133,8 +198,19 @@ public struct OverlayOptions: Equatable, Sendable {
         static let showsLevel = "NopeSettings.overlays.showsLevel"
         /// Whether focus peaking is shown, a Boolean.
         static let showsFocusPeaking = "NopeSettings.overlays.showsFocusPeaking"
+        /// The focus peaking color, a ``FocusPeakingColor`` raw value. This name and the next are
+        /// short for the Lock Screen camera's copy.
+        static let focusPeakingColor = "NopeSettings.overlays.peakingColor"
+        /// The focus peaking strength, a ``FocusPeakingStrength`` raw value.
+        static let focusPeakingStrength = "NopeSettings.overlays.peakingStrength"
         /// Whether the histogram is shown, a Boolean.
         static let showsHistogram = "NopeSettings.overlays.showsHistogram"
+        /// Whether the waveform is shown, a Boolean.
+        static let showsWaveform = "NopeSettings.overlays.showsWaveform"
+        /// What the waveform shows, a ``WaveformStyle`` raw value.
+        static let waveformStyle = "NopeSettings.overlays.waveformStyle"
+        /// Whether the vectorscope is shown, a Boolean.
+        static let showsVectorscope = "NopeSettings.overlays.showsVectorscope"
         /// Whether the live camera readout is shown, a Boolean.
         static let showsLiveReadout = "NopeSettings.overlays.showsLiveReadout"
         /// Whether zebras are drawn, a Boolean.
@@ -183,12 +259,57 @@ extension NopeSettings {
         setOverlays(options)
     }
 
+    /// Chooses the color focus peaking marks edges in, and saves the change.
+    ///
+    /// - Parameter color: The color.
+    public func setFocusPeakingColor(_ color: FocusPeakingColor) {
+        var options = overlays
+        options.focusPeakingColor = color
+        setOverlays(options)
+    }
+
+    /// Chooses how readily focus peaking marks an edge, and saves the change.
+    ///
+    /// - Parameter strength: The strength.
+    public func setFocusPeakingStrength(_ strength: FocusPeakingStrength) {
+        var options = overlays
+        options.focusPeakingStrength = strength
+        setOverlays(options)
+    }
+
     /// Shows or hides the histogram, and saves the change.
     ///
     /// - Parameter isOn: Whether the histogram is shown.
     public func setShowsHistogram(_ isOn: Bool) {
         var options = overlays
         options.showsHistogram = isOn
+        setOverlays(options)
+    }
+
+    /// Shows or hides the waveform, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the waveform is shown.
+    public func setShowsWaveform(_ isOn: Bool) {
+        var options = overlays
+        options.showsWaveform = isOn
+        setOverlays(options)
+    }
+
+    /// Chooses what the waveform shows, and saves the change.
+    ///
+    /// - Parameter style: Brightness, or red, green and blue.
+    public func setWaveformStyle(_ style: WaveformStyle) {
+        var options = overlays
+        options.waveformStyle = style
+        setOverlays(options)
+    }
+
+    /// Shows or hides the vectorscope, and saves the change.
+    ///
+    /// - Parameter isOn: Whether the vectorscope is shown.
+    public func setShowsVectorscope(_ isOn: Bool) {
+        var options = overlays
+        options.showsVectorscope = isOn
         setOverlays(options)
     }
 

@@ -90,11 +90,11 @@ struct FileCompatibilityTests {
         let items = Set(CompatibilityCase.metadataClasses.flatMap(\.metadata.enabledItems))
         #expect(items == Set(MetadataItem.allCases))
         #expect(Set(all.map(\.metadata.signsPhotos)) == [true, false])
-        #expect(Set(all.map(\.metadata.writesStandardFileTags)) == [true, false])
+        #expect(Set(all.map(\.metadata.writesColorSpaceTags)) == [true, false])
         for format in PhotoFormat.allCases {
-            #expect(all.contains { !$0.metadata.writesStandardFileTags && $0.formats.contains(format) && $0.fallback == nil })
+            #expect(all.contains { !$0.metadata.writesColorSpaceTags && $0.formats.contains(format) && $0.fallback == nil })
         }
-        #expect(Set(all.filter { !$0.metadata.writesStandardFileTags }.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
+        #expect(Set(all.filter { !$0.metadata.writesColorSpaceTags }.compactMap(\.fallback)) == Set(ProcessedFallback.allCases))
         #expect(Set(all.map(\.orientation)) == Set(1...8))
         #expect(Set(all.map(\.mirrored)) == [true, false])
         for format in PhotoFormat.allCases {
@@ -239,7 +239,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
         return cases
     }
 
-    /// The Standard File Tags off (the minimal set; every other case has them on, the default):
+    /// The Color Space Tags off (every other case has them on, the default):
     /// first launch and every item on, signed and unsigned, as RAW, HEIF and JPEG and as each
     /// processed fallback.
     static var standardTagsOff: [CompatibilityCase] {
@@ -248,7 +248,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
             for signed in [true, false] {
                 var metadata = settings
                 metadata.signsPhotos = signed
-                metadata.writesStandardFileTags = false
+                metadata.writesColorSpaceTags = false
                 let suffix = "\(name)-\(signed ? "signed" : "unsigned")"
                 let place = settings.isOn(.location) ? location : nil
                 cases.append(CompatibilityCase(name: "standard-tags-off-\(suffix)", metadata: metadata, location: place))
@@ -391,7 +391,7 @@ struct CompatibilityCase: Sendable, CustomTestStringConvertible {
                 "ColorMatrix1": [0.75, -0.25, -0.05, -0.4, 1.2, 0.2, -0.05, 0.15, 0.6],
                 "ColorMatrix2": [0.7, -0.2, -0.1, -0.45, 1.25, 0.2, -0.1, 0.2, 0.55], "AsShotNeutral": [0.5, 1, 0.7],
                 "CalibrationIlluminant1": 17, "CalibrationIlluminant2": 21, "BaselineExposure": 0.25,
-                "BlackLevel": 528, "WhiteLevel": 4095,
+                "BlackLevel": 528, "WhiteLevel": 4095, "NoiseProfile": [0.0001, 0.00002], "NoiseReductionApplied": 0,
                 "LensInfo": [lens.focalLength, lens.focalLength, lens.fNumber, lens.fNumber],
             ] as [String: Any],
             "{MakerApple}": ["1": 14] as [String: Any],

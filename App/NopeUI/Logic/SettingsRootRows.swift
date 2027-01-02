@@ -16,9 +16,11 @@ import Foundation
 /// To add a row, add its identifier here, where it is drawn, and draw it in its group's builder
 /// in `SettingsScreen`.
 enum SettingsRootRows {
-    /// A group of the list: its header, or none for the Presets group, and its rows.
+    /// A group of the list: its header, or none for the group at the top (Presets and LUTs), and
+    /// its rows.
     struct Group: Equatable {
-        /// The group's header, or `nil` for the Presets group at the top, which has none.
+        /// The group's header, or `nil` for the group at the top, Presets and LUTs, which has none. The Video
+        /// group's header is ``SettingsID/video``, the identifier of its one row too.
         let header: SettingsID?
 
         /// The group's rows, in order.
@@ -27,7 +29,7 @@ enum SettingsRootRows {
         /// Creates a group.
         ///
         /// - Parameters:
-        ///   - header: The group's header, or `nil` for the Presets group.
+        ///   - header: The group's header, or `nil` for the group at the top.
         ///   - rows: The group's rows, in order.
         init(header: SettingsID?, rows: [SettingsID]) {
             self.header = header
@@ -37,27 +39,71 @@ enum SettingsRootRows {
 
     /// Every group with every row it can hold, in order (`docs/design/BUILD-SPEC.md`, 3.10).
     static let all: [Group] = [
-        Group(header: nil, rows: [.presets]),
+        // Presets, then LUTs: what applies to photos and videos alike. LUTs was in Photos; the LUT
+        // chosen there is used for photos and for video (the maintainer's decision of 2026-12-28).
+        Group(header: nil, rows: [.presets, .pictureStyles]),
         Group(
             header: .photos,
-            rows: [.formats, .copies, .pictureStyles, .photoSize, .mirrorFrontCamera, .distortionCorrection]),
+            // The rows used most, then All Photo Settings, the page with the rest (the maintainer's
+            // decision of 2026-12-28): ``allPhotoSettings``.
+            rows: [.formats, .savePhotosTo, .allPhotoSettings]),
+        // Video, in a group of its own directly under Photos (the maintainer's decision of
+        // 2026-12-27): what a recording is saved as, as Photos is for a photo. It has the heading
+        // "Video", as Photos has its own, and the same shape (the maintainer's decisions of
+        // 2026-12-28): what is recorded and where, then All Video Settings, the page with the rest.
+        Group(header: .video, rows: [.videoFormat, .videoRecordTo, .video]),
         // The Assistant Access row is shown everywhere: a page where it can be opened, read only
         // in the Lock Screen camera (`SettingsScreen`).
         Group(header: .privacy, rows: [.details, .signEachPhoto, .whenSharing, .assistantAccess]),
         Group(
             header: .camera,
-            rows: [.fastShutter, .focusOnFaces, .shootingModes, .pinch, .showNoRAWOnLensButtons, .shutterSound]),
+            // Only the rows photos and videos both use. The rows only photos use are on All Photo
+            // Settings (the maintainer's decision of 2026-12-28): ``allPhotoSettingsSections``.
+            rows: [.focusOnFaces, .cameraModes, .pinch, .cameraControl, .manualControls, .lockControls, .distortionCorrection]),
         Group(
             header: .screen,
+            // What the screen shows for photos only (the Processed marker, the steady
+            // hint, the Live Activity of a photo series) is on All Photo Settings. Too Close Hint is
+            // here because that hint shows in Photo and in Video, and so is Lens Buttons in mm: the lens buttons are the same
+            // in both. Keep
+            // Night Mode After Astro stays under Night Mode, which it belongs to.
             rows: [
-                .startInCleanView, .lastPhotoOpens, .overlays, .showProcessedMarker, .showSteadyHint, .nightMode,
-                .keepNightModeAfterAstro, .redViewfinder, .keepScreenOn, .dimAfter, .liveActivity,
+                .startInCleanView, .lastPhotoOpens, .overlays, .overlayOpacity, .tooCloseHint, .lensButtonsInMillimeters, .nightMode, .keepNightModeAfterAstro,
+                .redViewfinder, .keepScreenOn, .dimAfter,
             ]),
         // Calibration, in a group of its own after Screen, where the camera reports
         // exposure readings (issue #391).
         Group(header: .lightMeter, rows: [.matchYourMeter]),
         Group(header: .more, rows: [.howToUse, .help, .accessibility, .honesty, .about]),
     ]
+
+    /// Every row the All Photo Settings page can hold, in order: the photo settings that aren't on
+    /// the list.
+    static let allPhotoSettings: [SettingsID] = allPhotoSettingsSections.flatMap { $0 }
+
+    /// The rows of the All Photo Settings page in its sections, which have no headings but the last: what a
+    /// photo is saved as, how a photo is taken, and what the screen shows for photos. The second
+    /// holds the rows that were in the Camera group and the third those that were in the Screen
+    /// group, each of which changes nothing in a video (the maintainer's decision of 2026-12-28).
+    static let allPhotoSettingsSections: [[SettingsID]] = [
+        [.copies, .photoSize, .mirrorFrontCamera],
+        [.shootingModes, .shutterSound, .opticalStabilization, .fastShutter],
+        [.showProcessedMarker, .showSteadyHint, .liveActivity],
+        cleanView,
+    ]
+
+    /// The last section of the All Photo Settings page, the only one with a heading, "When controls are
+    /// hidden" (issue #447): what stays on the camera in clean view. The Video page has its own.
+    static let cleanView: [SettingsID] = [.cleanViewScopes, .cleanViewGuides]
+
+    /// The sections of the All Photo Settings page that this device shows, in order.
+    ///
+    /// - Parameter availability: What this device and screen offer.
+    /// - Returns: The sections with their rows; a section with no row is left out. HEIF and JPEG
+    ///   Copies, Fast Shutter and Show Steady Hint are on every device.
+    static func allPhotoSettings(availability: SettingsSearch.Availability) -> [[SettingsID]] {
+        allPhotoSettingsSections.map { $0.filter(availability.offers) }.filter { !$0.isEmpty }
+    }
 
     /// The rows the Assistant Access row stands for even where its page can't be opened: the
     /// Lock Screen camera shows the row read only, with the note "Unlock to change.", so a person
@@ -76,13 +122,13 @@ enum SettingsRootRows {
         }
     }
 
-    /// The rows of one group this device and screen show, in order.
+    /// The rows under one header that this device and screen show, in order.
     ///
     /// - Parameters:
     ///   - header: The group's header, or `nil` for the Presets group.
     ///   - availability: What this device and screen offer.
-    /// - Returns: The group's rows; none when the group isn't shown.
+    /// - Returns: The rows; none when no group with that header is shown.
     static func rows(in header: SettingsID?, availability: SettingsSearch.Availability) -> [SettingsID] {
-        groups(availability: availability).first { $0.header == header }?.rows ?? []
+        groups(availability: availability).filter { $0.header == header }.flatMap(\.rows)
     }
 }

@@ -1,18 +1,16 @@
 import XCTest
 
 /// UI tests for the Rate or Review row, the last section of About and Licenses
-/// (`docs/store/STORE-PAGE-PLAN.md`, section 12): hidden while the app has no App Store ID, and,
-/// with one (`-NopeSimulatedAppStoreID`, Debug builds only), a plain link with its header and
-/// footer, found by search, audited at the default and largest text sizes, right to left and in
-/// night mode. The tests never tap the link: the Simulator has no App Store, and opening it is a
-/// device check (`docs/TESTING.md`). XCUITest can't read an element's VoiceOver hint, so the
-/// hint ("Opens the App Store.") is checked on the manual VoiceOver pass.
+/// (`docs/store/STORE-PAGE-PLAN.md`, section 12), with an App Store ID (`-NopeSimulatedAppStoreID`,
+/// Debug builds only): a plain link with its header and footer, found by search, audited at the
+/// default and largest text sizes, right to left and in night mode. That an app with no ID has no row
+/// and no search result is unit-tested (`AboutScreenTests`, `SettingsSearchTests`). The tests never tap
+/// the link: the Simulator has no App Store, and opening it is a device check (`docs/TESTING.md`).
+/// XCUITest can't read an element's VoiceOver hint, so the hint ("Opens the App Store.") is checked on
+/// the manual VoiceOver pass.
 extension NopeAppUITests {
     /// An App Store ID for the tests: any digits make the row show.
     static let testAppStoreID = ["-NopeSimulatedAppStoreID", "1234567890"]
-
-    /// Launch arguments that simulate an app with no App Store ID (the real one is set).
-    static let noAppStoreID = ["-NopeSimulatedAppStoreID", "none"]
 
     /// The row's identifier (`SettingsID.rateOrReview`).
     static let rateOrReviewRow = "settings.about.rateOrReview"
@@ -37,25 +35,31 @@ extension NopeAppUITests {
         ]
     }
 
-    /// Checks that "Send Feedback" on About and Licenses holds its whole text, on iPhone from iOS
-    /// 27 on, and returns it as the text whose "Text clipped" finding the audit then skips.
+    /// Checks that the link rows at the foot of About and Licenses ("Send Feedback", "Report a Problem
+    /// on GitHub", "Rate or Review") hold their whole text, on iPhone from iOS 27 on, and returns them as
+    /// the texts whose "Text clipped" finding the audit then skips.
     ///
-    /// On iPhone (iOS 27.2) the audit reported it as clipped in all three rounds of build runs
-    /// 51382692666 (the left-to-right sweep), 51694004806 (right to left) and 52073323885 (Night
-    /// Mode), and the finding comes and goes. The recordings of the first two show it whole on one
-    /// line. So every audit of the page at the default size measures it instead.
+    /// On iPhone (iOS 27.2) the audit reported "Send Feedback" as clipped in all three rounds of build
+    /// runs 51382692666 (the left-to-right sweep), 51694004806 (right to left) and 52073323885 (Night
+    /// Mode), and "Report a Problem on GitHub" in run 52138370497, and the findings come and go. The
+    /// recordings show each whole on one line. So every audit of the page at the default size measures
+    /// the rows instead.
     ///
     /// - Parameter app: The app, showing About and Licenses at the default text size.
-    /// - Returns: The measured texts, none while the row is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:checksOnlyContrast:measuredTexts:alsoIgnoring:file:line:)``.
+    /// - Returns: The measured texts, without a row that is scrolled off the page, for ``audit(_:afterScrolling:checksDynamicType:checksContrast:measuredTexts:alsoIgnoring:file:line:)``.
     @MainActor
     func measuredSendFeedback(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> [String] {
-        let link = app.descendants(matching: .any).matching(identifier: Self.sendFeedbackRow).firstMatch
-        guard link.exists else { return [] }
-        let measured = Self.measuredDefaultTexts(onPad: isPad)["About and Licenses"] ?? []
-        for text in measured {
+        guard !isPad, ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 else { return [] }
+        let rows = [
+            (Self.sendFeedbackRow, "Send Feedback"), (Self.reportProblemRow, "Report a Problem on GitHub"),
+            (Self.rateOrReviewRow, "Rate or Review"),
+        ]
+        return rows.compactMap { identifier, text in
+            let link = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            guard link.exists else { return nil }
             assertHoldsItsWholeText(link, text, style: .body, category: .large, in: app, file: file, line: line)
+            return text
         }
-        return measured
     }
 
     /// Launches the app with the "denied" scenario and the arguments, and opens About and
@@ -80,20 +84,6 @@ extension NopeAppUITests {
     @MainActor
     func reportProblemLink(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: Self.reportProblemRow).firstMatch
-    }
-
-    @MainActor
-    func testRateOrReviewIsHiddenWithoutAnAppStoreID() throws {
-        let app = openAbout(Self.noAppStoreID)
-        scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(reportProblemLink(app).exists, "the page's end is on screen")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: Self.rateOrReviewRow).firstMatch.exists)
-        XCTAssertFalse(element(app, containing: Self.rateOrReviewFooter).exists)
-        XCTAssertFalse(app.staticTexts["App Store"].exists)
-        // Search doesn't list a row that isn't there.
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        searchSettings(app, for: "review")
-        XCTAssertFalse(app.buttons["settings.search." + Self.rateOrReviewRow].appears(timeout: 2))
     }
 
     @MainActor

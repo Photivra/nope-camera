@@ -65,8 +65,6 @@ extension NopeAppUITests {
 
     @MainActor
     func testNoticesAndTrademarksOpenScrollAndPassTheAudit() throws {
-        // The dark setting, as the other Settings pages are audited in it.
-        useAppearance(.dark)
         for arguments in [[], Self.largestTextSize] {
             let name = arguments.isEmpty ? "default size" : "largest size"
             let app = launch("allow", extraArguments: arguments)

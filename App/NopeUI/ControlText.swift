@@ -50,8 +50,18 @@ enum ControlText {
             : String(localized: "Auto", bundle: .module, comment: "A control set automatically by the camera.")
     }
 
-    /// The value of a control as text, such as "200", "1/500", "f/1.8", "+0.3", "5,200 K" or
-    /// "Near".
+    /// "Held": the camera measured the value once and keeps it.
+    static var held: String {
+        String(localized: "Held", bundle: .module, comment: "A value the app or the camera keeps: the exposure value on the Light Meter page while Hold keeps it, the white balance of a ProRes RAW recording, which the camera measured once, the aperture while ISO and the shutter are both set, and the exposure and white balance a recording locks. Also in the live readout, and spoken by VoiceOver before the value.")
+    }
+
+    /// "Measured": the white balance was measured from a gray card (issue #418).
+    static var measured: String {
+        String(localized: "Measured", bundle: .module, comment: "A white balance the person measured from a gray card with Measure in the White Balance dial (issue #418). Shown under the dial's sliders while that value is in use, and spoken by VoiceOver before the value, as in \"Measured, 5,300 K\". Keep it short.")
+    }
+
+    /// The value of a control as text, such as "200", "1/500 s", "f/1.8", "+0.3", "5,200 K" or
+    /// "Near 12".
     ///
     /// - Parameters:
     ///   - value: The value in the control's unit.
@@ -75,33 +85,133 @@ enum ControlText {
         }
     }
 
+    /// An exposure compensation that always has a sign: "+0.7", "−1.3" or "±0.0", so that it can't be
+    /// mistaken for another control's number (issue #442).
+    ///
+    /// - Parameter compensation: The compensation, in EV.
+    static func signedCompensation(_ compensation: Double) -> String {
+        guard (compensation * 10).rounded() != 0 else {
+            // The sign reads the same in every launch language.
+            return "±" + 0.formatted(.number.precision(.fractionLength(1)))
+        }
+        return value(compensation, of: .exposureCompensation)
+    }
+
     /// The shortest exposure shown as seconds rather than a fraction: 0.3 s, where cameras
     /// switch from fractions to seconds.
     private static let shortestWholeSeconds = 0.3
 
-    /// A shutter speed: "1/500" below 0.3 s, otherwise seconds, such as "2 s".
+    /// A shutter speed with its unit, the same way everywhere (the maintainer's decision of
+    /// 2026-12-31): "1/500 s" below 0.3 s, otherwise whole or tenths of seconds, such as "2 s".
     ///
     /// - Parameter seconds: The exposure duration.
     static func shutter(_ seconds: Double) -> String {
         guard seconds >= shortestWholeSeconds - 0.001 else {
-            // The fraction notation is the same in every launch language.
-            return "1/" + (1 / seconds).rounded().formatted(.number.precision(.fractionLength(0)))
+            return inSeconds(fraction(seconds))
         }
-        return Measurement(value: seconds, unit: UnitDuration.seconds)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+        return inSeconds(seconds.formatted(.number.precision(.fractionLength(0...1))))
     }
 
-    /// The relative focus position as a word: Near, Middle or Far. There is no distance.
+    /// An exposure as a fraction of a second: "1/500", and "1/16000" without a separator, as cameras
+    /// write it. The notation is the same in every launch language.
+    ///
+    /// - Parameter seconds: The exposure duration.
+    static func fraction(_ seconds: Double) -> String {
+        "1/" + (1 / seconds).formatted(.number.grouping(.never).precision(.fractionLength(0)))
+    }
+
+    /// A shutter speed's number with the symbol for seconds: "1/640 s" or "2 s".
+    ///
+    /// - Parameter number: The number or fraction, such as "1/640".
+    static func inSeconds(_ number: String) -> String {
+        String(localized: "\(number) s", bundle: .module, comment: "A shutter speed, such as 1/640 s or 2 s. s is the symbol for seconds.")
+    }
+
+    /// The smallest shutter angle ``shortAngle(_:)`` rounds to whole degrees.
+    private static let smallestWholeAngle = 10.0
+
+    /// A shutter angle, such as "180°" or "172.8°".
+    ///
+    /// - Parameter degrees: The angle, in degrees.
+    static func angle(_ degrees: Double) -> String {
+        angle(degrees, fractionDigits: 0...1)
+    }
+
+    /// A shutter angle in at most three digits up to 999°, for a readout's small tile: "173°" for
+    /// 172.8°, and "0.7°" below 10°.
+    ///
+    /// - Parameter degrees: The angle, in degrees.
+    static func shortAngle(_ degrees: Double) -> String {
+        angle(degrees, fractionDigits: degrees < smallestWholeAngle ? 0...1 : 0...0)
+    }
+
+    /// An angle with a number of fraction digits.
+    ///
+    /// - Parameters:
+    ///   - degrees: The angle, in degrees.
+    ///   - fractionDigits: How many fraction digits may show.
+    private static func angle(_ degrees: Double, fractionDigits: ClosedRange<Int>) -> String {
+        Measurement(value: degrees, unit: UnitAngle.degrees)
+            .formatted(.measurement(width: .narrow, numberFormatStyle: .number.precision(.fractionLength(fractionDigits))))
+    }
+
+    /// A third of the lens's relative focus range, which has a word of its own.
+    enum FocusThird: Equatable, Sendable {
+        /// The nearest third: positions 0 to 33.
+        case near
+
+        /// The middle third: positions 34 to 66.
+        case middle
+
+        /// The farthest third: positions 67 to 100.
+        case far
+
+        /// The third a shown position lies in. It follows the number the person sees, so the same
+        /// number always has the same word.
+        ///
+        /// - Parameter number: The position from 0 (closest) to 100 (far) (``ControlText/focusNumber(_:)``).
+        init(number: Int) {
+            self = number <= 33 ? .near : number <= 66 ? .middle : .far
+        }
+    }
+
+    /// The relative focus position as a whole number from 0 (closest) to 100 (far), one for each step
+    /// of the focus dial. There is no distance: the lens doesn't report one.
+    ///
+    /// - Parameter position: The lens position, 0 (closest) to 1 (far).
+    static func focusNumber(_ position: Double) -> Int {
+        Int((position * 100).rounded())
+    }
+
+    /// The relative focus position as a word and a number: "Near 12", "Middle 50" or "Far 82".
     ///
     /// - Parameter position: The lens position, 0 (closest) to 1 (far).
     static func focus(_ position: Double) -> String {
-        if position < 1.0 / 3.0 {
-            return String(localized: "Near", bundle: .module, comment: "Focus position in the nearest third of the lens's relative range. Not a distance.")
+        let number = focusNumber(position)
+        let text = number.formatted()
+        return switch FocusThird(number: number) {
+        case .near:
+            String(localized: "Near \(text)", bundle: .module, comment: "Focus position in the nearest third of the lens's relative range. The value is the position, a whole number from 0 (closest) to 100 (far), such as 12. Not a distance.")
+        case .middle:
+            String(localized: "Middle \(text)", bundle: .module, comment: "Focus position in the middle third of the lens's relative range. The value is the position, a whole number from 0 (closest) to 100 (far), such as 50. Not a distance.")
+        case .far:
+            String(localized: "Far \(text)", bundle: .module, comment: "Focus position in the farthest third of the lens's relative range, toward infinity. The value is the position, a whole number from 0 (closest) to 100 (far), such as 82. Not a distance.")
         }
-        if position < 2.0 / 3.0 {
-            return String(localized: "Middle", bundle: .module, comment: "Focus position in the middle third of the lens's relative range. Not a distance.")
+    }
+
+    /// The relative focus position as a word alone: Near, Middle or Far, the names Help quotes. A
+    /// control in the row shows ``focusNumber(_:)`` alone.
+    ///
+    /// - Parameter position: The lens position, 0 (closest) to 1 (far).
+    static func focusWord(_ position: Double) -> String {
+        switch FocusThird(number: focusNumber(position)) {
+        case .near:
+            String(localized: "Near", bundle: .module, comment: "Focus position in the nearest third of the lens's relative range. Not a distance.")
+        case .middle:
+            String(localized: "Middle", bundle: .module, comment: "Focus position in the middle third of the lens's relative range. Not a distance.")
+        case .far:
+            String(localized: "Far", bundle: .module, comment: "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.")
         }
-        return String(localized: "Far", bundle: .module, comment: "Focus position in the farthest third of the lens's relative range, toward infinity. Not a distance.")
     }
 
     /// The range a scale covers, such as "54–12,096" or "1/16000 – 1 s".
@@ -133,6 +243,8 @@ enum ControlText {
         switch mode {
         case .program:
             String(localized: "Program", bundle: .module, comment: "Exposure mode P: the camera sets ISO and shutter.")
+        case .aperturePriority:
+            String(localized: "Aperture Priority", bundle: .module, comment: "Exposure mode A: the person sets the aperture, the camera sets ISO and the shutter speed. Shown only on a lens that can change its aperture.")
         case .shutterPriority:
             String(localized: "Shutter Priority", bundle: .module, comment: "Exposure mode S: the person sets the shutter speed, the camera sets ISO.")
         case .isoPriority:
@@ -142,12 +254,13 @@ enum ControlText {
         }
     }
 
-    /// The one-letter mark of an exposure mode: P, S, I or M, the marks used on camera dials.
+    /// The one-letter mark of an exposure mode: P, A, S, I or M, the marks used on camera dials.
     ///
     /// - Parameter mode: The mode.
     static func mark(_ mode: ExposureMode) -> String {
         switch mode {
         case .program: "P"
+        case .aperturePriority: "A"
         case .shutterPriority: "S"
         case .isoPriority: "I"
         case .manual: "M"

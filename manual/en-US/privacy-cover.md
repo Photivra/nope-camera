@@ -31,6 +31,7 @@ There is nothing to set: it is always used.
 - Settings itself isn't covered: it shows no photo.
 - The Lock Screen camera isn't covered: it isn't in the app switcher.
 - The cover is only drawn. It doesn't stop the camera.
+- In a theme other than Standard, the period in the mark takes a color of the theme.
 - In Night Mode the mark is red.
 - VoiceOver doesn't read the cover. When you are back in the app, the screen is as you left
   it.

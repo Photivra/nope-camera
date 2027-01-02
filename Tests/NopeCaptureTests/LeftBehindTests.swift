@@ -1,8 +1,8 @@
 import Foundation
-import NopeCore
 import Testing
 
 @_spi(NopeInternals) @testable import NopeCapture
+@testable import NopeCore
 
 /// Leave less behind (issue #135): the app's two temporary folders, the sweep at launch, and the
 /// staged file of a RAW pair, each in a temporary directory of the test's own.
@@ -31,13 +31,15 @@ struct LeftBehindTests {
 
     // MARK: - The folders
 
-    @Test func theTwoFoldersAreTheAppsOwnInsideTheRoot() throws {
+    @Test func theFoldersAreTheAppsOwnInsideTheRoot() throws {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
-        #expect(TemporaryFiles.Folder.allCases == [.staging, .share])
+        #expect(TemporaryFiles.Folder.allCases == [.staging, .share, .recording, .recordingWhileLocked])
         #expect(files.url(of: .staging).lastPathComponent == "NopeStaging")
         #expect(files.url(of: .share).lastPathComponent == "NopeShare")
+        #expect(files.url(of: .recording).lastPathComponent == "NopeRecording")
+        #expect(files.url(of: .recordingWhileLocked).lastPathComponent == "NopeRecordingWhileLocked")
         for folder in TemporaryFiles.Folder.allCases {
             #expect(files.url(of: folder).deletingLastPathComponent().standardizedFileURL == root.standardizedFileURL)
         }
@@ -51,11 +53,29 @@ struct LeftBehindTests {
         #expect(TemporaryFiles().root == FileManager.default.temporaryDirectory)
     }
 
+    /// A recording of the simulated camera is in the folder the sweep empties, so one that a UI test
+    /// leaves behind is gone at the next launch.
+    @Test func aSimulatedRecordingIsInTheSweptFolder() async throws {
+        #expect(SimulatedCaptureBackend.recordingFolder == TemporaryFiles.Folder.recording.rawValue)
+        let backend = SimulatedCaptureBackend(permission: .authorized, capturePreference: .bayerRAWWhereAvailable)
+        var events = backend.events.makeAsyncIterator()
+        try await backend.startRecording(metadata: [], to: nil, readableWhileLocked: false, look: nil)
+        await backend.stopRecording()
+        guard case .recordingFinished(let movie) = await events.next() else { Issue.record("no recording"); return }
+        #expect(Self.exists(movie.url))
+        #expect(TemporaryFiles.app.isInAFolder(movie.url))
+        TemporaryFiles.app.release(movie.url)
+        #expect(!Self.exists(movie.url))
+    }
+
     /// The staging folder can be written while the device is locked (a RAW pair from the Lock
-    /// Screen camera); the share folder has complete protection.
+    /// Screen camera); the share folder has complete protection; a recording can be finished once the
+    /// screen has locked, and read back then where the person lets a save go on.
     @Test func eachFolderHasItsProtection() throws {
         #expect(TemporaryFiles.Folder.staging.protection == .completeUntilFirstUserAuthentication)
         #expect(TemporaryFiles.Folder.share.protection == .complete)
+        #expect(TemporaryFiles.Folder.recording(readableWhileLocked: false).protection == .completeUnlessOpen)
+        #expect(TemporaryFiles.Folder.recording(readableWhileLocked: true).protection == .completeUntilFirstUserAuthentication)
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
@@ -146,10 +166,10 @@ struct LeftBehindTests {
         #expect(try Self.names(in: root).isEmpty)
     }
 
-    /// The sweep at launch: what an earlier run left in either folder, and the files 1.0.0
+    /// The sweep at launch: what an earlier run left in any folder, and the files 1.0.0
     /// staged in the temporary directory itself, are deleted; nothing else in the temporary
     /// directory is touched.
-    @Test func theSweepEmptiesBothFoldersAndRemoves100sStagedFiles() throws {
+    @Test func theSweepEmptiesEveryFolderAndRemoves100sStagedFiles() throws {
         let root = try Self.root()
         defer { try? FileManager.default.removeItem(at: root) }
         let files = TemporaryFiles(root: root)
@@ -172,10 +192,30 @@ struct LeftBehindTests {
         #expect(files.leftovers().isEmpty)
         for url in legacy { #expect(!Self.exists(url)) }
         let remaining = try Self.names(in: root)
-        #expect(remaining.count == others.count + 4)
+        // The app's four folders and the two folders made above.
+        #expect(remaining.count == others.count + 6)
         for name in others { #expect(remaining.contains(name)) }
         #expect(remaining.contains("NopeStaging"))
         #expect(remaining.contains("NopeShare"))
+        #expect(remaining.contains("NopeRecording") && remaining.contains("NopeRecordingWhileLocked"))
+    }
+
+    /// A recording that waits for the person's answer ("Keep This Video?") keeps its file through a sweep in
+    /// the same run. If the app ends while it waits, the next launch deletes the file: it never stays
+    /// unnoticed.
+    @Test(arguments: [false, true])
+    func aRecordingWaitingForAnAnswerIsGoneAfterTheAppEnded(readableWhileLocked: Bool) throws {
+        let root = try Self.root()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let running = TemporaryFiles(root: root)
+        let held = try running.reserve(in: .recording(readableWhileLocked: readableWhileLocked), pathExtension: "mov")
+        try Self.write(held)
+        running.sweep()
+        #expect(Self.exists(held))
+
+        let nextLaunch = TemporaryFiles(root: root)
+        nextLaunch.sweep()
+        #expect(!Self.exists(held) && nextLaunch.leftovers().isEmpty)
     }
 
     @Test func only100sStagedFilesCountAsLegacy() throws {

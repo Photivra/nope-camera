@@ -36,6 +36,12 @@ public struct ExposureReading: Equatable, Sendable {
     /// not at the lens's longest shutter (issue #184).
     public let longestAutoShutter: Double?
 
+    /// Whether the camera finds artificial light that flickers
+    /// (`AVCaptureDevice.activeExposureSignals`, iOS 27: "which characteristics the auto exposure
+    /// system associates with the current scene"). `false` on a camera that doesn't say
+    /// (``Lens/reportsFlicker``).
+    public let findsFlicker: Bool
+
     /// Creates a reading.
     ///
     /// - Parameters:
@@ -47,9 +53,11 @@ public struct ExposureReading: Equatable, Sendable {
     ///   - whiteBalance: The white balance in use, or `nil`.
     ///   - isAdjustingFocus: Whether autofocus is moving the lens. Defaults to `false`.
     ///   - longestAutoShutter: The longest shutter auto exposure may use, in seconds, or `nil`.
+    ///   - findsFlicker: Whether the camera finds light that flickers. Defaults to `false`.
     public init(
         iso: Double, exposureDuration: Double, exposureOffset: Double, lensPosition: Double, aperture: Double,
-        whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil
+        whiteBalance: WhiteBalance?, isAdjustingFocus: Bool = false, longestAutoShutter: Double? = nil,
+        findsFlicker: Bool = false
     ) {
         self.iso = iso
         self.exposureDuration = exposureDuration
@@ -59,6 +67,24 @@ public struct ExposureReading: Equatable, Sendable {
         self.whiteBalance = whiteBalance
         self.isAdjustingFocus = isAdjustingFocus
         self.longestAutoShutter = longestAutoShutter
+        self.findsFlicker = findsFlicker
+    }
+
+    /// Whether the camera measured these values. A camera that is attached and sends no picture, such
+    /// as one that couldn't start, reports ISO 0, f/0 and a shutter time that isn't a number (seen on an
+    /// iPhone 18 Pro, 2026-12-29).
+    var isMeasured: Bool {
+        Self.isMeasured(iso: iso, exposureDuration: exposureDuration)
+    }
+
+    /// Whether an exposure is one a running camera reports.
+    ///
+    /// - Parameters:
+    ///   - iso: The ISO.
+    ///   - exposureDuration: The exposure duration, in seconds.
+    /// - Returns: `true` when both are finite and above 0.
+    static func isMeasured(iso: Double, exposureDuration: Double) -> Bool {
+        iso.isFinite && iso > 0 && exposureDuration.isFinite && exposureDuration > 0
     }
 }
 
@@ -157,11 +183,13 @@ public struct ManualSettings: Equatable, Sendable {
         self == .automatic
     }
 
-    /// The exposure mode these settings amount to: P, S, I or M, from which of ISO and shutter
-    /// are set.
+    /// The exposure mode these settings amount to, from which of ISO, shutter and aperture are set. An
+    /// aperture set together with ISO or the shutter doesn't change the mode's name: the camera then
+    /// sets only the one that is left. ``ManualControlsModel/exposureMode`` is the mode on the lens in
+    /// use.
     public var exposureMode: ExposureMode {
         switch (iso != nil, shutter != nil) {
-        case (false, false): .program
+        case (false, false): aperture == nil ? .program : .aperturePriority
         case (false, true): .shutterPriority
         case (true, false): .isoPriority
         case (true, true): .manual

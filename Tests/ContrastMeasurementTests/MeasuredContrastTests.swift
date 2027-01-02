@@ -70,6 +70,38 @@ final class MeasuredContrastTests: XCTestCase {
         XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: true, isNightRed: false), 7)
     }
 
+    /// Text in a sheet on iPad is set aside from WCAG 2.2's minimum, as the gray values of What's in
+    /// This Video, 5.27:1; a darker gray is kept, and so is that gray anywhere else.
+    @MainActor
+    func testGrayTextOnAnIPadSheetIsSetAsideAtTheTextMinimum() throws {
+        let minimum = MeasuredContrast.setAsideMinimum(isEnabled: true, isOnPadSheet: true)
+        XCTAssertEqual(minimum, 4.5)
+        // The system's secondary label color over a row: #EBEBF5 at 60% on #2C2C2E.
+        let gray = pixels((0x2C, 0x2C, 0x2E), [((0x9F, 0x9F, 0xA5), 500)], total: 10_000)
+        let measured = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: gray))
+        XCTAssertEqual(measured, 5.3, accuracy: 0.05)
+        XCTAssertGreaterThanOrEqual(measured, minimum)
+        XCTAssertLessThan(measured, MeasuredContrast.setAsideMinimum(isEnabled: true))
+        // `.secondary` as iPadOS drew it in a popover before: #79797B, 3.2:1.
+        let darker = pixels((0x2C, 0x2C, 0x2E), [((0x79, 0x79, 0x7B), 500)], total: 10_000)
+        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: darker)), minimum)
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: false, isOnPadSheet: true), 3)
+        XCTAssertEqual(MeasuredContrast.setAsideMinimum(isEnabled: true, isNightRed: true, isOnPadSheet: true), 4.5)
+    }
+
+    /// Only text wholly between the title bar and the sheet's lower edge can be measured.
+    func testTextCutOffByASheetsEdgesIsNotMeasured() {
+        let visible = CGRect(x: 100, y: 64, width: 620, height: 855)
+        func text(_ minY: CGFloat, _ height: CGFloat) -> CGRect { CGRect(x: 136, y: minY, width: 229, height: height) }
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(927, 20.5), visible: visible), "below the lower edge")
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(905, 20.5), visible: visible), "cut by the lower edge")
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(50.25, 20.5), visible: visible), "cut by the title bar")
+        XCTAssertTrue(MeasuredContrast.isCutOff(text(20, 20.5), visible: visible), "under the title bar")
+        XCTAssertFalse(MeasuredContrast.isCutOff(text(64, 20.5), visible: visible), "right under the bar")
+        XCTAssertFalse(MeasuredContrast.isCutOff(text(898.5, 20.9), visible: visible), "down to the edge, within rounding")
+        XCTAssertFalse(MeasuredContrast.isCutOff(text(400, 20.5), visible: visible))
+    }
+
     func testTextOnAPlainBackground() throws {
         // Black text on #EFEFF3, the "Guides" header's colors: 5% of the pixels are text.
         let bytes = pixels((0xEF, 0xEF, 0xF3), [((0, 0, 0), 500)], total: 10_000)
@@ -148,5 +180,38 @@ final class MeasuredContrastTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(MeasuredContrast.ratio(disabled, black), MeasuredContrast.setAsideMinimum(isEnabled: false))
         let dim = MeasuredContrast.relativeLuminance(red: 0x55, green: 0x55, blue: 0x55)
         XCTAssertLessThan(MeasuredContrast.ratio(dim, black), MeasuredContrast.setAsideMinimum(isEnabled: false))
+    }
+
+    /// A brushed face has no most common color; its median is the metal's.
+    func testTheMedianOfABrushedFaceIsItsMetal() throws {
+        let face = pixels((214, 217, 221), [((190, 193, 197), 30), ((224, 227, 231), 30)], total: 101)
+        let median = try XCTUnwrap(MeasuredContrast.medianColor(ofRGBA: face))
+        XCTAssertTrue(median == (214, 217, 221), "\(median)")
+        XCTAssertNil(MeasuredContrast.medianColor(ofRGBA: []))
+    }
+
+    /// Selected steel, `#D6D9DD`, is told from every flat fill and from the metal of a button that
+    /// isn't selected; so are dark steel and brass from the flat fills of their themes.
+    func testAMetalIsToldFromTheFlatFillsAndTheUnselectedMetal() {
+        for color in [(214, 217, 221), (211, 214, 218), (190, 193, 197), (220, 223, 226)] {
+            XCTAssertTrue(MeasuredContrast.isMetal(color, 0xD6D9DD), "\(color)")
+        }
+        // White, the flat `#959595`, the flat unselected fill, unselected metal, and black.
+        for color in [(255, 255, 255), (149, 149, 149), (44, 44, 46), (55, 55, 57), (0, 0, 0)] {
+            XCTAssertFalse(MeasuredContrast.isMetal(color, 0xD6D9DD), "\(color)")
+        }
+        XCTAssertTrue(MeasuredContrast.isMetal((51, 51, 53), 0x29292B))
+        XCTAssertFalse(MeasuredContrast.isMetal((0, 0, 0), 0x29292B))
+        XCTAssertFalse(MeasuredContrast.isMetal((28, 28, 30), 0x333336))
+        XCTAssertFalse(MeasuredContrast.isMetal((255, 214, 10), 0xEDC233))
+    }
+
+    /// The label is judged at the face's single worst pixel, not at its median.
+    func testALabelOnABrushedFaceIsMeasuredAtTheWorstLines() throws {
+        let even = pixels((214, 217, 221), [], total: 100)
+        let oneLine = pixels((214, 217, 221), [((100, 100, 100), 1)], total: 100)
+        XCTAssertGreaterThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: even, against: (0, 0, 0))), 14)
+        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: oneLine, against: (0, 0, 0))), 7)
+        XCTAssertNil(MeasuredContrast.lowestRatio(ofRGBA: [], against: (0, 0, 0)))
     }
 }

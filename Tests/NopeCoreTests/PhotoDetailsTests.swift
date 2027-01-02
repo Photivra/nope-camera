@@ -109,7 +109,7 @@ struct PhotoDetailsTests {
         #expect(details.files[0].bitDepth == nil)
         #expect(details.files[0].processing == .developed)
         #expect(details.exposure == nil)
-        #expect(details.lockedItems == [.imageLayout, .orientation, .colorProfile])
+        #expect(details.lockedItems == [.imageLayout, .orientation, .colorProfile, .versionNumbers])
     }
 
     @Test func rawClippingSharesPerColorAndOverall() {
@@ -217,7 +217,7 @@ struct PhotoDetailsTests {
         }
         #expect(all.writtenItems == [.location, .dateAndTime, .exactCameraModel, .systemVersion, .makerNotes, .appNameAndVersion])
         // An empty Make doesn't count; nothing else is in the file.
-        for item in [MetadataItem.cameraMakeAndModel, .lensCorrections, .subSecondTime, .nameAndCopyright] {
+        for item in [MetadataItem.cameraMakeAndModel, .lensCorrections, .noiseData, .subSecondTime, .nameAndCopyright] {
             #expect(state(item) == .nothingToWrite, "\(item)")
         }
     }

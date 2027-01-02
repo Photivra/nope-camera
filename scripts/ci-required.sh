@@ -24,6 +24,10 @@
 # skipped. A check whose work then passed says that it was reduced, with that note, and the proof
 # isn't asked for; every other result is decided as above.
 #
+# With a plan (docs/TESTING.md, "Draft pull requests and tests that already passed")
+# NOPE_PLAN_NOTE says what the UI check rests on. It is written whatever the result, and nothing else
+# changes.
+#
 # It writes one line to the job summary (GITHUB_STEP_SUMMARY, optional) and standard output.
 set -euo pipefail
 
@@ -62,6 +66,8 @@ if ((proof && all_success)) && [[ -n ${NOPE_HOT_NOTE:-} ]]; then
   say "### $check: passed, reduced for a hot release" "" "$NOPE_HOT_NOTE" "" "This is not a full pass: the full UI suite runs on main after the merge." ""
   exit 0
 fi
+
+[[ $proof == 0 || -z ${NOPE_PLAN_NOTE:-} ]] || say "### $check: what ran" "" "$NOPE_PLAN_NOTE" ""
 
 if ((proof)); then
   exec "$(cd "$(dirname "$0")" && pwd)/check-owner-mac-proof.sh" "$check" "$combined"

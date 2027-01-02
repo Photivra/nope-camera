@@ -123,6 +123,19 @@ public struct MetadataAllowlist: Equatable, Sendable {
     /// Whether XMP dates may carry a time zone.
     public let allowsTimeZoneDates: Bool
 
+    /// Tags the file may hold only as one RATIONAL of 0/0, the DNG specification's "unknown"
+    /// (``MetadataInventory/Tag/isUnknownRational``): iOS writes `NoiseReductionApplied` that way
+    /// into every DNG, also while Noise Data is off, and such a tag holds no figure.
+    public var unknownRationalTags: Set<TagID> = []
+    /// The tags the app's policy knows (``MetadataPolicy/knownTags``): one of them in a file without
+    /// being allowed is blocked, not unrecognized.
+    public var knownTags: Set<TagID> = []
+    /// The ImageIO properties of the policy's fields, which are known in the same way.
+    public var knownImageIOKeys: Set<ImageIOKey> = []
+    /// What happens to a file with an entry that is neither allowed nor known and blocked
+    /// (``MetadataPolicy/unrecognizedEntries``).
+    public var unrecognizedEntries: UnrecognizedEntries = .refused
+
     /// Creates an allowlist. ``MetadataPlan`` is the only producer in the app.
     ///
     /// - Parameters:

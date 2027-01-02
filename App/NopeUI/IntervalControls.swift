@@ -233,19 +233,19 @@ struct IntervalSection: View {
             return String(
                 localized: "The shutter time is longer than the interval, so photos follow one another.", table: "Honesty",
                 bundle: .module,
-                comment: "Under the rows of Interval Shooting, before a series starts, when the shutter time set by hand is longer than the time between photo starts: each photo starts as soon as the one before it is saved, so the photos can't keep to the interval. Must not claim more than the English. Draft for the Honesty review.")
+                comment: "Under the rows of Interval Shooting, before a series starts, when the shutter time set by hand is longer than the time between photo starts: each photo starts as soon as the one before it is saved, so the photos can't keep to the interval. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
         let interval = ModeCardText.spokenDuration(settings.interval)
         switch settings.stopAfter {
         case .numberOfPhotos:
             return String(
                 localized: "Takes \(settings.count) photos, starting one every \(interval).", table: "Honesty", bundle: .module,
-                comment: "Under the rows of Interval Shooting: how the series' photos are spaced. Each photo starts one interval after the last one started, however long a photo takes to be taken and saved. The number is a count of photos, at least 2; the placeholder is a duration formatted by the system, such as \"10 seconds\". Must not claim more than the English. Draft for the Honesty review.")
+                comment: "Under the rows of Interval Shooting: how the series' photos are spaced. Each photo starts one interval after the last one started, however long a photo takes to be taken and saved. The number is a count of photos, at least 2; the placeholder is a duration formatted by the system, such as \"10 seconds\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .time:
             return String(
                 localized: "Takes photos for \(ModeCardText.spokenDuration(settings.duration)), starting one every \(interval).",
                 table: "Honesty", bundle: .module,
-                comment: "Under the rows of Interval Shooting, for a series that stops after a time: how long it runs and how its photos are spaced. Each photo starts one interval after the last one started. Both placeholders are durations formatted by the system, such as \"1 hour, 30 minutes\" and \"10 seconds\". Must not claim more than the English. Draft for the Honesty review.")
+                comment: "Under the rows of Interval Shooting, for a series that stops after a time: how long it runs and how its photos are spaced. Each photo starts one interval after the last one started. Both placeholders are durations formatted by the system, such as \"1 hour, 30 minutes\" and \"10 seconds\". Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
     }
 

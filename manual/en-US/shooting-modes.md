@@ -13,14 +13,16 @@ tests: ShootingModesTests, ShootingModesUITests, SelectionSlideTests, RowSlideUI
 ---
 
 The row above the shutter shows a mode for each way the shutter can work. You can hide the
-modes you don't use. All of them show until you hide one.
+modes you don't use. The row is for photos. For photos, videos or
+both, see [Photo and Video](topic:photo-and-video#choose).
 
 To choose a mode, tap it, or touch a mode and slide along the row: the mode under your finger is
 chosen when you lift it.
 
 ## Hide a mode {#hide}
 
-1. Open [Shooting Modes](settings:settings.shootingModes) in Settings.
+1. In Settings, open All Photo Settings, then
+   [Shooting Modes](settings:settings.shootingModes).
    {ui:Choose the modes in the camera's row.}
 2. Turn off the switch of each mode to hide. Each mode has a line that says what it does.
 3. Close Settings. The row shows only the modes left on.

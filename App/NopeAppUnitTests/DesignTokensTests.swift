@@ -60,7 +60,7 @@ struct DesignTokensTests {
         #expect(NopeSize.shutterDiscHeld == 50)
         #expect(NopeSize.shutterDiscHeld < NopeSize.shutterDisc)
         #expect(NopeSize.capsuleLarge == 44)
-        #expect(NopeSize.lensItemMinWidth == 40)
+        #expect(NopeSize.lensItemMinWidth == 44)
         let names = Set(NopeSize.all.map(\.name))
         for extra in NopeSize.additional {
             #expect(!names.contains(extra.name), "\(extra.name) is listed twice")
@@ -75,23 +75,21 @@ struct DesignTokensTests {
         #expect(NopeSpace.rowTitleToValue == 16)
         #expect(NopeSpace.panelMargin == 64)
         #expect(NopeSpace.lensLines == 2)
-        #expect(NopeRadius.lensItemTwoLine == 10)
         #expect(NopeSize.guideOutline == 1.5)
         #expect(NopeSize.noticeLineMaxWidth == NopeSize.pictureStackMaxWidth)
-        #expect(NopeFont.readoutValue == NopeFont.tileName.monospacedDigit())
+        #expect(NopeFont.readoutValue == .body.monospacedDigit())
+        #expect(NopeFont.readoutValueSet == .body.weight(.bold).monospacedDigit())
+        #expect(NopeFont.dialBubble == .title.weight(.semibold).monospacedDigit())
         let tables: [(name: String, value: CGFloat)] = NopeSpace.all + NopeRadius.all + NopeSize.all
-        for token in NopeSpace.additional + NopeRadius.additional + NopeSize.additional {
+        for token in NopeSpace.additional + NopeSize.additional {
             #expect(!tables.contains { $0.name == token.name }, "\(token.name) is listed twice")
         }
         // The ones added in 1.1.0's final build are named under their tables. (Some older
         // additional sizes are, by their comments, not in tokens.md.)
-        let named = NopeSpace.additional + NopeRadius.additional + [(name: "noticeLineMaxWidth", value: NopeSize.noticeLineMaxWidth)]
+        let named = NopeSpace.additional + [(name: "noticeLineMaxWidth", value: NopeSize.noticeLineMaxWidth)]
         for token in named {
             #expect(text.contains("`\(token.name)`"), "\(token.name) isn't in tokens.md")
         }
-        // The two lens lines and the gap fill the 36-point item with 3 points above and below
-        // (release-1.1-final.md, section 2: lines of 15 and 13 points).
-        #expect(15 + NopeSpace.lensLines + 13 + 2 * 3 == NopeSize.lensItem)
     }
 
     @Test func spacingIsOnTheFourPointGrid() {
@@ -220,6 +218,9 @@ struct DesignTokensTests {
         #expect(Self.hex(NopeColor.unmultiplied) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.pictureGuide) == "#FFFFFFFF")
         #expect(Self.hex(NopeColor.pictureGuideEdge) == "#000000FF")
+        #expect(Self.hex(NopeColor.frameGuide) == "#808080FF")
+        #expect(FocusPeakingColor.allCases.map { Self.hex(NopeColor.peaking($0)) }
+            == ["#FF33D9FF", "#FF3333FF", "#33FF33FF", "#3385FFFF", "#FFFFFFFF"])
         #expect(Self.hex(NopeColor.pictureEmpty) == Self.hex(Color(white: 0.15)))
         #expect(Self.hex(NopeColor.viewfinderPlaceholder) == "#000000FF")
         #expect(Self.hex(NopeColor.privacyCover) == "#000000FF")
@@ -243,27 +244,18 @@ struct DesignTokensTests {
     }
 
     /// A theme other than Standard sets the appearance of every screen, light when its text is
-    /// the darker color; Standard and Night Mode keep the 1.0.0 rule.
+    /// the darker color; Standard and Night Mode are dark.
     @Test func themesSetTheScreensAppearance() {
-        for appearance in [ScreenAppearance.camera, .system] {
-            for system in [ColorScheme.light, .dark, nil] {
-                for theme in [NopeTheme.hotPink, .orange, .white] {
-                    #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .light)
-                    #expect(appearance.colorScheme(isNightMode: true, system: system, theme: theme) == .dark)
-                }
-                for theme in [
-                    NopeTheme.green, .red, .blue, .purpleAndYellow, .gray, .darkHotPink, .darkGreen, .darkRed, .darkBlue,
-                    .darkOrange, .darkPurpleAndYellow, .darkGray,
-                ] {
-                    #expect(appearance.colorScheme(isNightMode: false, system: system, theme: theme) == .dark)
-                }
-                #expect(
-                    appearance.colorScheme(isNightMode: false, system: system, theme: .standard)
-                        == appearance.colorScheme(isNightMode: false, system: system))
-            }
+        for theme in [NopeTheme.hotPink, .orange, .white] {
+            #expect(ScreenAppearance.colorScheme(isNightMode: false, theme: theme) == .light)
+            #expect(ScreenAppearance.colorScheme(isNightMode: true, theme: theme) == .dark)
         }
-        #expect(ScreenAppearance.system.colorScheme(isNightMode: false, system: .light, theme: .standard) == .light)
-        #expect(ScreenAppearance.camera.colorScheme(isNightMode: false, system: .light, theme: .standard) == .dark)
+        for theme in [
+            NopeTheme.standard, .green, .red, .blue, .purpleAndYellow, .gray, .darkHotPink, .darkGreen, .darkRed, .darkBlue,
+            .darkOrange, .darkPurpleAndYellow, .darkGray,
+        ] {
+            #expect(ScreenAppearance.colorScheme(isNightMode: false, theme: theme) == .dark)
+        }
     }
 
     /// The switch (owner's decision, issue #138): the system's with Standard; Night Mode's drawing
@@ -294,10 +286,10 @@ struct DesignTokensTests {
         let documented = try Self.rows(under: "enum NopeMaterial")
         #expect(documented.map(\.name) == NopeMaterial.allCases.map(\.name))
         #expect(NopeMaterial.tileFillOpacity == 0.3)
-        // The shared token over the live picture with Standard (issue #250); the other themes'
+        // The lowest passing opacity over the live picture with Standard (issue #250); the other themes'
         // values and the solid cases are in OverlayContrastTests.
-        #expect(NopeMaterial.backingDimming == 0.8)
-        #expect(NopeMaterial.rowOverlayOpacity == 0.8)
+        #expect(NopeMaterial.passingDimming == 0.8)
+        #expect(NopeMaterial.defaultOverlayOpacity == 0.9)
         #expect(NopeMaterial.photoBackingDimming == 0.9)
     }
 
@@ -380,6 +372,8 @@ struct DesignTokensTests {
 
     @Test func textOnTheCameraMeetsContrast() {
         #expect(Self.contrast(NopeColor.label, .black) >= 4.5)
+        // The watch's recording screen, both ways round: its words, and Stop.
+        #expect(Self.contrast(.white, NopeColor.recordingScreen) >= 6)
         #expect(Self.contrast(NopeColor.label, NopeColor.controlFill) >= 4.5)
         #expect(Self.contrast(NopeColor.labelSecondary, .black) >= 4.5)
         #expect(Self.contrast(NopeColor.labelSecondary, NopeColor.controlFill) >= 4.5)
@@ -387,7 +381,9 @@ struct DesignTokensTests {
         #expect(Self.contrast(NopeColor.selectedLabel, NopeColor.selectedFill) >= 4.5)
         #expect(Self.contrast(NopeColor.selectedLabelSecondary, NopeColor.selectedFill) >= 4.5)
         #expect(Self.contrast(NopeColor.destructive, NopeColor.controlFill) >= 4.5)
-        #expect(Self.contrast(NopeColor.peaking, .black) >= 3)
+        for color in FocusPeakingColor.allCases {
+            #expect(Self.contrast(NopeColor.peaking(color), .black) >= 3, "\(color)")
+        }
     }
 
     @Test func nightModeMeetsContrast() {
@@ -877,15 +873,12 @@ struct NopeButtonStylesTests {
     }
 
     /// The Controls button can be drawn and turns clean view off (its look is measured on screen
-    /// by `CleanViewContrastUITests`). Its word grows up to XXXL upright and up to Large while
-    /// the iPhone is sideways.
+    /// by `CleanViewContrastUITests`).
     @Test func showControlsCanBeDrawnAndActs() {
         var opened = false
         let button = ShowControlsButton { opened = true }
         _ = button.body
         button.action()
         #expect(opened)
-        #expect(ShowControlsButton.largestTextSize(isSideways: false) == .xxxLarge)
-        #expect(ShowControlsButton.largestTextSize(isSideways: true) == .large)
     }
 }

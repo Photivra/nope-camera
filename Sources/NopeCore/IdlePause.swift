@@ -60,6 +60,8 @@ public struct IdlePause: Equatable, Sendable {
         /// Keep Screen On holding the camera live until the screen dims (issue #260, plan decision
         /// 168 (a); ``KeepScreenOnIdleHold/holdsLive``).
         public static let keepScreenOn = Blockers(rawValue: 1 << 7)
+        /// A recording in progress or being saved.
+        public static let recording = Blockers(rawValue: 1 << 8)
     }
 
     /// What resumed a paused camera.

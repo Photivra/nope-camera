@@ -5,11 +5,12 @@ extension CameraModel {
     /// selected lens (the camera is ready) whose next photo is processed and whose camera lets
     /// apps turn the correction off (``DistortionCorrection/isSwitchable``). A Bayer RAW session
     /// keeps the correction off whatever is asked for, and a lens without the switch ignores it,
-    /// so neither restarts; the value is kept for the next start.
+    /// so neither restarts; the value is kept for the next start. A format the app added is
+    /// configured by the app's own code, which the value doesn't reach.
     var distortionCorrectionChangeRestartsCamera: Bool {
         guard let lens = selectedLens else { return false }
-        return !CaptureFormat(for: lens, preference: backend.capturePreference).isBayerRAW
-            && lens.distortionCorrection.isSwitchable
+        guard case .processedFallback = captureRequest(for: lens).format else { return false }
+        return lens.distortionCorrection.isSwitchable
     }
 
     /// Keeps the app's Distortion Correction value, and restarts the camera when it changes what
@@ -26,9 +27,11 @@ extension CameraModel {
     ///
     /// Side effects: may restart the camera, or start the wait (a task on the main actor).
     func setDistortionCorrection(_ isOn: Bool) async {
-        guard isOn != correctsDistortion, distortionCorrectionChangeRestartsCamera else {
+        guard isOn != correctsDistortion, !video.isOn, distortionCorrectionChangeRestartsCamera else {
             correctsDistortion = isOn
             pendingDistortionCorrection = nil
+            // Video restarts when what it records changes, after a recording in progress.
+            await applyWaitingVideoChanges()
             return
         }
         guard canChangePhotoSize else {

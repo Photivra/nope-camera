@@ -6,7 +6,7 @@ kind: reference
 keywords: layout, buttons, controls, interface, status line, viewfinder, what is this, icons
 index: Camera screen; Dimmed controls > #shutter; Status line > #top; Pills, on the status line > #top; Warning chips, where they are > #picture; Viewfinder > #picture; Lens row > #lenses; Drive strip > #drive; Shutter row > #shutter; Settings, opening from the camera > #shutter
 since: 1.0.0
-related: viewfinder-preview, take-a-photo, shoot-raw, clean-view, quick-menu, ipad
+related: viewfinder-preview, take-a-photo, shoot-raw, clean-view, quick-menu, ipad, video-histogram-readout
 tests: CameraShellUITests, DisabledContrastUITests, StatusLineUITests, StatusLineTests, CameraShellTests
 ---
 

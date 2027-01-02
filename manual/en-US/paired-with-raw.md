@@ -8,7 +8,7 @@ index: Paired with RAW = settings.formats.pairedWithRAW; Two photos for one shot
 settings: settings.formats.pairedWithRAW
 screens: settings.formats.pairedWithRAW
 since: 1.0.0
-related: shoot-raw, picture-style-copies
+related: shoot-raw, picture-style-copies, save-photos-to-a-drive
 tests: PhotoKitMappingTests, CaptureSettingsTests
 ---
 
@@ -17,27 +17,28 @@ RAW, HEIF and JPEG add three. This setting can keep the RAW and one copy togethe
 
 ## Where it is {#where}
 
-In [Settings](settings:settings.formats.pairedWithRAW), on the Formats page. It shows while RAW and
+In [Settings](settings:settings.formats.pairedWithRAW), on the Format page. It shows while RAW and
 a copy are on, on a device that can save RAW. See
 [Save a HEIF or JPEG copy](topic:save-copies).
 
 ## Choices {#choices}
 
-{ui:None: each file is a separate photo. HEIF or JPEG: that copy and the RAW are one photo, and Photos shows the copy.}
+{ui:None: each file is a separate photo. HEIF or JPEG: one photo with the RAW, shown as that copy.}
 
 - The default is {fact:pairedWithRAW.default}.
 - HEIF and JPEG are listed only while that format is on.
 - With both on, the copy you didn't choose is a photo of its own.
 - If you turn off the chosen format, nothing is paired.
 
-## Where a picture style shows {#styles}
+## Where a LUT shows {#styles}
 
-- **{ui:Paired with RAW: none}**: in the HEIF and JPEG photos. Photos shows the RAW without the style.
+- **{ui:Paired with RAW: none}**: in the HEIF and JPEG photos. Photos shows the RAW without the LUT.
 - **HEIF** or **JPEG**: in the paired photo, because Photos shows its copy.
 
 ## Good to know {#notes}
 
 - The files are the same either way.
+- On an external drive every file is separate; this setting is only for Photos.
 - Photos you already took stay as they are.
 - If the two files can't be added together, the RAW and the copy are saved as separate
   photos instead.

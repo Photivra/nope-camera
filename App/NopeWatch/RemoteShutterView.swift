@@ -40,6 +40,19 @@ struct RemoteShutterView: View {
     /// Whether the screen is as narrow as the 40 mm watch's, measured from the column.
     @State private var isSmallestWatch = false
 
+    /// The warning that didn't fit above the bottom bar at the default spacing, and the text size it
+    /// was measured at, or `nil` while every one fits. It is kept while that warning shows, so the
+    /// tighter column that then fits doesn't switch back.
+    @State private var tooTallWarning: MeasuredWarning?
+
+    /// A warning at a text size, whose column was measured.
+    private struct MeasuredWarning: Equatable {
+        /// What the watch shows.
+        let display: WatchRemote.Display
+        /// The text size.
+        let textSize: DynamicTypeSize
+    }
+
     #if DEBUG
     /// Debug builds only: how the column fits the screen, for the UI tests.
     @State private var columnFit: ColumnFit?
@@ -72,7 +85,80 @@ struct RemoteShutterView: View {
     /// The screen: a scrolling column, so every control stays reachable at the largest text
     /// sizes; at the default sizes nothing scrolls on 40 mm to 49 mm (26.7), except while Try
     /// Again is shown (decision 144 (a)).
+    ///
+    /// While the phone records, the red recording screen takes its place (issue #22).
     var body: some View {
+        Group {
+            if case .recording(let recording) = remote.display {
+                RecordingScreen(remote: remote, recording: recording) { mainButton }
+            } else {
+                remoteScreen
+            }
+        }
+        .sheet(isPresented: $isShowingLastResult) { LastResultSheet(remote: remote) }
+        .onChange(of: isShowingLastResult) { _, isShowing in
+            if isShowing { remote.resultSeen() }
+        }
+        .sensoryFeedback(trigger: remote.display) { _, new in
+            switch new {
+            case .countingDown, .countingDownToBurst, .countingDownToRecording: .impact(weight: .light)
+            default: nil
+            }
+        }
+        .sensoryFeedback(trigger: remote.lastResult) { _, new in
+            // A recording's end has the haptic the person chose on the phone, or none.
+            guard let new, !new.endsRecording else { return nil }
+            return WatchResultPresentation(new, unsignedReason: remote.lastUnsignedReason).mark == .warning ? .warning : .success
+        }
+        .sensoryFeedback(trigger: remote.hapticCue) { _, cue in
+            cue.map { Self.feedback(for: $0.pattern) }
+        }
+        .onChange(of: remote.display) { old, new in announceChange(from: old, to: new) }
+        .onChange(of: remote.lastResult) { _, new in
+            if let new { announce(WatchText.announcement(for: new)) }
+        }
+    }
+
+    /// The system haptic of a Watch Haptics pattern.
+    ///
+    /// - Parameter pattern: The pattern the phone sent.
+    /// - Returns: The haptic.
+    private static func feedback(for pattern: WatchRecordingHaptics.Pattern) -> SensoryFeedback {
+        switch pattern {
+        case .start: .start
+        case .stop: .stop
+        case .success: .success
+        case .warning: .warning
+        case .error: .error
+        case .increase: .increase
+        case .decrease: .decrease
+        }
+    }
+
+    /// Announces a countdown, and once the start of a burst or a recording.
+    ///
+    /// - Parameters:
+    ///   - old: What the watch showed.
+    ///   - new: What it shows now.
+    private func announceChange(from old: WatchRemote.Display, to new: WatchRemote.Display) {
+        switch (old, new) {
+        case (_, .countingDown(let seconds)): announce(WatchText.countdown(seconds))
+        case (_, .countingDownToBurst(let seconds)): announce(WatchText.burstCountdown(seconds))
+        case (_, .countingDownToRecording(let seconds)): announce(WatchText.recordingCountdown(seconds))
+        // Once, when the watch's burst begins: from Burst ready or its countdown, not when the
+        // burst shows again after the link came back.
+        case (.burstReady, .burstRunning), (.countingDownToBurst, .burstRunning):
+            if remote.isAwaitingBurst { announce(WatchText.burstStarted) }
+        case (.videoReady, .recording), (.countingDownToRecording, .recording), (.startingRecording, .recording):
+            announce(WatchText.recordingStarted)
+        case (.recording(let before), .recording(let now)) where before.isPaused != now.isPaused:
+            announce(now.isPaused ? WatchText.recordingPaused : WatchText.recordingResumed)
+        default: break
+        }
+    }
+
+    /// The screen while the phone doesn't record: the scrolling column and the bottom bar.
+    private var remoteScreen: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: isCompact ? Self.compactGap : NopeSpace.xs) {
@@ -110,6 +196,12 @@ struct RemoteShutterView: View {
                 ColumnFit(geometry)
             } action: { _, fit in
                 isSmallestWatch = CGFloat(fit.width) <= Self.smallestWatchWidth
+                // With Try Again's row the column scrolls by design, so it isn't judged. Nor is it
+                // before the first real layout: at launch the first geometry has a visible height
+                // of 0, in which no warning fits.
+                if allowsCompactFit, !remote.hasStoppedAsking, fit.visibleHeight > 0, !fit.fits {
+                    tooTallWarning = MeasuredWarning(display: remote.display, textSize: dynamicTypeSize)
+                }
                 #if DEBUG
                 columnFit = fit
                 #endif
@@ -127,35 +219,8 @@ struct RemoteShutterView: View {
                 }
             }
             .navigationDestination(isPresented: $isChoosingDelay) { delayList }
-            .sheet(isPresented: $isShowingLastResult) { LastResultSheet(remote: remote) }
             // No title: the accessibility audit flags "nope." as a label that isn't
             // human-readable, and the status line already starts the screen.
-        }
-        .sensoryFeedback(trigger: remote.display) { _, new in
-            if case .countingDown = new { return .impact(weight: .light) }
-            if case .countingDownToBurst = new { return .impact(weight: .light) }
-            return nil
-        }
-        .sensoryFeedback(trigger: remote.lastResult) { _, new in
-            guard let new else { return nil }
-            return WatchResultPresentation(new, unsignedReason: remote.lastUnsignedReason).mark == .warning ? .warning : .success
-        }
-        .onChange(of: remote.display) { old, new in
-            switch new {
-            case .countingDown(let seconds): announce(WatchText.countdown(seconds))
-            case .countingDownToBurst(let seconds): announce(WatchText.burstCountdown(seconds))
-            // Once, when the watch's burst begins: from Burst ready or its countdown, not when the
-            // burst shows again after the link came back.
-            case .burstRunning where remote.isAwaitingBurst:
-                switch old {
-                case .burstReady, .countingDownToBurst: announce(WatchText.burstStarted)
-                default: break
-                }
-            default: break
-            }
-        }
-        .onChange(of: remote.lastResult) { _, new in
-            if let new { announce(WatchText.announcement(for: new)) }
         }
     }
 
@@ -164,12 +229,20 @@ struct RemoteShutterView: View {
     /// instruction), at the default text sizes, the column's gaps are 4 points and the button 44
     /// points tall, so the state fits above the bottom bar; if it still doesn't, the rest
     /// scrolls. The phone out of reach during a burst takes it on every watch (the owner,
-    /// 2026-12-06): its three-line instruction made the column 162 points in 151 on 46 mm at
-    /// the xLarge text size.
+    /// 2026-12-06): its instruction, then three lines, made the column 162 points in 151 on 46 mm at
+    /// the xLarge text size. So does any other warning that was measured too tall: "Camera access
+    /// needed" made the column 142 points in 135 on 42 mm, 142 in 131 on 41 mm and 146 in 140 on
+    /// 44 mm.
     private var isCompact: Bool {
         let isBurstOutOfReach = remote.display == .phoneNotReachableDuringBurst
-        return (isSmallestWatch || isBurstOutOfReach) && !isAccessibilitySize && instruction != nil
-            && !remote.isMainActionEnabled
+        let isTooTall = tooTallWarning == MeasuredWarning(display: remote.display, textSize: dynamicTypeSize)
+        return allowsCompactFit && (isSmallestWatch || isBurstOutOfReach || isTooTall)
+    }
+
+    /// Whether the state may take the compact fit: a main button that can't be used and an
+    /// instruction, at the default text sizes.
+    private var allowsCompactFit: Bool {
+        !isAccessibilitySize && instruction != nil && !remote.isMainActionEnabled
     }
 
     /// Whether the column ends in rows: Try Again, once the watch stopped asking the phone
@@ -215,11 +288,18 @@ struct RemoteShutterView: View {
 
     // MARK: The status
 
+    /// The status line: the warning after a recording that stopped on an error takes the ready
+    /// line's place until the last result was opened, so it is seen (issue #22).
+    private var statusLine: StatusLine {
+        if case .videoReady = remote.display, remote.showsRecordingStopped { return WatchText.recordingStopped }
+        return WatchText.status(for: remote.display)
+    }
+
     /// The status line, and a running burst's count under it: one element, marked as updating
     /// often, so a new count doesn't interrupt VoiceOver ("Burst, 12 photos").
     private var statusElement: some View {
         VStack(spacing: NopeSpace.xxs) {
-            StatusLineView(line: WatchText.status(for: remote.display))
+            StatusLineView(line: statusLine)
             if case .burstRunning(let count) = remote.display, !isLuminanceReduced {
                 Text(verbatim: WatchText.burstCount(count))
                     .font(.title2.bold().monospacedDigit())
@@ -234,16 +314,17 @@ struct RemoteShutterView: View {
     // MARK: The main button
 
     /// The main button, with its identifier for the UI tests and the manual: the shutter's, as in
-    /// 1.0.0, for Take Photo and Start Burst.
+    /// 1.0.0, for Take Photo, Start Burst and Start Recording.
     @ViewBuilder private var mainButton: some View {
         switch remote.mainAction {
-        case .takePhoto, .startBurst: mainButton(identifier: "WatchShutter")
+        case .takePhoto, .startBurst, .startRecording, .startTimeLapse: mainButton(identifier: "WatchShutter")
+        case .stopRecording: mainButton(identifier: "WatchStopRecording")
         case .stopBurst: mainButton(identifier: "WatchStopBurst")
         case .cancelTimer: mainButton(identifier: "WatchCancelTimer")
         }
     }
 
-    /// Take Photo, Start Burst, Stop or Cancel Timer (26.3). When it can't be used it is drawn as
+    /// Take Photo, Start Burst, Start Recording, Stop or Cancel Timer (26.3). When it can't be used it is drawn as
     /// an outline with a dimmed label, keeps its label, and has the instruction as its hint.
     ///
     /// - Parameter identifier: The accessibility identifier.
@@ -259,13 +340,23 @@ struct RemoteShutterView: View {
             }
         }
         .buttonStyle(MainButtonStyle(
-            isOutlineOnly: isLuminanceReduced, minHeight: isCompact ? Self.compactButtonHeight : Self.buttonMinHeight))
+            isOutlineOnly: isLuminanceReduced, minHeight: isCompact ? Self.compactButtonHeight : Self.buttonMinHeight,
+            recording: action == .stopRecording ? recordingStyle : nil))
         .disabled(!remote.isMainActionEnabled)
         .accessibilityLabel(Text(verbatim: WatchText.spokenLabel(for: action)))
         .accessibilityInputLabels([Text(verbatim: WatchText.label(for: action)), Text(verbatim: WatchText.spokenLabel(for: action))])
         .accessibilityHint(Text(verbatim: instruction ?? ""))
-        .sensoryFeedback(.start, trigger: remote.isAwaitingResult) { _, isAwaiting in isAwaiting }
+        .sensoryFeedback(.start, trigger: remote.isAwaitingResult) { _, isAwaiting in
+            // In Video the haptic comes when the recording has started, as the person set it.
+            isAwaiting && ![.startRecording, .startTimeLapse].contains(action)
+        }
         .accessibilityIdentifier(identifier)
+    }
+
+    /// The red screen's look, which Stop takes too.
+    private var recordingStyle: RecordingScreenStyle? {
+        guard case .recording(let recording) = remote.display else { return nil }
+        return RecordingScreenStyle(isNightMode: recording.isNightMode, isPaused: recording.isPaused)
     }
 
     // MARK: Delay
@@ -368,7 +459,7 @@ struct RemoteShutterView: View {
                 let style = WatchText.style(of: presentation.mark)
                 WatchRow(
                     symbol: style.symbol, symbolColor: StatusLineView.color(for: style.tone),
-                    title: WatchText.lastResultRowTitle(isBurst: presentation.burst != nil),
+                    title: WatchText.lastResultRowTitle(isBurst: presentation.burst != nil, isVideo: WatchText.isVideo(result)),
                     lines: [WatchText.ago(age, isSpelledOut: false), WatchText.words(for: result)]
                         + presentation.lines.filter { $0 == .othersShownOnPhone }.map(WatchText.sheetLine),
                     opensSomething: true, proofName: "WatchResult")
@@ -459,6 +550,9 @@ struct MainButtonStyle: ButtonStyle {
     /// The button's smallest height, in points.
     let minHeight: CGFloat
 
+    /// The red recording screen's look, for its Stop button, or `nil` elsewhere.
+    var recording: RecordingScreenStyle?
+
     /// Whether the button can be used.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -474,12 +568,15 @@ struct MainButtonStyle: ButtonStyle {
             .font(.headline)
             .multilineTextAlignment(.center)
             // Dimmed, at least 3:1 on black (decision 51): the secondary label measures about 9:1.
-            .foregroundStyle(isEnabled ? NopeColor.label : NopeColor.labelSecondary)
+            .foregroundStyle(isEnabled ? recording?.buttonLabel ?? NopeColor.label : NopeColor.labelSecondary)
             .padding(.horizontal, NopeSpace.s)
             .frame(maxWidth: .infinity, minHeight: minHeight)
             .background {
                 if isEnabled, !isOutlineOnly {
-                    Capsule().fill(NopeColor.controlFill)
+                    Capsule().fill(recording?.buttonFill ?? NopeColor.controlFill)
+                    if let outline = recording?.buttonOutline {
+                        Capsule().strokeBorder(outline, lineWidth: Self.outlineWidth)
+                    }
                 } else {
                     Capsule().strokeBorder(
                         NopeColor.labelSecondary,

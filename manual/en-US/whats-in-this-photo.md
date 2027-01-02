@@ -29,12 +29,12 @@ added to Photos. {ui:Only for photos taken since Photivra Nope Camera opened: th
 - **{ui:RAW Sensor Data}**, for a RAW file.
 - **{ui:Files}** and **{ui:Processing}**: each file saved, and what was done to its picture.
   Under a RAW file, **{ui:Preview for file browsers}**; see
-  [A preview inside RAW files](topic:raw-preview). **{ui:Picture style}**: see
-  [A picture style in the RAW file](topic:picture-style-in-raw).
+  [A preview inside RAW files](topic:raw-preview). **{ui:LUT}**: see
+  [A LUT in the RAW file](topic:picture-style-in-raw).
 - **{ui:Details in This Photo}**: which optional details the files hold, which were left
   out, and what is always saved. To see the hidden location, tap **{ui:Show Value}**.
 - **{ui:Content Credentials}**: whether the files are signed. See
-  [Sign Each Photo](topic:sign-each-photo).
+  [Sign Each File](topic:sign-each-photo).
 - **{ui:Timing}**: how long each step took.
 
 For a photo of an exposure bracket, choose the frame in **{ui:Photo}**.
@@ -46,5 +46,5 @@ Values that could identify the device or link photos are hidden until you tap **
 
 ## Good to know {#notes}
 
-- {ui:To change what the next photos hold, open Details in Each Photo in Settings. The files of this photo stay as they are.}
-  See [Choose the details in each photo](topic:details-in-each-photo).
+- {ui:To change what the next photos hold, open Details in Each File in Settings. The files of this photo stay as they are.}
+  See [Choose the details in each file](topic:details-in-each-photo).

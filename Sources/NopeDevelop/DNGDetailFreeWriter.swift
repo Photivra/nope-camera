@@ -52,6 +52,8 @@ enum DNGDetailFreeWriter {
     static let shortType = 3
     /// The LONG field type.
     static let longType = 4
+    /// The TIFF field type RATIONAL: two LONGs, a numerator and a denominator.
+    static let rationalType = 5
     /// The ASCII field type.
     static let asciiType = 2
     /// Bytes per value of each TIFF field type (TIFF 6.0, section 2; type 13, IFD, from TIFF
@@ -126,6 +128,11 @@ extension DNGDetailFreeWriter {
         var children: [Int] = []
         /// The image data it points to, for an offsets tag.
         var blocks: [Range<Int>] = []
+        /// Whether it is exactly one RATIONAL of 0/0, the DNG specification's "unknown" (DNG 1.7,
+        /// `NoiseReductionApplied`), which holds no figure.
+        var isUnknownRational: Bool {
+            type == DNGDetailFreeWriter.rationalType && count == 1 && value.allSatisfy { $0 == 0 }
+        }
 
         /// Creates the value.
         ///
@@ -475,6 +482,9 @@ extension DNGDetailFreeWriter {
                 throw .unpairedImageData
             }
             guard allowlist.allows(id) else { return nil }
+            // Privacy rule: a tag the plan allows only as "unknown" (one RATIONAL of 0/0, as
+            // NoiseReductionApplied while Noise Data is off) is left out with any figure in it.
+            if allowlist.unknownRationalTags.contains(id), !entry.isUnknownRational { return nil }
             if DNGDetailFreeWriter.childKind(of: entry.tag, in: kind) != nil {
                 var children: [OutputDirectory] = []
                 for head in entry.children {

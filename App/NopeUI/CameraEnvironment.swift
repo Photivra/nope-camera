@@ -70,13 +70,59 @@ struct WindowUprightRotation: ViewModifier {
     }
 }
 
+/// Leaves the camera undrawn, with only its background, in an iPhone window lying on its side
+/// (``SwiftUICore/EnvironmentValues/hidesCameraInSidewaysWindow``). The iPhone's camera is laid out in
+/// portrait only, and its window lies on its side only for a sheet. The window turns back once the
+/// sheet has closed; until then the camera behind it was laid out for the sideways window, with its
+/// controls squeezed and turned the wrong way.
+struct HidesCameraInSidewaysWindow: ViewModifier {
+    /// Whether the app keeps its camera in portrait.
+    @Environment(\.hidesCameraInSidewaysWindow) private var hidesCamera
+
+    /// The vertical size class: compact in an iPhone window lying on its side.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Creates the modifier. It reads everything from the environment.
+    init() {}
+
+    /// The camera, drawn or not.
+    ///
+    /// - Parameter content: The camera, without its background.
+    func body(content: Content) -> some View {
+        content.opacity(hidesCamera && verticalSizeClass == .compact ? 0 : 1)
+    }
+}
+
 extension EnvironmentValues {
+    /// Whether the camera isn't drawn while its window is compact in height, as an iPhone's window lying
+    /// on its side for a sheet. `false` by default, for an app whose camera turns with the window. The
+    /// app target sets it on iPhone.
+    @Entry public var hidesCameraInSidewaysWindow = false
+
+    /// Whether the person chose the theme's color for recording (Theme Color for Recording in
+    /// Settings, Video). `false` by default, so a drawing of the record button elsewhere, as in Quick
+    /// Start, is red. ``CameraReadyView`` sets it.
+    @Entry var choosesThemeColorForRecording = false
+
     /// Whether the live viewfinder is drawn in Red Viewfinder's red: `true` while Night Mode and
     /// Red Viewfinder are both on (decision 204 (a)). ``CameraScreen`` sets it on the viewfinder
     /// it gets from the app target, which then draws the picture through its brightness-to-red
     /// color table; `NopeUI` can't, because the table mode is in the viewfinder module. `false`
     /// by default: the picture as the camera sees it.
     @Entry public var drawsViewfinderInRed = false
+
+    /// The safe area's top, leading and trailing insets that ``SystemBarsModifier`` keeps while the
+    /// status bar is hidden, in points; the bottom is always zero. The camera lays its picture out
+    /// with these instead of measuring them once more inside the kept padding: hiding the bar frees an
+    /// inset and the padding gives it back within one frame, and SwiftUI then reported only the first
+    /// of the two changes. The open iPhone Duo held like a book lost its side strip and its open gate
+    /// picture shrank from 867 to 747 points (iOS 27.2 Simulator).
+    @Entry var keptBarInsets = EdgeInsets()
+
+    /// Where the camera's list starts in the camera's coordinate space, in points, or `nil` outside the
+    /// list of the accessibility text sizes. A line in it is beside iPadOS's window buttons by its place
+    /// with the list at its top, so nothing moves sideways while the list scrolls.
+    @Entry var cameraListOrigin: CGPoint?
 
     /// Which way up the person holds the iPhone, for the camera layout's upright icons and text.
     /// ``UprightRotation/portrait`` by default.
@@ -105,20 +151,9 @@ extension EnvironmentValues {
     /// sheet is open.
     @Entry public var cameraPresentsSheet = SheetPresentationAction { _ in }
 
-    /// The light or dark appearance chosen in the system's settings, which Settings and the
-    /// other screens that aren't the camera follow (``CameraScreen``, "Appearance").
-    ///
-    /// The camera screen's window is dark, so its own color scheme can't tell the system's
-    /// setting, and a sheet presented from the camera would stay dark. The app target sets this
-    /// from its window scene and updates it when the setting changes. `nil` (not known, the default) leaves those sheets in the camera's dark
-    /// appearance.
-    @Entry public var systemColorScheme: ColorScheme?
-
-    /// Sets the appearance of the window the camera screen is in: dark while the camera shows,
-    /// following the system on first run and the other screens that aren't the camera, and
-    /// hears when a sheet that follows the system opens or closes (``WindowAppearanceRequest``).
-    /// The app target sets it so it can keep reading the system's setting for
-    /// ``systemColorScheme``. `nil` (the default) makes the camera screen ask with
+    /// Sets the appearance of the window the camera screen is in, and of its window scene: dark,
+    /// whatever the device's light or dark setting, or light for a theme with dark text on a light
+    /// background. The app target sets it. `nil` (the default) makes the camera screen ask with
     /// `preferredColorScheme(_:)`.
     @Entry public var windowAppearance: WindowAppearanceAction?
 
@@ -275,5 +310,64 @@ extension View {
     ///     points, or `nil` for no limit. Give one only to a block that scrolls.
     func uprightUnit(sidewaysWidth: CGFloat? = nil, sidewaysMaxHeight: CGFloat? = nil) -> some View {
         modifier(UprightUnit(sidewaysWidth: sidewaysWidth, sidewaysMaxHeight: sidewaysMaxHeight))
+    }
+}
+
+extension View {
+    /// Wraps the camera in something that takes only the touches inside its own frame, without the
+    /// camera losing those below and beside the safe area.
+    ///
+    /// `onCameraCaptureEvent` puts what it is applied to in a view of its own, which ends at the safe
+    /// area: a control drawn below, such as the record button under a wide video's picture, was seen
+    /// there but took no touch (measured on iOS 27.2, 2026-12-29; issue #439). The same held for the
+    /// controls in the strip beside the safe area of a closed iPhone Duo. Here that view reaches the
+    /// screen's lower edge and both its sides, and the camera inside keeps its size and its place. The
+    /// keyboard doesn't change it.
+    ///
+    /// - Parameter wrap: Applies the wrapping modifier to the camera it is given.
+    /// - Returns: The wrapped camera.
+    public func reachingLowerEdge<Wrapped: View>(
+        @ViewBuilder wrap: @escaping (LowerEdgeContent<Self>) -> Wrapped
+    ) -> some View {
+        GeometryReader { proxy in
+            wrap(LowerEdgeContent(content: self, size: proxy.size, insets: proxy.safeAreaInsets))
+                // The wider frame starts at the screen's leading edge, not at the safe area's.
+                .padding(.leading, -proxy.safeAreaInsets.leading)
+        }
+        .ignoresSafeArea(.keyboard)
+    }
+}
+
+/// A view that keeps its size and place in a frame that reaches the screen's lower edge and sides
+/// (`reachingLowerEdge(wrap:)`).
+public struct LowerEdgeContent<Content: View>: View {
+    /// The view.
+    let content: Content
+
+    /// The view's own size, in points: the safe area's.
+    let size: CGSize
+
+    /// The safe area's insets, in points; the top one is not used.
+    let insets: EdgeInsets
+
+    /// Creates the view in its larger frame.
+    ///
+    /// - Parameters:
+    ///   - content: The view.
+    ///   - size: The view's own size, in points: the safe area's.
+    ///   - insets: The safe area's insets, in points; the top one is not used.
+    init(content: Content, size: CGSize, insets: EdgeInsets) {
+        self.content = content
+        self.size = size
+        self.insets = insets
+    }
+
+    /// The view in the larger frame.
+    public var body: some View {
+        content
+            .padding(.leading, insets.leading)
+            .padding(.trailing, insets.trailing)
+            .padding(.bottom, insets.bottom)
+            .frame(width: size.width + insets.leading + insets.trailing, height: size.height + insets.bottom)
     }
 }

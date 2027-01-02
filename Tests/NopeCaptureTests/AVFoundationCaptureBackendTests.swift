@@ -40,7 +40,31 @@ actor FakeHardware: CaptureHardware {
     }
 
     func setApplyError(_ error: CaptureError?) { applyError = error }
+
+    var measuredWhiteBalance: MeasuredWhiteBalance?
+    private(set) var measurementCount = 0
+
+    func setMeasuredWhiteBalance(_ measured: MeasuredWhiteBalance?) { measuredWhiteBalance = measured }
+
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        measurementCount += 1
+        guard let measuredWhiteBalance else { throw .configurationFailed }
+        return measuredWhiteBalance
+    }
     func setBracketPhotoCount(_ count: Int?) { bracketPhotoCount = count }
+
+    /// How many more questions are answered with "adjusting".
+    var adjustingAnswers = 0
+    private(set) var steadyQuestions = 0
+
+    func setAdjustingAnswers(_ count: Int) { adjustingAnswers = count }
+
+    func isAdjusting() async -> Bool {
+        steadyQuestions += 1
+        guard adjustingAnswers > 0 else { return false }
+        adjustingAnswers -= 1
+        return true
+    }
 
     func apply(_ controls: DeviceControls) async throws(CaptureError) {
         appliedControls.append(controls)
@@ -413,6 +437,42 @@ struct ManualCaptureBackendTests {
         #expect(await hardware.focusPositions == [0.5])
         await hardware.setApplyError(.configurationFailed)
         await #expect(throws: CaptureError.configurationFailed) { _ = try await running.setFocus(lensPosition: 0.2) }
+    }
+
+    @Test func aWhiteBalanceMeasurementNeedsARunningSessionAndPassesThrough() async throws {
+        let hardware = FakeHardware(cameras: [Self.manualCamera])
+        let measured = MeasuredWhiteBalance(temperature: 3100, tint: 8, isAtCameraLimit: true)
+        await hardware.setMeasuredWhiteBalance(measured)
+        let backend = AVFoundationCaptureBackendTests.makeBackend(hardware)
+        await #expect(throws: CaptureError.notRunning) { _ = try await backend.measureWhiteBalance() }
+        #expect(await hardware.measurementCount == 0)
+        let (running, _) = try await started(hardware)
+        #expect(try await running.measureWhiteBalance() == measured)
+        #expect(await hardware.appliedControls.isEmpty, "measuring sets nothing")
+        await hardware.setMeasuredWhiteBalance(nil)
+        await #expect(throws: CaptureError.configurationFailed) { _ = try await running.measureWhiteBalance() }
+        // A hardware without its own measurement gets the protocol's default: none.
+        await #expect(throws: CaptureError.configurationFailed) { _ = try await FakeLiveHardware().measureWhiteBalance() }
+    }
+
+    @Test func waitingForASteadyCameraEnds() async throws {
+        let hardware = FakeHardware(cameras: [Self.manualCamera])
+        await AVFoundationCaptureBackendTests.makeBackend(hardware).waitUntilSteady(atMost: .seconds(1))
+        #expect(await hardware.steadyQuestions == 0, "no camera runs")
+        let (backend, _) = try await started(hardware)
+        await backend.waitUntilSteady(atMost: .seconds(1))
+        #expect(await hardware.steadyQuestions == 1, "it was steady")
+        await hardware.setAdjustingAnswers(2)
+        await backend.waitUntilSteady(atMost: .seconds(1))
+        #expect(await hardware.steadyQuestions == 4, "asked until it is")
+        await hardware.setAdjustingAnswers(100)
+        await backend.waitUntilSteady(atMost: AVFoundationCaptureBackend.steadyCheckInterval * 3)
+        #expect(await hardware.steadyQuestions == 7, "the longest wait")
+        await backend.waitUntilSteady(atMost: .zero)
+        #expect(await hardware.steadyQuestions == 7, "no wait")
+        #expect(await hardware.appliedControls.isEmpty, "waiting sets nothing")
+        // A hardware that doesn't say gets the protocol's default.
+        #expect(await FakeLiveHardware().isAdjusting() == false)
     }
 
     @Test func readingsPassThrough() async {

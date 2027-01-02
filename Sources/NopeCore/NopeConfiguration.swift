@@ -22,7 +22,8 @@ import Foundation
 /// // A factory snapshot, made with the public API only.
 /// let blank = NopeConfiguration(
 ///     metadataPolicy: .documented, factorySettings: .empty, factoryCamera: .factory,
-///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], development: .neutral,
+///     itemsOnWhenCustomizing: [.dateAndTime, .cameraMakeAndModel], itemsOutsideRemoveAll: [],
+///     development: .neutral,
 ///     metadataText: MetadataTextOptions(genericCameraModel: "Example camera")!, dngPreview: .none,
 ///     viewer: ViewerLimits(
 ///         maximumRecords: 50, maximumPreviews: 10, previewMaximumPixelSize: 2048,
@@ -55,7 +56,7 @@ public struct NopeConfiguration: Equatable, Sendable {
     /// (``SharedSettingsStore/isSettingsKey(_:)``); any other key is ignored.
     ///
     /// The privacy switches' starting values are part of it, under the save settings' key: an app
-    /// that wants other starting values for Details in Each Photo, Location or Sign Each Photo
+    /// that wants other starting values for Details in Each File, Location or Sign Each File
     /// puts them here.
     public var factorySettings: NopeSettingsSnapshot
 

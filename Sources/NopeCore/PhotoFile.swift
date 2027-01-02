@@ -39,11 +39,18 @@ public struct PhotoFile: Equatable, Sendable {
     /// exactly the settings it wrote. The signer then says so in the claim, so a DNG without the
     /// settings is never described as holding them (issue #362). Always `false` for a HEIF or JPEG.
     public private(set) var storesPictureStyle = false
-    /// The name of the picture style this DNG holds, when the person's Picture Style Name switch is
+    /// The name of the picture style this DNG holds, when the person's LUT Name switch is
     /// on (``MetadataSettings/namesPictureStyle``, PS8); otherwise `nil`. The signer writes it in the
     /// claim as it does a copy's (``AppliedPictureStyle/name``). Never set unless
     /// ``storesPictureStyle`` is `true`.
     public private(set) var storedPictureStyleName: String?
+    /// The format an app added (``AddedPhotoFormat``) that this file was captured in, or that the
+    /// photo this copy was developed from was captured in; `nil` for a file of the package's own
+    /// formats. ``PhotoSaver`` sets it (``inAddedFormat(_:)``). A file with it and
+    /// ``isProcessedByDevice`` is the captured file itself; one without is a copy the package
+    /// developed from it. The signer describes both as what they are, never as single-frame RAW
+    /// or as developed from it.
+    public private(set) var addedFormat: AddedPhotoFormat?
 
     /// Creates a file.
     ///
@@ -82,7 +89,26 @@ public struct PhotoFile: Equatable, Sendable {
         PhotoFile(
             format: format, data: data, isProcessedByDevice: isProcessedByDevice,
             isProcessedByChoice: isProcessedByChoice, mayMergeFrames: mayMergeFrames,
-            contentCredentials: contentCredentials, pictureStyle: style)
+            contentCredentials: contentCredentials, pictureStyle: style
+        ).inAddedFormat(addedFormat)
+    }
+
+    /// The same file, marked as captured in a format an app added, or as a copy developed from
+    /// such a photo (``addedFormat``). The bytes stay as they are.
+    ///
+    /// - Parameter format: The added format, or `nil` for a file of the package's own formats.
+    /// - Returns: The marked file.
+    public func inAddedFormat(_ format: AddedPhotoFormat?) -> PhotoFile {
+        var file = self
+        file.addedFormat = format
+        return file
+    }
+
+    /// Whether the camera may have merged several frames into the picture this file holds: its
+    /// own capture (``mayMergeFrames``), or the added format it comes from
+    /// (``AddedPhotoFormat/mayMergeFrames``). The signer chooses the digital source type by it.
+    public var holdsMergedFrames: Bool {
+        mayMergeFrames || addedFormat?.mayMergeFrames == true
     }
 
     /// The same file, marked as a DNG that holds a picture style as develop settings
@@ -101,11 +127,11 @@ public struct PhotoFile: Equatable, Sendable {
 
 /// A picture style applied to a copy, as the file's signature records it (plan decision PS9).
 public struct AppliedPictureStyle: Equatable, Sendable {
-    /// The style's name, or `nil` when the person's Picture Style Name switch is off
+    /// The style's name, or `nil` when the person's LUT Name switch is off
     /// (``MetadataSettings/namesPictureStyle``, PS8).
     public let name: String?
     /// Whether the styled copy also got the decoder's global tone curve, because the app's
-    /// Tone Curve with Styles setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
+    /// Tone Curve with LUTs setting was on (``SaveSettings/toneCurveWithStyles``). The photo's
     /// details say so (``PhotoDetails/Processing/developedWithToneCurve``), so a copy with a
     /// curve is never described as having none (issue #353).
     public let hasToneCurve: Bool

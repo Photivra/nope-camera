@@ -1,10 +1,10 @@
 # Building your own camera app
 
 This guide is for a developer who wants to build a camera app of their own on the Swift package in
-this repository, NopeKit. It goes in the order you need: what you get, adding the package, giving
-your app its own names and configuration, wiring the camera, writing the interface, the extension
-points, your app's own statements and how to check them, the parts that only an app can have, the
-tests, and what "stable" means for the package's versions.
+this repository, NopeKit. It goes in the order you need: what you get, a quick start, adding
+the package, giving your app its own names and configuration, wiring the camera, adding video, writing the
+interface, the extension points, your app's own statements and how to check them, the parts that
+only an app can have, the tests, and what "stable" means for the package's versions.
 
 Every code sample on this page is copied from the files of the example app,
 [`Examples/ExampleCamera/`](../Examples/ExampleCamera/), or of the outside-consumer project,
@@ -44,6 +44,76 @@ The package supports iOS and iPadOS 26 and later, and watchOS 26 and later.
 
 License and permissions: to be written; awaiting legal review (decision 186).
 
+## Quick start
+
+The shortest app: a live viewfinder and a button that takes a photo and saves it to Photos. Add the
+package ("Add the package", below) with the products `NopeCore`, `NopeCapture`, `NopeDevelop` and
+`NopeViewfinder`. The package has no default name or configuration, so most of the lines are the
+values your app chooses.
+
+```swift
+import NopeCapture
+import NopeCore
+import NopeDevelop
+import NopeViewfinder
+import SwiftUI
+
+/// The camera on the device's cameras, saving to Photos. Every value is the app's own: the
+/// package has no default name or configuration.
+@MainActor func makeCamera() -> CameraModel {
+    let brand = NopeBrand(
+        fullName: "My Camera", signerName: "My Camera", certificateName: "My Camera signer",
+        softwareName: "My Camera", logSubsystem: "com.example.mycamera")
+    let saver = PhotoSaver(
+        developer: RAWDeveloper(options: .neutral), signer: nil, reader: ImageIOReadBack(),
+        library: PhotoKitLibrary(brand: brand), appVersion: "1.0", softwareName: brand.softwareName,
+        metadataPolicy: .documented, metadataText: MetadataTextOptions(genericCameraModel: "Camera")!,
+        dngPreview: .none,
+        viewer: ViewerLimits(
+            maximumRecords: 20, maximumPreviews: 5, previewMaximumPixelSize: 2048,
+            maximumHeldFileBytes: 67_108_864, thumbnailPixelSize: 128, previewQuality: 0.8))
+    return CameraModel(
+        driveOptions: DriveOptions(
+            exposureBracketFrameCounts: [3], exposureBracketSteps: [1], focusBracketFrameCounts: [3],
+            astroFrameCounts: [5], listedIntervals: [5], listedPhotoCounts: [10], maximumBurstFrames: 10,
+            torchLevels: [1], maximumPresetNameLength: 30)!,
+        timingOptions: TimingOptions(
+            idlePause: .seconds(120), previewIdleDelay: .seconds(10), constrainedPreviewIdleDelay: .seconds(3),
+            lowStoragePhotoCount: 10, lowBatteryLevel: 0.05, seriesStopBatteryLevel: 0.1, dimmedBrightness: 0.2,
+            liveActivityStaleMarginSeconds: 30, liveActivitySavingStaleSeconds: 60,
+            liveActivityUnattendedStaleSeconds: 600, liveActivityMinimumUpdateInterval: 30,
+            liveActivityEndedDuration: 120),
+        backend: AVFoundationCaptureBackend(brand: brand, capture: .leastProcessing), saver: saver)
+}
+
+/// A camera screen: the live viewfinder and a button that takes a photo.
+struct QuickStartCamera: View {
+    @State private var model = makeCamera()
+
+    var body: some View {
+        VStack {
+            if let source = model.previewSource { Viewfinder(source: source, background: .black) }
+            if model.state == .needsPermission {
+                Button("Allow Camera Access") { Task { await model.send(.requestPermission) } }
+            } else {
+                Button("Take Photo") { Task { await model.send(.capture) } }.disabled(!model.canPressShutter)
+            }
+        }
+        .task { await model.send(.start) }
+        .task { await model.observeEvents() }
+    }
+}
+```
+
+Show `QuickStartCamera()` in your app's window. Your app's `Info.plist` needs
+`NSCameraUsageDescription` and `NSPhotoLibraryAddUsageDescription`. Run it on an iPhone or iPad
+with iOS or iPadOS 26 or later; the Simulator has no camera (the example app uses
+`SimulatedCaptureBackend` there). With these values the camera is in full auto on the default
+lens, saves single-frame Bayer RAW where the lens has it, with only the details the package's
+documented policy allows, and doesn't sign. This code is compiled in CI as
+[`QuickStart.swift`](../Tools/PackageConsumer/Sources/PackageConsumer/QuickStart.swift); the rest
+of this guide adds settings, signing and the other screens.
+
 ## Add the package
 
 The outside-consumer project depends on the package by its path, and on each product it uses
@@ -67,9 +137,9 @@ targets: [
 ```
 
 A project outside this repository depends on it by its address instead:
-`.package(url: "https://github.com/Photivra/nope-camera.git", from: "1.2.0")`. Swift Package
+`.package(url: "https://github.com/Photivra/nope-camera.git", from: "1.3.0")`. Swift Package
 Manager then names the package after the address's last part, so each product is
-`.product(name: "NopeCore", package: "nope-camera")`. That line resolves once version 1.2.0 is
+`.product(name: "NopeCore", package: "nope-camera")`. That line resolves once version 1.3.0 is
 tagged; until then, use the path form from a copy of the repository. In Xcode, the example app
 adds the package by its local path (`../..`) under the project's package dependencies, and links
 `NopeCore`, `NopeCapture`, `NopeDevelop`, `NopeSigning` and `NopeViewfinder`.
@@ -80,9 +150,19 @@ marked `@_spi(NopeInternals)`; you can reach them only by writing
 to them ([PACKAGE.md](PACKAGE.md), "Three tiers"). The example app and Photivra Nope Camera itself
 use none of them.
 
-**One part comes as a binary.** The C2PA library, `C2PAC`, is downloaded from a release asset of
-this repository (its address and checksum are in `Package.swift`). A project that builds on the
-package needs that asset to stay published, or builds its own with `scripts/build-c2pa-lib.sh`.
+**One part comes as a binary.** The C2PA library, `C2PAC`, comes from
+[c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline), a Swift package
+that SwiftPM downloads as a release asset and checks against the checksum its own `Package.swift`
+pins. Its `docs/BUILDING.md` shows how to build the same file yourself.
+
+**Your app's privacy manifest names what the package reads.** The package's modules are linked into
+your app, so your `PrivacyInfo.xcprivacy` declares the required-reason API categories they use:
+`UserDefaults` for the settings (NopeCore), system boot time for timing frames and the
+sound level (NopeCapture, NopeDevelop and NopeViewfinder: `ProcessInfo.systemUptime`), disk space for the room a recording needs (NopeCapture: `SystemFreeSpace`, a
+time-lapse and a video with a LUT), and file timestamps for the C2PA library (NopeSigning). The
+example app's manifest, `Examples/ExampleCamera/ExampleCamera/PrivacyInfo.xcprivacy`, declares
+these four with the reasons Photivra Nope Camera uses; read Apple's list of reasons and choose the
+ones that fit your app. An extension or a Watch app declares only what the modules it links use.
 
 ## Give your app its names and configuration
 
@@ -103,9 +183,9 @@ static let brand = NopeBrand(
 
 **The configuration.** `NopeConfiguration` holds every other choice: the metadata policy, the
 factory settings and the factory camera, the details that come on when the person turns off
-Remove All Optional Details, how copies are developed, the generic camera model's text, the DNG's
-preview, the Last Photo viewer's limits, the capture options, the timings and warning thresholds,
-and the controls' lists and limits. Every argument is required. The example writes all of them out:
+Remove All Optional Details, the details with a switch of their own outside it, how copies are
+developed, the generic camera model's text, the DNG's preview, the Last Photo viewer's limits, the
+capture options, the timings and warning thresholds, and the controls' lists and limits. Every argument is required. The example writes all of them out:
 
 ```swift
 static func make(factorySettings: NopeSettingsSnapshot) -> NopeConfiguration {
@@ -113,10 +193,11 @@ static func make(factorySettings: NopeSettingsSnapshot) -> NopeConfiguration {
         metadataPolicy: .documented,
         factorySettings: factorySettings,
         factoryCamera: .factory,
-        itemsOnWhenCustomizing: [.dateAndTime],
+        itemsOnWhenCustomizing: [.dateAndTime], itemsOutsideRemoveAll: [],
         development: DevelopmentOptions(
             luminanceNoiseReduction: 0, colorNoiseReduction: 0, sharpness: 0, lensCorrection: false,
-            detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, look: .none),
+            detail: 0, moireReduction: 0, localContrast: 0, localToneMapping: 0, toneCurveAmount: 0,
+            look: .none),
         metadataText: MetadataTextOptions(genericCameraModel: "Camera")!,
         dngPreview: .none,
         viewer: ViewerLimits(
@@ -164,14 +245,16 @@ them. Each file's comments say what it controls and what another app may change.
 | --- | --- | --- |
 | `BrandConfig.swift` | `NopeBrand.app`: the names written into files and signatures, and the log subsystem | Every name, the log subsystem included |
 | `Brand.xcconfig` | What Xcode needs before any Swift runs: `NOPE_BUNDLE_IDENTIFIER`, `NOPE_APP_GROUP_IDENTIFIER` (named after the bundle identifier), `NOPE_DISPLAY_NAME` (the Home Screen name) and `NOPE_CONTROL_KIND_PREFIX`. `Config/Base.xcconfig` includes it by path; it is not compiled into a target | Each identifier and the Home Screen name. Keep the control kind prefix the same from one release to the next: a placed control stops working when its kind changes |
-| `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`), the details that come on when the person turns off Remove All Optional Details (none), the details with a switch of their own outside it (Lens Correction Instructions), and the text written in place of a hidden camera model ("Generic camera") | Another policy (it is then your allowlist to document), any set of `MetadataItem`s for each list, any printable ASCII text that names no device |
+| `MetadataConfig.swift` | The metadata policy (`MetadataPolicy.documented`), the details that come on when the person turns off Remove All Optional Details (none), the details with a switch of their own outside it (Lens Correction Instructions and Noise Data), and the text written in place of a hidden camera model ("Generic camera") | Another policy (it is then your allowlist to document), any set of `MetadataItem`s for each list, any printable ASCII text that names no device |
 | `FactorySettingsConfig.swift` | Every setting's first value, written out as `FactorySettings`, and the camera the app opens on (`CameraSetup.factory`) | Any value of each setting, and any `CameraSetup` |
 | `CaptureConfig.swift` | The capture options: single-frame Bayer RAW on every lens that has it, a processed photo at `.speed` with every processing switch off on the others, HEIF where the lens offers HEVC, at maximum quality | Any of these values. With processing switches on, the processed photos are your app's own processing to describe |
-| `DevelopmentConfig.swift` | How the HEIF and JPEG copies are developed: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping all off, no global tone curve (`toneCurveAmount` 0), and no look (no tone curve or color table) | Any amount from 0 to 1, a tone curve amount up to 1 (the decoder's full curve), lens correction on, and a look of your own |
-| `FilesConfig.swift` | The DNG's preview for file browsers, the Last Photo viewer's limits, and the copies' compression and HEIF bit depth, which the app applies to the save settings it hands the camera (`FilesConfig.withCopyQuality(_:)`) | `.none` for no preview or another size within `DNGPreviewOptions`'s bounds, other limits within `ViewerLimits`'s, and any `CompressionQuality` and `HEIFBitDepth` or the person's own choice |
+| `DevelopmentConfig.swift` | How the HEIF and JPEG copies are developed: noise reduction, sharpening, lens correction, detail, moiré reduction, local contrast and local tone mapping all off, no global tone curve (`toneCurveAmount` 0), and no look (no tone curve or color table) | Any amount from 0 to 1, a tone curve amount up to 1 (the decoder's full curve), lens correction on, and a look of your own. To let the person choose lens correction for their copies, offer `DevelopedFileOptions.lensCorrection` in your settings, or set it in your factory settings: with it on, the copies are developed from a DNG that holds the camera's lens correction instructions |
+| `FilesConfig.swift` | The DNG's preview for file browsers, the Last Photo viewer's limits, and the copies' compression, size and HEIF bit depth, which the app applies to the save settings it hands the camera (`FilesConfig.withCopyQuality(_:)`) | `.none` for no preview or another size within `DNGPreviewOptions`'s bounds, other limits within `ViewerLimits`'s, and any `CompressionQuality`, `OutputSize` and `HEIFBitDepth` or the person's own choice |
 | `DriveConfig.swift` | The controls' lists and limits (`DriveOptions`): bracket sizes and steps, astro runs, Interval Shooting's lists, the most frames of a burst, the torch's levels, the longest preset name | Any lists. The Siri and Shortcuts actions in `App/NopeApp/Intents/` repeat some of these as constants, and the manual states several, so change those with them |
 | `TimingConfig.swift` | The timings and warning thresholds (`TimingOptions`): the idle pause, the viewfinder's lower rate, the storage and battery warnings, the level a series stops at, the dimmed screen and the Live Activity's times | Any values. Several are stated to the person in the interface's text, so change that text with them |
+| `VideoConfig.swift` | Video (`VideoOptions` and `VideoSettings`): the formats offered, the formats to start with, and every video setting's first value. An app that gives `CameraModel.video` no options has no Video | Any formats and any values |
 | `ViewfinderConfig.swift` | The viewfinder's color while it has no picture, and how often the level reads motion. They are arguments of `Viewfinder`, `ViewfinderPlaceholder` and `MotionGravitySource`, not fields of `NopeConfiguration` | Any values |
+| `NormalContrastConfig.swift` | The bundled tables, made from ACES 2.0, that show Log video with normal contrast on the viewfinder | A table of your own, or none |
 | `RedViewfinderConfig.swift` | Red Viewfinder's color table for Night Mode, a `ColorLookupTable` built in code. Its brightness cap and shadow lift are placeholders until a device check sets them | A table of your own, or none |
 | `PictureStylesConfig.swift` | The library's size, the color space a style is applied in, and how a style is written into the DNG as develop settings (`DNGLookOptions`: a base curve for this app's development, a group name and a generic name) | Any of these values. Pass no `DNGLookOptions` to `PhotoSaver` to write no style into a DNG; the base curve fits a development with no tone curve, so measure your own or pass `nil` |
 | `NopeConfiguration+App.swift` | `NopeConfiguration.app`, put together from the files above | Nothing, unless you add or remove a file |
@@ -240,7 +323,8 @@ static func makeSaver() -> PhotoSaver {
         reader: ImageIOReadBack(), library: FolderLibrary.standard,
         appVersion: ExampleConfiguration.version, softwareName: brand.softwareName,
         metadataPolicy: configuration.metadataPolicy, metadataText: configuration.metadataText,
-        dngPreview: configuration.dngPreview, viewer: configuration.viewer)
+        dngPreview: configuration.dngPreview, viewer: configuration.viewer,
+        pictureStyleOptions: ExampleConfiguration.lookRendering)
 }
 ```
 
@@ -255,6 +339,7 @@ is on and the camera is running:
 
 ```swift
 .onChange(of: settings.save, initial: true) { _, save in model.saveSettings = save }
+// …
 // Location runs only while its switch is on and the camera is running.
 .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
     if model.location !== location { model.location = location }
@@ -262,6 +347,89 @@ is on and the camera is running:
         isOn: settings.metadata.isOn(.location), cameraIsRunning: model.sessionStatus == .running)
 }
 ```
+
+## Add video
+
+Video is off until your app turns it on: an app that gives `CameraModel.video` no options shows no
+Video, records nothing and is never asked for the microphone. To turn it on, pass what the package
+can't choose for you. The outside-consumer project does this in
+[`ConsumerVideo.swift`](../Tools/PackageConsumer/Sources/PackageConsumer/ConsumerVideo.swift).
+
+**The formats and the clip names.** `VideoOptions` names the formats your app offers, the ones it
+starts with, in order, the HEVC data rate, and how a recording on a drive is named:
+
+```swift
+static let options = VideoOptions(
+    offeredFormats: Set(VideoFormat.allCases), preferredFormats: [.standard], hevcDataRate: .high,
+    clipNames: ClipNamePattern(reelDigits: 3, takePrefix: "T", goodTakeSuffix: "_G"))
+```
+
+**What a video says about itself.** `MovieMetadataOptions` holds the policy every recording is
+checked against, your app's name and version, and what the timecode does while the date is not kept:
+
+```swift
+static let metadata = MovieMetadataOptions(
+    policy: .documented, softwareName: ConsumerConfiguration.brand.softwareName, appVersion: "1.0",
+    timecodeWithoutDate: .fromZero)
+```
+
+**The camera backend.** A video recorded with a LUT needs a renderer, which your app passes because
+`NopeCapture` doesn't depend on `NopeDevelop`:
+
+```swift
+static func makeBackend() -> AVFoundationCaptureBackend {
+    AVFoundationCaptureBackend(
+        brand: ConsumerConfiguration.brand, capture: ConsumerConfiguration.configuration.capture
+    ) { look in
+        let renderer = MovieLookRenderer(look: look)
+        return { try renderer.render($0, into: $1) }
+    }
+}
+```
+
+**The saver of the recordings, and the drives.** The model takes them after it is made. Leave out
+the storage, and `savingToDrives(of:)`, in an app that saves to Photos only:
+
+```swift
+let model = CameraModel(
+    driveOptions: ConsumerConfiguration.drive, timingOptions: ConsumerConfiguration.timing,
+    backend: makeBackend(), saver: ConsumerPipeline.makeSaver().savingToDrives(of: storage))
+model.video.options = options
+model.video.metadataOptions = metadata
+model.video.pictureStyleOptions = PictureStyleRenderingOptions(tableSpace: .sRGB)
+model.video.storage = storage
+model.video.saver = RecordingSaver(
+    library: PhotoKitMovieLibrary(brand: brand), rewriter: SystemMovieRewriter(brand: brand),
+    signer: ContentCredentialsSigner(
+        keyProvider: platformKeyProvider(), generator: ClaimGenerator(name: brand.signerName, version: "1.0"),
+        certificateName: brand.certificateName),
+    storage: storage,
+    pictures: MoviePictures(
+        reader: SystemMovieFrameReader(),
+        previewer: ImageIOPreviewer(
+            maximumPixelSize: configuration.viewer.previewMaximumPixelSize,
+            quality: configuration.viewer.previewQuality),
+        limits: configuration.viewer),
+    freeBytes: SystemFreeSpace.bytes(at:))
+```
+
+`storage` is a `SystemExternalStorage(brand:)`. To keep videos in a place of your own, pass any
+`MovieLibrary` in place of `PhotoKitMovieLibrary`.
+
+**What else your app has:**
+
+- `NSMicrophoneUsageDescription` in its `Info.plist`.
+- The person's choices, `NopeSettings.video`, sent with `.video(.setSettings(_:))` when the camera
+  appears and when they change. Your factory settings hold each one's first value
+  (`FactorySettings.video`); `VideoSettings.neutral` is the package's.
+- `CameraModel.observeSound()` and, with drives, `observeDrives()`, each in a task of the camera
+  screen.
+- An interface for it: [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md), "Video".
+
+**What the package fixes.** With a LUT and the unmodified file both recorded, two files at once, 4K
+stops at 30 frames a second (`VideoPlan.fastestRateOfTwoFiles`) and open gate at 25
+(`VideoPlan.fastestRateOfTwoOpenGateFiles`), because an iPhone 16 Pro Max lost frames in both files
+at 60 and at 30. `VideoChoices.frameRatesTooFastForTwoFiles` lists the rates to dim.
 
 ## Write the interface
 
@@ -306,6 +474,8 @@ static func text(for format: CaptureFormat) -> LocalizedStringResource {
     case .bayerRAW: "Format: RAW, one frame"
     case .processedFallback(.heif): "Format: HEIF, processed by the camera"
     case .processedFallback(.jpeg): "Format: JPEG, processed by the camera"
+    // A format the app adds itself (`AddedPhotoFormat`): say what its own capture step does.
+    case .added: "Format: added by the app"
     }
 }
 ```
@@ -341,6 +511,8 @@ Each point is a value or a protocol your app passes. The package has no default 
 | Point | What you pass | In the example |
 | --- | --- | --- |
 | Settings store | Any `SettingsStoring`. The package has `UserDefaultsSettingsStore` and `InMemorySettingsStore` | `settingsStore(arguments:)` below |
+| Settings of your own | An `AppSetting` for each, read and changed through `NopeSettings` ([STORED-DATA.md](STORED-DATA.md)) | Not used |
+| Updates of your stored data | A list of `StoredDataUpdate`, run before `NopeSettings` is created ([STORED-DATA.md](STORED-DATA.md)) | Not used |
 | Configuration | `NopeConfiguration`, every value required | `ExampleConfiguration.configuration` (above) |
 | Metadata policy | A `MetadataPolicy`. The package names one, `MetadataPolicy.documented`, the allowlist that [PRIVACY.md](PRIVACY.md) documents | `.documented` |
 | Factory settings | A `NopeSettingsSnapshot`; `NopeSettingsSnapshot.empty` leaves every setting at its built-in value | HEIF only (above) |
@@ -349,7 +521,14 @@ Each point is a value or a protocol your app passes. The package has no default 
 | The chosen appearance | `AppearanceIdentifier`, an open identifier the package stores and gives back; what it means is your app's | Not used |
 | Save destination | Any `PhotoLibrary`. The package has `PhotoKitLibrary` | `FolderLibrary` below |
 | Viewfinder and its color table | `Viewfinder(source:background:)` from `NopeViewfinder`, with `viewfinderColorTable(_:)` and a `ColorLookupTable` | `Warm.cube` below |
+| The picture alone on a connected monitor | `cleanMonitorPicture(_:)` with a `MonitorPicture` on the viewfinder, from `NopeViewfinder` (iOS 27); `nil` leaves the system's mirroring | Not used |
 | Location, motion, the Watch link | `CoreLocationProvider` and `MotionGravitySource` from `NopeCapture`; `PhoneWatchSession` and `WatchSessionLink` from `NopeWatchLink`, with `WatchAppMessages` for your own messages | Location (above) |
+| LUTs your app comes with, and where LUTs are kept | `PictureStyle.builtIn(…)` styles passed to `PictureStyles(store:capacity:builtIn:)`; any `PictureStyleStoring`, with `PictureStyles.reload()` after something else wrote it ([STORED-DATA.md](STORED-DATA.md)) | Warm Look below |
+| A photo format of your own | An `AddedPhotoCapturing` for the camera and an `AddedFileChecking` for the saver ("A photo format of your own" below) | Not used |
+| Video | `VideoOptions`, `MovieMetadataOptions` and a `RecordingSaving` on `CameraModel.video` ("Add video" above) | Not used |
+| Where videos go | Any `MovieLibrary`. The package has `PhotoKitMovieLibrary` | Not used |
+| External drives | Any `ExternalStorage`, on `CameraModel.video.storage` and with `PhotoSaver.savingToDrives(of:)`. The package has `SystemExternalStorage` | Not used |
+| Tables that preview Log video | `ViewfinderTables`, on any `PictureStyleStoring`, with `viewfinderColorTable(_:input:)` | Not used |
 | Development, signing, reading back | Any `PhotoDeveloping`, `PhotoSigning` (or a `SigningKeyProvider` for the package's signer) and `MetadataReading` | The package's own |
 
 **Settings store.** The example keeps the settings in memory for one launch when a launch argument
@@ -360,6 +539,9 @@ static func settingsStore(arguments: [String]) -> any SettingsStoring {
     arguments.contains(inMemorySettingsArgument) ? InMemorySettingsStore() : UserDefaultsSettingsStore(.standard)
 }
 ```
+
+How to read, change, extend, update and delete what is stored is in
+[STORED-DATA.md](STORED-DATA.md), with a list of every stored value.
 
 **Save destination.** [`FolderLibrary.swift`](../Examples/ExampleCamera/ExampleCamera/FolderLibrary.swift)
 writes each file into a folder of the app's container, with complete file protection, instead of
@@ -398,10 +580,81 @@ Viewfinder(source: source, background: .black)
     .accessibilityHidden(true)
 ```
 
+**A LUT the app comes with.** The example makes one LUT from the same table
+(`ExampleConfiguration.swift`), with a fixed identifier of its own:
+
+```swift
+static func builtInLooks(name: String) -> [PictureStyle] {
+    [viewfinderTable.flatMap { PictureStyle.builtIn(named: name, id: warmLookID, table: $0) }].compactMap(\.self)
+}
+```
+
+lists it, with no room for an imported one, and gives the camera the list (`ExampleCameraApp.swift`):
+
+```swift
+@State private var looks = PictureStyles(
+    store: PictureStyleFileStore(folder: ExampleConfiguration.looksFolder), capacity: 0,
+    builtIn: ExampleConfiguration.builtInLooks(name: String(localized: "Warm")))
+// …
+.onChange(of: looks.library, initial: true) { _, library in model.pictureStyles = library }
+```
+
+The saver is told how a LUT's table is read (`pictureStyleOptions:`), and the Warm Look switch in
+Settings chooses the LUT by its identifier (`NopeSettings.setChosenPictureStyle(_:)`). The copy then
+has the LUT's colors, and the switch says that this is processing. Photivra Nope Camera comes with
+no LUT: the person imports their own.
+
 Photivra Nope Camera builds its Red Viewfinder table in code instead
 (`App/NopeUI/Configs/RedViewfinderConfig.swift`). Motion and the Watch link are not in the
 example; Photivra Nope Camera wires them in `App/NopeApp/NopeApp.swift` (`MotionGravitySource`
 for the level, `PhoneWatchSession` for the watch).
+
+### A photo format of your own
+
+The package captures one kind of RAW itself, single-frame Bayer RAW, and the camera's processed
+HEIF or JPEG on a lens without it. An app that wants another photo format the device has adds it
+with two pieces of its own code. The package holds no code for any such format, and what it says
+about its own photos is never said of yours.
+
+1. **The capture step,** an `AddedPhotoCapturing` (`NopeCapture`), passed to
+   `AVFoundationCaptureBackend.init(brand:capture:addedFormats:makeRenderer:)`. It has four
+   methods, each called on the capture session's queue:
+   - `formats(of:camera:)` names the formats a camera offers, each an `AddedPhotoFormat`: an
+     identifier of yours, the file's kind (`.raw` for a DNG, `.heif` or `.jpeg`), whether the
+     device may merge frames for it, and its photo sizes. They appear as `Lens.addedFormats`.
+   - `prepare(_:camera:for:size:)` sets the photo output up for the format, inside the session's
+     configuration; return `false` and the session fails to start rather than take another format.
+   - `photoSettings(for:size:output:)` returns the settings of one photo.
+   - `file(of:in:metadata:)` returns the file of the photo the camera delivered.
+2. **The file check,** an `AddedFileChecking`, passed with
+   `PhotoSaver.checkingAddedFormats(with:)`. `prepared(_:plan:)` is handed the captured file and
+   returns the file to save, with everything removed that your policy doesn't allow.
+   `accepts(_:signed:plan:)` is then asked about each file as it was read back, before and after
+   signing. The saver fails closed: without a checker, or when either method refuses, the photo is
+   not saved.
+
+The person, or your app, chooses the format with `CameraIntent.setAddedFormat(_:)` and an
+`AddedFormatChoice` (the identifier and a photo size); `nil` returns to the package's formats.
+`CameraModel.offeredAddedFormats` lists what the selected lens offers and `CameraModel.addedFormat`
+is the one in use. The package doesn't store the choice: send it again after each launch.
+
+What the package does with such a photo:
+
+- A DNG is developed to the HEIF and JPEG copies the person selected, by the same `PhotoDeveloping`
+  as any RAW, and each copy is checked against your metadata policy as every copy is. A HEIF or
+  JPEG is saved as that one file.
+- Nothing is written into the captured file: no preview, lens correction instructions or LUT.
+- A signed file says "Captured by … in a format the app added, which the device's camera may have
+  processed.", and a copy "Developed by … on the device from a photo in a format the app added, which
+  the device's camera may have processed." Where `mayMergeFrames` is `true`, its source type is
+  the one for a picture computed from several frames.
+- `CaptureFormat.isBayerRAW` is `false`. Write your own name and statement for the format in your
+  interface, and say only what your capture step does.
+- An exposure bracket and the comparison shot are not taken in an added format, and
+  `CameraModel.selectedLensDistortionCorrection` is `nil`.
+
+Photivra Nope Camera adds no format. `Tools/PackageConsumer` holds a capture step and a checker
+that compile against the stable tier.
 
 An app that passes its own `PhotoDeveloping`, `SigningKeyProvider` or `PhotoLibrary` owns what that
 code does: the package's guarantees bind its own implementations. What any adapter writes is still
@@ -526,12 +779,15 @@ The outside-consumer project's build is in [PACKAGE.md](PACKAGE.md), "The checks
 The package's version is Photivra Nope Camera's version: the semantic-version tag of each release,
 such as `v1.2.0`. [PACKAGE.md](PACKAGE.md) has the full rules and the list. In short:
 
-- **Stable** declarations say "Stability: stable since 1.2." in their documentation and are listed
+- **Stable** declarations say "Stability: stable since" and a version, such as 1.2, in their documentation and are listed
   in `scripts/package-api-baseline.txt`. A change that breaks one is made only in a major version,
   after at least one minor release in which it is deprecated with its replacement named.
 - **Public, not promised** declarations are marked `@_spi(NopeInternals)`. They may change in any
   release.
 - **Raising a minimum platform** is a breaking change.
+- **A new case** of a stable enumeration is an addition: write `@unknown default` in a `switch` over
+  one.
+- [UPGRADING.md](UPGRADING.md) says what to change in your app for each version.
 - Each release's notes in `CHANGELOG.md` have a "For developers" part that lists what changed.
 
 `scripts/check-package-api.sh` fails when the stable tier changes without a new baseline, and the
@@ -541,6 +797,7 @@ outside-consumer project fails to build when the stable tier loses something it 
 
 - The package's tiers, version rules and built-in values: [PACKAGE.md](PACKAGE.md)
 - Writing an interface: [BUILDING-AN-INTERFACE.md](BUILDING-AN-INTERFACE.md)
+- Stored data, and settings of your own: [STORED-DATA.md](STORED-DATA.md)
 - Modules and data flow: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Tests and checks: [TESTING.md](TESTING.md)
 - The API, one file per module: [api/](api/)

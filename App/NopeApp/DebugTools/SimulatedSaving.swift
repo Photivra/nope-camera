@@ -84,6 +84,9 @@ extension SimulatedDeveloper: DetailFreeCopying {
     /// The bytes appended to a simulated copy that fails the read-back.
     static let leakingCopyMarker = Data(" leaking copy".utf8)
 
+    /// The bytes appended to a simulated copy that holds an entry the app doesn't recognize.
+    static let unrecognizedCopyMarker = Data(" copy with an unrecognized entry".utf8)
+
     /// The copy, after the simulated condition's delay, or `nil` when the condition is
     /// ``SimulatedShare/fails``.
     func detailFreeCopy(of file: PhotoFile, plan: MetadataPlan) -> PhotoFile? {
@@ -92,6 +95,7 @@ extension SimulatedDeveloper: DetailFreeCopying {
         switch condition {
         case .fails: return nil
         case .readBackFails: return PhotoFile(format: file.format, data: file.data + Self.leakingCopyMarker)
+        case .unrecognizedEntry: return PhotoFile(format: file.format, data: file.data + Self.unrecognizedCopyMarker)
         case .slow, nil: return PhotoFile(format: file.format, data: file.data + Self.copyMarker)
         }
     }
@@ -108,8 +112,8 @@ extension SimulatedDeveloper: DetailFreeCopying {
     }
 }
 
-/// The share conditions the UI tests simulate: `-NopeSimulatedShare slow`, `fails` or
-/// `readBackFails`.
+/// The share conditions the UI tests simulate: `-NopeSimulatedShare slow`, `fails`,
+/// `readBackFails` or `unrecognizedEntry`.
 enum SimulatedShare: String {
     /// The copy takes ``slowSeconds``, so "Making the copy…" stays on screen.
     case slow
@@ -117,6 +121,8 @@ enum SimulatedShare: String {
     case fails
     /// The copy fails the read-back (string 34).
     case readBackFails
+    /// The copy holds an entry the app doesn't recognize (``SimulatedReadBack/futureSystemTag``).
+    case unrecognizedEntry
 
     /// The launch argument: `-NopeSimulatedShare`.
     static let argument = "-NopeSimulatedShare"
@@ -148,13 +154,17 @@ enum SimulatedShare: String {
     }
 }
 
-/// Reports a clean file for the first-launch settings, or one with a simulated future system
-/// tag, so the UI tests can show both the saved and the rejected states.
+/// Reports a clean file for the first-launch settings, or one with a tag the app leaves out, so the UI tests can show both the saved and the rejected states.
 struct SimulatedReadBack: MetadataReading {
-    /// A tag number no specification defines, standing in for a tag a future iOS adds.
+    /// A tag number no specification defines, standing in for a tag a future iOS adds: the app
+    /// keeps it and marks it as not recognized.
     static let futureSystemTag: UInt16 = 0xC7FF
 
-    /// Whether every file carries ``futureSystemTag``.
+    /// `CameraSerialNumber` (DNG 1.7), a tag the app knows and leaves out: a file that holds it
+    /// fails the read-back.
+    static let blockedTag: UInt16 = 0xC62F
+
+    /// Whether every file carries ``blockedTag``.
     let addsUnexpectedTag: Bool
 
     /// The size and depth reported for a HEIF or JPEG: 4032 × 3024 pixels, 8 bits.
@@ -174,11 +184,14 @@ struct SimulatedReadBack: MetadataReading {
         let previewed =
             SimulatedCaptureBackend.placeholderPhotoData + SimulatedRAWSize.padding + SimulatedDeveloper.previewBytes
         // A simulated copy without optional details (issue #132) holds only the tags a file
-        // needs; a leaking one also holds the future tag, so it fails.
+        // needs; a leaking one also holds the blocked tag, so it fails, and one with an entry the
+        // app doesn't recognize also holds the future tag, which stays.
         for saved in [SimulatedCaptureBackend.placeholderPhotoData, previewed] {
             let isLeaking = file.data == saved + SimulatedDeveloper.leakingCopyMarker
-            if file.data == saved + SimulatedDeveloper.copyMarker || isLeaking {
-                if isLeaking { tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag)) }
+            let isUnrecognized = file.data == saved + SimulatedDeveloper.unrecognizedCopyMarker
+            if file.data == saved + SimulatedDeveloper.copyMarker || isLeaking || isUnrecognized {
+                if isLeaking { tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.blockedTag)) }
+                if isUnrecognized { tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag)) }
                 let hasPreview = file.format == .raw && saved == previewed
                 return MetadataReadBack(
                     file: MetadataFileReader.Result(
@@ -195,7 +208,7 @@ struct SimulatedReadBack: MetadataReading {
         if hasPreview { tags += Self.previewTags }
         // A file that isn't the placeholder was changed by a breaking signer: it fails.
         if addsUnexpectedTag || (file.data != SimulatedCaptureBackend.placeholderPhotoData && !hasPreview) {
-            tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.futureSystemTag))
+            tags.append(MetadataInventory.Tag(directory: .primary, tag: Self.blockedTag))
         }
         return MetadataReadBack(
             file: MetadataFileReader.Result(

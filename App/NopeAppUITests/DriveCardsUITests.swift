@@ -40,11 +40,7 @@ extension NopeAppUITests {
     /// as the layout's rule has it: the card and the readout row keep their heights in points,
     /// so the share (a quarter, a sixth) holds on a screen at least as wide as the design's
     /// 402-point iPhone, and a narrower iPhone, whose picture is smaller, is held to the same
-    /// height in points: that share of the 402-point screen's 4:3 picture, 536 points high. Where
-    /// a narrower iPhone's readouts take two rows, their design when even the narrowest forms don't
-    /// fit in one (`ReadoutRowLayout`), the second row is added to that height: on the iPhone 13
-    /// mini Simulator (iOS 27.2) the rows are 52 points apart and the card is as high as on the
-    /// 402-point iPhone, 85.7 points (issue #290).
+    /// height in points: that share of the 402-point screen's 4:3 picture, 536 points high.
     ///
     /// - Parameters:
     ///   - app: The app.
@@ -61,20 +57,9 @@ extension NopeAppUITests {
         } else {
             let referenceHeight = Self.coverageReferenceWidth * 4 / 3
             XCTAssertLessThanOrEqual(
-                covered, share * referenceHeight + secondReadoutRow(app) + 1, "covered points on a narrower iPhone",
+                covered, share * referenceHeight + 1, "covered points on a narrower iPhone",
                 file: file, line: line)
         }
-    }
-
-    /// How much higher two rows of readouts are than one, in points: from the first row's top to
-    /// the second's, whose last tile is Manual Tools. Zero with one row, or with no readouts.
-    ///
-    /// - Parameter app: The app.
-    @MainActor
-    private func secondReadoutRow(_ app: XCUIApplication) -> CGFloat {
-        let first = app.buttons["ISO"].firstMatch, last = app.buttons["manualRowManualTools"]
-        guard first.exists, last.exists else { return 0 }
-        return max(last.frame.minY - first.frame.minY, 0)
     }
 
     /// Brightens the screen if a series dimmed it, so the card can be used.
@@ -268,6 +253,22 @@ extension NopeAppUITests {
         XCTAssertTrue(card.appears(timeout: 10))
     }
 
+    /// The mode's card is whole between the top of the screen and the shutter, without the test
+    /// scrolling (issue #423). A UI test, because only the running app scrolls; when it does is
+    /// unit-tested (`VideoPillTests/aChosenModesCardComesIntoView`).
+    ///
+    /// - Parameters:
+    ///   - app: The app, right after a mode was chosen.
+    ///   - card: The mode's card.
+    @MainActor
+    private func assertCardCameIntoView(_ app: XCUIApplication, _ card: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(card.appears(timeout: 5), file: file, line: line)
+        settle()
+        let frame = card.frame, shutter = app.buttons["Take Photo"].frame
+        XCTAssertGreaterThanOrEqual(frame.minY, 0, "the card is above the screen: \(frame)", file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxY, shutter.minY, "the card is behind the shutter row: \(frame)", file: file, line: line)
+    }
+
     /// At the largest text size the camera scrolls; the cards are full width under the picture.
     @MainActor
     func testDriveCardsAtTheLargestTextSize() throws {
@@ -275,12 +276,12 @@ extension NopeAppUITests {
         let interval = app.buttons["Interval"]
         XCTAssertTrue(interval.appears(timeout: 20))
         interval.tap()
-        XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+        assertCardCameIntoView(app, app.buttons["Interval Settings"])
         try auditScrollingScreen(app)
         // Ten seconds, so the countdown is still running after the audit; chosen in the
         // Self-Timer sheet the selected word opens.
         app.buttons["Timer"].tap()
-        XCTAssertTrue(app.buttons["Timer Settings"].appears(timeout: 5))
+        assertCardCameIntoView(app, app.buttons["Timer Settings"])
         try auditScrollingScreen(app)
         app.buttons["Timer"].tap()
         let ten = app.buttons["10 seconds"]
@@ -292,6 +293,31 @@ extension NopeAppUITests {
         try auditScrollingScreen(app)
         let cancel = app.buttons["Cancel Timer"]
         tapIfStillThere(cancel)
+    }
+
+    /// The message on the dimmed screen doesn't cover the running card (issue #415), at the default
+    /// text size and at the largest before the accessibility sizes, where both are taller. Where it
+    /// goes is unit-tested (`BrightenScreenButtonTests`); this checks that it knows the card.
+    @MainActor
+    func testTheDimmedMessageIsClearOfTheRunningCard() throws {
+        for arguments in [[], ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]] {
+            let app = launch("noRAW", extraArguments: arguments)
+            let intervalWord = driveCardsWord(app, "Interval")
+            XCTAssertTrue(intervalWord.appears(timeout: 20))
+            intervalWord.tap()
+            XCTAssertTrue(app.buttons["Interval Settings"].appears(timeout: 5))
+            app.buttons["Take Photo"].tap()
+            let message = app.buttons["Brighten Screen"]
+            XCTAssertTrue(message.appears(timeout: 20), "the screen didn't dim")
+            settle()
+            let card = modeCard(app).frame
+            // The element has 16 points of padding around the message.
+            let drawn = message.frame.insetBy(dx: 16, dy: 16)
+            NSLog("Dimmed message %@, card %@", String(describing: drawn), String(describing: card))
+            XCTAssertFalse(card.isEmpty)
+            XCTAssertFalse(drawn.intersects(card), "the message \(drawn) covers the card \(card)")
+            app.terminate()
+        }
     }
 
     /// Right to left: the card's text leads from the right and Stop trails on the left.

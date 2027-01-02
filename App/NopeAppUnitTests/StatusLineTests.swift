@@ -71,6 +71,22 @@ struct StatusLineTests {
         #expect(FormatChip.spokenValue(for: jpeg, savedFormats: [.raw]) == "Processed: no RAW on this lens, JPEG")
     }
 
+    /// A format an app adds to the package, which Photivra Nope Camera has none of: only its files
+    /// are named, never "single-frame", "one RAW frame" or "Processed: no RAW on this lens".
+    @Test func anAddedFormatIsNamedByItsFilesOnly() throws {
+        let dng = CaptureFormat.added(try #require(AddedPhotoFormat(id: "example-dng", container: .raw, mayMergeFrames: true)))
+        let heif = CaptureFormat.added(try #require(AddedPhotoFormat(id: "example-heif", container: .heif, mayMergeFrames: false)))
+        #expect(FormatChip.files(for: dng, savedFormats: [.raw, .heif]) == [.raw, .heif])
+        #expect(FormatChip.files(for: heif, savedFormats: [.raw, .jpeg]) == [.heif])
+        #expect(FormatChip.spokenName(for: dng, savedFormats: [.raw, .heif]) == "RAW + HEIF")
+        #expect(FormatChip.spokenName(for: heif, savedFormats: [.raw]) == "HEIF")
+        #expect(FormatChip.spokenValue(for: dng, savedFormats: [.heif, .jpeg]) == "HEIF + JPEG")
+        #expect(FormatChip.spokenValue(for: heif, savedFormats: [.raw]) == "HEIF")
+        for text in [FormatChip.spokenValue(for: dng, savedFormats: [.raw]), FormatChip.spokenName(for: heif, savedFormats: [.raw])] {
+            #expect(!text.contains("single-frame") && !text.contains("frame") && !text.contains("Processed"))
+        }
+    }
+
     @Test func cleanViewKeepsOnlyTheMarker() {
         let heif = CaptureFormat.processedFallback(.heif)
         for showsMarker in [true, false] {

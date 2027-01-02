@@ -8,7 +8,7 @@ index: Apple Watch; Remote shutter; Delay, on Apple Watch = watch.delay; Take Ph
 controls: watch.shutter, watch.cancelTimer, watch.delay, watch.result, watch.sheetTitle, watch.sheetAge, watch.sheetResult
 platforms: watch, iphone
 since: 1.0.0
-related: take-a-photo, self-timer, devices
+related: take-a-photo, self-timer, watch-video, devices
 tests: WatchTests, NopeWatchUITests, WatchScreensUITests, WatchStatusUITests
 ---
 
@@ -54,5 +54,5 @@ Delay is at the bottom of the screen, beside the last result.
   first.
 - If the watch says it can't reach your phone, see
   [When the watch can't reach the camera](topic:watch-status).
-- When the iPhone's camera is in Burst, the button is **{ui:watch:Start Burst}**. See
-  [Start a burst from your Apple Watch](topic:watch-burst).
+- In Burst and Video the button changes. See
+  [Start a burst](topic:watch-burst) and [Record a video](topic:watch-video).

@@ -14,17 +14,21 @@
     {
       "id": "saving",
       "title": "Choose what gets saved",
-      "subtitle": "RAW, HEIF and JPEG copies, size, styles",
+      "subtitle": "RAW, HEIF and JPEG copies, size, LUTs",
       "topics": [
         "shoot-raw",
         "save-copies",
         "neutral-copies",
+        "copies-lens-correction",
         "copy-file-options",
         "picture-styles",
+        "luts-photos-video",
         "picture-style-copies",
         "picture-style-in-raw",
         "get-cube-files",
         "paired-with-raw",
+        "save-photos-to-a-drive",
+        "photo-settings",
         "photo-size",
         "processed-marker",
         "mirror-front-camera",
@@ -38,17 +42,22 @@
       "subtitle": "Lenses, focus, exposure, flash, the grid",
       "topics": [
         "lenses",
-        "no-raw-on-lens-buttons",
+        "lens-buttons-in-mm",
         "two-front-cameras",
         "focus-and-exposure",
         "focus-aids",
+        "too-close-hint",
         "focus-peaking",
         "grid-and-level",
         "histogram-and-readout",
+        "waveform-and-vectorscope",
         "zebras-and-false-color",
         "viewfinder-overlays",
+        "overlay-opacity",
         "move-overlays",
         "focus-on-faces",
+        "smooth-autofocus",
+        "optical-stabilization",
         "flash-and-light",
         "fast-shutter"
       ]
@@ -59,8 +68,10 @@
       "subtitle": "ISO, shutter, focus, white balance",
       "topics": [
         "manual-controls",
+        "manual-controls-shown",
         "manual-exposure",
         "manual-focus-wb",
+        "gray-card-white-balance",
         "manual-tools",
         "light-meter"
       ]
@@ -76,6 +87,30 @@
         "interval",
         "astro",
         "shooting-modes",
+        "photo-and-video",
+        "video-settings",
+        "video-formats",
+        "video-size",
+        "video-stabilization",
+        "keep-shutter-angle",
+        "video-histogram-readout",
+        "frame-guides-false-color",
+        "flicker-hint",
+        "too-bright-hint",
+        "video-sound",
+        "uncompressed-sound",
+        "ios-sound-processing",
+        "headphone-monitoring",
+        "record-to-a-drive",
+        "clip-names",
+        "pro-video-storage",
+        "finish-saving-while-locked",
+        "normal-contrast-lut",
+        "clean-monitor-picture",
+        "timecode-clip-names",
+        "lock-exposure-white-balance",
+        "pause-recording",
+        "time-lapse-slow-motion",
         "live-activity",
         "compare"
       ]
@@ -87,6 +122,8 @@
       "topics": [
         "last-photo",
         "whats-in-this-photo",
+        "whats-in-this-video",
+        "whats-in-a-file",
         "where-photos-go",
         "share-a-copy",
         "file-names"
@@ -98,9 +135,10 @@
       "subtitle": "Details in each photo, location, signatures",
       "topics": [
         "details-in-each-photo",
+        "copyright-line",
         "location",
         "remove-all-details",
-        "standard-file-tags",
+        "color-space-tags",
         "sign-each-photo",
         "assistant-access",
         "privacy-cover",
@@ -115,9 +153,11 @@
       "subtitle": "Clean view, Q, Night Mode, themes, presets",
       "topics": [
         "clean-view",
+        "clean-view-tools",
         "quick-menu",
         "night-mode",
         "appearance",
+        "camera-body-look",
         "keep-screen-on",
         "shutter-sound",
         "presets",
@@ -131,6 +171,8 @@
       "topics": [
         "watch-remote",
         "watch-burst",
+        "watch-video",
+        "watch-haptics",
         "watch-status"
       ]
     },
@@ -141,7 +183,10 @@
       "topics": [
         "open-the-camera",
         "siri-and-shortcuts",
+        "siri-video",
         "buttons",
+        "camera-control",
+        "lock-controls",
         "ipad",
         "iphone-duo"
       ]
@@ -163,6 +208,9 @@
       "subtitle": "A photo not saved, warnings, getting help",
       "topics": [
         "photo-not-saved",
+        "video-not-saved",
+        "dropped-frames",
+        "drive-not-recommended",
         "cube-file-not-imported",
         "style-missing-in-editor",
         "not-signed",
@@ -176,6 +224,8 @@
     }
   ],
   "removed": {
-    "look": "neutral-copies"
+    "look": "neutral-copies",
+    "no-raw-on-lens-buttons": "processed-marker",
+    "standard-file-tags": "color-space-tags"
   }
 }

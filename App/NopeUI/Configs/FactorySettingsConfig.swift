@@ -9,12 +9,13 @@ enum FactorySettingsConfig {
     /// The save settings: the package's built-in ones, with a HEIF copy beside the RAW (the
     /// maintainer's decision of 2026-12-23: a picture style shows on the copies only, so new
     /// installs start with one; a person updating from 1.1 who never chose formats keeps RAW
-    /// only, `SharedSettingsStore.keepEarlierFormats`), and Lens Correction Instructions off
-    /// outside Remove All Optional Details (`MetadataConfig.itemsOutsideRemoveAll`).
+    /// only, `SharedSettingsStore.keepEarlierFormats`), and outside Remove All Optional Details
+    /// (`MetadataConfig.itemsOutsideRemoveAll`) Lens Correction Instructions and Noise Data off.
     static var save: SaveSettings {
         var save = SaveSettings()
         save.setFormat(.heif, isSelected: true)
         save.metadata.set(.lensCorrections, isOn: false, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
+        save.metadata.set(.noiseData, isOn: false, outsideRemoveAll: MetadataConfig.itemsOutsideRemoveAll)
         return save
     }
 
@@ -23,8 +24,9 @@ enum FactorySettingsConfig {
     /// each, such as night mode on or JPEG added to the formats.
     static var values: FactorySettings {
         FactorySettings(
-            // RAW and HEIF, every optional detail removed, and Lens Correction Instructions, which has its
-            // own switch, off too (the maintainer's decision of 2026-12-25), signing
+            // RAW and HEIF, every optional detail removed; Noise Data and Lens Correction
+            // Instructions, which have switches of their own, are off too (the maintainer's
+            // decisions of 2026-12-29 and 2026-12-25); signing
             // off; the RAW pairing (none: each file is its own photo), front-camera mirroring and
             // the copies' file options unset, so each reads as its built-in value and is stored
             // only once the person changes it.
@@ -33,6 +35,13 @@ enum FactorySettingsConfig {
             startsInCleanView: false,
             lastPhotoOpens: .photos,
             overlays: overlays,
+            // 90% in every theme: the lowest one value at which every built-in theme's text passes
+            // (the maintainer's decision of 2026-12-30, issue #446; `NopeMaterial.passingDimming`).
+            overlayOpacity: OverlayOpacity(percent: 90),
+            // Nothing stays while the controls are hidden (the maintainer's decision of 2026-12-30,
+            // issue #447), the grid, level, frame guides, focus peaking, zebras and false color included,
+            // which stayed in 1.2.
+            cleanViewTools: .none,
             fastShutter: .handheld,
             flashMode: .off,
             torchLevel: 0.25,
@@ -43,8 +52,24 @@ enum FactorySettingsConfig {
             keepsNightModeAfterAstro: false,
             showsLiveActivity: false,
             followsFaces: false,
+            // Photos always focus at the usual speed: the app has no setting for it (the maintainer's
+            // decision of 2026-12-28). Apple describes the slower lens movement for video
+            // (`isSmoothAutoFocusEnabled`).
+            smoothsPhotoFocus: false,
+            // Optical Stabilization starts off (the maintainer's decision of 2026-12-27): a photo is
+            // taken as it always was until the person asks for the lens to be held steady.
+            stabilizesLens: false,
+            // The Camera Control changes nothing on a light press until the person chooses what
+            // (the maintainer's decision of 2026-12-27).
+            captureControlItems: [],
+            // Lock Controls isn't offered until the person turns it on in Settings (the maintainer's
+            // decision of 2026-12-28): Q and the camera stay as they are without it.
+            offersControlsLock: false,
             pinch: .switchLenses,
             hiddenDriveModes: [],
+            // Every manual control shows until the person hides one (the maintainer's decision of
+            // 2026-12-29, issue #441).
+            hiddenManualControls: [],
             timerDelay: .threeSeconds,
             burstSpeed: .fast,
             startsOnTimer: false,
@@ -52,6 +77,7 @@ enum FactorySettingsConfig {
             // camera's series until the person changes it.
             interval: nil,
             showsSteadyHint: true,
+            showsCloseUpHint: true,
             appearance: "standard",
             customColors: customColors,
             shutterSound: true,
@@ -59,6 +85,9 @@ enum FactorySettingsConfig {
             neutralFileNames: false,
             showsProcessedMarker: true,
             showsNoRAWOnLensButtons: true,
+            // Lens buttons read 0.5×, 1×, 5× until the person asks for millimeters (the
+            // maintainer's decision of 2026-12-29).
+            showsFocalLengths: false,
             photoSizes: [:],
             assistantAccess: false,
             assistantAsk: .everyAction,
@@ -68,18 +97,27 @@ enum FactorySettingsConfig {
             correctsDistortion: false,
             // Calibration (issue #391; the maintainer, 2026-12-22): off, so the Light Meter
             // shows the camera's own reading until the person sets an adjustment.
-            meterMatch: .off)
+            meterMatch: .off,
+            // Video (issue #22): the camera opens in Photo with both modes offered.
+            video: VideoConfig.settings,
+            cameraMode: .photo,
+            cameraModeOffer: .photoAndVideo)
     }
 
-    /// Every viewfinder overlay off, with the thirds grid and the clipping zebras as the styles
-    /// they start with.
+    /// Every viewfinder overlay off, with the thirds grid, magenta focus peaking of medium strength and
+    /// the clipping zebras as the styles they start with.
     static var overlays: OverlayOptions {
         var overlays = OverlayOptions()
         overlays.showsGrid = false
         overlays.gridStyle = .thirds
         overlays.showsLevel = false
         overlays.showsFocusPeaking = false
+        overlays.focusPeakingColor = .magenta
+        overlays.focusPeakingStrength = .medium
         overlays.showsHistogram = false
+        overlays.showsWaveform = false
+        overlays.waveformStyle = .brightness
+        overlays.showsVectorscope = false
         overlays.showsLiveReadout = false
         overlays.showsZebras = false
         overlays.zebraLevel = .clipping

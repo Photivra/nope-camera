@@ -32,9 +32,9 @@ lens you choose, and never changes lenses for you.
 
 ## Pinch to switch {#pinch}
 
-{ui:Spread two fingers on the picture for the next longer lens, or pinch for the next wider one. Photivra Nope Camera never enlarges or crops the picture.}
+{ui:Spread two fingers for the next longer lens, or pinch for the next wider one. This never enlarges or crops the picture.}
 
-{ui:Used only on the rear cameras. Not used in Astro, while photos are being taken, or at the largest text sizes.}
+{ui:Rear cameras only. Not in Astro, while shooting, or at the largest text sizes.}
 
 To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The default is
 {fact:pinch.default}. The setting is shown only on a device with two or more rear lenses.
@@ -42,8 +42,9 @@ To turn it off, set [Pinch](settings:settings.pinch) to **{ui:Pinch: Off}**. The
 ## Good to know {#notes}
 
 - While photos are taken, other lenses and **{ui:Switch Camera}** can't be chosen.
-- Lens numbers are the iPhone Camera app's names, not measurements.
-- A lens marked **{ui:No RAW}** can't save RAW. See
+- Lens numbers are the iPhone Camera app's names, not measurements. To show focal lengths
+  instead, see [Lens Buttons in mm](topic:lens-buttons-in-mm).
+- On a lens that can't save RAW, the format line says **{ui:Processed}**. See
   [When a lens says Processed](topic:processed-marker).
 - Why the app never switches lenses by itself, not even for a close-up, is in
   [Lenses Never Switch on Their Own](settings:settings.honesty.closeUpFocus).

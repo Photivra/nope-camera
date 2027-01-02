@@ -2,9 +2,11 @@ import CoreGraphics
 import XCTest
 
 /// UI tests for the Controls button in clean view (issue #231; release-1.1-final.md, section
-/// 2C): a capsule that reads "Controls", with no symbol, in Last Photo's place. With Standard it
-/// is a `#959595` gray with black text (7.01:1 each way), in a theme the theme's own filled pair,
-/// in Night Mode the night red with black text. Its colors are measured from a screenshot of its
+/// 2C): the round "C" in Last Photo's place, in every layout (the maintainer's decision of
+/// 2026-12-30; a capsule that read "Controls" before). With Camera Body Look, which is on for new
+/// people (issue #449), it is a button of the theme's selected metal, steel with Standard; in Night
+/// Mode, and with Increase Contrast, it is flat: the night red or white with black text. A metal face
+/// has no single color, so its median is compared with the metal's range (``MeasuredContrast/isMetal(_:_:)``). Its colors are measured from a screenshot of its
 /// frame (the fill against the row, the text against the fill), normal, in every provided theme
 /// and in Night Mode, on iPhone and iPad; its frame at four text sizes, sideways and right to
 /// left.
@@ -27,6 +29,15 @@ extension NopeAppUITests {
     /// The provided themes other than Standard, by their launch value.
     static let providedThemes = ["hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray"]
 
+    /// Camera Body Look's selected metal for white text, steel (`App/NopeUI/Configs/SkinConfig.swift`).
+    static let steel: UInt32 = 0xD6D9DD
+
+    /// The selected metal of the themes whose text isn't white: dark steel for black and nearly
+    /// black text, brass for yellow.
+    static let themeMetals: [String: UInt32] = [
+        "hotPink": 0x29292B, "orange": 0x29292B, "white": 0x333336, "purpleAndYellow": 0xEDC233,
+    ]
+
     /// A screenshot of an element's frame, cut from a screenshot of the app, as 8-bit sRGB
     /// pixels, with the frame as read once (so the element isn't looked up again in between).
     ///
@@ -34,11 +45,16 @@ extension NopeAppUITests {
     ///   - app: The app on screen.
     ///   - element: The element to cut out.
     ///   - frame: The element's frame, read once by the caller.
+    ///   - isUpsideDown: Whether to turn the iPhone Duo's picture by 180 degrees first.
     /// - Returns: The cut image, or `nil` when it can't be made.
     @MainActor
-    private func cutOut(_ app: XCUIApplication, _ element: XCUIElement, frame: CGRect) -> CGImage? {
-        let appFrame = app.frame
-        guard !frame.isEmpty, appFrame.width > 0, let whole = app.screenshot().image.cgImage else { return nil }
+    private func cutOut(_ app: XCUIApplication, _ element: XCUIElement, frame: CGRect, isUpsideDown: Bool = false) -> CGImage? {
+        let isFoldable = XCUIScreen.screens.count > 1
+        // Held like a book, the open iPhone Duo's app frame stays upright; its window's is as it is held.
+        let appFrame = isFoldable ? app.windows.firstMatch.frame : app.frame
+        guard !frame.isEmpty, appFrame.width > 0,
+            let whole = isFoldable ? pictureOfTheDisplay(showing: appFrame.size, isUpsideDown: isUpsideDown) : app.screenshot().image.cgImage
+        else { return nil }
         let scale = CGFloat(whole.width) / appFrame.width
         let cut = CGRect(
             x: (frame.minX - appFrame.minX) * scale, y: (frame.minY - appFrame.minY) * scale, width: frame.width * scale,
@@ -52,6 +68,33 @@ extension NopeAppUITests {
             add(attachment)
         }
         return image
+    }
+
+    /// The picture of the iPhone Duo's display that shows a window of this size, the way it is held.
+    ///
+    /// `XCUIApplication.screenshot()` gives the outer display there, which is dark while the iPhone is open
+    /// (iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - size: The window's size, in points.
+    ///   - isUpsideDown: Whether to turn the picture by 180 degrees.
+    /// - Returns: The picture, or `nil` when no display has that size.
+    @MainActor
+    func pictureOfTheDisplay(showing size: CGSize, isUpsideDown: Bool) -> CGImage? {
+        for screen in XCUIScreen.screens {
+            let picture = screen.screenshot().image, own = picture.size
+            guard abs(own.width - size.width) < 2, abs(own.height - size.height) < 2 else { continue }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = picture.scale
+            return UIGraphicsImageRenderer(size: own, format: format).image { context in
+                if isUpsideDown {
+                    context.cgContext.translateBy(x: own.width, y: own.height)
+                    context.cgContext.rotate(by: .pi)
+                }
+                picture.draw(at: .zero)
+            }.cgImage
+        }
+        return nil
     }
 
     /// An image's pixels as 8-bit sRGB, four bytes each (red, green, blue, alpha).
@@ -136,10 +179,12 @@ extension NopeAppUITests {
         guard let row = mostCommonColor(cornerBytes) else { return nil }
         let isTurned = height > width
         let edge = isTurned ? pixel(inset, height / 2) : pixel(width / 2, inset)
-        // The straight part: the long side less half the short side at each end.
+        // The straight part: the long side less half the short side at each end. A round button (the
+        // "C") has none: the middle half each way, which holds the letter and lies inside the circle.
         let short = min(width, height)
-        let xRange = isTurned ? inset..<(width - inset) : (short / 2)..<(width - short / 2)
-        let yRange = isTurned ? (short / 2)..<(height - short / 2) : inset..<(height - inset)
+        let isRound = CGFloat(abs(width - height)) <= scale
+        let xRange = isRound ? (short / 4)..<(width - short / 4) : isTurned ? inset..<(width - inset) : (short / 2)..<(width - short / 2)
+        let yRange = isRound ? (short / 4)..<(height - short / 4) : isTurned ? (short / 2)..<(height - short / 2) : inset..<(height - inset)
         guard !xRange.isEmpty, !yRange.isEmpty else { return nil }
         var inner: [UInt8] = []
         for y in yRange {
@@ -161,11 +206,81 @@ extension NopeAppUITests {
     @MainActor
     private func measureCapsule(_ app: XCUIApplication, _ element: XCUIElement) throws -> (CapsuleMeasure, [UInt8]) {
         let frame = element.frame
-        let image = try XCTUnwrap(cutOut(app, element, frame: frame))
-        let bytes = try XCTUnwrap(rgba(image))
-        let measure = try XCTUnwrap(
-            measureCapsule(bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width))
-        return (measure, bytes)
+        // XCTest gives the open iPhone Duo's picture upside down in one of the two ways to turn it upright
+        // (iOS 27.2 Simulator), so there the button is looked for both ways.
+        for isUpsideDown in XCUIScreen.screens.count > 1 ? [false, true] : [false] {
+            let image = try XCTUnwrap(cutOut(app, element, frame: frame, isUpsideDown: isUpsideDown))
+            let bytes = try XCTUnwrap(rgba(image))
+            if let measure = measureCapsule(
+                bytes, width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width) {
+                return (measure, bytes)
+            }
+        }
+        return try XCTUnwrap(nil, "no filled button in the picture at \(frame)")
+    }
+
+    /// The colors and contrasts of a round metal button, from its frame's pixels.
+    struct MetalMeasure {
+        /// The face: the median color of the circle without the letter and the rim.
+        let face: (red: Int, green: Int, blue: Int)
+        /// The letter: the most common color of the frame's middle, which the letter alone has evenly.
+        let letter: (red: Int, green: Int, blue: Int)
+        /// The row: the median of the four pixels one point in from each corner.
+        let row: (red: Int, green: Int, blue: Int)
+        /// The face against the row.
+        let faceOnRow: Double
+        /// The letter against the face's single nearest pixel, whichever line of the brushing it is on
+        /// (``MeasuredContrast/lowestRatio(ofRGBA:against:)``).
+        let letterOnFace: Double
+    }
+
+    /// Cuts out a round metal button and measures it.
+    ///
+    /// - Parameters:
+    ///   - app: The app on screen.
+    ///   - element: The button.
+    ///   - metal: The metal it should be, as `0xRRGGBB`: the way the open iPhone Duo's picture is
+    ///     turned is the one that shows it (``measureCapsule(_:_:)``).
+    @MainActor
+    private func measureMetal(_ app: XCUIApplication, _ element: XCUIElement, metal: UInt32) throws -> MetalMeasure {
+        let frame = element.frame
+        var measure: MetalMeasure?
+        for isUpsideDown in XCUIScreen.screens.count > 1 ? [false, true] : [false] {
+            let image = try XCTUnwrap(cutOut(app, element, frame: frame, isUpsideDown: isUpsideDown))
+            measure = measureMetal(
+                try XCTUnwrap(rgba(image)), width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width)
+            if let measure, MeasuredContrast.isMetal(measure.face, metal) { return measure }
+        }
+        return try XCTUnwrap(measure, "no button in the picture at \(frame)")
+    }
+
+    /// Measures a round metal button from its frame's pixels.
+    private func measureMetal(_ bytes: [UInt8], width: Int, height: Int, scale: CGFloat) -> MetalMeasure? {
+        let radius = CGFloat(min(width, height)) / 2 - 2 * scale
+        var face: [UInt8] = [], middle: [UInt8] = [], corners: [UInt8] = []
+        let inset = max(1, Int(scale.rounded()))
+        for y in 0..<height {
+            for x in 0..<width {
+                let offset = (y * width + x) * 4, pixel = bytes[offset..<offset + 4]
+                if (width / 4..<width - width / 4).contains(x), (height / 4..<height - height / 4).contains(y) {
+                    middle += pixel
+                } else if hypot(CGFloat(x) + 0.5 - CGFloat(width) / 2, CGFloat(y) + 0.5 - CGFloat(height) / 2) < radius {
+                    face += pixel
+                } else if [inset, width - 1 - inset].contains(x), [inset, height - 1 - inset].contains(y) {
+                    corners += pixel
+                }
+            }
+        }
+        guard let color = MeasuredContrast.medianColor(ofRGBA: face), let letter = mostCommonColor(middle),
+            let row = MeasuredContrast.medianColor(ofRGBA: corners),
+            let letterOnFace = MeasuredContrast.lowestRatio(ofRGBA: face, against: letter)
+        else { return nil }
+        func luminance(_ color: (red: Int, green: Int, blue: Int)) -> Double {
+            MeasuredContrast.relativeLuminance(red: UInt8(color.red), green: UInt8(color.green), blue: UInt8(color.blue))
+        }
+        return MetalMeasure(
+            face: color, letter: letter, row: row, faceOnRow: MeasuredContrast.ratio(luminance(color), luminance(row)),
+            letterOnFace: letterOnFace)
     }
 
     /// Whether two colors are within `tolerance` of each other in each component.
@@ -188,26 +303,29 @@ extension NopeAppUITests {
         return (app, show)
     }
 
-    /// Checks the Controls button's label, size, target and trait: VoiceOver reads Show Controls,
-    /// the capsule is 44 points high (``NopeSize/capsuleLarge``) and at least 44 wide, and it is
-    /// a button, not a switch that is on. On a sideways iPhone (`isTurned`) the capsule is turned
-    /// upright, so its frame is taller than wide.
+    /// Checks the Controls button's label, size, target and trait: VoiceOver reads Show Controls, the
+    /// button is the round "C" everywhere (the maintainer's decision of 2026-12-30), as large as Last
+    /// Photo, whose place it takes (52 points, ``NopeSize/thumbnail``), and it is a button, not a
+    /// switch that is on.
     @MainActor
-    private func checkControlsButton(
-        _ show: XCUIElement, isTurned: Bool = false, file: StaticString = #filePath, line: UInt = #line
-    ) {
+    private func checkControlsButton(_ show: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(show.label, "Show Controls", file: file, line: line)
-        let frame = show.frame
-        XCTAssertEqual(isTurned ? frame.width : frame.height, 44, accuracy: 0.5, "the capsule's height, \(frame)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, file: file, line: line)
-        XCTAssertGreaterThan(isTurned ? frame.height : frame.width, 44, "wider than high: a word, not a disc", file: file, line: line)
+        XCTAssertTrue(isRoundButton(show), "the round C, not a word: \(show.frame)", file: file, line: line)
+        XCTAssertEqual(show.frame.height, 52, accuracy: 0.5, "the button's height, \(show.frame)", file: file, line: line)
         XCTAssertTrue(show.isHittable, file: file, line: line)
         XCTAssertFalse(show.isSelected, "a button, not a switch that is on", file: file, line: line)
     }
 
-    /// Clean view's Controls button with Standard: the `#959595` gray on the black row with
-    /// black text, measured at 7:1 or more each way (7.01:1 by calculation). The audit of clean
-    /// view still passes, and the button still brings the controls back.
+    /// Whether Show Controls is the round "C" and not a word: as wide as high.
+    @MainActor
+    private func isRoundButton(_ show: XCUIElement) -> Bool {
+        abs(show.frame.width - show.frame.height) <= 0.5
+    }
+
+    /// Clean view's Controls button with Standard: selected steel on the dark body with black text,
+    /// measured at 7:1 or more each way. The flat gray, a button that isn't selected and its metal
+    /// aren't in steel's range. The audit of clean view still passes, and the button still brings the
+    /// controls back.
     @MainActor
     func testShowControlsIsFilledInCleanView() throws {
         let app = launch("manual")
@@ -216,33 +334,36 @@ extension NopeAppUITests {
         XCTAssertTrue(show.appears(timeout: 20))
         settle()
         checkControlsButton(show)
-        let (measure, _) = try measureCapsule(app, show)
+        let measure = try measureMetal(app, show, metal: Self.steel)
         NSLog(
-            "Controls: fill %@ on row %@ %.2f:1, text on fill %.2f:1", "\(measure.fill)", "\(measure.row)", measure.fillOnRow,
-            measure.textOnFill)
-        XCTAssertTrue(isNear(measure.fill, (149, 149, 149)), "a #959595 fill, not \(measure.fill)")
-        XCTAssertTrue(max(measure.row.red, measure.row.green, measure.row.blue) <= 2, "the black row, not \(measure.row)")
-        XCTAssertGreaterThanOrEqual(measure.fillOnRow, Self.controlsTextMinimumContrast, "the gray on the black row (7.01:1)")
-        XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the black text on the gray (7.01:1)")
-        XCTAssertTrue(isNear(measure.edge, measure.fill), "no ring: the edge is the fill, not \(measure.edge)")
+            "Controls: face %@ on row %@ %.2f:1, letter %@ on face %.2f:1", "\(measure.face)", "\(measure.row)", measure.faceOnRow,
+            "\(measure.letter)", measure.letterOnFace)
+        XCTAssertTrue(MeasuredContrast.isMetal(measure.face, Self.steel), "selected steel, not \(measure.face)")
+        XCTAssertTrue(isNear(measure.letter, (0, 0, 0)), "a black letter, not \(measure.letter)")
+        // The body is #0B0B0B with its grain and light, darker than a button that isn't selected.
+        XCTAssertTrue(max(measure.row.red, measure.row.green, measure.row.blue) <= 32, "the dark body, not \(measure.row)")
+        XCTAssertGreaterThanOrEqual(measure.faceOnRow, Self.controlsTextMinimumContrast, "the steel on the dark body")
+        XCTAssertGreaterThanOrEqual(measure.letterOnFace, Self.controlsTextMinimumContrast, "the black letter on the steel")
         try audit(app)
         show.tap()
         XCTAssertTrue(quickMenuButton(app).appears(timeout: 10))
     }
 
-    /// In every provided theme, light ones included, the Controls button keeps the theme's own
-    /// filled pair (the owner's choice for 1.1): the fill measured at 3:1 or more against the row
-    /// behind it, and the text at 7:1 or more against the fill (release-1.1-final.md, 2C).
+    /// In every provided theme, light ones included, the Controls button is the theme's selected
+    /// metal: measured at 3:1 or more against the body behind it, and the letter at 7:1 or more
+    /// against the metal (release-1.1-final.md, 2C).
     @MainActor
     func testShowControlsIsReadableInEveryTheme() throws {
         for theme in Self.providedThemes {
             let (app, show) = launchInCleanView(["-NopeSettings.appearance", theme])
-            let (measure, _) = try measureCapsule(app, show)
+            let metal = Self.themeMetals[theme] ?? Self.steel
+            let measure = try measureMetal(app, show, metal: metal)
             NSLog(
-                "Controls in %@: fill %@ on row %@ %.2f:1, text on fill %.2f:1", theme, "\(measure.fill)", "\(measure.row)",
-                measure.fillOnRow, measure.textOnFill)
-            XCTAssertGreaterThanOrEqual(measure.fillOnRow, Self.controlsFillMinimumContrast, "the fill on the row in \(theme)")
-            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the text on the fill in \(theme)")
+                "Controls in %@: face %@ on row %@ %.2f:1, letter %@ on face %.2f:1", theme, "\(measure.face)", "\(measure.row)",
+                measure.faceOnRow, "\(measure.letter)", measure.letterOnFace)
+            XCTAssertTrue(MeasuredContrast.isMetal(measure.face, metal), "the selected metal in \(theme), not \(measure.face)")
+            XCTAssertGreaterThanOrEqual(measure.faceOnRow, Self.controlsFillMinimumContrast, "the metal on the body in \(theme)")
+            XCTAssertGreaterThanOrEqual(measure.letterOnFace, Self.controlsTextMinimumContrast, "the letter on the metal in \(theme)")
             app.terminate()
         }
     }
@@ -278,16 +399,17 @@ extension NopeAppUITests {
             XCTAssertTrue(increased.appears(timeout: 15))
             var swipes = 0
             while !(increased.isHittable && app.windows.firstMatch.frame.contains(increased.frame)) && swipes < 8 {
-                app.swipeUp()
+                app.asHeld.swipeUp()
                 swipes += 1
             }
             settle()
             let window = app.windows.firstMatch.frame
             XCTAssertTrue(window.contains(increased.frame), "the Increase Contrast sample is wholly on screen")
             XCTAssertTrue(window.contains(normal.frame), "the normal sample is wholly on screen")
-            XCTAssertEqual(increased.frame.height, 44, accuracy: 0.5)
-            XCTAssertEqual(normal.frame.height, 44, accuracy: 0.5)
-            XCTAssertGreaterThan(increased.frame.width, 44, "a word, not a disc")
+            for sample in [increased, normal] {
+                XCTAssertEqual(sample.frame.height, 52, accuracy: 0.5, "the round C")
+                XCTAssertTrue(isRoundButton(sample), "the round C, not a word: \(sample.frame)")
+            }
             XCTAssertFalse(normal.isSelected)
 
             let (plain, _) = try measureCapsule(app, normal)
@@ -311,13 +433,62 @@ extension NopeAppUITests {
         }
     }
 
-    /// The word grows with the text size up to XXXL and stops there (the Large Content Viewer
-    /// shows it larger): at XS, the default, XXXL and the largest accessibility size the button
-    /// stays inside the window, off the shutter and 44 points high, and at the largest size it is
-    /// no wider than at XXXL. The audit passes at the largest size.
+    /// Pause in Video before a recording: dimmed in its place, soon after the shutter in VoiceOver's
+    /// order, with controls shown and hidden. Its symbol is at least 3:1 against its disc,
+    /// in Night Mode too, and 4.5:1 with Increase Contrast outside Night Mode (AGENTS.md, "Vision
+    /// settings"). Increase Contrast is the Simulator's own setting (`xcrun simctl ui`), which the
+    /// test reads. An audit doesn't measure a disabled control.
+    @MainActor
+    func testDimmedPauseIsReadable() throws {
+        for (name, arguments) in [("Standard", []), ("Night Mode", Self.nightModeOn)] {
+            let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"] + arguments)
+            let mode = app.buttons["cameraModeButton"]
+            XCTAssertTrue(mode.appears(timeout: 20), name)
+            mode.tap()
+            let pause = app.buttons["pauseRecording"]
+            XCTAssertTrue(pause.appears(timeout: 10), name)
+            settle()
+            let place = try checkDimmedPause(app, pause, isNight: !arguments.isEmpty, "\(name), controls shown")
+            let order = app.buttons.allElementsBoundByIndex.map { $0.identifier.isEmpty ? $0.label : $0.identifier }
+            let pauseIndex = try XCTUnwrap(order.firstIndex(of: "pauseRecording"), name)
+            let recordIndex = try XCTUnwrap(order.firstIndex { $0 == "Record" || $0 == "shutter" }, "\(name): \(order)")
+            // The shutter comes first, then what is beside it: on an iPhone Last Photo and then Pause.
+            XCTAssertTrue((1...2).contains(pauseIndex - recordIndex), "Pause follows the shutter in VoiceOver's order, \(name): \(order)")
+            openQuickMenu(app)
+            app.buttons["Hide Controls"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5), name)
+            settle()
+            let placeInCleanView = try checkDimmedPause(app, pause, isNight: !arguments.isEmpty, "\(name), controls hidden")
+            XCTAssertEqual(placeInCleanView.midX, place.midX, accuracy: 1, "Pause moved when the controls were hidden, \(name)")
+            XCTAssertEqual(placeInCleanView.midY, place.midY, accuracy: 1, "Pause moved when the controls were hidden, \(name)")
+            app.terminate()
+        }
+    }
+
+    /// Checks that Pause is disabled, its target at least 44 points and its symbol readable, and returns
+    /// its frame.
+    @MainActor
+    private func checkDimmedPause(_ app: XCUIApplication, _ pause: XCUIElement, isNight: Bool, _ context: String) throws -> CGRect {
+        XCTAssertFalse(pause.isEnabled, "nothing to pause, \(context)")
+        let frame = pause.frame
+        // A frame between whole pixels reads as 43.99… points (iPhone 402 points wide).
+        XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 43.99, context)
+        // The middle of the disc: the symbol on its fill, without the disc's own edge.
+        let middle = frame.insetBy(dx: frame.width / 4, dy: frame.height / 4)
+        let bytes = try XCTUnwrap(rgba(try XCTUnwrap(cutOut(app, pause, frame: middle))))
+        let ratio = try XCTUnwrap(MeasuredContrast.ratio(ofRGBA: bytes))
+        let isIncreased = UIAccessibility.isDarkerSystemColorsEnabled
+        NSLog("Dimmed Pause, %@%@: %.2f:1", context, isIncreased ? ", Increase Contrast" : "", ratio)
+        XCTAssertGreaterThanOrEqual(ratio, isIncreased && !isNight ? 4.5 : 3, context)
+        return frame
+    }
+
+    /// The round "C" keeps its size at every text size (the Large Content Viewer shows its name
+    /// larger): at XS, the default, XXXL and the largest accessibility size the button stays inside
+    /// the window, off the shutter and 52 points wide and high, and its letter stands out by 7:1.
+    /// The audit passes at the largest size.
     @MainActor
     func testShowControlsFitsAtEveryTextSize() throws {
-        var widths: [String: CGFloat] = [:]
         for (name, arguments) in [
             ("XS", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXS"]), ("default", []),
             ("XXXL", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]), ("largest", Self.largestTextSize),
@@ -329,22 +500,17 @@ extension NopeAppUITests {
             NSLog("Controls at %@: %@, shutter %@, window %@", name, "\(frame)", "\(shutter)", "\(window)")
             XCTAssertTrue(window.contains(frame), "inside the window at \(name): \(frame)")
             XCTAssertFalse(frame.intersects(shutter), "off the shutter at \(name): \(frame), \(shutter)")
-            widths[name] = frame.width
+            let (measure, _) = try measureCapsule(app, show)
+            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the letter at \(name)")
             if name == "largest" {
                 try audit(app)
             }
             app.terminate()
         }
-        let xs = try XCTUnwrap(widths["XS"]), standard = try XCTUnwrap(widths["default"])
-        let xxxl = try XCTUnwrap(widths["XXXL"]), largest = try XCTUnwrap(widths["largest"])
-        XCTAssertLessThan(xs, standard, "the word grows with the text size")
-        XCTAssertLessThan(standard, xxxl, "the word grows with the text size")
-        XCTAssertLessThanOrEqual(largest, xxxl + 0.5, "capped at XXXL")
     }
 
-    /// On a sideways iPhone the capsule turns with the other symbols: 44 points wide, no taller
-    /// than the 88-point row, and the shutter where it is upright, at the default size and at
-    /// XXXL (the text size is capped at Large while sideways).
+    /// On a sideways iPhone the button is the round "C", inside the 88-point row, and the shutter is
+    /// where it is upright, at the default size and at XXXL (the text size is capped at Large while sideways).
     @MainActor
     func testShowControlsTurnsSidewaysOnIPhone() throws {
         try XCTSkipIf(isPad, "the iPad's window turns; its column is measured in testShowControlsSitsUnderTheShutterOnIPad")
@@ -358,14 +524,15 @@ extension NopeAppUITests {
             let frame = show.frame
             let shutter = app.buttons["Take Photo"].frame
             NSLog("Controls sideways %@: %@, shutter %@ (upright %@)", "\(arguments)", "\(frame)", "\(shutter)", "\(upright)")
-            checkControlsButton(show, isTurned: true)
-            XCTAssertEqual(frame.width, 44, accuracy: 0.5, "turned: 44 wide")
+            checkControlsButton(show)
+            // Held sideways the button is the round "C", as large as Last Photo.
+            XCTAssertEqual(frame.width, 52, accuracy: 0.5, "turned: the round C, 52 wide")
             XCTAssertLessThanOrEqual(frame.height, 88, "inside the 88-point row")
             XCTAssertEqual(shutter, upright, "the shutter doesn't move")
             XCTAssertFalse(frame.intersects(shutter))
-            let (measure, _) = try measureCapsule(app, show)
-            XCTAssertTrue(isNear(measure.fill, (149, 149, 149)), "a #959595 fill, not \(measure.fill)")
-            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast)
+            let measure = try measureMetal(app, show, metal: Self.steel)
+            XCTAssertTrue(MeasuredContrast.isMetal(measure.face, Self.steel), "selected steel, not \(measure.face)")
+            XCTAssertGreaterThanOrEqual(measure.letterOnFace, Self.controlsTextMinimumContrast)
             rotate(app, to: .portrait)
             app.terminate()
         }
@@ -390,8 +557,8 @@ extension NopeAppUITests {
         XCTAssertTrue(sides[0] * sides[1] < 0, "the other side: \(frames[0]) and \(frames[1])")
     }
 
-    /// On iPad (the column layout) the button is under the shutter in the column, 44 points
-    /// high, and the picture is where it is with the controls shown, at the default size.
+    /// On iPad (the column layout) the button is the round "C" under the shutter in the column,
+    /// and the picture is where it is with the controls shown, at the default size.
     @MainActor
     func testShowControlsSitsUnderTheShutterOnIPad() throws {
         try XCTSkipUnless(isPad, "the column layout is the iPad's")
@@ -406,6 +573,7 @@ extension NopeAppUITests {
         XCTAssertTrue(show.appears(timeout: 20))
         settle()
         checkControlsButton(show)
+        XCTAssertTrue(isRoundButton(show), "the round C, not the word: \(show.frame)")
         let frame = show.frame
         let shutter = app.buttons["Take Photo"].frame
         NSLog("Controls on iPad: %@, shutter %@ (before %@), picture %@ (before %@)", "\(frame)", "\(shutter)", "\(shutterBefore)", "\(viewfinder.frame)", "\(picture)")

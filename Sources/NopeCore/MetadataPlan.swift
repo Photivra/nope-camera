@@ -20,13 +20,15 @@ public struct MetadataPlan: Equatable, Sendable {
     /// the replacement metadata's `{TIFF}` dictionary has all four keys. Leaving out any one of
     /// them fails; an empty string for each works; `NSNull` doesn't. Apple doesn't document the
     /// requirement. Privacy rule: when a field's switch is off, the app writes an empty string, never
-    /// a made-up value, so the DNG still says nothing about the date, camera or software; with the
-    /// standard file tags on, the date is the Exif standard's all-blank "unknown" form instead
-    /// (``unknownDateTime``), which holds no date either.
+    /// a made-up value, so the DNG still says nothing about the date, camera or software; the date is
+    /// the Exif standard's all-blank "unknown" form instead (``unknownDateTime``), which holds no
+    /// date either.
     public static let requiredRAWTIFFFields: [MetadataField] = [.dateTime, .make, .model, .software]
 
-    /// The `DateTime` a DNG carries when its date switch is off and the standard file tags are
-    /// on: the Exif standard's form for an unknown date, "all the character spaces except colons
+    /// `NoiseReductionApplied` (DNG 1.7, tag 51191), which iOS writes into every DNG.
+    static let noiseReductionAppliedTag = MetadataAllowlist.TagID(.primary, 0xC6F7)
+
+    /// The `DateTime` a DNG carries when its date switch is off: the Exif standard's form for an unknown date, "all the character spaces except colons
     /// filled with blank characters" (Exif 2.32 and 3.0, `DateTime`). It says nothing about when
     /// the photo was taken, and `exiftool -validate` accepts it, where it reports an empty string
     /// as an invalid date. It is still a value, so AVFoundation's need for the key (issue #65)
@@ -135,6 +137,7 @@ public struct MetadataPlan: Equatable, Sendable {
     /// Whether a DNG gets a preview for file browsers, and its size (decision 211, item A15): the
     /// RAW allowlist carries it (``MetadataAllowlist/dngPreview``), so the read-back checks a
     /// preview against it, and ``PhotoSaver`` asks its writer for a preview of this size.
+    /// ``DNGPreviewOptions/none`` while the person has ``MetadataSettings/writesRAWPreview`` off.
     public let dngPreview: DNGPreviewOptions
 
     /// The app's version, such as `0.2.0`, written with the app's name when
@@ -170,8 +173,9 @@ public struct MetadataPlan: Equatable, Sendable {
     ///     (``NopeConfiguration/metadataPolicy``). Required: the package has no default policy.
     ///   - metadataText: The texts written in the app's words
     ///     (``NopeConfiguration/metadataText``). Required: the package has no default.
-    ///   - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``).
-    ///     Required: the package has no default.
+    ///   - dngPreview: The DNG's preview for file browsers (``NopeConfiguration/dngPreview``),
+    ///     used while ``MetadataSettings/writesRAWPreview`` is on. Required: the package has no
+    ///     default.
     public init(
         settings: MetadataSettings = MetadataSettings(), appVersion: String = "", softwareName: String = "",
         policy: MetadataPolicy, metadataText: MetadataTextOptions, dngPreview: DNGPreviewOptions
@@ -181,7 +185,7 @@ public struct MetadataPlan: Equatable, Sendable {
         self.softwareName = softwareName
         self.policy = policy
         self.metadataText = metadataText
-        self.dngPreview = dngPreview
+        self.dngPreview = settings.writesRAWPreview ? dngPreview : .none
     }
 
     /// The `Software` value that names the app, such as `Example Camera 0.2.0`, or `nil` when the
@@ -254,13 +258,11 @@ public struct MetadataPlan: Equatable, Sendable {
             textRules[MetadataAllowlist.TagID(.primary, MetadataField.uniqueCameraModel.tag)] =
                 .exactly(metadataText.genericCameraModel)
         }
-        // A DNG always carries these four, empty when their switch is off (issue #65). With the
-        // standard file tags on, the date is written as the standard's unknown form; any blank
-        // date passes (empty, or blanks and colons however AVFoundation pads or trims them),
+        // A DNG always carries these four, empty when their switch is off (issue #65), except the
+        // date, which is written as the Exif standard's unknown form; any blank date passes (empty, or blanks and colons however AVFoundation pads or trims them),
         // since how it stores the value is a device check and none of them holds a date.
         for field in alwaysPresent {
-            let rule: MetadataAllowlist.TextRule =
-                field == .dateTime && settings.writesStandardFileTags ? .blankDate : .exactly("")
+            let rule: MetadataAllowlist.TextRule = field == .dateTime ? .blankDate : .exactly("")
             textRules[MetadataAllowlist.TagID(field.directory, field.tag)] = rule
         }
         switch format {
@@ -287,8 +289,19 @@ public struct MetadataPlan: Equatable, Sendable {
             if !xmp.isEmpty { blocks.insert(Self.heifXMPBlock) }
         }
         if settings.isOn(.makerNotes) { wildcardDictionaries.insert(MetadataField.makerApple) }
-        let imageIOKeys = Set(fields.flatMap(\.imageIOKeys) + derivedKeys.map { ImageIOKey(nil, $0) })
-        return MetadataAllowlist(
+        // Privacy rule: iOS writes NoiseReductionApplied into every DNG, as 0/0 when the app sends
+        // no value (measured on an iPhone 16 Pro Max, iOS 27.3.1). With Noise Data off the tag may
+        // be in the file only as that 0/0, which the DNG specification defines as "unknown"; any
+        // other value, and any NoiseProfile, is still refused.
+        var unknownRationalTags: Set<MetadataAllowlist.TagID> = []
+        var unknownKeys: [ImageIOKey] = []
+        if format == .raw, !tags.contains(Self.noiseReductionAppliedTag) {
+            tags.insert(Self.noiseReductionAppliedTag)
+            unknownRationalTags.insert(Self.noiseReductionAppliedTag)
+            unknownKeys.append(ImageIOKey(MetadataField.dng, "NoiseReductionApplied"))
+        }
+        let imageIOKeys = Set(fields.flatMap(\.imageIOKeys) + derivedKeys.map { ImageIOKey(nil, $0) } + unknownKeys)
+        var list = MetadataAllowlist(
             format: format, tags: tags, wildcardDirectories: [], blocks: blocks,
             xmpProperties: xmp, imageIOKeys: imageIOKeys, wildcardImageIODictionaries: wildcardDictionaries,
             requiredTags: format == .raw ? Self.requiredDNGTags : [], textRules: textRules,
@@ -298,6 +311,11 @@ public struct MetadataPlan: Equatable, Sendable {
                 Self.xmpMirrors[2].name: .exactly(settings.copyrightNotice),
             ],
             allowsSubSecondDates: settings.isOn(.subSecondTime), allowsTimeZoneDates: settings.isOn(.timeZone))
+        list.unknownRationalTags = unknownRationalTags
+        list.knownTags = policy.knownTags
+        list.knownImageIOKeys = Set(policy.fields.flatMap(\.imageIOKeys))
+        list.unrecognizedEntries = policy.unrecognizedEntries
+        return list
     }
 
     /// Builds the ImageIO property dictionary to write a file with, from the system's metadata.
@@ -305,8 +323,9 @@ public struct MetadataPlan: Equatable, Sendable {
     /// Privacy rule: the result starts empty, and only allowlisted values are copied in
     /// (AGENTS.md, "Build metadata from the allowlist"). The app's name, the generic camera model,
     /// the person's name and copyright, the ``location`` and a mirrored orientation
-    /// (``mirrorsHorizontally``) are written by the app; everything else is the system's own value. A DNG's dictionary always has the ``requiredRAWTIFFFields``, with an empty
-    /// string for each one whose switch is off.
+    /// (``mirrorsHorizontally``) are written by the app; everything else is the system's own value. A DNG's dictionary always has the ``requiredRAWTIFFFields``: with their
+    /// switch off, ``unknownDateTime`` for the date and an empty string for the others. A GPS
+    /// directory always has its ``gpsVersion``, which the Exif standard requires there.
     ///
     /// - Parameters:
     ///   - format: The file's format.
@@ -330,7 +349,11 @@ public struct MetadataPlan: Equatable, Sendable {
         // with the fields of `MetadataField.gpsFields`; a developed copy takes the same fields
         // from its DNG through the policy's loop above.
         if settings.isOn(.location), let location { result[MetadataField.gps] = location.gpsProperties }
-        if settings.writesStandardFileTags { addStandardFileTags(for: format, to: &result) }
+        let version = ImageIOKey(MetadataField.gps, PhotoLocation.versionKey)
+        if result[MetadataField.gps] != nil, Self.value(of: version, in: result) == nil {
+            Self.put(Self.gpsVersion, at: version, in: &result)
+        }
+        if format != .raw { addFixedEXIFTags(to: &result) }
         let sourceSoftware = Self.value(of: ImageIOKey(MetadataField.tiff, "Software"), in: source) as? String
         // A policy without `Software` gets none, except the DNG's required empty value below.
         if policy.fields.contains(.software), let software = softwareValue(
@@ -356,44 +379,38 @@ public struct MetadataPlan: Equatable, Sendable {
             for key in MetadataField.orientation.imageIOKeys { Self.put(mirrored, at: key, in: &result) }
         }
         if format == .raw {
-            // AVFoundation writes no DNG without these four keys (issue #65): an empty string
-            // stands in for a value the switches leave out, or the system didn't supply.
+            // AVFoundation writes no DNG without these four keys (issue #65): an empty string,
+            // or for the date the standard's unknown form, stands in for a value the switches leave out, or the system didn't supply.
             for field in Self.requiredRAWTIFFFields where Self.value(of: field.imageIOKeys[0], in: result) == nil {
-                let placeholder = field == .dateTime && settings.writesStandardFileTags ? Self.unknownDateTime : ""
+                let placeholder = field == .dateTime ? Self.unknownDateTime : ""
                 Self.put(placeholder, at: field.imageIOKeys[0], in: &result)
             }
         }
         return result
     }
 
-    /// Adds the standard file tags (``MetadataSettings/writesStandardFileTags``) a file doesn't
-    /// have yet: in a HEIF or JPEG the EXIF `ExifVersion`, `ComponentsConfiguration`,
-    /// `FlashpixVersion` and `ColorSpace`, and in any file with a GPS directory its `GPSVersionID`. Each is a fixed
-    /// value from the Exif standard on the allowlist (locked image structure, or the location
-    /// item's GPS fields), so nothing identifying is added; a value the source already has is
-    /// kept.
+    /// Adds the fixed EXIF tags a HEIF or JPEG doesn't have yet: `ExifVersion` and
+    /// `FlashpixVersion`, always (the maintainer's decision of 2026-12-28), and `ColorSpace` and
+    /// `ComponentsConfiguration` with the color space tags on
+    /// (``MetadataSettings/writesColorSpaceTags``). Each is a fixed value from the Exif standard on the allowlist (locked image
+    /// structure), so nothing identifying is added; a value the source already has is kept.
     ///
     /// ImageIO writes no `YCbCrPositioning` (IFD0 `0x0213`): `CGImageProperties.h` has no key for
     /// it, and neither the `{TIFF}` dictionary nor an XMP `tiff:YCbCrPositioning` tag puts it in
     /// a JPEG's EXIF (macOS 27.2, 2026-11-16). It also drops `ColorSpace` from a Display P3
     /// JPEG; a Display P3 HEIF keeps it (`docs/TESTING.md`, "External validators").
     ///
-    /// - Parameters:
-    ///   - format: The file's format.
-    ///   - result: The property dictionary being built.
-    func addStandardFileTags(for format: PhotoFormat, to result: inout [String: Any]) {
-        if format != .raw {
-            let exif = MetadataField.exif
-            for (key, value) in [
-                ("ExifVersion", Self.exifVersion as Any), ("ComponentsConfiguration", Self.ycbcrComponentsConfiguration as Any), ("FlashPixVersion", Self.flashpixVersion),
-                ("ColorSpace", Self.uncalibratedColorSpace),
-            ] where Self.value(of: ImageIOKey(exif, key), in: result) == nil {
-                Self.put(value, at: ImageIOKey(exif, key), in: &result)
-            }
+    /// - Parameter result: The property dictionary being built.
+    func addFixedEXIFTags(to result: inout [String: Any]) {
+        let exif = MetadataField.exif
+        var tags: [(key: String, value: Any)] = [
+            ("ExifVersion", Self.exifVersion), ("FlashPixVersion", Self.flashpixVersion),
+        ]
+        if settings.writesColorSpaceTags {
+            tags += [("ComponentsConfiguration", Self.ycbcrComponentsConfiguration), ("ColorSpace", Self.uncalibratedColorSpace)]
         }
-        let version = ImageIOKey(MetadataField.gps, PhotoLocation.versionKey)
-        if result[MetadataField.gps] != nil, Self.value(of: version, in: result) == nil {
-            Self.put(Self.gpsVersion, at: version, in: &result)
+        for (key, value) in tags where Self.value(of: ImageIOKey(exif, key), in: result) == nil {
+            Self.put(value, at: ImageIOKey(exif, key), in: &result)
         }
     }
 

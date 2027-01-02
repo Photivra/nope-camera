@@ -10,7 +10,7 @@ screens: settings.about
 since: 1.0.0
 claims: C4, C12
 related: devices, honesty-screen, no-connections, get-help
-tests: NopeUITests, AboutBuildUITests, BuildInfoTests, RateOrReviewUITests/testRateOrReviewIsALinkLastOnAbout, NopeAppUITests/testSourceCodeIsAnHTTPSLink, GuideUITests/testGuideOpensFromSettingsAndNotFromAbout
+tests: NopeUITests, AboutBuildUITests, BuildInfoTests, RateOrReviewUITests/testRateOrReviewIsALinkLastOnAbout, GuideUITests/testGuideOpensFromSettingsAndNotFromAbout
 ---
 
 **{ui:About and Licenses}** is about Photivra Nope Camera itself: its version, its license

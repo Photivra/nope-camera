@@ -8,11 +8,13 @@ import Testing
 /// what is measured first, the order aids are removed in, the turned size and where Lock goes.
 @MainActor
 struct PictureOverlayTests {
-    @Test func aidsAreRemovedReadoutFirstThenHistogramThenZebraLineThenLegend() {
+    @Test func aidsAreRemovedReadoutFirstThenHistogramVectorscopeWaveformZebraLineThenLegend() {
         let order = AidsArrangement.removalOrder(shown: .all, showsLegend: true)
         #expect(order == [
             AidsArrangement(parts: .all, showsLegend: true),
-            AidsArrangement(parts: [.histogram, .zebraLine], showsLegend: true),
+            AidsArrangement(parts: [.histogram, .waveform, .vectorscope, .zebraLine], showsLegend: true),
+            AidsArrangement(parts: [.waveform, .vectorscope, .zebraLine], showsLegend: true),
+            AidsArrangement(parts: [.waveform, .zebraLine], showsLegend: true),
             AidsArrangement(parts: [.zebraLine], showsLegend: true),
             AidsArrangement(parts: [], showsLegend: true),
             AidsArrangement(parts: [], showsLegend: false),
@@ -21,14 +23,22 @@ struct PictureOverlayTests {
     }
 
     @Test func movedOverlaysAreNeverInTheAidsRow() {
-        let order = AidsArrangement.removalOrder(shown: .all, showsLegend: true, moved: [.histogram, .falseColorLegend])
+        let three: LiveAidsPanel.Parts = [.histogram, .readout, .zebraLine]
+        let order = AidsArrangement.removalOrder(shown: three, showsLegend: true, moved: [.histogram, .falseColorLegend])
         #expect(order == [
             AidsArrangement(parts: [.readout, .zebraLine], showsLegend: false),
             AidsArrangement(parts: [.zebraLine], showsLegend: false),
             AidsArrangement(parts: [], showsLegend: false),
         ])
-        let readoutMoved = AidsArrangement.removalOrder(shown: .all, showsLegend: true, moved: [.liveReadout])
+        let readoutMoved = AidsArrangement.removalOrder(shown: three, showsLegend: true, moved: [.liveReadout])
         #expect(readoutMoved.first == AidsArrangement(parts: [.histogram, .zebraLine], showsLegend: true))
+        // A moved waveform or vectorscope leaves the row too (issue #417).
+        let scopesMoved = AidsArrangement.removalOrder(shown: .all, showsLegend: false, moved: [.waveform, .vectorscope])
+        #expect(scopesMoved.first == AidsArrangement(parts: three, showsLegend: false))
+        let waveformMoved = AidsArrangement.removalOrder(shown: [.waveform, .vectorscope], showsLegend: false, moved: [.waveform])
+        #expect(waveformMoved == [
+            AidsArrangement(parts: [.vectorscope], showsLegend: false), AidsArrangement(parts: [], showsLegend: false),
+        ])
     }
 
     @Test func theReadoutLeavesTheRowsPaddingAndAMovedOverlaysMargins() {

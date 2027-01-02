@@ -162,6 +162,8 @@ extension DNGManifestSlot {
             self.bytes = bytes
             guard Self.u16(bytes, 2, bigEndian: bigEndian) == 42 else { throw .unreadable }
             firstDirectory = Self.u32(bytes, 4, bigEndian: bigEndian)
+            // A file with no IFD0 has no directory to take the manifest's entry.
+            guard firstDirectory != 0 else { throw .unreadable }
         }
 
         /// The insertion point: after IFD0's entries with a lower tag number.

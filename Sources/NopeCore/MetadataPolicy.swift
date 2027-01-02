@@ -29,16 +29,38 @@ public struct MetadataPolicy: Equatable, Sendable {
     /// The fields, in the order they are written. A lookup by tag number finds the first field
     /// with that number.
     public var fields: [MetadataField]
+    /// The tags the policy knows and never saves, whatever the switches say: identifiers and other
+    /// tags no field covers (``MetadataField/knownIdentifiers``). A tag of ``fields`` whose switch
+    /// is off is blocked too, without being listed here, and so is every tag of the GPS directory.
+    public var blockedTags: Set<MetadataAllowlist.TagID>
+    /// What happens to a photo that holds an entry the policy doesn't name. A copy shared without
+    /// details follows it too: the copy is built from the plan, so such an entry can only be one
+    /// the system added while writing it.
+    public var unrecognizedEntries: UnrecognizedEntries
 
     /// Creates a policy.
     ///
-    /// - Parameter fields: The fields a file may carry, in the order they are written.
-    public init(fields: [MetadataField]) {
+    /// - Parameters:
+    ///   - fields: The fields a file may carry, in the order they are written.
+    ///   - blockedTags: See ``blockedTags``.
+    ///   - unrecognizedEntries: See ``unrecognizedEntries``. The built-in value refuses such a
+    ///     photo, the most private choice.
+    public init(
+        fields: [MetadataField], blockedTags: Set<MetadataAllowlist.TagID> = MetadataField.knownIdentifiers,
+        unrecognizedEntries: UnrecognizedEntries = .refused
+    ) {
         self.fields = fields
+        self.blockedTags = blockedTags
+        self.unrecognizedEntries = unrecognizedEntries
     }
 
     /// The documented allowlist: ``MetadataField/catalog``, listed in `docs/PRIVACY.md`, with the
     /// switch of each field. Named by an app; nothing in the package chooses it on an app's behalf,
     /// except a capture request whose file is not kept (``CaptureRequest``).
     public static let documented = MetadataPolicy(fields: MetadataField.catalog)
+
+    /// Every tag the policy knows: its fields' tags and ``blockedTags``.
+    var knownTags: Set<MetadataAllowlist.TagID> {
+        blockedTags.union(fields.map { MetadataAllowlist.TagID($0.directory, $0.tag) })
+    }
 }

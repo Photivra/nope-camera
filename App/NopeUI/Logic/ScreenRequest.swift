@@ -1,6 +1,7 @@
 // Requests from outside the camera screen to open Help, Quick Start or the Light Meter: the Help
 // menu's command, the Open Help and Open Quick Start actions for Siri and Shortcuts (issue #195),
-// the Open Light Meter action and the Light Meter control (issue #390), and .cube files another
+// the Open Light Meter action and the Light Meter control (issue #390), the control that opens the
+// camera in Video (issue #22), and .cube files another
 // app opens in this one (issue #362). App logic under the coverage gate (App/NopeUI/Logic/).
 
 import Foundation
@@ -31,10 +32,14 @@ public final class ScreenRequest {
     /// then opens the page.
     public private(set) var wantsLightMeter = false
 
+    /// Whether the camera was asked to open in Video and hasn't yet (issue #22). It stays `true`
+    /// while the camera starts, as ``wantsLightMeter`` does.
+    public private(set) var wantsVideo = false
+
     /// How many times another app opened `.cube` files in this one (issue #362).
     public private(set) var pictureStylesCount = 0
 
-    /// The `.cube` files another app opened in this one and that Picture Styles hasn't imported
+    /// The `.cube` files another app opened in this one and that LUTs hasn't imported
     /// yet, in the order they arrived.
     private(set) var pictureStyleFiles: [URL] = []
 
@@ -68,7 +73,13 @@ public final class ScreenRequest {
         wantsLightMeter = true
     }
 
-    /// Asks the camera screen to open Picture Styles and import a file another app opened in this
+    /// Asks the ready camera to change to Video, now or as soon as it is shown. It never starts a
+    /// recording.
+    public func requestVideo() {
+        wantsVideo = true
+    }
+
+    /// Asks the camera screen to open LUTs and import a file another app opened in this
     /// one, through the share sheet or "Open in" (issue #362; the maintainer's decision of
     /// 2026-12-22). Only a `.cube` file in the folder iOS copies opened files into
     /// (``PictureStyleFileReader/inbox``) is taken: anything else, such as a web address or a
@@ -77,7 +88,7 @@ public final class ScreenRequest {
     ///
     /// Privacy and safety (AGENTS.md, "Prevention first"): the file is only remembered here; it is
     /// read as data, with the same size limit and checks as a file picked in Settings, when
-    /// Picture Styles imports it (``takePictureStyleFiles()``).
+    /// LUTs imports it (``takePictureStyleFiles()``).
     ///
     /// - Parameter url: The opened file's URL.
     /// - Returns: Whether the file was taken.
@@ -115,7 +126,7 @@ public final class ScreenRequest {
     /// so a file that was refused (not a `.cube` file) or never imported doesn't stay in its
     /// container (AGENTS.md, "Photos never linger", applied to every file the app is handed).
     ///
-    /// - Parameter isImporting: Whether Picture Styles is reading files
+    /// - Parameter isImporting: Whether LUTs is reading files
     ///   (`PictureStyles.isImporting`).
     public func discardOpenedFiles(whileImporting isImporting: Bool) {
         discardOpenedFiles(whileImporting: isImporting, inbox: PictureStyleFileReader.inbox)
@@ -125,7 +136,7 @@ public final class ScreenRequest {
     /// does in the app's inbox.
     ///
     /// - Parameters:
-    ///   - isImporting: Whether Picture Styles is reading files.
+    ///   - isImporting: Whether LUTs is reading files.
     ///   - inbox: The folder iOS copies opened files into; tests pass a temporary one.
     func discardOpenedFiles(whileImporting isImporting: Bool, inbox: URL) {
         guard pictureStyleFiles.isEmpty, !isImporting else { return }
@@ -142,5 +153,28 @@ public final class ScreenRequest {
         guard wantsLightMeter else { return false }
         wantsLightMeter = false
         return hasReadings
+    }
+
+    /// What the camera does with a request for Video.
+    enum VideoRequest: Equatable {
+        /// Change to Video.
+        case open
+        /// The person set the camera to Photo Only: say so, and where to change it (string VT92).
+        case isPhotoOnly
+        /// Nothing: Video wasn't asked for, or this device can't record it.
+        case none
+    }
+
+    /// Takes the request for Video, so it is followed once.
+    ///
+    /// - Parameters:
+    ///   - isAvailable: Whether the camera records video (`VideoModel.isAvailable`).
+    ///   - offer: What the person lets the camera offer.
+    /// - Returns: What to do now.
+    func takeVideoRequest(isAvailable: Bool, offer: CameraModeOffer) -> VideoRequest {
+        guard wantsVideo else { return .none }
+        wantsVideo = false
+        guard isAvailable else { return .none }
+        return offer.allows(.video) ? .open : .isPhotoOnly
     }
 }

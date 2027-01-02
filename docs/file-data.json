@@ -1,0 +1,2126 @@
+{
+ "format": 2,
+ "photos": {
+  "allowed": [
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "NewSubfileType",
+    "tag": "0x00FE"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ImageWidth",
+    "tag": "0x0100"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ImageLength",
+    "tag": "0x0101"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "BitsPerSample",
+    "tag": "0x0102"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "Compression",
+    "tag": "0x0103"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "PhotometricInterpretation",
+    "tag": "0x0106"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "StripOffsets",
+    "tag": "0x0111"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "SamplesPerPixel",
+    "tag": "0x0115"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "RowsPerStrip",
+    "tag": "0x0116"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "StripByteCounts",
+    "tag": "0x0117"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "XResolution",
+    "tag": "0x011A"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "YResolution",
+    "tag": "0x011B"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "PlanarConfiguration",
+    "tag": "0x011C"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "ResolutionUnit",
+    "tag": "0x0128"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif"
+    ],
+    "kept": "always",
+    "name": "TileWidth",
+    "tag": "0x0142"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif"
+    ],
+    "kept": "always",
+    "name": "TileLength",
+    "tag": "0x0143"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "TileOffsets",
+    "tag": "0x0144"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "TileByteCounts",
+    "tag": "0x0145"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "YCbCrPositioning",
+    "tag": "0x0213"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "ExifVersion",
+    "tag": "0x9000"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "ComponentsConfiguration",
+    "tag": "0x9101"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "FlashpixVersion",
+    "tag": "0xA000"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "ColorSpace",
+    "tag": "0xA001"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "PixelXDimension",
+    "tag": "0xA002"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "PixelYDimension",
+    "tag": "0xA003"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "CFARepeatPatternDim",
+    "tag": "0x828D"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "CFAPattern",
+    "tag": "0x828E"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "DNGVersion",
+    "tag": "0xC612"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "DNGBackwardVersion",
+    "tag": "0xC613"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "CFAPlaneColor",
+    "tag": "0xC616"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "CFALayout",
+    "tag": "0xC617"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "BlackLevelRepeatDim",
+    "tag": "0xC619"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "BlackLevel",
+    "tag": "0xC61A"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "WhiteLevel",
+    "tag": "0xC61D"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "DefaultCropOrigin",
+    "tag": "0xC61F"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "DefaultCropSize",
+    "tag": "0xC620"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ColorMatrix1",
+    "tag": "0xC621"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ColorMatrix2",
+    "tag": "0xC622"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "AsShotNeutral",
+    "tag": "0xC628"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "BaselineExposure",
+    "tag": "0xC62A"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "CalibrationIlluminant1",
+    "tag": "0xC65A"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "CalibrationIlluminant2",
+    "tag": "0xC65B"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ActiveArea",
+    "tag": "0xC68D"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "NoiseReductionApplied",
+    "switches": [
+     "noiseData"
+    ],
+    "tag": "0xC6F7"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "NoiseProfile",
+    "switches": [
+     "noiseData"
+    ],
+    "tag": "0xC761"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "OpcodeList1",
+    "switches": [
+     "lensCorrections"
+    ],
+    "tag": "0xC740"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "OpcodeList2",
+    "switches": [
+     "lensCorrections"
+    ],
+    "tag": "0xC741"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "OpcodeList3",
+    "switches": [
+     "lensCorrections"
+    ],
+    "tag": "0xC74E"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "LensInfo",
+    "switches": [
+     "lensMakeAndModel"
+    ],
+    "tag": "0xC630"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "DateTime",
+    "switches": [
+     "dateAndTime"
+    ],
+    "tag": "0x0132"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "DateTimeOriginal",
+    "switches": [
+     "dateAndTime"
+    ],
+    "tag": "0x9003"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "DateTimeDigitized",
+    "switches": [
+     "dateAndTime"
+    ],
+    "tag": "0x9004"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SubSecTime",
+    "switches": [
+     "subSecondTime"
+    ],
+    "tag": "0x9290"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SubSecTimeOriginal",
+    "switches": [
+     "subSecondTime"
+    ],
+    "tag": "0x9291"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SubSecTimeDigitized",
+    "switches": [
+     "subSecondTime"
+    ],
+    "tag": "0x9292"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "OffsetTime",
+    "switches": [
+     "timeZone"
+    ],
+    "tag": "0x9010"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "OffsetTimeOriginal",
+    "switches": [
+     "timeZone"
+    ],
+    "tag": "0x9011"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "OffsetTimeDigitized",
+    "switches": [
+     "timeZone"
+    ],
+    "tag": "0x9012"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "Make",
+    "switches": [
+     "cameraMakeAndModel"
+    ],
+    "tag": "0x010F"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "Model",
+    "switches": [
+     "cameraMakeAndModel"
+    ],
+    "tag": "0x0110"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "HostComputer",
+    "switches": [
+     "cameraMakeAndModel"
+    ],
+    "tag": "0x013C"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "LensSpecification",
+    "switches": [
+     "lensMakeAndModel"
+    ],
+    "tag": "0xA432"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "LensMake",
+    "switches": [
+     "lensMakeAndModel"
+    ],
+    "tag": "0xA433"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "LensModel",
+    "switches": [
+     "lensMakeAndModel"
+    ],
+    "tag": "0xA434"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "ExposureTime",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x829A"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "FNumber",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x829D"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "ExposureProgram",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x8822"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "PhotographicSensitivity",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x8827"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SensitivityType",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x8830"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "ShutterSpeedValue",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9201"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "ApertureValue",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9202"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "BrightnessValue",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9203"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "ExposureBiasValue",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9204"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "MaxApertureValue",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9205"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "MeteringMode",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9207"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "Flash",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9209"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "FocalLength",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x920A"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SubjectArea",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9214"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SensingMethod",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA217"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SceneType",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA301"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "ExposureMode",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA402"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "WhiteBalance",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA403"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "FocalLengthIn35mmFilm",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA405"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "SceneCaptureType",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA406"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "LightSource",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0x9208"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "FlashEnergy",
+    "switches": [
+     "exposureSettings"
+    ],
+    "tag": "0xA20B"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "Software",
+    "switches": [
+     "systemVersion",
+     "appNameAndVersion"
+    ],
+    "tag": "0x0131"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "name": "UniqueCameraModel",
+    "switches": [
+     "exactCameraModel"
+    ],
+    "tag": "0xC614"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "Artist",
+    "switches": [
+     "nameAndCopyright"
+    ],
+    "tag": "0x013B"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "Copyright",
+    "switches": [
+     "nameAndCopyright"
+    ],
+    "tag": "0x8298"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "Orientation",
+    "tag": "0x0112"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "kept": "always",
+    "name": "ExifIFD",
+    "tag": "0x8769"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSInfoIFD",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x8825"
+   },
+   {
+    "directory": "exif",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "MakerNote",
+    "switches": [
+     "makerNotes"
+    ],
+    "tag": "0x927C"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSVersionID",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0000"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSLatitudeRef",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0001"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSLatitude",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0002"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSLongitudeRef",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0003"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSLongitude",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0004"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSAltitudeRef",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0005"
+   },
+   {
+    "directory": "gps",
+    "formats": [
+     "raw",
+     "heif",
+     "jpeg"
+    ],
+    "name": "GPSAltitude",
+    "switches": [
+     "location"
+    ],
+    "tag": "0x0006"
+   },
+   {
+    "directory": "primary",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "SubIFDs",
+    "tag": "0x014A"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "NewSubfileType (preview)",
+    "tag": "0x00FE"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ImageWidth (preview)",
+    "tag": "0x0100"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "ImageLength (preview)",
+    "tag": "0x0101"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "BitsPerSample (preview)",
+    "tag": "0x0102"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "Compression (preview)",
+    "tag": "0x0103"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "PhotometricInterpretation (preview)",
+    "tag": "0x0106"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "StripOffsets (preview)",
+    "tag": "0x0111"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "SamplesPerPixel (preview)",
+    "tag": "0x0115"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "RowsPerStrip (preview)",
+    "tag": "0x0116"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "StripByteCounts (preview)",
+    "tag": "0x0117"
+   },
+   {
+    "directory": "subImage",
+    "formats": [
+     "raw"
+    ],
+    "kept": "always",
+    "name": "PlanarConfiguration (preview)",
+    "tag": "0x011C"
+   }
+  ],
+  "leftOut": {
+   "blocks": [
+    "heif:item:mime:application/rdf+xml",
+    "heif:reference:auxl",
+    "heif:reference:thmb",
+    "jpeg:APP1:XMP",
+    "jpeg:APP2",
+    "jpeg:COM"
+   ],
+   "directories": [
+    "gps"
+   ],
+   "imageIODictionaries": [
+    "{ExifAux}",
+    "{GPS}",
+    "{IPTC}",
+    "{MakerApple}"
+   ],
+   "tags": [
+    {
+     "directory": "exif",
+     "name": "SubjectDistance",
+     "tag": "0x9206"
+    },
+    {
+     "directory": "exif",
+     "name": "ImageNumber",
+     "tag": "0x9211"
+    },
+    {
+     "directory": "exif",
+     "name": "SecurityClassification",
+     "tag": "0x9212"
+    },
+    {
+     "directory": "exif",
+     "name": "ImageHistory",
+     "tag": "0x9213"
+    },
+    {
+     "directory": "exif",
+     "name": "UserComment",
+     "tag": "0x9286"
+    },
+    {
+     "directory": "exif",
+     "name": "AmbientTemperature",
+     "tag": "0x9400"
+    },
+    {
+     "directory": "exif",
+     "name": "Humidity",
+     "tag": "0x9401"
+    },
+    {
+     "directory": "exif",
+     "name": "Pressure",
+     "tag": "0x9402"
+    },
+    {
+     "directory": "exif",
+     "name": "WaterDepth",
+     "tag": "0x9403"
+    },
+    {
+     "directory": "exif",
+     "name": "Acceleration",
+     "tag": "0x9404"
+    },
+    {
+     "directory": "exif",
+     "name": "CameraElevationAngle",
+     "tag": "0x9405"
+    },
+    {
+     "directory": "exif",
+     "name": "RelatedSoundFile",
+     "tag": "0xA004"
+    },
+    {
+     "directory": "exif",
+     "name": "ImageHistory",
+     "tag": "0xA213"
+    },
+    {
+     "directory": "exif",
+     "name": "SubjectLocation",
+     "tag": "0xA214"
+    },
+    {
+     "directory": "exif",
+     "name": "DeviceSettingDescription",
+     "tag": "0xA40B"
+    },
+    {
+     "directory": "exif",
+     "name": "SubjectDistanceRange",
+     "tag": "0xA40C"
+    },
+    {
+     "directory": "exif",
+     "name": "ImageUniqueID",
+     "tag": "0xA420"
+    },
+    {
+     "directory": "exif",
+     "name": "CameraOwnerName",
+     "tag": "0xA430"
+    },
+    {
+     "directory": "exif",
+     "name": "BodySerialNumber",
+     "tag": "0xA431"
+    },
+    {
+     "directory": "exif",
+     "name": "LensSerialNumber",
+     "tag": "0xA435"
+    },
+    {
+     "directory": "exif",
+     "name": "Photographer",
+     "tag": "0xA437"
+    },
+    {
+     "directory": "exif",
+     "name": "ImageEditor",
+     "tag": "0xA438"
+    },
+    {
+     "directory": "exif",
+     "name": "CameraFirmware",
+     "tag": "0xA439"
+    },
+    {
+     "directory": "exif",
+     "name": "RAWDevelopingSoftware",
+     "tag": "0xA43A"
+    },
+    {
+     "directory": "exif",
+     "name": "ImageEditingSoftware",
+     "tag": "0xA43B"
+    },
+    {
+     "directory": "exif",
+     "name": "MetadataEditingSoftware",
+     "tag": "0xA43C"
+    },
+    {
+     "directory": "exif",
+     "name": "CompositeImage",
+     "tag": "0xA460"
+    },
+    {
+     "directory": "exif",
+     "name": "SourceImageNumberOfCompositeImage",
+     "tag": "0xA461"
+    },
+    {
+     "directory": "exif",
+     "name": "SourceExposureTimesOfCompositeImage",
+     "tag": "0xA462"
+    },
+    {
+     "directory": "primary",
+     "name": "ProcessingSoftware",
+     "tag": "0x000B"
+    },
+    {
+     "directory": "primary",
+     "name": "DocumentName",
+     "tag": "0x010D"
+    },
+    {
+     "directory": "primary",
+     "name": "ImageDescription",
+     "tag": "0x010E"
+    },
+    {
+     "directory": "primary",
+     "name": "PageName",
+     "tag": "0x011D"
+    },
+    {
+     "directory": "primary",
+     "name": "XMP",
+     "tag": "0x02BC"
+    },
+    {
+     "directory": "primary",
+     "name": "ImageID",
+     "tag": "0x800D"
+    },
+    {
+     "directory": "primary",
+     "name": "IPTC",
+     "tag": "0x83BB"
+    },
+    {
+     "directory": "primary",
+     "name": "Photoshop",
+     "tag": "0x8649"
+    },
+    {
+     "directory": "primary",
+     "name": "XPTitle",
+     "tag": "0x9C9B"
+    },
+    {
+     "directory": "primary",
+     "name": "XPComment",
+     "tag": "0x9C9C"
+    },
+    {
+     "directory": "primary",
+     "name": "XPAuthor",
+     "tag": "0x9C9D"
+    },
+    {
+     "directory": "primary",
+     "name": "XPKeywords",
+     "tag": "0x9C9E"
+    },
+    {
+     "directory": "primary",
+     "name": "XPSubject",
+     "tag": "0x9C9F"
+    },
+    {
+     "directory": "primary",
+     "name": "OriginalFileName",
+     "tag": "0xC573"
+    },
+    {
+     "directory": "primary",
+     "name": "LocalizedCameraModel",
+     "tag": "0xC615"
+    },
+    {
+     "directory": "primary",
+     "name": "CameraSerialNumber",
+     "tag": "0xC62F"
+    },
+    {
+     "directory": "primary",
+     "name": "DNGPrivateData",
+     "tag": "0xC634"
+    },
+    {
+     "directory": "primary",
+     "name": "MakerNoteSafety",
+     "tag": "0xC635"
+    },
+    {
+     "directory": "primary",
+     "name": "RawDataUniqueID",
+     "tag": "0xC65D"
+    },
+    {
+     "directory": "primary",
+     "name": "OriginalRawFileName",
+     "tag": "0xC68B"
+    },
+    {
+     "directory": "primary",
+     "name": "OriginalRawFileData",
+     "tag": "0xC68C"
+    },
+    {
+     "directory": "primary",
+     "name": "CameraCalibrationSignature",
+     "tag": "0xC6F3"
+    },
+    {
+     "directory": "primary",
+     "name": "ProfileCalibrationSignature",
+     "tag": "0xC6F4"
+    },
+    {
+     "directory": "primary",
+     "name": "AsShotProfileName",
+     "tag": "0xC6F6"
+    },
+    {
+     "directory": "primary",
+     "name": "ProfileName",
+     "tag": "0xC6F8"
+    },
+    {
+     "directory": "primary",
+     "name": "ProfileCopyright",
+     "tag": "0xC6FE"
+    },
+    {
+     "directory": "primary",
+     "name": "PreviewApplicationName",
+     "tag": "0xC716"
+    },
+    {
+     "directory": "primary",
+     "name": "PreviewApplicationVersion",
+     "tag": "0xC717"
+    },
+    {
+     "directory": "primary",
+     "name": "PreviewSettingsName",
+     "tag": "0xC718"
+    },
+    {
+     "directory": "primary",
+     "name": "PreviewSettingsDigest",
+     "tag": "0xC719"
+    },
+    {
+     "directory": "primary",
+     "name": "PreviewDateTime",
+     "tag": "0xC71B"
+    },
+    {
+     "directory": "primary",
+     "name": "RawImageDigest",
+     "tag": "0xC71C"
+    },
+    {
+     "directory": "primary",
+     "name": "OriginalRawFileDigest",
+     "tag": "0xC71D"
+    },
+    {
+     "directory": "primary",
+     "name": "ReelName",
+     "tag": "0xC789"
+    },
+    {
+     "directory": "primary",
+     "name": "NewRawImageDigest",
+     "tag": "0xC7A7"
+    }
+   ],
+   "xmpNamespaces": [
+    "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+    "http://iptc.org/std/Iptc4xmpExt/2008-02-29/",
+    "http://ns.adobe.com/exif/1.0/aux/",
+    "http://ns.adobe.com/photoshop/1.0/",
+    "http://ns.adobe.com/xap/1.0/",
+    "http://ns.adobe.com/xap/1.0/mm/",
+    "http://ns.adobe.com/xap/1.0/rights/",
+    "http://purl.org/dc/elements/1.1/"
+   ],
+   "xmpTagNames": [
+    "GPS*",
+    "Acceleration",
+    "AmbientTemperature",
+    "ApertureValue",
+    "Artist",
+    "AsShotProfileName",
+    "BodySerialNumber",
+    "BrightnessValue",
+    "CameraCalibrationSignature",
+    "CameraElevationAngle",
+    "CameraFirmware",
+    "CameraOwnerName",
+    "CameraSerialNumber",
+    "CompositeImage",
+    "Copyright",
+    "DNGPrivateData",
+    "DateTime",
+    "DateTimeDigitized",
+    "DateTimeOriginal",
+    "DeviceSettingDescription",
+    "DocumentName",
+    "ExposureBiasValue",
+    "ExposureMode",
+    "ExposureProgram",
+    "ExposureTime",
+    "FNumber",
+    "Flash",
+    "FlashEnergy",
+    "FocalLength",
+    "FocalLengthIn35mmFilm",
+    "GPSAltitude",
+    "GPSAltitudeRef",
+    "GPSInfoIFD",
+    "GPSLatitude",
+    "GPSLatitudeRef",
+    "GPSLongitude",
+    "GPSLongitudeRef",
+    "GPSVersionID",
+    "HostComputer",
+    "Humidity",
+    "IPTC",
+    "ImageDescription",
+    "ImageEditingSoftware",
+    "ImageEditor",
+    "ImageHistory",
+    "ImageID",
+    "ImageNumber",
+    "ImageUniqueID",
+    "LensInfo",
+    "LensMake",
+    "LensModel",
+    "LensSerialNumber",
+    "LensSpecification",
+    "LightSource",
+    "LocalizedCameraModel",
+    "Make",
+    "MakerNote",
+    "MakerNoteSafety",
+    "MaxApertureValue",
+    "MetadataEditingSoftware",
+    "MeteringMode",
+    "Model",
+    "NewRawImageDigest",
+    "NoiseProfile",
+    "NoiseReductionApplied",
+    "OffsetTime",
+    "OffsetTimeDigitized",
+    "OffsetTimeOriginal",
+    "OpcodeList1",
+    "OpcodeList2",
+    "OpcodeList3",
+    "OriginalFileName",
+    "OriginalRawFileData",
+    "OriginalRawFileDigest",
+    "OriginalRawFileName",
+    "PageName",
+    "Photographer",
+    "PhotographicSensitivity",
+    "Photoshop",
+    "Pressure",
+    "PreviewApplicationName",
+    "PreviewApplicationVersion",
+    "PreviewDateTime",
+    "PreviewSettingsDigest",
+    "PreviewSettingsName",
+    "ProcessingSoftware",
+    "ProfileCalibrationSignature",
+    "ProfileCopyright",
+    "ProfileName",
+    "RAWDevelopingSoftware",
+    "RawDataUniqueID",
+    "RawImageDigest",
+    "ReelName",
+    "RelatedSoundFile",
+    "SceneCaptureType",
+    "SceneType",
+    "SecurityClassification",
+    "SensingMethod",
+    "SensitivityType",
+    "ShutterSpeedValue",
+    "Software",
+    "SourceExposureTimesOfCompositeImage",
+    "SourceImageNumberOfCompositeImage",
+    "SubSecTime",
+    "SubSecTimeDigitized",
+    "SubSecTimeOriginal",
+    "SubjectArea",
+    "SubjectDistance",
+    "SubjectDistanceRange",
+    "SubjectLocation",
+    "UniqueCameraModel",
+    "UserComment",
+    "WaterDepth",
+    "WhiteBalance",
+    "XMP",
+    "XPAuthor",
+    "XPComment",
+    "XPKeywords",
+    "XPSubject",
+    "XPTitle"
+   ],
+   "xmpTagNamespaces": [
+    "http://cipa.jp/exif/1.0/",
+    "http://ns.adobe.com/exif/1.0/",
+    "http://ns.adobe.com/tiff/1.0/"
+   ]
+  },
+  "structure": {
+   "heif": [
+    "heif:box:ftyp",
+    "heif:box:mdat",
+    "heif:box:meta",
+    "heif:item:Exif",
+    "heif:item:grid",
+    "heif:item:hvc1",
+    "heif:meta:dinf",
+    "heif:meta:hdlr",
+    "heif:meta:idat",
+    "heif:meta:iinf",
+    "heif:meta:iloc",
+    "heif:meta:iprp",
+    "heif:meta:iref",
+    "heif:meta:pitm",
+    "heif:property:clli",
+    "heif:property:colr",
+    "heif:property:hvcC",
+    "heif:property:imir",
+    "heif:property:irot",
+    "heif:property:ispe",
+    "heif:property:pixi",
+    "heif:reference:cdsc",
+    "heif:reference:dimg"
+   ],
+   "heifWithADetailWrittenAsXMP": [
+    "heif:item:mime:application/rdf+xml"
+   ],
+   "jpeg": [
+    "jpeg:APP0:JFIF",
+    "jpeg:APP13:empty-IPTC",
+    "jpeg:APP1:Exif",
+    "jpeg:APP2:ICC",
+    "jpeg:DHT",
+    "jpeg:DQT",
+    "jpeg:DRI",
+    "jpeg:EOI",
+    "jpeg:SOF",
+    "jpeg:SOS"
+   ],
+   "rawWithALUT": [
+    "primary 0x02BC"
+   ],
+   "whenSigned": {
+    "heif": [
+     "heif:box:uuid"
+    ],
+    "jpeg": [
+     "jpeg:APP11"
+    ],
+    "raw": [
+     "primary 0xCD41"
+    ]
+   }
+  }
+ },
+ "videos": {
+  "allowed": [
+   {
+    "key": "com.apple.quicktime.location.ISO6709",
+    "switches": [
+     "location"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.creationdate",
+    "switches": [
+     "dateAndTime"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.make",
+    "switches": [
+     "cameraMakeAndModel"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.model",
+    "switches": [
+     "cameraMakeAndModel"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.software",
+    "switches": [
+     "systemVersion",
+     "appNameAndVersion"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.author",
+    "switches": [
+     "nameAndCopyright"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.copyright",
+    "switches": [
+     "nameAndCopyright"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.camera.lens_model",
+    "switches": [
+     "lensMakeAndModel"
+    ]
+   },
+   {
+    "kept": "at a high frame rate",
+    "key": "com.apple.quicktime.full-frame-rate-playback-intent"
+   },
+   {
+    "key": "com.apple.quicktime.camera.focal_length.35mm_equivalent",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.camera.lens_irisfnumber",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "key": "com.apple.quicktime.camera.framereadouttimeinmicroseconds",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "key": "org.smpte.rdd18.camera.isosensitivity",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "key": "org.smpte.rdd18.camera.shutterspeed_time",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "key": "org.smpte.rdd18.camera.shutterspeed_angle",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "key": "org.smpte.rdd18.camera.whitebalance",
+    "switches": [
+     "exposureSettings"
+    ]
+   },
+   {
+    "kept": "in proResRAW, proResRAWHQ",
+    "key": "com.apple.proresraw.whitebalance.bycct.colormatrices"
+   },
+   {
+    "kept": "in proResRAW, proResRAWHQ",
+    "key": "com.apple.proresraw.whitebalance.bycct.whitebalancefactors"
+   }
+  ],
+  "leftOut": {
+   "keys": [
+    "GUID",
+    "XMP_",
+    "Xtra",
+    "auth",
+    "clfn",
+    "clid",
+    "cmid",
+    "cmnm",
+    "coll",
+    "com.apple.photos.variation-identifier",
+    "com.apple.quicktime.apple-maker-note.74",
+    "com.apple.quicktime.apple-maker-note.97",
+    "com.apple.quicktime.camera.identifier",
+    "com.apple.quicktime.collection.user",
+    "com.apple.quicktime.comment",
+    "com.apple.quicktime.content.identifier",
+    "com.apple.quicktime.description",
+    "com.apple.quicktime.detected-face",
+    "com.apple.quicktime.detected-face.bounds",
+    "com.apple.quicktime.detected-face.face-id",
+    "com.apple.quicktime.detected-face.roll-angle",
+    "com.apple.quicktime.detected-face.yaw-angle",
+    "com.apple.quicktime.direction.facing",
+    "com.apple.quicktime.direction.motion",
+    "com.apple.quicktime.displayname",
+    "com.apple.quicktime.keywords",
+    "com.apple.quicktime.live-photo-info",
+    "com.apple.quicktime.live-photo.auto",
+    "com.apple.quicktime.live-photo.vitality-score",
+    "com.apple.quicktime.live-photo.vitality-scoring-version",
+    "com.apple.quicktime.location.accuracy.horizontal",
+    "com.apple.quicktime.location.body",
+    "com.apple.quicktime.location.date",
+    "com.apple.quicktime.location.name",
+    "com.apple.quicktime.location.note",
+    "com.apple.quicktime.location.role",
+    "com.apple.quicktime.rating.user",
+    "com.apple.quicktime.scene-illuminance",
+    "com.apple.quicktime.segment-identifier",
+    "com.apple.quicktime.smartstyle-info",
+    "com.apple.quicktime.smartstyle.bypassed",
+    "com.apple.quicktime.smartstyle.cast",
+    "com.apple.quicktime.smartstyle.color",
+    "com.apple.quicktime.smartstyle.intensity",
+    "com.apple.quicktime.smartstyle.rendering-version",
+    "com.apple.quicktime.smartstyle.tone",
+    "com.apple.quicktime.spatial.aggressors-seen",
+    "com.apple.quicktime.spatial.format-version",
+    "com.apple.quicktime.still-image-time",
+    "com.apple.quicktime.title",
+    "com.apple.quicktime.video-orientation",
+    "cprt",
+    "cust",
+    "date",
+    "desc",
+    "dscp",
+    "finm",
+    "fsid",
+    "keyw",
+    "kywd",
+    "loci",
+    "manu",
+    "modl",
+    "ownr",
+    "reel",
+    "rtng",
+    "scen",
+    "shot",
+    "slno",
+    "snal",
+    "titl",
+    "tnal",
+    "urat",
+    "©ART",
+    "©aut",
+    "©cmt",
+    "©cpy",
+    "©day",
+    "©des",
+    "©enc",
+    "©fmt",
+    "©inf",
+    "©mak",
+    "©mod",
+    "©nam",
+    "©swr",
+    "©too",
+    "©xyz"
+   ],
+   "sampleEntryBoxes": [
+    "name"
+   ]
+  },
+  "structure": {
+   "boxes": [
+    "free",
+    "ftyp",
+    "mdat",
+    "moov",
+    "moov/mvhd",
+    "moov/trak",
+    "moov/trak/edts",
+    "moov/trak/edts/elst",
+    "moov/trak/mdia",
+    "moov/trak/mdia/hdlr",
+    "moov/trak/mdia/mdhd",
+    "moov/trak/mdia/minf",
+    "moov/trak/mdia/minf/dinf",
+    "moov/trak/mdia/minf/dinf/dref",
+    "moov/trak/mdia/minf/hdlr",
+    "moov/trak/mdia/minf/smhd",
+    "moov/trak/mdia/minf/stbl",
+    "moov/trak/mdia/minf/stbl/co64",
+    "moov/trak/mdia/minf/stbl/csgm",
+    "moov/trak/mdia/minf/stbl/cslg",
+    "moov/trak/mdia/minf/stbl/ctts",
+    "moov/trak/mdia/minf/stbl/sbgp",
+    "moov/trak/mdia/minf/stbl/sdtp",
+    "moov/trak/mdia/minf/stbl/sgpd",
+    "moov/trak/mdia/minf/stbl/stco",
+    "moov/trak/mdia/minf/stbl/stps",
+    "moov/trak/mdia/minf/stbl/stsc",
+    "moov/trak/mdia/minf/stbl/stsd",
+    "moov/trak/mdia/minf/stbl/stss",
+    "moov/trak/mdia/minf/stbl/stsz",
+    "moov/trak/mdia/minf/stbl/stts",
+    "moov/trak/mdia/minf/vmhd",
+    "moov/trak/tapt",
+    "moov/trak/tapt/clef",
+    "moov/trak/tapt/enof",
+    "moov/trak/tapt/prof",
+    "moov/trak/tkhd",
+    "skip",
+    "wide"
+   ],
+   "brands": "shown, compared with no list",
+   "compressorNames": [
+    "Apple ProRes 422",
+    "Apple ProRes 422 HQ",
+    "Apple ProRes 422 LT",
+    "Apple ProRes 422 Proxy",
+    "Apple ProRes RAW",
+    "Apple ProRes RAW HQ",
+    "HEVC"
+   ],
+   "handlerNames": [
+    "Core Media Audio",
+    "Core Media Data Handler",
+    "Core Media Metadata",
+    "Core Media Time Code",
+    "Core Media Video"
+   ],
+   "inLog": [
+    "logs"
+   ],
+   "pictureSampleEntries": {
+    "hevc": [
+     "hev1",
+     "hvc1"
+    ],
+    "proRes422": [
+     "apcn"
+    ],
+    "proRes422HQ": [
+     "apch"
+    ],
+    "proRes422LT": [
+     "apcs"
+    ],
+    "proRes422Proxy": [
+     "apco"
+    ],
+    "proResRAW": [
+     "aprn"
+    ],
+    "proResRAWHQ": [
+     "aprh"
+    ]
+   },
+   "sampleEntryBoxes": [
+    "alac",
+    "chan",
+    "clap",
+    "colr",
+    "esds",
+    "fiel",
+    "gama",
+    "hvcC",
+    "pasp",
+    "wave"
+   ],
+   "sampleEntryBoxesInProRes": [
+    "amve"
+   ],
+   "soundSampleEntries": [
+    "alac",
+    "fl32",
+    "fl64",
+    "in24",
+    "in32",
+    "lpcm",
+    "mp4a",
+    "sowt",
+    "twos"
+   ],
+   "tracks": [
+    "soun",
+    "vide"
+   ],
+   "withADetail": [
+    "moov/meta",
+    "moov/meta/hdlr",
+    "moov/meta/ilst",
+    "moov/meta/keys",
+    "moov/trak/meta",
+    "moov/trak/meta/hdlr",
+    "moov/trak/meta/ilst",
+    "moov/trak/meta/keys"
+   ],
+   "withATimecode": [
+    "moov/trak/mdia/minf/gmhd",
+    "moov/trak/mdia/minf/gmhd/gmin",
+    "moov/trak/mdia/minf/gmhd/tmcd",
+    "moov/trak/mdia/minf/gmhd/tmcd/tcmi",
+    "moov/trak/tref",
+    "moov/trak/tref/tmcd",
+    "track tmcd"
+   ]
+  }
+ }
+}

@@ -74,7 +74,7 @@ enum MeterMatchText {
 
     /// What the setting does, under its name. Honesty wording.
     static var explanation: Text {
-        Text("Shifts the Light Meter's readings by this amount, so they agree with your own meter. The camera's exposure and your photos don't change.", tableName: "Honesty", bundle: .module, comment: "Settings › Light Meter, explains Calibration: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Must not claim more than the English. Approved by the maintainer, 2026-12-22 (issue #391).")
+        Text("Shifts Light Meter readings to match your own meter. Exposure and photos don't change.", tableName: "Honesty", bundle: .module, comment: "Settings › Light Meter, explains Calibration: the person compares the app's Light Meter with a light meter of their own on the same scene, and enters the difference in stops; the app adds it to its Light Meter's exposure value and to the settings it works out for another camera. The camera's own exposure and the photos are not changed. Must not claim more than the English. Approved by the maintainer, 2026-12-28.")
     }
 }
 
@@ -117,7 +117,8 @@ struct MeterMatchSettingRow: View {
             MeterMatchText.explanation
         }
         .accessibilityValue(Text(verbatim: MeterMatchText.value(settings.meterMatch)))
-        .nopeStepperColors()
+        .nopeStepperColors(
+            unavailable: StepperSide.unavailable(at: settings.meterMatch.thirds, in: MeterMatch.thirdsRange))
         .settingsRow(.matchYourMeter)
     }
 }

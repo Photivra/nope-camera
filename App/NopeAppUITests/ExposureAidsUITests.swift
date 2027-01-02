@@ -54,7 +54,7 @@ final class ExposureAidsUITests: XCTestCase {
     @MainActor
     private func audit(
         _ app: XCUIApplication, checksDynamicType: Bool = true, checksContrast: Bool = true, visibleBottom: CGFloat? = nil,
-        file: StaticString = #filePath, line: UInt = #line
+        measuredGrowth: [String] = [], file: StaticString = #filePath, line: UInt = #line
     ) throws {
         XCUIDevice.shared.restore(.portrait)
         // Animations finish: until the layout holds still, at most two seconds (issue #334).
@@ -90,6 +90,7 @@ final class ExposureAidsUITests: XCTestCase {
             if NopeAppUITests.isTextCutByAPopover(issue, in: app) { continue }
             if NopeAppUITests.isEnlargedPastThePopoverLowerEdge(issue, in: app) { continue }
             let element = issue.currentElement
+            if issue.auditType == .dynamicType, let element, measuredGrowth.contains(element.label) { continue }
             if let element, !window.contains(element.frame) { continue }
             if let element, belowTheFold.contains(element.label) { continue }
             if issue.auditType == .contrast, let element, element.frame.minY < barBottom { continue }
@@ -103,7 +104,7 @@ final class ExposureAidsUITests: XCTestCase {
     }
 
     /// Whether the tests run on an iPad.
-    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    @MainActor private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     // MARK: Pixels
 
@@ -203,7 +204,7 @@ final class ExposureAidsUITests: XCTestCase {
     // MARK: Zebras
 
     /// Zebras at Clipping, the default: stripes over the clipped columns only, the panel's line
-    /// "Zebras: Clipping", and clean view keeps the stripes but hides the line.
+    /// "Zebras: Clipping", and clean view hides both (issue #447).
     @MainActor
     func testZebrasAtClipping() throws {
         let app = launch(Self.zebrasOn)
@@ -224,7 +225,7 @@ final class ExposureAidsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Show Controls"].appears(timeout: 5))
         XCTAssertFalse(line.appears(timeout: 2), "clean view hides the line")
         let cleanView = try viewfinderPixels(app, "Zebras in clean view")
-        XCTAssertGreaterThan(cleanView.lightShare(28), 0.2, "the stripes stay in clean view, as focus peaking does")
+        XCTAssertLessThan(cleanView.lightShare(28), 0.05, "the stripes hide with the controls (issue #447)")
     }
 
     /// Each lower level stripes more columns, and the line says the level; VoiceOver reads the
@@ -402,16 +403,36 @@ final class ExposureAidsUITests: XCTestCase {
         app.buttons["90%"].tap()
         XCTAssertTrue(app.navigationBars["Viewfinder Overlays"].appears(timeout: 5))
         XCTAssertEqual(level.value as? String, "90%")
-        // Audited before the notes under the switches scroll into view: with either note near the
-        // bottom of the form, the audit reported it as clipped text although the screenshot
-        // (attached below) shows it whole (iPhone 18 Pro Simulator, iOS 27.2).
-        try audit(app, checksDynamicType: false, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
+        // Audited from the top of the list on iPhone. The audit enlarges the texts, and at the first
+        // larger size the list goes back to its top, so a list scrolled down is measured while its
+        // rows are elsewhere: the audit reported Zebra Level as clipped in the middle of the screen,
+        // while the row is whole at each of the 12 text sizes (iPhone 18 Pro Simulator, iOS 27.2,
+        // 2026-12-28). `testSettingsRowsAtTheLargestTextSize` audits Zebra Level where it stands. A
+        // row in the bottom fifth is enlarged past the list's lower edge and can't be measured
+        // there (docs/TESTING.md, the audit's rules).
+        var foot: CGFloat?
+        if !Self.isPad {
+            let window = app.windows.firstMatch.frame
+            let grid = app.switches["settings.overlays.grid"]
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            for _ in 0..<12 where !(grid.exists && grid.isHittable && grid.frame.minY >= app.navigationBars.firstMatch.frame.maxY) {
+                start.press(
+                    forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: window.height * 0.3)),
+                    withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+            XCTAssertTrue(grid.isHittable, "the list is at its top")
+            foot = window.maxY - window.height / 5
+        }
+        try audit(app, checksDynamicType: false, checksContrast: !Self.isPad, visibleBottom: foot)
 
         let falseColor = app.switches["settings.overlays.falseColor"]
         scrollTo(falseColor, in: app)
         falseColor.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertEqual(falseColor.value as? String, "1")
-        let note = app.staticTexts["Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo."]
+        let note = app.staticTexts.matching(
+            // Not a subscript: XCUITest refuses an identifier longer than 128 characters.
+            NSPredicate(format: "label == %@", "Live aids measure the preview on the screen, not the RAW file. They change nothing in a saved photo or video. While Apple Log is the video format, the histogram shows the Log signal.")
+        ).firstMatch
         scrollTo(note, in: app)
         XCTAssertTrue(note.exists)
         let notes = XCTAttachment(screenshot: app.screenshot())
@@ -442,7 +463,21 @@ final class ExposureAidsUITests: XCTestCase {
         let level = app.buttons["settings.overlays.zebraLevel"]
         scrollTo(level, in: app)
         XCTAssertTrue(level.exists)
-        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad)
+        // On iPad the level's name is measured instead of checked for Dynamic Type. While the audit
+        // changes the text size, the popover shrinks and the row leaves it; build run 52138370497
+        // (iPad Air 11-inch (M4), iOS 27.2) reported "Clipping" as partially unsupported, while it is
+        // drawn whole and grows at each of the 12 text sizes, as the row's title does.
+        let measured = Self.isPad ? ["Clipping"] : []
+        let largest = app.staticTexts["Clipping"].firstMatch.frame.height
+        try audit(app, checksContrast: UIDevice.current.userInterfaceIdiom != .pad, measuredGrowth: measured)
+        guard Self.isPad else { return }
+        app.terminate()
+        let atDefault = launch(Self.zebrasOn)
+        openOverlaySettings(atDefault)
+        scrollTo(atDefault.buttons["settings.overlays.zebraLevel"], in: atDefault)
+        let usual = atDefault.staticTexts["Clipping"].firstMatch.frame.height
+        XCTAssertGreaterThan(usual, 0)
+        XCTAssertGreaterThan(largest, usual * 2.5, "\"Clipping\" is \(largest) points high at the largest text size, \(usual) at the default")
     }
 
     // MARK: Navigation

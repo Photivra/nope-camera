@@ -22,12 +22,15 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, import rules and data flow
 - [docs/BUILDING-YOUR-OWN-CAMERA.md](docs/BUILDING-YOUR-OWN-CAMERA.md): the guide to building a camera app of your own on the package: what you get, adding the package, the brand and the configuration (Photivra Nope Camera's App/NopeUI/Configs/ file by file), wiring the camera, the interface, the extension points, an app's own statements and the repository's checks, the app-only parts, Photivra Nope Camera's interface as a reference, the test commands and the version rules; samples from the example app
 - [docs/BUILDING-AN-INTERFACE.md](docs/BUILDING-AN-INTERFACE.md): how to write an interface on the package: the states to render, the intents to send, the manual controls, the drive modes, and how Photivra Nope Camera's own interface is hosted
+- [docs/STORED-DATA.md](docs/STORED-DATA.md): what the package stores on the device and how an app built on it manages that data: the settings store, settings of the app's own, updates between versions, presets, LUTs, temporary files, reset and delete, and every stored key
 - [docs/PACKAGE.md](docs/PACKAGE.md): the package's products, its stable and not-promised tiers, the version and deprecation rules, the API check and the outside-consumer project, and each setting's built-in value
+- [docs/UPGRADING.md](docs/UPGRADING.md): what an app built on the package changes when it moves to a newer version, one section per release: every changed stable declaration with what to do, the package's requirements, and what is new
 - [docs/TESTING.md](docs/TESTING.md): how to run the checks, unit tests, UI tests and documentation build; CI jobs
 - [docs/PRIVACY.md](docs/PRIVACY.md): what the app writes and removes, and the metadata plan
+- [docs/file-data.json](docs/file-data.json): every entry a photo or video may hold and every entry left out, as data written from the code: each photo tag with its directory, number, formats and the switch that turns it on, each video key, and the tags, keys and blocks that are never saved
 - [docs/POWER.md](docs/POWER.md): what the camera uses while it waits: the idle pause, the lower viewfinder rate, the live aids' rest, and the energy measurements of device check 28
 - [docs/design/README.md](docs/design/README.md): the design set for release 1.0.0 (direction B, Reach): every screen as an HTML mockup with a PNG, for iPhone, iPad, iPhone Duo and Apple Watch, and the index of the files below
-- [docs/design/comps-1.2-audit.md](docs/design/comps-1.2-audit.md): the design figures against the shipped screens of 1.2.0 (issue 254): each figure, the UI test screenshot it was compared with, whether it matches, and whether it was redrawn or left and why
+- [docs/design/comps-audit.md](docs/design/comps-audit.md): the design figures against the app, for 1.3.0 (issue 254): which are redrawn, screenshots, unchanged or superseded, and why
 - [docs/design/overview.html](docs/design/overview.html): entry page of the design set, with the decisions made and what is beyond interface work
 - [docs/design/BUILD-SPEC.md](docs/design/BUILD-SPEC.md): build specification: component trees mapped to Swift files, acceptance criteria, new strings, work chunks
 - [docs/design/tokens.md](docs/design/tokens.md): design tokens (spacing, radii, sizes, type, color, materials, motion, button types) named as Swift constants
@@ -49,6 +52,11 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [docs/design/device-feedback-1.0.md](docs/design/device-feedback-1.0.md): device feedback for 1.0.0, accepted 2026-11-18: five changes after use on an iPhone, and how each was built
 - [docs/design/keep-screen-on.md](docs/design/keep-screen-on.md): Keep Screen On, accepted 2026-11-18 for release 1.0.0 (issue 97): the setting, dimming, battery and decisions
 - [docs/design/lens-while-busy.md](docs/design/lens-while-busy.md): the lens controls while the camera is busy (issue 96): the one rule, the hint and the wording
+- [docs/design/camera-control.md](docs/design/camera-control.md): what a light press on the Camera Control changes (1.3.0): the Settings page, the pickers the button shows, when each is offered, and what is unproven until run on a device
+- [docs/design/manual-controls-1.3.md](docs/design/manual-controls-1.3.md): the manual controls of 1.3.0 (issue 442): one sliding row, how a control on Auto, set by hand, held, fixed or unavailable looks, the one-line dial, the meter scale and the hold for Auto
+- [docs/design/one-rear-lens.md](docs/design/one-rear-lens.md): the camera screen on a device with one rear lens (1.3.0): no lens group, Switch Camera as the one camera control, and the layouts
+- [docs/design/camera-body-look.md](docs/design/camera-body-look.md): Camera Body Look (issue 449, 1.3.0): its switches, the surfaces and where they lie, the controls on the body, contrast, the logo and room for other skins
+- [docs/design/waveform.md](docs/design/waveform.md): the waveform, its RGB style and the vectorscope in the viewfinder (issue 417, 1.3.0): what they show and measure, its detail and rate, its controls and place, accessibility, device checks and the build plan
 - [docs/design/night-search-field.md](docs/design/night-search-field.md): Settings search in Night Mode, the red search field (issue 88)
 - [docs/design/layouts.html](docs/design/layouts.html): the rule that gives each window its layout, and which screens are drawn for iPhone, iPad, iPhone Duo and Apple Watch
 - [docs/design/marketing-1.1.md](docs/design/marketing-1.1.md): the 1.1.0 App Store page and site home page design (copy, screenshots, claim table), with HTML mockups in docs/design/marketing-1.1/
@@ -127,6 +135,17 @@ The rules for the maintainer and coding agents are in AGENTS.md. Read it before 
 - [docs/plans/notes-1.2/DB-DG.md](docs/plans/notes-1.2/DB-DG.md): group DG of release 1.2.0's developer base (#206): the guide to building your own camera, its DocC article, the interface guide made true with the interface in the app, the configuration folder walked through, Photivra Nope Camera's interface as a reference, where each license placeholder of decision 186 is, the checks run and what is left; removed before the release pull request
 - [docs/plans/notes-1.2/SA.md](docs/plans/notes-1.2/SA.md): group SA of release 1.2.0 (decision 197): the package's API reference and guides on the site under `/developers/api/`, built from `docs/api/` by `scripts/site_api.py`, the choices to check in review and what waits; removed before the release pull request
 - [docs/plans/notes-1.2/LI.md](docs/plans/notes-1.2/LI.md): group LI of release 1.2.0, the Light Meter working out the ISO (#256): the tests run on its branch and why only the affected UI tests ran; removed before the release pull request
+- [Notes on Clean Picture on Monitor, 1.3](docs/plans/notes-1.3/clean-monitor.md): the design of the camera's picture alone on a connected monitor, what was left out, and what isn't compiled or run yet
+- [LUT names, 1.3](docs/plans/notes-1.3/LUT-names.md): why Picture Styles are called LUTs, what keeps the old name, and which texts rest on LUTs in HEVC video
+- [Notes on HEVC's data rate and 8-bit standard video](docs/plans/notes-1.3/HEVC-data-rate.md): where the data rates come from, why there is no HDR format, and what isn't compiled yet; removed before the release pull request
+- [Notes on groups VA and VI, sound for video](docs/plans/notes-1.3/VA-VI.md): what isn't compiled yet, wording for the Honesty review, and what is left open.
+- [Notes on group VR, slow motion and time-lapse](docs/plans/notes-1.3/VR.md): what isn't compiled yet, what the device checks can change, choices the plan leaves open and wording for the Honesty review.
+- [docs/plans/notes-1.3/VM-VN.md](docs/plans/notes-1.3/VM-VN.md): groups VM and VN of release 1.3.0 (#22): what a video's metadata, timecode and clip names are built from, what was tested where, what each device check must confirm and what is left for other groups; removed before the release pull request
+- [docs/plans/notes-1.3/VP.md](docs/plans/notes-1.3/VP.md): group VP of release 1.3.0 (#362): LUTs in HEVC recordings, why they are applied after the recording, and what the device checks must confirm; removed before the release pull request
+- [docs/plans/notes-1.3/photo-drives.md](docs/plans/notes-1.3/photo-drives.md): photos on an external drive (#251) in release 1.3.0: what the Mac still has to run and what the device checks must confirm; removed before the release pull request
+- [docs/plans/notes-1.3/VX.md](docs/plans/notes-1.3/VX.md): group VX of release 1.3.0 (#251): recording to external drives, what the device checks must confirm, what differs from the design and what is not built; removed before the release pull request
+- [Nope 1.3 notes: histogram and readout in Video](docs/plans/notes-1.3/VO.md): what group VO still has to compile and check on a device, wording to review and what is left for other groups
+- [Notes on group VG, frame guides and false color in Video](docs/plans/notes-1.3/VG.md): what isn't compiled yet, faults fixed, the choices behind the bands, the band colors and color vision, and wording for the Honesty review
 - [manual/FORMAT.md](manual/FORMAT.md): the format of the user manual's topics in `manual/`, from which the app's Help and the site's `/help/` are built (`scripts/build-manual.py`, checked by `scripts/check-manual.sh`)
 - [store/accessibility-status.json](store/accessibility-status.json): the manual accessibility pass and the declared Accessibility Nutrition Labels, per device; the source for the site's accessibility page
 - [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md): threat model, every pre-release security check with how to run it and pass criteria, and the sign-off checklist
@@ -154,7 +173,7 @@ The package's modules. The app's interface, `NopeUI`, is not part of the package
 ## Research
 
 - [docs/research/c2pa-signing.md](docs/research/c2pa-signing.md): offline, per-photo C2PA signing with Secure Enclave keys
-- [c2pa-lib/README.md](c2pa-lib/README.md): the C2PA library built from source with no networking code, and how it is checked
+- [c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline): the C2PA library built from source with no networking code, and how it is checked (its own repository)
 - [docs/research/capability-survey.md](docs/research/capability-survey.md): iPhone and iPad camera capabilities and the v1.0 plan
 - [docs/research/capture-and-file-settings.md](docs/research/capture-and-file-settings.md): every capture and file setting AVFoundation and ImageIO let an app control, and which ones the app offers
 - [docs/research/dng-look-settings.md](docs/research/dng-look-settings.md): a picture style as develop settings inside the DNG: the format, what RAW editors and Apple's developer do with it, and what is measured

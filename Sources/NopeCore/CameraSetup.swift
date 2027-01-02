@@ -67,6 +67,17 @@ public struct CameraSetup: Codable, Equatable, Sendable {
     /// The aperture as an f-number, or `nil` for Auto.
     public var aperture: Double?
 
+    /// The ISO in Video, or `nil` for Auto, where Photo and Video each keep their own
+    /// (``VideoOptions/keepsExposurePerMode``); ``iso``, ``shutter`` and ``aperture`` are then Photo's.
+    /// Absent in a preset of an earlier version, which reads as Auto.
+    public var videoISO: Double?
+
+    /// The exposure duration in Video, in seconds, or `nil` for Auto, as ``videoISO``.
+    public var videoShutter: Double?
+
+    /// The aperture in Video as an f-number, or `nil` for Auto, as ``videoISO``.
+    public var videoAperture: Double?
+
     /// The relative focus position from 0 to 1, or `nil` for autofocus.
     public var focus: Double?
 
@@ -212,6 +223,9 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         iso = nil
         shutter = nil
         aperture = nil
+        videoISO = nil
+        videoShutter = nil
+        videoAperture = nil
         focus = nil
         whiteBalance = nil
         exposureCompensation = 0
@@ -246,6 +260,9 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         iso = try? container.decodeIfPresent(Double.self, forKey: .iso)
         shutter = try? container.decodeIfPresent(Double.self, forKey: .shutter)
         aperture = try? container.decodeIfPresent(Double.self, forKey: .aperture)
+        videoISO = try? container.decodeIfPresent(Double.self, forKey: .videoISO)
+        videoShutter = try? container.decodeIfPresent(Double.self, forKey: .videoShutter)
+        videoAperture = try? container.decodeIfPresent(Double.self, forKey: .videoAperture)
         focus = try? container.decodeIfPresent(Double.self, forKey: .focus)
         whiteBalance = try? container.decodeIfPresent(WhiteBalanceValue.self, forKey: .whiteBalance)
         exposureCompensation =
@@ -287,6 +304,12 @@ public struct CameraSetup: Codable, Equatable, Sendable {
         case shutter
         /// ``CameraSetup/aperture``.
         case aperture
+        /// ``CameraSetup/videoISO``.
+        case videoISO
+        /// ``CameraSetup/videoShutter``.
+        case videoShutter
+        /// ``CameraSetup/videoAperture``.
+        case videoAperture
         /// ``CameraSetup/focus``.
         case focus
         /// ``CameraSetup/whiteBalance``.
@@ -375,13 +398,24 @@ public struct CameraSetup: Codable, Equatable, Sendable {
             retakesInterruptedPhotos: intervalRetakesInterruptedPhotos, showsEstimate: intervalShowsEstimate)
     }
 
-    /// The manual settings this setup holds: every value except the locks, which belong to one
-    /// scene.
+    /// The manual settings this setup holds for Photo: every value except the locks, which belong to
+    /// one scene. Video's own ISO, shutter and aperture are ``videoISO``, ``videoShutter`` and
+    /// ``videoAperture``.
     public var manualSettings: ManualSettings {
         ManualSettings(
             iso: iso, shutter: shutter, aperture: aperture, exposureCompensation: exposureCompensation, focus: focus,
             whiteBalance: whiteBalance.map { WhiteBalance(temperature: $0.temperature, tint: $0.tint) },
             metering: MeteringMode(rawValue: metering) ?? ManualSettings.automatic.metering)
+    }
+
+    /// Video's own exposure values.
+    var videoExposure: ManualExposure {
+        get { ManualExposure(iso: videoISO, shutter: videoShutter, aperture: videoAperture) }
+        set {
+            videoISO = newValue.iso
+            videoShutter = newValue.shutter
+            videoAperture = newValue.aperture
+        }
     }
 }
 
@@ -392,9 +426,13 @@ extension CameraModel {
         var setup = CameraSetup()
         setup.lens = selectedLens.map(CameraSetup.LensChoice.init)
         let settings = manual.settings
-        setup.iso = settings.iso
-        setup.shutter = settings.shutter
-        setup.aperture = settings.aperture
+        let other = manual.exposureOfOtherMode
+        let isVideosOwn = keepsExposurePerMode && video.isOn
+        let photo = isVideosOwn ? other : settings.exposure
+        setup.iso = photo.iso
+        setup.shutter = photo.shutter
+        setup.aperture = photo.aperture
+        setup.videoExposure = isVideosOwn ? settings.exposure : other
         setup.focus = settings.focus
         setup.whiteBalance = settings.whiteBalance.map(CameraSetup.WhiteBalanceValue.init)
         setup.exposureCompensation = settings.exposureCompensation
@@ -479,7 +517,15 @@ extension CameraModel {
     ///
     /// - Parameter setup: The setup.
     private func applyManualValues(_ setup: CameraSetup) async {
-        let values = setup.manualSettings
+        var values = setup.manualSettings
+        if keepsExposurePerMode {
+            // The mode in use takes its own values through the intents below; the other's wait for it.
+            let photo = values.exposure
+            if video.isOn { values.exposure = setup.videoExposure }
+            manual.setExposureOfOtherMode(video.isOn ? photo : setup.videoExposure)
+            // The setup's shutter isn't the one that waited, so no earlier frame rate belongs to it.
+            video.planOfWaitingShutter = nil
+        }
         if manual.isEnabled { await send(.manual(.setMetering(values.metering))) }
         if let shutter = values.shutter { await send(.manual(.setValue(.shutter, shutter))) }
         if let iso = values.iso { await send(.manual(.setValue(.iso, iso))) }

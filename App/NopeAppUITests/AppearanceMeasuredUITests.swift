@@ -19,11 +19,20 @@ extension NopeAppUITests {
     /// cut's width in pixels.
     @MainActor
     func themePixels(_ app: XCUIApplication, in frame: CGRect) -> (bytes: [UInt8], width: Int, height: Int)? {
-        let appFrame = app.frame
-        guard !frame.isEmpty, appFrame.width > 0, let whole = XCUIScreen.main.screenshot().image.cgImage else { return nil }
+        // As held: the app's own frame stays upright on an iPhone Duo open like a book.
+        let appFrame = app.asHeld.frame
+        // `XCUIScreen.main` is an iPhone Duo's outer display, which is dark while it is open.
+        let screens = XCUIScreen.screens
+        let isOpen = screens.count > 1 && Self.isOpenDuo(displays: screens.count, window: app.windows.firstMatch.frame.size) == true
+        let screen = isOpen ? screens.last ?? .main : .main
+        let screenshot = screen.screenshot().image
+        guard !frame.isEmpty, appFrame.width > 0, let whole = screenshot.cgImage else { return nil }
+        // The device's orientation stays portrait on an open iPhone Duo; its screenshot says which way it is turned.
+        let orientation: UIDeviceOrientation = isOpen
+            ? (screenshot.imageOrientation == .right ? .landscapeRight : .landscapeLeft) : XCUIDevice.shared.orientation
         let cut = Self.screenshotCut(
             of: frame, in: appFrame, screenshotWidth: CGFloat(whole.width), screenshotHeight: CGFloat(whole.height),
-            orientation: XCUIDevice.shared.orientation)
+            orientation: orientation)
         guard let image = whole.cropping(to: cut), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let width = image.width, height = image.height
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -134,7 +143,7 @@ extension NopeAppUITests {
             // Settings: the title on the page, a row's name on the row, and its value.
             openSettings(app)
             assertThemeContrast(app, app.navigationBars["Settings"].staticTexts["Settings"], atLeast: 7, "\(theme): Settings' title")
-            assertThemeContrast(app, app.staticTexts["Formats"], atLeast: 7, "\(theme): the Formats row")
+            assertThemeContrast(app, app.staticTexts["Format"].firstMatch, atLeast: 7, "\(theme): the Format row")
             assertThemeContrast(app, app.staticTexts["None Saved"], atLeast: 4.5, "\(theme): the Presets row's value")
             app.buttons["Done"].tap()
             XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))

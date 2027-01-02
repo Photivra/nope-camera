@@ -47,6 +47,14 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    // The LUT the example comes with, chosen like any LUT: by its identifier.
+                    Toggle("Warm Look", isOn: Binding(
+                        get: { settings.save.chosenPictureStyle == ExampleConfiguration.warmLookID },
+                        set: { settings.setChosenPictureStyle($0 ? ExampleConfiguration.warmLookID : nil) }))
+                } footer: {
+                    Text("Processing: gives the HEIF copy warmer colors. A RAW file is never changed.")
+                }
+                Section {
                     Button("Reset to Factory Defaults", role: .destructive) { isConfirmingReset = true }
                         .confirmationDialog("Reset to Factory Defaults", isPresented: $isConfirmingReset) {
                             Button("Reset", role: .destructive) {

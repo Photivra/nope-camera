@@ -68,6 +68,7 @@ extension ImageIOTests {
                 kCGImagePropertyDNGCalibrationIlluminant1, kCGImagePropertyDNGCalibrationIlluminant2,
                 kCGImagePropertyDNGActiveArea, kCGImagePropertyDNGNoiseReductionApplied, kCGImagePropertyDNGNoiseProfile,
                 kCGImagePropertyDNGOpcodeList1, kCGImagePropertyDNGOpcodeList2, kCGImagePropertyDNGOpcodeList3,
+                kCGImagePropertyExifLightSource, kCGImagePropertyExifFlashEnergy,
                 kCGImagePropertyDNGLensInfo, kCGImagePropertyIPTCByline, kCGImagePropertyIPTCCopyrightNotice,
                 kCGImagePropertyGPSVersion, kCGImagePropertyGPSLatitudeRef, kCGImagePropertyGPSLatitude,
                 kCGImagePropertyGPSLongitudeRef, kCGImagePropertyGPSLongitude, kCGImagePropertyGPSAltitudeRef,
@@ -125,6 +126,28 @@ extension ImageIOTests {
                 in: readBack, allowlist: plan.allowlist(for: format, signed: false), expectedRawImageData: nil)
             #expect(violations.isEmpty, "\(violations)")
             #expect(readBack.imageIOKeys.contains(ImageIOKey("{TIFF}", "Software")))
+        }
+
+        /// Copyright lines with text XML, IPTC and Exif each treat specially, and the longest one: a
+        /// line that ImageIO changed would fail the read-back, and the photo wouldn't be saved.
+        @Test(arguments: [PhotoFormat.heif, .jpeg], [
+            "© 2026 Ada Lovelace", "Ada & Bob; <c> \"d\" 'e', f", "写真 © 山田 👩‍🚀", "e\u{301} \u{E9}  two spaces",
+            "\u{200F}© עדה\u{200E}\u{200B} \u{E000}", String(repeating: "é", count: CopyrightLine.maximumByteCount / 2),
+        ])
+        func aTypedCopyrightLineReadsBackUnchanged(format: PhotoFormat, typed: String) throws {
+            var settings = MetadataSettings()
+            settings.set(.nameAndCopyright, isOn: true)
+            settings.copyrightNotice = CopyrightLine.cleaned(typed)
+            #expect(settings.copyrightNotice == typed)
+            let plan = MetadataPlan(settings: settings, appVersion: "0.2.0", softwareName: TestBrand.softwareName, policy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
+            let encoding = try #require(EncodingSettings(format: format))
+            let data = try PhotoEncoder.encode(
+                try testImage(), settings: encoding, properties: plan.properties(for: format, from: [:], orientation: 1))
+            let readBack = try ImageIOReadBack().readBack(PhotoFile(format: format, data: data))
+            let violations = MetadataVerifier.violations(
+                in: readBack, allowlist: plan.allowlist(for: format, signed: false), expectedRawImageData: nil)
+            #expect(violations.isEmpty, "\(violations)")
+            #expect(readBack.imageIOKeys.contains(ImageIOKey("{TIFF}", "Copyright")))
         }
 
         @Test func aFileThatIsntItsFormatIsRejected() throws {

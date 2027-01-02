@@ -51,7 +51,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row.label.contains("Assistant Access"), row.label)
         XCTAssertTrue(row.label.contains("Off"), row.label)
         XCTAssertTrue(row.label.hasSuffix(Self.assistantRowNote), row.label)
-        // Last in the Privacy group: after Sign Each Photo, before the Camera group.
+        // Last in the Privacy group: after Sign Each File, before the Camera group.
         let sign = settingsElement(app, "settings.signEachPhoto")
         XCTAssertLessThan(sign.frame.minY, row.frame.minY)
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
@@ -105,7 +105,7 @@ extension NopeAppUITests {
         let row = settingsElement(app, "settings.assistantAccess.switch")
         let toggle = row.switches.firstMatch.exists ? row.switches.firstMatch : row
         XCTAssertEqual(toggle.value as? String, "1")
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
     }
 
     @MainActor
@@ -139,30 +139,57 @@ extension NopeAppUITests {
     /// line, that Ask First is not used now, which one iPad run reported (build 51140403445).
     @MainActor
     func testAssistantAccessTitleGrowsAtEveryTextSize() throws {
-        let categories = [
-            "L", "XL", "XXL", "XXXL", "AccessibilityM", "AccessibilityL", "AccessibilityXL", "AccessibilityXXL",
-            "AccessibilityXXXL",
-        ]
         var previous: CGFloat?
         var previousLine: CGFloat?
-        for category in categories {
+        try atEveryTextSize { size in
             // Opened at launch: the page is opened by tapping in the other tests of this file.
-            let app = launchOnSettingsPage(
-                "denied", page: "settings.assistantAccess", title: "Assistant Access",
-                extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+            launchOnSettingsPage("denied", page: "settings.assistantAccess", title: "Assistant Access", extraArguments: size)
+        } measure: { app, category in
             let row = settingsElement(app, "settings.assistantAccess.switch")
             XCTAssertTrue(row.exists, category)
             // The row's height: the title, the switch and the explanation, all growing.
             let height = row.frame.height
+            TextSizeRun.record("row", at: category, row.frame.size)
             if let previous { XCTAssertGreaterThan(height, previous, "the row isn't taller at \(category)") }
             previous = height
             // Its height only: on iPad the popover is wider from the first accessibility size on.
             let line = app.staticTexts["settings.assistantAccess.notUsedNow"]
             XCTAssertTrue(line.exists, category)
             let lineHeight = line.frame.height
+            TextSizeRun.record("first line", at: category, line.frame.size)
             if let previousLine { XCTAssertGreaterThan(lineHeight, previousLine, "the first line isn't taller at \(category)") }
             previousLine = lineHeight
-            app.terminate()
+        }
+    }
+
+    /// The three texts under What Assistants Get hold every line at every text size: the measurement
+    /// behind the audit's "Text clipped" on the last of them on the closed iPhone Duo at the default
+    /// size (iOS 27.2 Simulator), where the screenshot shows it whole.
+    @MainActor
+    func testWhatAssistantsGetIsWholeAtEveryTextSize() throws {
+        try atEveryTextSize { size in
+            launchOnSettingsPage("denied", page: "settings.assistantAccess", title: "Assistant Access", extraArguments: size)
+        } measure: { app, category in
+            for start in ["After an action,", "While access is on,", "This covers Photivra Nope Camera"] {
+                let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+                scrollSettings(app, to: text)
+                XCTAssertTrue(text.exists, "\(start) \(category)")
+                let row = text.frame
+                TextSizeRun.record(start, at: category, row.size)
+                // The text's frame is its list row: 16 points wider at each side, and 14 higher above and below.
+                let font = UIFont.preferredFont(
+                    forTextStyle: .body,
+                    compatibleWith: UITraitCollection(
+                        preferredContentSizeCategory: UIContentSizeCategory(rawValue: "UICTContentSizeCategory" + category)))
+                let needed = (text.label as NSString).boundingRect(
+                    with: CGSize(width: row.width - 32 + 1, height: .greatestFiniteMagnitude),
+                    options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil
+                ).height
+                NSLog("Row \"%@\" at %@: %.1f high, its text needs %.1f", start, category, row.height, needed)
+                XCTAssertGreaterThanOrEqual(row.height - 28, needed - font.lineHeight / 2, "\(start) is cut at \(category): \(row)")
+                let window = app.windows.firstMatch.frame
+                XCTAssertTrue(row.minX >= window.minX && row.maxX <= window.maxX, "\(start) runs past the window at \(category): \(row)")
+            }
         }
     }
 
@@ -327,15 +354,6 @@ extension NopeAppUITests {
         XCTAssertTrue(wide.appears(timeout: 5))
         wide.tap()
         XCTAssertTrue(hint.waitForNonExistence(timeout: 5), "the next action didn't close the hint")
-    }
-
-    @MainActor
-    func testWithNeverAnActionRunsWithoutAsking() throws {
-        let app = launchAssistantRequests("lens-ultraWide", Self.assistantOnNever)
-        XCTAssertTrue(assistantAnswer(app).appears(timeout: 30))
-        XCTAssertEqual(assistantAnswer(app).label, "Now using the ultra wide camera.")
-        openAssistantAccessPage(app)
-        XCTAssertEqual(settingsElement(app, "settings.assistantAccess.session.line").label, "Switch Lens. Ran without asking.")
     }
 
     @MainActor

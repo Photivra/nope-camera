@@ -32,27 +32,11 @@ extension NopeAppUITests {
     }
 
     @MainActor
-    func testCopySizeInFileOptions() throws {
-        let app = launch("denied")
-        openSettings(app)
-        // The factory formats hold a HEIF copy (RAW and HEIF, from 1.2), so the copy size applies.
-        openSettingsRow(app, "HEIF and JPEG Copies")
-        XCTAssertTrue(app.navigationBars["HEIF and JPEG Copies"].appears(timeout: 5))
-        XCTAssertTrue(settingsElement(app, "settings.copies.copySize").exists)
-        chooseCopiesOption(app, "Half Size", inRow: "settings.copies.copySize")
-        let restore = app.buttons["Restore Defaults"]
-        scrollToTheEndOfTheSettingsPage(app)
-        XCTAssertTrue(restore.appears(timeout: 10))
-        XCTAssertTrue(restore.isHittable)
-        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-    }
-
-    @MainActor
     func testFaceDetectionIsOffByDefaultAndCanBeTurnedOn() throws {
         let app = launch("denied")
         openSettings(app)
         let faces = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Focus on Faces")).firstMatch
-        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.formats"].firstMatch.appears(timeout: 10))
         var swipes = 0
         while !(faces.exists && faces.isHittable) && swipes < 6 {
             app.swipeUp()
@@ -92,7 +76,12 @@ extension NopeAppUITests {
     func testNoPhotoSizeRowWhenEveryLensHasRAW() throws {
         let app = launch("denied")
         openSettings(app)
-        XCTAssertTrue(element(app, containing: "Formats").appears(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.formats"].firstMatch.appears(timeout: 10))
+        // Neither on the list nor on All Photo Settings, where the row is when a lens has no RAW.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Photo Size")).firstMatch.exists)
+        open(app, row: Self.allPhotoSettingsTitle)
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 10))
+        XCTAssertTrue(settingsElement(app, "settings.copies").exists)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Photo Size")).firstMatch.exists)
     }
 

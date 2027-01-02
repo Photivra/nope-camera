@@ -49,4 +49,12 @@ struct AppShortcutPhrasesTests {
         #expect(phrases.contains("Turn ${state} the light in ${applicationName}"))
         #expect(phrases.contains("Open the Light Meter in ${applicationName}"))
     }
+
+    /// Start Recording took Open Quick Start's place (issue #22, decision V23); Open Help kept its own.
+    @Test func startRecordingHasOpenQuickStartsPlace() throws {
+        let phrases = try Self.phrases()
+        #expect(phrases.contains("Start recording with ${applicationName}"))
+        #expect(phrases.contains("Open Help in ${applicationName}"))
+        #expect(!phrases.contains { $0.contains("Quick Start") })
+    }
 }

@@ -70,7 +70,7 @@ CSP = (
 # The claims of docs/store/README.md that a site text may name: C1 to C12, and the claims added for
 # 1.1.0 whose proof is recorded there (docs/design/marketing-1.1.md, section 8: a claim joins this
 # set only when its row is in that table, so a text naming an unrecorded claim fails the build).
-CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32", "C33"}
+CLAIM_IDS = {f"C{n}" for n in range(1, 13)} | {"C19", "C21", "C22", "C24", "C25", "C28", "C31", "C32", "C33", "C34"}
 HONESTY = "App/NopeUIResources/Honesty.xcstrings"
 ABOUT = "App/NopeUI/AboutScreen.swift"
 # The home page's pictures: the store's captures without their caption bands, written with
@@ -84,6 +84,7 @@ PAGES = [
     ("/privacy/", "privacy/index.html", "privacy"),
     ("/support/", "support/index.html", "support"),
     ("/accessibility/", "accessibility/index.html", "accessibility"),
+    ("/file-data/", "file-data/index.html", "file-data"),
 ]
 
 WRAP = "mx-auto max-w-[66rem] px-4 md:px-6"
@@ -610,6 +611,10 @@ def build(out, preview):
     pages["/support/"] = page_support(support, common, version, f"/assets/{chart.NAME}",
                                       review_url(config) if available else None)
     pages["/accessibility/"] = page_accessibility(accessibility, version)
+    # What a file may hold and what is left out, from docs/file-data.json (the code's own list).
+    file_data = load_helper("site_file_data")
+    file_data_content = content("file-data")
+    pages[file_data.PAGE] = file_data.build(sys.modules[__name__], out, file_data_content, version)
     pages["/404.html"] = page_404(notfound)
     help_pages, help_listed, write_llms = load_helper("site_manual").build(
         sys.modules[__name__], out, base, version, released, content("help"), common_text, plain(home["description"]))
@@ -674,7 +679,8 @@ def build(out, preview):
     public = [path for path, _, _ in PAGES] + help_listed + api_overview
     write_sitemap(out, base, public + api_declarations, released)
     # llms.txt lists the reference's modules, not each declaration: a module's page lists those.
-    (out / "llms.txt").write_text(write_llms(pages, public), encoding="utf-8")
+    (out / "llms.txt").write_text(
+        write_llms(pages, public) + "\n".join(file_data.llms_lines(base, file_data_content)) + "\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     write_manifest(out, icon_svg, touch_icon)
     write_security_txt(out, base, config, released)
@@ -685,11 +691,18 @@ def build(out, preview):
 
 
 def check_app_store_id(site_id):
-    """The site's appStoreId and AboutScreen.appStoreID agree when both exist (section 4.3)."""
-    for swift in (ROOT / "Sources").rglob("*.swift"):
-        match = re.search(r"appStoreID[^=\n]*=\s*\"?([0-9]+)\"?", swift.read_text(encoding="utf-8"))
-        if match and site_id and str(site_id) != match.group(1):
-            fail(f"site/site.json appStoreId ({site_id}) differs from {swift.relative_to(ROOT)} ({match.group(1)})")
+    """The site's appStoreId and AboutScreen.appStoreID agree when both exist (section 4.3).
+
+    Fails when the declaration can't be read, so moving or rewriting it never skips the comparison.
+    """
+    about = "App/NopeUI/AboutScreen.swift"
+    source = ROOT / about
+    match = source.is_file() and re.search(r'^\s*(?!//)[\w ]*\blet appStoreID: String\? = (?:nil|"([0-9]+)")\s*$',
+                                           source.read_text(encoding="utf-8"), re.M)
+    if not match:
+        fail(f"{about}: no appStoreID declaration that the site's build can read")
+    if match.group(1) and site_id and str(site_id) != match.group(1):
+        fail(f"site/site.json appStoreId ({site_id}) differs from {about} ({match.group(1)})")
 
 
 def store_url(config):
@@ -714,7 +727,8 @@ def open_in_new_tab(page_html, addresses, note):
 def nav_items(t, current=None, footer=False, app_store=None):
     if footer:
         links = [("/", t["footHome"]), ("/privacy/", t["footPrivacy"]), ("/support/", t["footSupport"]),
-                 ("/accessibility/", t["footAccessibility"]), ("/developers/api/", t["footDevelopers"]),
+                 ("/accessibility/", t["footAccessibility"]), ("/file-data/", t["footFileData"]),
+                 ("/developers/api/", t["footDevelopers"]),
                  ("https://github.com/Photivra/nope-camera", t["footSource"])]
         store_label = t["footAppStore"]
         cls = "inline-flex items-center min-h-11 text-ink font-semibold text-small"

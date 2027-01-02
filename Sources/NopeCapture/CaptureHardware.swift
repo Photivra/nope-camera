@@ -89,6 +89,20 @@ protocol CaptureHardware: Sendable {
     ///   `CaptureError.configurationFailed` if its focus can't be locked at a position.
     func setFocus(lensPosition: Double) async throws(CaptureError) -> Double
 
+    /// Reads, once, the attached camera's gains for a neutral white point
+    /// (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`) as a temperature and a tint. Nothing is
+    /// set on the camera.
+    ///
+    /// - Returns: The measurement, and whether the camera's gain limit was reached.
+    /// - Throws: `CaptureError.notRunning` if no camera is attached, or
+    ///   `CaptureError.configurationFailed` if its white balance can't be locked at set gains or
+    ///   the gains aren't numbers above zero.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance
+
+    /// Whether the attached camera is adjusting its exposure or its white balance now. `false` without
+    /// a camera.
+    func isAdjusting() async -> Bool
+
     /// Starts or stops observing the attached camera's exposure, focus and white balance.
     ///
     /// - Parameter enabled: Whether to send readings.
@@ -123,6 +137,41 @@ protocol CaptureHardware: Sendable {
 extension CaptureHardware {
     /// No virtual cameras: lens names then come from the fields of view.
     func discoverVirtualCameras() async -> [VirtualCameraDescription] { [] }
+
+    /// A hardware that doesn't say when it adjusts.
+    func isAdjusting() async -> Bool { false }
+
+    /// A hardware that can't measure a white balance: every request fails.
+    ///
+    /// - Returns: Never returns.
+    /// - Throws: `CaptureError.configurationFailed`, always.
+    func measureWhiteBalance() async throws(CaptureError) -> MeasuredWhiteBalance {
+        throw .configurationFailed
+    }
+}
+
+/// The camera calls for a photo format the app added (`AddedPhotoFormat`), which only hardware
+/// that was given the app's capture step has (``AddedPhotoCapturing``).
+///
+/// ``CaptureHardware/discoverCameras()`` lists each camera's added formats, and
+/// ``CaptureHardware/configure(_:)`` prepares the photo output for the one a configuration names
+/// (``SessionConfiguration/added``).
+protocol AddedFormatHardware: Sendable {
+    /// Takes one photo in the added format the session was configured for, with the app's capture
+    /// step, in memory only.
+    ///
+    /// - Parameters:
+    ///   - added: The format and size the session was configured for.
+    ///   - plan: The session's photo plan, with the photo's flash mode and silence; its
+    ///     ``PhotoSettingsPlan/deviceID`` names the camera the photo is for.
+    ///   - metadata: The plan the file's metadata is built from.
+    /// - Returns: The file bytes and the photo's size; no RAW reference data, lens corrections,
+    ///   pixel sample or clipping, which the package reads only of its own formats.
+    /// - Throws: `CaptureError.notRunning` if the session isn't running or the attached camera
+    ///   isn't the plan's, or `CaptureError.captureFailed` if the step gives no settings or no
+    ///   file, or the system reports an error.
+    func captureAdded(_ added: AddedFormatSession, plan: PhotoSettingsPlan, metadata: MetadataPlan)
+        async throws(CaptureError) -> HardwarePhoto
 }
 
 /// One photo as the hardware returned it.

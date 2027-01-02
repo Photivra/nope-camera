@@ -45,6 +45,9 @@ struct CameraControlContext {
     /// warning can say that the setting isn't used. The camera screen sets it.
     var offersKeepScreenOn = false
 
+    /// Opens the app's page in the Settings app, or `nil` where that isn't possible.
+    var openAppSettings: CameraAction?
+
     /// Creates a context.
     ///
     /// - Parameters:
@@ -117,6 +120,10 @@ struct StatePill: Identifiable {
     /// The state VoiceOver reads after the name, such as "25%" for the light, or `nil`.
     let value: Text?
 
+    /// Why the setting can't change now, which VoiceOver reads as the hint of the then dimmed pill,
+    /// or `nil` while it can.
+    let blockedHint: Text?
+
     /// Creates a pill.
     ///
     /// - Parameters:
@@ -126,13 +133,18 @@ struct StatePill: Identifiable {
     ///   - label: The full name for VoiceOver and Voice Control.
     ///   - actions: What the pill can do; at least one.
     ///   - value: The state VoiceOver reads after the name, or `nil`.
-    init(id: String, systemImage: String, text: Text, label: Text, actions: [Action], value: Text? = nil) {
+    ///   - blockedHint: Why the setting can't change now, or `nil`.
+    init(
+        id: String, systemImage: String, text: Text, label: Text, actions: [Action], value: Text? = nil,
+        blockedHint: Text? = nil
+    ) {
         self.id = id
         self.systemImage = systemImage
         self.text = text
         self.label = label
         self.actions = actions
         self.value = value
+        self.blockedHint = blockedHint
     }
 }
 
@@ -149,6 +161,7 @@ struct StatePill: Identifiable {
 enum StatePills {
     /// Every pill builder, in display order. Add a feature's builder here.
     static let builders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        controlsLock,
         light,
         flash,
         locks,
@@ -160,9 +173,24 @@ enum StatePills {
         compare,
     ]
 
+    /// The builders of pills that apply in Video too: not Flash, Fast Shutter and
+    /// Compare, which are for photos.
+    /// ``VideoStatePills`` adds the pills of Video's own settings.
+    static let videoBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        controlsLock,
+        light,
+        videoTimer,
+        locks,
+        exposure,
+        closeUp,
+        farFocus,
+        magnifier,
+    ]
+
     /// The builders whose pills stay in clean view: the light, so it can always be turned off
-    /// in one tap (issue #38).
+    /// in one tap (issue #38), and the lock of the controls, which nothing else ends.
     static let cleanViewBuilders: [@MainActor (CameraControlContext) -> StatePill?] = [
+        controlsLock,
         light,
     ]
 
@@ -170,7 +198,8 @@ enum StatePills {
     ///
     /// - Parameter context: The model and settings.
     static func current(_ context: CameraControlContext) -> [StatePill] {
-        builders.compactMap { $0(context) }
+        guard context.model.video.isOn else { return builders.compactMap { $0(context) } }
+        return videoBuilders.compactMap { $0(context) } + VideoStatePills.current(context)
     }
 
     /// The pills shown in clean view, in display order.
@@ -210,6 +239,31 @@ enum StatePills {
                 }
             ] + levels,
             value: percent)
+    }
+
+    /// The record button's self-timer while one is set and nothing is recorded; its menu picks the
+    /// other delay or turns it off.
+    ///
+    /// - Parameter context: The model and settings.
+    static func videoTimer(_ context: CameraControlContext) -> StatePill? {
+        let video = context.model.video
+        guard let delay = video.startDelay, !video.state.isActive else { return nil }
+        let others = SelfTimerDelay.allCases.filter { $0 != delay }.map { other in
+            StatePill.Action(id: "\(other.seconds)", title: Text(verbatim: DriveText.spokenSeconds(other.seconds))) {
+                context.send(.video(.setStartDelay(other)))
+            }
+        }
+        return StatePill(
+            id: "videoTimer", systemImage: "timer", text: Text(verbatim: DriveText.shortSeconds(delay.seconds)),
+            label: DriveText.timerName,
+            actions: [
+                StatePill.Action(
+                    id: "off", title: Text("Turn Off Timer", bundle: .module, comment: "Action of the Timer pill on the camera in Video: the record button starts a recording at once again (issue #22).")
+                ) {
+                    context.send(.video(.setStartDelay(nil)))
+                }
+            ] + others,
+            value: Text(verbatim: DriveText.spokenSeconds(delay.seconds)))
     }
 
     /// The flash mode while it is Auto or On and applies to the next photo; not in Burst, with
@@ -344,6 +398,16 @@ enum StatePills {
             ])
     }
 
+    /// The symbol of the smooth autofocus pill.
+    static let smoothFocusSymbol = "scope"
+
+    /// Whether smooth autofocus changes anything now: the lens can, and is autofocusing.
+    ///
+    /// - Parameter context: The model and settings.
+    static func canSmoothFocus(_ context: CameraControlContext) -> Bool {
+        context.model.manual.autoFocusIsInUse && context.model.selectedLens?.manualControls.supportsSmoothFocus == true
+    }
+
     /// "3×" while the focus magnifier is on (issue #51); its action turns it off.
     ///
     /// - Parameter context: The model and settings.
@@ -363,6 +427,22 @@ enum StatePills {
     }
 }
 
+/// The words of the smooth autofocus pill in Video (decision V44, string VT117).
+@MainActor
+enum SmoothFocusText {
+    /// The pill where an app's setting starts off.
+    static let on = Text("Smooth AF", bundle: .module, comment: "Short text of the pill on the camera while autofocus moves the lens more slowly (string VT117). AF is short for autofocus. The setting's full name is Smooth Autofocus.")
+
+    /// The pill where the setting starts on, as in this app.
+    static let off = Text("Smooth AF Off", bundle: .module, comment: "Short text of the pill on the camera in Video while Smooth Autofocus is off, so autofocus moves at its usual speed (string VT117). AF is short for autofocus.")
+
+    /// The action that turns the setting off.
+    static let turnOff = Text("Turn Off Smooth Autofocus", bundle: .module, comment: "Action of the Smooth AF pill on the camera: autofocus moves the lens at its usual speed again.")
+
+    /// The action that turns the setting on.
+    static let turnOn = Text("Turn On Smooth Autofocus", bundle: .module, comment: "Action of the Smooth AF Off pill on the camera in Video: autofocus moves the lens more slowly again.")
+}
+
 /// The state pills on the status line, trailing (docs/design/BUILD-SPEC.md, 3.3): at most three
 /// (fewer when they don't fit on one line), then "+n" for the rest, each with a symbol and short text. Each pill is a button, or a menu
 /// when it has more than one action. Over the picture (the column layout, an iPhone held
@@ -374,28 +454,58 @@ struct StatePillRow: View {
     /// The pills, in display order.
     let pills: [StatePill]
 
+    /// Whether every pill is folded into "+n", where the line has no room for more.
+    let isFolded: Bool
+
     /// Whether the pills are drawn over the picture.
     @Environment(\.isStatusOnPicture) private var isOnPicture
 
+    /// The text size: at accessibility sizes the Controls Locked pill may wrap.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// Creates the row.
     ///
-    /// - Parameter pills: The pills, in display order.
-    init(pills: [StatePill]) {
+    /// - Parameters:
+    ///   - pills: The pills, in display order.
+    ///   - isFolded: Whether every pill is folded into "+n". Defaults to `false`: as many show as fit.
+    init(pills: [StatePill], isFolded: Bool = false) {
         self.pills = pills
+        self.isFolded = isFolded
     }
 
     /// The row: as many pills as fit, at most three, each on one line; the rest fold into
     /// "+n". With longer words or larger text, fewer pills show before "+n", so no pill's text
-    /// wraps or is cut.
+    /// wraps or is cut. The Controls Locked pill never folds: where even it and "+n" don't fit, it
+    /// shows alone, and wraps at accessibility text sizes.
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            ForEach(Array(stride(from: min(pills.count, Self.maximumVisible), through: 0, by: -1)), id: \.self) { visible in
+            ForEach(Self.visibleCounts(of: pills.map(\.id), isFolded: isFolded), id: \.self) { visible in
                 row(visible: visible)
+            }
+            if let lock = pills.first, lock.id == StatePills.controlsLockID {
+                ControlsLockPill(pill: lock)
+                // Only at these sizes: elsewhere the status line asks for the least width, which a
+                // text that wraps has no useful answer to.
+                if dynamicTypeSize.isAccessibilitySize {
+                    ControlsLockPill(pill: lock, wraps: true)
+                }
             }
         }
         .buttonStyle(NopePillStyle(isOnPicture: isOnPicture))
         // A menu draws its label with the button style above.
         .menuStyle(.button)
+    }
+
+    /// How many pills to try to show before "+n", the most first.
+    ///
+    /// - Parameters:
+    ///   - ids: The pills' identifiers, in display order.
+    ///   - isFolded: Whether every pill that can fold is folded.
+    /// - Returns: The counts, down to 0, or to 1 while the Controls Locked pill is first.
+    static func visibleCounts(of ids: [String], isFolded: Bool) -> [Int] {
+        let least = ids.first == StatePills.controlsLockID ? 1 : 0
+        let most = isFolded ? least : min(ids.count, maximumVisible)
+        return Array((least...most).reversed())
     }
 
     /// The first pills, then "+n" for the rest.
@@ -404,7 +514,11 @@ struct StatePillRow: View {
     private func row(visible: Int) -> some View {
         HStack(spacing: NopeSpace.xs) {
             ForEach(pills.prefix(visible)) { pill in
-                StatePillButton(pill: pill)
+                if pill.id == StatePills.controlsLockID {
+                    ControlsLockPill(pill: pill)
+                } else {
+                    StatePillButton(pill: pill)
+                }
             }
             if pills.count > visible {
                 overflow(Array(pills.dropFirst(visible)))
@@ -417,14 +531,15 @@ struct StatePillRow: View {
     ///
     /// - Parameter hidden: The pills that don't fit.
     private func overflow(_ hidden: [StatePill]) -> some View {
-        Menu {
+        UprightMenu {
             ForEach(hidden) { pill in
                 Section {
                     ForEach(pill.actions) { action in
                         Button(role: action.role) { action.perform() } label: { action.title }
+                            .disabled(pill.blockedHint != nil)
                     }
                 } header: {
-                    pill.label
+                    UprightMenuHeader(pill.label)
                 }
             }
         } label: {
@@ -457,17 +572,19 @@ struct StatePillButton: View {
         Group {
             if pill.actions.count == 1, let action = pill.actions.first {
                 Button(role: action.role) { action.perform() } label: { label }
-                    .accessibilityHint(action.title)
+                    .accessibilityHint(pill.blockedHint ?? action.title)
             } else {
-                Menu {
+                UprightMenu {
                     ForEach(pill.actions) { action in
                         Button(role: action.role) { action.perform() } label: { action.title }
                     }
                 } label: {
                     label
                 }
+                .accessibilityHint(pill.blockedHint ?? Text(verbatim: ""))
             }
         }
+        .disabled(pill.blockedHint != nil)
         .accessibilityLabel(pill.label)
         .accessibilityValue(pill.value ?? Text(verbatim: ""))
         .accessibilityInputLabels([pill.label, pill.text])

@@ -7,6 +7,8 @@
 # One rule per line: a kind, a path pattern, and for "tests" one or more UI test file patterns.
 #   full  <path>              the whole UI suite, iPhone, iPad and watch
 #   none  <path>              no UI tests (the repository checks and unit tests always run)
+#   texts <path>              a String Catalog: each changed text counts as a change to the files that
+#                             hold it; a text that can't be traced runs everything
 #   tests <path> <file>…      the tests in the matching App/NopeAppUITests files; "@self" is the
 #                             changed file itself, "@watch" adds the watch UI tests
 # The first rule that matches a path decides it. A pattern is a shell pattern matched against the
@@ -24,6 +26,7 @@ full .github/workflows/build.yml
 none .github/*
 # The contrast measurement is a unit test file that the UI test target builds too (issue #336).
 full Tests/ContrastMeasurementTests/MeasuredContrast.swift
+full Tests/TextMeasurementTests/MeasuredText.swift
 none Tests/*
 none App/NopeAppUnitTests/*
 none scripts/affected-tests-rules.txt
@@ -32,7 +35,6 @@ none scripts/test-affected-tests.sh
 none scripts/ui-smoke-tests.txt
 none scripts/ui-smoke-tests.sh
 none scripts/mac-proof-probe.sh
-none scripts/targeted-run-probe.sh
 none scripts/hot-release-probe.sh
 none scripts/hot-release-rules.txt
 none scripts/test-*
@@ -52,6 +54,11 @@ none App/NopeAppIntentsUITests/*
 # them (the example-app and package-consumer steps always run with --affected; issues #202, #206).
 none Examples/*
 none Tools/PackageConsumer/*
+
+# --- The String Catalogs ------------------------------------------------------------------------------
+# A changed text runs the tests of the files that hold it and the UI tests that name it (the
+# maintainer's decision of 2026-12-25); one that can't be traced to its screens runs everything.
+texts *.xcstrings
 
 # --- Shared by every screen: the whole suite -------------------------------------------------------
 full App/NopeAppUITests/UITestSupport.swift
@@ -101,10 +108,7 @@ full Config/*
 full Package.swift
 full Package.resolved
 full Vendor/*
-full c2pa-lib/*
 full manual/facts.json
-# UI tests assert interface text, so a wording change in a catalog runs everything.
-full *.xcstrings
 # The fake camera and the launch hooks every UI test runs against (one named exception first).
 tests App/NopeApp/DebugTools/NoticeGallery* NoticeGallery*
 full App/NopeApp/DebugTools/*
@@ -147,7 +151,6 @@ tests *LiveActivity* LiveActivity*
 tests *ManualControls* ManualControls* ReadoutWidth* QuickMenu* FastShutterScope*
 tests *ManualTools* ManualControls* QuickMenu* ReadoutWidth*
 tests App/NopeUI/ControlDial.swift ManualControls* ReadoutWidth*
-tests App/NopeUI/ReadoutValueLayout.swift ReadoutWidth* ManualControls* Overlay*
 tests *Exposure* ManualControls* ExposureAids* Overlay*
 
 # --- The manual and Help ---------------------------------------------------------------------------
@@ -178,7 +181,7 @@ tests *NightStatus* LightAndNightMode* StatusLine*
 # --- Settings -------------------------------------------------------------------------------------
 # Photo Size and the rule that holds a new size while the camera is busy (before *Settings*).
 tests *PhotoSize* PhotoSizeWhileBusy* CaptureSettings* SettingsRowAlignment* LensWhileBusy* Shortcut*
-# The Picture Styles page (before *Settings*).
+# The LUTs page (before *Settings*).
 tests *PictureStylesSettings* PictureStyles* Settings* CaptureSettings*
 tests *Settings* Settings* SettingScope* FastShutterScope* CaptureSettings* KeepScreenOn* ShutterSound* WhenSharing* ShootingModes* AssistantAccess* TargetSize*
 tests *SettingRow* Settings* KeepScreenOn* ShutterSound* WhenSharing*
@@ -238,6 +241,7 @@ tests *FocusAids* Overlay* SteadyHint* ViewfinderStill*
 tests *Focus* Overlay* LensPinch* FocusBracket*
 tests *Level* Level* Overlay*
 tests *SteadyHint* SteadyHint*
+tests *ControlsLock* ControlsLock* QuickMenu*
 tests *CleanView* CleanViewSwipe* CleanViewContrast* SystemBars*
 tests *PrivacyCover* PrivacyCover*
 

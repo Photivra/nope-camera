@@ -39,6 +39,9 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
     /// Every copy sent, in order.
     private(set) var sent: [NopeSettingsSnapshot] = []
 
+    /// How many times ``send(_:)`` was called, whether it threw or not.
+    private(set) var attempts = 0
+
     /// The held hand-off's wait.
     private var held: CheckedContinuation<Void, Never>?
 
@@ -52,6 +55,7 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
     private(set) var mostRunningTogether = 0
 
     func send(_ snapshot: NopeSettingsSnapshot) async throws {
+        attempts += 1
         running += 1
         mostRunningTogether = max(mostRunningTogether, running)
         defer { running -= 1 }
@@ -79,6 +83,36 @@ final class FakeLockScreenHandOff: LockScreenCopyHandOff {
     func release() {
         held?.resume()
         held = nil
+    }
+}
+
+/// The wait before an automatic retry, which a test ends by hand.
+@MainActor
+final class FakeRetryWait {
+    /// The error a canceled wait throws.
+    struct Canceled: Error {}
+
+    /// Every wait asked for, in order.
+    private(set) var delays: [Duration] = []
+
+    /// The waits that haven't ended, oldest first.
+    private var waiting: [CheckedContinuation<Void, any Error>] = []
+
+    /// Waits until the test ends this wait. It doesn't notice its task's cancellation, so a test
+    /// decides how each wait ends.
+    func sleep(_ delay: Duration) async throws {
+        delays.append(delay)
+        try await withCheckedThrowingContinuation { waiting.append($0) }
+    }
+
+    /// Ends the oldest wait: the time has passed.
+    func finish() {
+        waiting.removeFirst().resume()
+    }
+
+    /// Ends the oldest wait as a canceled one.
+    func cancel() {
+        waiting.removeFirst().resume(throwing: Canceled())
     }
 }
 
@@ -289,8 +323,77 @@ struct LockScreenCopyTests {
         let handOff = FakeLockScreenHandOff()
         let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
         await status.settingsDidChange().value
-        #expect(handOff.sent == [try settings.makeSnapshot()])
+        #expect(handOff.sent == [try settings.makeLockScreenSnapshot()])
         #expect(status.state == .current)
+    }
+
+    /// Changes the video settings, one of them a name the Lock Screen camera has no use for.
+    ///
+    /// - Parameter settings: The settings.
+    private static func changeVideo(_ settings: NopeSettings) {
+        var video = settings.video
+        video.recordsSound.toggle()
+        video.clipScene = "Scene"
+        settings.setVideo(video)
+        settings.setCameraMode(.video)
+        settings.setCameraModeOffer(.videoOnly)
+    }
+
+    @Test func theCopyHoldsOnlyTheVideoSettingsTheLockScreenCameraUses() throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setNightMode(true)
+        Self.changeVideo(settings)
+        let all = try FactorySettingsValuesTests.keys(of: settings.makeSnapshot())
+        let copy = try FactorySettingsValuesTests.keys(of: settings.makeLockScreenSnapshot())
+        #expect(copy == all && copy.isSuperset(of: [NopeSettings.Key.video, NopeSettings.Key.cameraMode]))
+        let values = try #require(settings.makeLockScreenSnapshot().storedValues())
+        let video = try #require(values[NopeSettings.Key.video] as? Data)
+        let names = try #require(JSONSerialization.jsonObject(with: video) as? [String: Any]).keys
+        #expect(Array(names) == ["recordsSound"], "only what differs from the factory settings, and no scene")
+    }
+
+    /// Settings that differ only in what the Lock Screen camera doesn't use leave no video settings in
+    /// the copy.
+    @Test func theCopyLeavesOutVideoSettingsItHasNoUseFor() throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        var video = settings.video
+        video.driveID = "drive"
+        video.clipCamera = "A"
+        video.clipReel = 2
+        video.clipScene = "Scene"
+        video.viewfinderLook = .ownTable
+        video.alsoSavesUnmodified = true
+        settings.setVideo(video)
+        #expect(try !FactorySettingsValuesTests.keys(of: settings.makeLockScreenSnapshot()).contains(NopeSettings.Key.video))
+        #expect(try FactorySettingsValuesTests.keys(of: settings.makeSnapshot()).contains(NopeSettings.Key.video))
+    }
+
+    @Test func onlyAVideoSettingTheLockScreenCameraUsesChangesItsCopy() async throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setVideo(settings.video)
+        settings.setNightMode(true)
+        let handOff = FakeLockScreenHandOff()
+        let status = LockScreenCopyStatus(settings: settings, handOff: handOff)
+        await status.settingsDidChange().value
+        #expect(status.state == .current)
+        let first = try #require(handOff.sent.last)
+        var video = settings.video
+        video.clipScene = "Scene"
+        settings.setVideo(video)
+        // The values, not the bytes: a property list keeps its keys in no fixed order.
+        let values = { (snapshot: NopeSettingsSnapshot) in
+            try #require(PropertyListSerialization.propertyList(from: snapshot.values, format: nil) as? NSDictionary)
+        }
+        let sent = try values(first), unchanged = try values(settings.makeLockScreenSnapshot())
+        #expect(sent == unchanged, "the Lock Screen camera has the current copy")
+        video.recordsSound.toggle()
+        settings.setVideo(video)
+        let changed = try values(settings.makeLockScreenSnapshot())
+        #expect(sent != changed)
+        await status.settingsDidChange().value
+        #expect(status.state == .current)
+        let last = try values(#require(handOff.sent.last))
+        #expect(last == changed)
     }
 
     // MARK: - Try Again and the foreground
@@ -461,6 +564,135 @@ struct LockScreenCopyTests {
 
     // MARK: - The app context's encoding
 
+    // MARK: - Automatic retries
+
+    /// Lets the main actor's waiting work run, for a check that nothing more happens.
+    private func settle() async {
+        for _ in 0..<100 { await Task.yield() }
+    }
+
+    /// A status whose waits before automatic retries the test ends.
+    private func retryingStatus(
+        _ handOff: FakeLockScreenHandOff, _ wait: FakeRetryWait, delays: [Duration] = [.seconds(5), .seconds(20)]
+    ) -> LockScreenCopyStatus {
+        LockScreenCopyStatus(handOff: handOff, automaticRetryDelays: delays, sleep: { try await wait.sleep($0) }) { Self.small }
+    }
+
+    @Test func aRefusedHandOffIsRetriedAfterEachWaitThenNoMore() async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let wait = FakeRetryWait()
+        let status = retryingStatus(handOff, wait)
+        await status.settingsDidChange().value
+        await waitUntil { wait.delays.count == 1 }
+        #expect(handOff.attempts == 1, "nothing is sent again before the wait ends")
+        wait.finish()
+        await waitUntil { wait.delays.count == 2 }
+        #expect(handOff.attempts == 2)
+        wait.finish()
+        await waitUntil { handOff.attempts == 3 && !status.isChecking }
+        await settle()
+        #expect(wait.delays == [.seconds(5), .seconds(20)], "each wait once, in order, then no more")
+        #expect(handOff.attempts == 3)
+        #expect(status.state == .notReceived(.handOffFailed), "the notice stays")
+        #expect(status.announcement == nil, "an automatic retry that fails says nothing")
+        #expect(!status.isTryingAgain)
+    }
+
+    @Test func anAutomaticRetryThatArrivesRemovesTheNoticeAndSaysSo() async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let wait = FakeRetryWait()
+        let status = retryingStatus(handOff, wait)
+        await status.settingsDidChange().value
+        await waitUntil { wait.delays.count == 1 }
+        #expect(status.showsNotice)
+        handOff.sendFails = false
+        wait.finish()
+        await waitUntil { status.state == .current }
+        await settle()
+        #expect(status.state == .current)
+        #expect(status.announcement?.kind == .received)
+        #expect(wait.delays == [.seconds(5)], "nothing is retried after a hand-off that arrived")
+        #expect(handOff.sent == [Self.small])
+    }
+
+    @Test(arguments: [true, false])
+    func aCopyOverTheLimitIsNotRetried(hasAnEarlierCopy: Bool) async {
+        let handOff = FakeLockScreenHandOff()
+        if !hasAnEarlierCopy { handOff.earlier = nil }
+        var generator = SystemRandomNumberGenerator()
+        let large = NopeSettingsSnapshot(
+            values: Data((0..<NopeSettingsSnapshot.appContextLimit).map { _ in UInt8.random(in: 0...255, using: &generator) }))
+        let wait = FakeRetryWait()
+        let status = LockScreenCopyStatus(
+            handOff: handOff, automaticRetryDelays: [.seconds(5)], sleep: { try await wait.sleep($0) }
+        ) { large }
+        await status.settingsDidChange().value
+        await settle()
+        #expect(status.state == .notReceived(hasAnEarlierCopy ? .tooLarge : .tooLargeNoUsableCopy))
+        #expect(wait.delays.isEmpty, "the same copy would be over the limit again")
+    }
+
+    @Test func aHandOffDuringTheWaitStartsTheRetriesOverAndTheOldWaitDoesNothing() async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let wait = FakeRetryWait()
+        let status = retryingStatus(handOff, wait)
+        await status.settingsDidChange().value
+        await waitUntil { wait.delays.count == 1 }
+        await status.returnedToForeground().value
+        await waitUntil { wait.delays.count == 2 }
+        #expect(wait.delays == [.seconds(5), .seconds(5)], "the first wait again, not the second")
+        #expect(handOff.attempts == 2)
+        // The replaced wait ends without having noticed that it was canceled.
+        wait.finish()
+        await settle()
+        #expect(handOff.attempts == 2, "only the newest wait retries")
+        wait.finish()
+        await waitUntil { wait.delays.count == 3 }
+        #expect(handOff.attempts == 3)
+        #expect(wait.delays == [.seconds(5), .seconds(5), .seconds(20)])
+    }
+
+    @Test func aCanceledWaitRetriesNothing() async {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let wait = FakeRetryWait()
+        let status = retryingStatus(handOff, wait)
+        await status.settingsDidChange().value
+        await waitUntil { wait.delays.count == 1 }
+        wait.cancel()
+        await settle()
+        #expect(handOff.attempts == 1)
+        #expect(status.state == .notReceived(.handOffFailed))
+    }
+
+    @Test func theAppsWaitsUseTheClock() async throws {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let status = LockScreenCopyStatus(handOff: handOff, automaticRetryDelays: [.milliseconds(20)]) { Self.small }
+        await status.settingsDidChange().value
+        #expect(status.showsNotice)
+        handOff.sendFails = false
+        // At most 10 seconds, so that a crowded test run doesn't fail it; it ends as soon as the
+        // retry arrived.
+        for _ in 0..<1000 where status.state != .current { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(status.state == .current)
+        #expect(handOff.attempts == 2)
+    }
+
+    @Test func aSettingsObjectsStatusRetriesToo() async throws {
+        let handOff = FakeLockScreenHandOff()
+        handOff.sendFails = true
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let status = LockScreenCopyStatus(settings: settings, handOff: handOff, automaticRetryDelays: [.milliseconds(20)])
+        await status.settingsDidChange().value
+        handOff.sendFails = false
+        for _ in 0..<1000 where status.state != .current { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(status.state == .current)
+    }
+
     @Test func theCopyRoundTripsCompressed() throws {
         let settings = NopeSettings(defaults: ScratchDefaults().defaults)
         settings.setNightMode(true)
@@ -612,6 +844,24 @@ struct LockScreenCopyTests {
         lockScreen.setSignsPhotos(true)
         #expect(!lockScreen.applyLockScreenCopy(NopeSettingsSnapshot(values: Data("nope".utf8))))
         #expect(!lockScreen.signsPhotos)
+    }
+
+    @Test func aCopyWithEveryVideoSettingIsAppliedToo() throws {
+        let app = NopeSettings(defaults: ScratchDefaults().defaults)
+        app.setSignsPhotos(true)
+        Self.changeVideo(app)
+        let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
+        #expect(lockScreen.applyLockScreenCopy(try app.makeSnapshot()))
+        #expect(lockScreen.signsPhotos)
+        #expect(lockScreen.video == app.video)
+        // The next copy holds the ones that camera uses, and the others return to the factory's.
+        #expect(lockScreen.applyLockScreenCopy(try app.makeLockScreenSnapshot()))
+        #expect(lockScreen.signsPhotos)
+        var expected = lockScreen.factoryVideo
+        expected.recordsSound = app.video.recordsSound
+        #expect(lockScreen.video == expected)
+        #expect(lockScreen.cameraMode == .video)
+        #expect(lockScreen.cameraModeOffer == .videoOnly)
     }
 
     @Test func aReadableCopyIsApplied() throws {

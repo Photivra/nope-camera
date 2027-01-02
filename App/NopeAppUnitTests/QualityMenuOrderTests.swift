@@ -6,23 +6,19 @@ import Testing
 
 /// The order of the quality and size menus (issue #241; docs/design/release-1.1-final.md, section
 /// 18): the highest quality first, every case once, and the defaults unchanged. The compression
-/// menus were removed on 2026-12-19 and the HEIF bit depth menu on 2026-12-22 (`CopyQualityTests`).
+/// menus were removed on 2026-12-19 and the HEIF bit depth menu on 2026-12-22 and the copy
+/// size menu on 2026-12-28 (`CopyQualityTests`).
 @MainActor
 struct QualityMenuOrderTests {
-    @Test func colorSpaceAndCopySizeKeepTheirOrderWithEveryCaseOnce() {
+    @Test func colorSpaceKeepsItsOrderWithEveryCaseOnce() {
         #expect(CopiesSettingsView.colorSpaceChoices == [[.displayP3, .sRGB]])
         #expect(CopiesSettingsView.colorSpaceChoices.flatMap { $0 } == OutputColorSpace.allCases)
-        #expect(CopiesSettingsView.sizeChoices == [[.full, .half, .quarter]])
-        #expect(CopiesSettingsView.sizeChoices.flatMap { $0 } == OutputSize.allCases)
-        let scales = CopiesSettingsView.sizeChoices.flatMap { $0 }.map(\.scale)
-        #expect(scales == scales.sorted(by: >))
     }
 
     /// Only the order shown changed: the defaults are what they were.
     @Test func theDefaultsAreUnchanged() {
         let options = DevelopedFileOptions()
         #expect(CopiesSettingsView.colorSpaceChoices.flatMap { $0 }.first == options.colorSpace)
-        #expect(CopiesSettingsView.sizeChoices.flatMap { $0 }.first == options.size)
     }
 
     static let small = PhotoDimensions(width: 4032, height: 3024)

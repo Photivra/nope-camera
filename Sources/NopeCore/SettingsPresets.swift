@@ -268,6 +268,13 @@ public final class SettingsPresets {
     /// as they are now, as the apply did.
     private var undoRestoresShutterSound = false
 
+    /// Where Record Run stood before the last apply set it to zero, which ``undo(camera:location:)``
+    /// puts back, or `nil` when the apply left it alone: only Factory Defaults sets it to zero.
+    ///
+    /// Privacy rule (docs/PRIVACY.md, "Settings"): the count says how much was recorded since it was
+    /// last at zero, so Factory Defaults doesn't keep it.
+    private var recordRunBeforeLastApply: RecordRun?
+
     /// Whether the last apply changed When Sharing, so ``undo(camera:location:)`` puts it back:
     /// only Factory Defaults applied in the app does (docs/plans/1.1.0.md, 3.9).
     private var undoRestoresWhenSharing = false
@@ -283,6 +290,10 @@ public final class SettingsPresets {
     /// without them.
     private let pictureStyles: PictureStyles?
 
+    /// The app's own settings that a preset saved before them leaves as they are
+    /// (``olderPresetsKeep(_:)``): each key, with the default's stored form.
+    private var appSettingsOlderPresetsKeep: [String: Data] = [:]
+
     /// Loads the saved presets from the settings' store.
     ///
     /// - Parameters:
@@ -291,12 +302,55 @@ public final class SettingsPresets {
     public init(settings: NopeSettings, pictureStyles: PictureStyles? = nil) {
         self.settings = settings
         self.pictureStyles = pictureStyles
+        saved = Self.usablePresets(in: settings)
+    }
+
+    /// Says that a preset saved before one of the app's own settings existed leaves that setting as
+    /// it is, as an older preset leaves the look. Without this it returns the setting to its default.
+    ///
+    /// Call it once for each such setting, right after creating the presets and before one is saved
+    /// or applied: a preset saved from then on holds the setting even while it is at its default, so
+    /// applying it brings the default back. Factory Defaults still returns the setting to its default.
+    ///
+    /// ```swift
+    /// let presets = SettingsPresets(settings: settings)
+    /// presets.olderPresetsKeep(.finish)
+    /// ```
+    ///
+    /// - Parameter setting: The setting. One kept on its own (``AppSettingScope/onItsOwn``) is in no
+    ///   preset, so nothing changes for it.
+    public func olderPresetsKeep<Value>(_ setting: AppSetting<Value>) {
+        guard setting.scope == .withSettings else { return }
+        appSettingsOlderPresetsKeep[setting.key] = setting.encoded(setting.defaultValue)
+    }
+
+    /// Reads the saved presets from the store again, for an app whose store changed without this
+    /// object: another process of the app saved a preset, or the app's own ``SettingsStoring``
+    /// received one from elsewhere. ``NopeSettings/reload()`` does the same for the settings.
+    ///
+    /// The settings don't change, and neither does what ``undo(camera:location:)`` restores.
+    ///
+    /// - Returns: `true` when the list changed.
+    @discardableResult
+    public func reload() -> Bool {
+        let stored = Self.usablePresets(in: settings)
+        guard stored != saved else { return false }
+        saved = stored
+        return true
+    }
+
+    /// The saved presets in the settings' store, with names an interface can show.
+    ///
+    /// Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
+    /// name that reads differently from what it holds, or one too long to show.
+    ///
+    /// - Parameter settings: The person's settings.
+    /// - Returns: The presets, sorted by name.
+    private static func usablePresets(in settings: NopeSettings) -> [SettingsPreset] {
         let longest = settings.configuration.drive.maximumPresetNameLength
-        // Stored names are cleaned as typed ones are, so a damaged or crafted store can't show a
-        // name that reads differently from what it holds, or one too long to show.
-        saved = Self.load(from: settings.store).compactMap { preset in
+        return load(from: settings.store).compactMap { preset in
             var preset = preset
-            preset.name = String(Self.trimmed(preset.name).prefix(longest))
+            preset.name = String(trimmed(preset.name).prefix(longest))
             return preset.name.isEmpty ? nil : preset
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -353,6 +407,8 @@ public final class SettingsPresets {
         // The look is written even while it is the default, so this preset holds it and isn't
         // taken for one from before 1.1.0 (docs/design/release-1.1.md, 13.5).
         settings.storeLook()
+        // The same for the app's own settings that older presets leave as they are.
+        settings.storeMissingAppValues(appSettingsOlderPresetsKeep)
         // The camera's Timer and Burst choices, which the app stores as they change, are stored
         // now too, so the preset holds the camera's own, with the delay even at its default
         // (issue #265).
@@ -401,7 +457,12 @@ public final class SettingsPresets {
     /// (docs/design/release-1.1.md, section 27). Last Photo Opens is never stored either, as it is
     /// how the camera screen behaves; Factory Defaults sets Photos, the default of a new install
     /// (docs/design/release-1.1-final.md, 35.1). Calibration is never stored either, as it is
-    /// about the device and the person's meter; Factory Defaults turns it off (issue #391). A
+    /// about the device and the person's meter; Factory Defaults turns it off (issue #391). The
+    /// overlay opacity is never stored either; Factory Defaults returns it to the app's first value (issue #446), and
+    /// so with the hidden manual controls (``NopeSettings/hiddenManualControls``, issue #441) and the tools
+    /// kept while the controls are hidden (``NopeSettings/cleanViewTools``, issue #447). The
+    /// copyright line (``NopeSettings/setCopyrightNotice(_:)``) is never stored either: a preset
+    /// only turns its switch on or off, and Factory Defaults applied in the app removes the line. A
     /// preset saved by 1.0.0 may hold a burst count,
     /// which 1.1.0 removed (issue #180): the preset applies, and the limit is ignored.
     ///
@@ -409,6 +470,9 @@ public final class SettingsPresets {
     /// presets and applied with them, also through an assistant. A preset saved before 1.1.0
     /// holds no look and leaves it as it is; Factory Defaults returns to Standard and Standard's
     /// two custom colors (docs/design/release-1.1.md, 13.5 and 13.10).
+    ///
+    /// The app's own settings (``AppSetting``) are applied as their scope says. One the app named
+    /// with ``olderPresetsKeep(_:)`` stays as it is when the preset was saved before it existed.
     ///
     /// The places the person moved overlays to (``OverlayOptions/places``) are stored in presets
     /// and applied with them. A preset saved before 1.2.0 holds none and leaves them as they
@@ -423,7 +487,7 @@ public final class SettingsPresets {
     /// Assistant Access is never stored in a preset and never changed by one; Factory Defaults
     /// applied in the app (`keepsPrivacySettings` false) returns it to its defaults, off and
     /// Every Action, and removes the tip's counter (``AssistantSession/tipCounter``). Applied through an assistant (`keepsPrivacySettings` true), the Privacy
-    /// settings (``NopeSettings/metadata``: Details in Each Photo, Location, Sign Each Photo) and
+    /// settings (``NopeSettings/metadata``: Details in Each File, Location, Sign Each File) and
     /// Assistant Access stay as they are, and everything else applies
     /// (`docs/design/assistant-access.md`, 7.4).
     ///
@@ -472,15 +536,26 @@ public final class SettingsPresets {
         let keepsWhenSharing = keepsAssistantAccess
         let keepsLook = choice != .factoryDefaults && !NopeSettings.holdsLook(preset.settings)
         let keepsOverlayPlaces = choice != .factoryDefaults && !NopeSettings.holdsOverlayPlaces(preset.settings)
+        let keepsVideo = choice != .factoryDefaults && !NopeSettings.holdsVideo(preset.settings)
+        let keptAppValues =
+            choice == .factoryDefaults
+            ? [:] : settings.appValues(withKeys: appSettingsOlderPresetsKeep.keys, missingFrom: preset.settings)
         guard
             let notices = await replaceSettings(
                 with: preset, camera: camera, location: location, keepsPrivacySettings: keepsPrivacySettings,
                 keepsAssistantAccess: keepsAssistantAccess, keepsShutterSound: keepsShutterSound,
-                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces)
+                keepsWhenSharing: keepsWhenSharing, keepsLook: keepsLook, keepsOverlayPlaces: keepsOverlayPlaces,
+                keepsVideo: keepsVideo, keptAppValues: keptAppValues)
         else {
             return finish(PresetApplyResult(choice: choice, name: name, isApplied: false, notices: [.unreadable]))
         }
         beforeLastApply = before
+        // Record Run's count is no setting, so no preset holds it; Factory Defaults starts it again.
+        recordRunBeforeLastApply = choice == .factoryDefaults ? settings.recordRun : nil
+        if choice == .factoryDefaults { settings.setRecordRun(.zero) }
+        // Neither is the note about unrecognized entries: Factory Defaults turns it on and forgets the
+        // entries already noted.
+        if choice == .factoryDefaults { settings.resetUnrecognizedEntryNotes() }
         undoRestoresShutterSound = !keepsShutterSound
         undoRestoresWhenSharing = !keepsWhenSharing
         return finish(
@@ -511,6 +586,9 @@ public final class SettingsPresets {
                 keepsShutterSound: !undoRestoresShutterSound, keepsWhenSharing: !undoRestoresWhenSharing)
                 != nil
         else { return false }
+        // A video recorded with Record Run since the apply has moved the count on: it stays.
+        if let recordRun = recordRunBeforeLastApply, settings.recordRun == .zero { settings.setRecordRun(recordRun) }
+        recordRunBeforeLastApply = nil
         lastResult = nil
         return true
     }
@@ -544,20 +622,24 @@ public final class SettingsPresets {
     ///   - location: Location tagging, or `nil`.
     ///   - keepsPrivacySettings: Whether the Privacy settings stay as they are.
     ///   - keepsAssistantAccess: Whether Assistant Access stays as it is.
-    ///   - keepsShutterSound: Whether Shutter Sound, Shooting Modes and Last Photo Opens stay as
-    ///     they are.
+    ///   - keepsShutterSound: Whether Shutter Sound, Shooting Modes, Last Photo Opens and the
+    ///     copyright line stay as they are.
     ///   - keepsWhenSharing: Whether When Sharing stays as it is. Neutral File Names always does.
     ///   - keepsLook: Whether the look stays as it is: for a preset from before 1.1.0. Undo
     ///     always returns the look it held.
     ///   - keepsOverlayPlaces: Whether the overlays' places stay as they are: for a preset from
     ///     before 1.2.0 (issue #259). Undo always returns the places it held.
+    ///   - keepsVideo: Whether the video choices, the mode and the modes offered stay as they are:
+    ///     for a preset from before 1.3.0.
+    ///   - keptAppValues: The app's own settings that stay as they are, by key: those a preset from
+    ///     before them doesn't hold (``olderPresetsKeep(_:)``).
     /// - Returns: The notices, or `nil` when the preset's settings can't be read and nothing
     ///   changed.
     @discardableResult
     private func replaceSettings(
         with preset: SettingsPreset, camera: CameraModel?, location: LocationTagging?, keepsPrivacySettings: Bool,
         keepsAssistantAccess: Bool, keepsShutterSound: Bool, keepsWhenSharing: Bool, keepsLook: Bool = false,
-        keepsOverlayPlaces: Bool = false
+        keepsOverlayPlaces: Bool = false, keepsVideo: Bool = false, keptAppValues: [String: Data] = [:]
     ) async -> [PresetNotice]? {
         isApplying = true
         defer { isApplying = false }
@@ -569,10 +651,20 @@ public final class SettingsPresets {
         let hiddenDriveModes = settings.hiddenDriveModes
         let lastPhotoOpens = settings.lastPhotoOpens
         let meterMatch = settings.meterMatch
+        let overlayOpacity = settings.overlayOpacity
+        let hiddenManualControls = settings.hiddenManualControls
+        let cleanViewTools = settings.cleanViewTools
         let look = (appearance: settings.appearance, colors: settings.customColors)
         let overlayPlaces = settings.overlays.places
+        let video = (settings: settings.video, mode: settings.cameraMode, offer: settings.cameraModeOffer)
         guard settings.apply(preset.settings) else { return nil }
+        settings.storeMissingAppValues(keptAppValues)
         if keepsOverlayPlaces { settings.setOverlayPlaces(overlayPlaces) }
+        if keepsVideo {
+            settings.setVideo(video.settings)
+            settings.setCameraMode(video.mode)
+            settings.setCameraModeOffer(video.offer)
+        }
         // Read before the first wait: while the camera setup runs, the interface may store the
         // camera's passing choices, such as a bracket's start delay before the bracket is on.
         let remembered = settings.rememberedDrive
@@ -581,7 +673,10 @@ public final class SettingsPresets {
             shutterSound: keepsShutterSound ? shutterSound : nil, whenSharing: keepsWhenSharing ? whenSharing : nil,
             neutralFileNames: neutralFileNames, hiddenDriveModes: keepsShutterSound ? hiddenDriveModes : nil,
             lastPhotoOpens: keepsShutterSound ? lastPhotoOpens : nil, look: keepsLook ? look : nil,
-            meterMatch: keepsShutterSound ? meterMatch : nil)
+            meterMatch: keepsShutterSound ? meterMatch : nil, overlayOpacity: keepsShutterSound ? overlayOpacity : nil,
+            hiddenManualControls: keepsShutterSound ? hiddenManualControls : nil,
+            cleanViewTools: keepsShutterSound ? cleanViewTools : nil)
+        if keepsShutterSound { settings.setCopyrightNotice(metadata.copyrightNotice) }
         // Factory Defaults in the app also removes the Assistant Access tip's counter, the one
         // counter the app stores (docs/SECURITY_AUDIT.md, "Local data"); an interface tells its
         // ``AssistantSession`` (``AssistantSession/reloadTipCounter()``).
@@ -596,6 +691,10 @@ public final class SettingsPresets {
             if !isOn { notices.append(.locationNotAllowed) }
         }
         guard let camera else { return notices + [.cameraNotReady] }
+        // The mode comes first: the lens starts in it, and Astro is only for photos.
+        await camera.send(.video(.setSettings(settings.video)))
+        await camera.send(.video(.setOffer(settings.cameraModeOffer)))
+        await camera.send(.video(.setMode(settings.cameraMode)))
         let cameraNotices = await camera.applyCameraSetup(preset.camera, manualControlsOn: settings.showsManualControls)
         // The delay and the burst speed (issue #265), then what the camera ended with is stored:
         // the delay an older preset's Timer mode gave, and whether the camera is on Timer.

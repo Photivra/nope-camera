@@ -32,10 +32,9 @@ values: ``SwiftUICore/EnvironmentValues/cameraUprightRotation``,
 ``SwiftUICore/EnvironmentValues/openAppSettings``.
 
 The live viewfinder view is supplied by the app target, because `NopeUI` imports only `NopeCore`
-and SwiftUI. The
-camera screen and its own sheets use the dark appearance; Settings, first run and the other
-screens that aren't the camera follow the system's light or dark setting (`ScreenAppearance`,
-``SwiftUICore/EnvironmentValues/systemColorScheme``). Each screen and state
+and SwiftUI. Every
+screen uses the dark appearance, whatever the device's light or dark setting (`ScreenAppearance`,
+``SwiftUICore/EnvironmentValues/windowAppearance``). Each screen and state
 is checked by the UI tests with `performAccessibilityAudit()`.
 
 ## Topics
@@ -52,4 +51,3 @@ is checked by the UI tests with `performAccessibilityAudit()`.
 - ``CameraAction``
 - ``SheetPresentationAction``
 - ``WindowAppearanceAction``
-- ``WindowAppearanceRequest``

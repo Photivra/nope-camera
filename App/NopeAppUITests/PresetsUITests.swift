@@ -50,9 +50,17 @@ extension NopeAppUITests {
         XCTAssertTrue(app.buttons[name].appears(timeout: 5))
     }
 
-    /// The Mirror Front Camera switch in Settings, scrolled into view.
+    /// The Mirror Front Camera switch in Settings, scrolled into view. It is on All Photo Settings,
+    /// opened first from the Settings list unless it is open already; ``openPresetsRow(_:)``
+    /// goes back to the list.
     @MainActor
     func mirrorSwitch(_ app: XCUIApplication) -> XCUIElement {
+        let allPhotoSettings = app.navigationBars[Self.allPhotoSettingsTitle]
+        if !allPhotoSettings.exists {
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+            open(app, row: Self.allPhotoSettingsTitle)
+            XCTAssertTrue(allPhotoSettings.appears(timeout: 10), "All Photo Settings didn't open")
+        }
         let toggle = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Mirror Front Camera")).firstMatch
         var swipes = 0
         while !(toggle.exists && toggle.isHittable) && swipes < 6 {
@@ -75,6 +83,12 @@ extension NopeAppUITests {
     /// 11-inch (M4) Simulator, iOS 27.2).
     @MainActor
     func openPresetsRow(_ app: XCUIApplication) {
+        // From All Photo Settings, where ``mirrorSwitch(_:)`` leaves Settings: back to the list.
+        let allPhotoSettings = app.navigationBars[Self.allPhotoSettingsTitle]
+        if allPhotoSettings.exists {
+            allPhotoSettings.buttons["BackButton"].tap()
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        }
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Presets")).firstMatch
         let popover = app.popovers.firstMatch
         let page: XCUIElement = popover.exists ? popover : app
@@ -101,7 +115,7 @@ extension NopeAppUITests {
         let app = launch("allow")
         continuePastFirstRun(app)
         openPresetsInSettings(app)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
 
         // Save the settings with Mirror Front Camera on.
         backOneScreen(app)
@@ -111,7 +125,7 @@ extension NopeAppUITests {
         openPresetsRow(app)
         tapListButton(app, "Save Current Settings")
         XCTAssertTrue(app.textFields.firstMatch.appears(timeout: 5))
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         backOneScreen(app)
         savePreset(app, named: "Selfie")
 
@@ -120,7 +134,7 @@ extension NopeAppUITests {
         XCTAssertTrue(element(app, containing: "Factory Defaults applied.").appears(timeout: 5))
         XCTAssertTrue(app.buttons["Selfie"].exists)
         XCTAssertTrue(app.buttons["Undo"].exists)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         backOneScreen(app)
         XCTAssertEqual(mirrorSwitch(app).value as? String, "0")
 
@@ -146,13 +160,13 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Rename Preset"].appears(timeout: 5))
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.appears(timeout: 5))
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         // Tap the field's trailing end, so the cursor is after the name, and add an "s".
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         field.typeText("s")
         app.navigationBars["Rename Preset"].buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Selfies"].appears(timeout: 5))
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         tapListButton(app, "More for Selfies")
         let delete = app.buttons["Delete"]
         XCTAssertTrue(delete.appears(timeout: 5))

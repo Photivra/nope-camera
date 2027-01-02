@@ -30,6 +30,10 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     /// The lens correction instructions in a DNG (opcode lists). The pixels are never corrected
     /// either way.
     case lensCorrections
+    /// iOS's figures for the noise in a DNG (`NoiseProfile` and `NoiseReductionApplied`; DNG 1.7,
+    /// chapter 4), which a RAW editor can start its noise reduction from. Both tags are optional
+    /// in the DNG standard, and the pixels are the same either way.
+    case noiseData
     /// The exposure settings: shutter speed, ISO, aperture, focal length and related EXIF tags.
     case exposureSettings
     /// The phone's system version, which the system writes as the software name.
@@ -42,6 +46,13 @@ public enum MetadataItem: String, CaseIterable, Codable, Hashable, Sendable {
     case nameAndCopyright
     /// The app's name and version: the app's ``NopeBrand/softwareName`` and its version number.
     case appNameAndVersion
+    /// The light of the room a video is meant to be seen in, as iOS writes it into the picture's
+    /// description (an `amve` box; ITU-T H.274, "Ambient viewing environment"). Off, only the
+    /// nominal value iOS writes into every standard ProRes video passes
+    /// (`MovieAllowlist.nominalViewingEnvironment`), and any other is a blocked entry
+    /// (``BlockedEntries``); on, the box is kept with whatever it holds. Videos only: no photo
+    /// holds it. Since 1.3.
+    case viewingEnvironment
 }
 
 /// The person's metadata choices: the master switch, one switch per optional item, and the
@@ -88,26 +99,53 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
     public var ownerName: String
 
     /// The copyright notice written when ``MetadataItem/nameAndCopyright`` is on. Empty means
-    /// nothing is written.
+    /// nothing is written. ``NopeSettings/setCopyrightNotice(_:)`` stores what a person types,
+    /// cleaned; an app that sets the text itself cleans it with ``CopyrightLine/cleaned(_:)``.
     public var copyrightNotice: String
 
-    /// Whether files carry the standard file tags. Stored as an optional so settings saved before
-    /// it existed still decode; read ``writesStandardFileTags``.
+    /// Whether copies carry the color space tags. Stored under the name it had in 1.2, when the
+    /// choice covered other tags too, so an earlier choice stays, and as an optional, so settings
+    /// saved before it existed still decode; read ``writesColorSpaceTags``.
     private var storedWritesStandardFileTags: Bool?
 
-    /// Whether files carry the tags the Exif standard requires that say nothing about the photo,
-    /// the device or the person ("Standard File Tags", owner decision 2026-11-16): on by default,
-    /// and outside the master switch, like ``signsPhotos``.
+    /// Whether HEIF and JPEG files carry the EXIF tags that describe their colors: `ColorSpace`
+    /// (sRGB, or uncalibrated for Display P3) and `ComponentsConfiguration` (Y, Cb, Cr). On by
+    /// default, and outside the master switch, like ``signsPhotos`` (the maintainer's decision of
+    /// 2026-12-28). None of the values identifies anything.
     ///
-    /// When on, ``MetadataPlan`` writes into HEIF and JPEG files the EXIF `ExifVersion` (2.32),
-    /// `ComponentsConfiguration` (Y, Cb, Cr), `FlashpixVersion` (1.0) and `ColorSpace` (sRGB, or
-    /// uncalibrated for Display P3), into every file with a location the GPS `GPSVersionID`
-    /// (2.3.0.0), and into a DNG whose date switch is off a `DateTime` of blanks and colons,
-    /// the Exif standard's "unknown" form, instead of an empty string. Off writes the minimal set
-    /// the app wrote before. None of the values identifies anything.
-    public var writesStandardFileTags: Bool {
+    /// The Exif standard requires both tags in a JPEG; a picture opens without them. The color
+    /// profile is not part of the choice: every file keeps its profile, because its colors are
+    /// wrong without it. A DNG gets neither tag.
+    ///
+    /// In 1.2 the choice was `writesStandardFileTags` and covered four more values, which are now
+    /// always written where they apply: `ExifVersion` and `FlashpixVersion` in every HEIF and
+    /// JPEG, `GPSVersionID` with every location, and a DNG's blank date
+    /// (``MetadataPlan/unknownDateTime``) whenever ``MetadataItem/dateAndTime`` is off.
+    public var writesColorSpaceTags: Bool {
         get { storedWritesStandardFileTags ?? true }
         set { storedWritesStandardFileTags = newValue ? nil : false }
+    }
+
+    /// The name of ``writesColorSpaceTags`` in 1.2, when it covered more tags.
+    @available(*, deprecated, renamed: "writesColorSpaceTags")
+    public var writesStandardFileTags: Bool {
+        get { writesColorSpaceTags }
+        set { writesColorSpaceTags = newValue }
+    }
+
+    /// Whether a RAW file gets its preview. Stored as an optional so settings saved before it
+    /// existed still decode; read ``writesRAWPreview``.
+    private var storedWritesRAWPreview: Bool?
+
+    /// Whether a saved DNG gets the small preview for file browsers the app's configuration asks
+    /// for (``NopeConfiguration/dngPreview``, issue #131): on by default, and outside the master
+    /// switch, because the preview is a picture and holds no details of its own.
+    ///
+    /// Off, ``MetadataPlan/dngPreview`` is ``DNGPreviewOptions/none``: no preview is made, and a
+    /// DNG with one fails the read-back. An app that asks for no preview never gets one.
+    public var writesRAWPreview: Bool {
+        get { storedWritesRAWPreview ?? true }
+        set { storedWritesRAWPreview = newValue ? nil : false }
     }
 
     /// Whether a styled photo names its picture style. Stored as an optional so settings saved
@@ -148,6 +186,7 @@ public struct MetadataSettings: Equatable, Codable, Sendable {
         ownerName = ""
         copyrightNotice = ""
         storedWritesStandardFileTags = nil
+        storedWritesRAWPreview = nil
         storedNamesPictureStyle = nil
         storedChosenOutsideItems = nil
     }

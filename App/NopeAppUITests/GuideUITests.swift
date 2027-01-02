@@ -19,10 +19,10 @@ extension NopeAppUITests {
     /// The guide's page titles, in order.
     static let guideTitles = [
         "Take a photo", "Photos as the camera took them", "Private by design", "Lenses", "Hide the Controls",
-        "Auto and manual", "One photo or a series", "Picture Styles", "Q and Settings",
+        "Auto and manual", "One photo or a series", "LUTs", "Q and Settings",
     ]
 
-    /// The index of Picture Styles in ``guideTitles`` (issue #362): page 8, where styles are
+    /// The index of LUTs in ``guideTitles`` (issue #362): page 8, where styles are
     /// offered.
     static let pictureStylesPage = 7
 
@@ -31,7 +31,7 @@ extension NopeAppUITests {
     static let lastPage = 8
 
     /// The last page's text (string 211).
-    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors. Everything else is in Settings."
+    static let lastPageText = "Tap Q to open the Quick Menu. Its last tile, Appearance, changes the app's colors and turns the camera's metal body on or off. Everything else is in Settings."
 
     /// The index of Hide the Controls in ``guideTitles`` (issue #174): page 5.
     static let hideControlsPage = 4
@@ -169,13 +169,15 @@ extension NopeAppUITests {
     @MainActor
     func testGuidePageNumberGrowsAtEveryTextSize() throws {
         var areas: [CGFloat] = []
-        for category in Self.textSizeCategories {
-            let app = launchWithGuideCard(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + category])
+        try atEveryTextSize { size in
+            let app = launchWithGuideCard(size)
             openGuideFromCard(app)
+            return app
+        } measure: { app, category in
             let number = app.staticTexts["guide.pageNumber"]
             XCTAssertTrue(number.exists, "no page number at \(category)")
+            TextSizeRun.record("page number", at: category, number.frame.size)
             areas.append(number.frame.width * number.frame.height)
-            app.terminate()
         }
         XCTAssertEqual(areas.count, Self.textSizeCategories.count)
         if let index = Self.firstSizeNotLarger(areas) {
@@ -267,7 +269,7 @@ extension NopeAppUITests {
         processing.tap()
         XCTAssertTrue(app.navigationBars["Honesty"].appears(timeout: 10), "About processing didn't open Honesty")
         XCTAssertFalse(app.buttons["guide.close"].exists)
-        // From Settings, the second link opens Details in Each Photo inside Settings.
+        // From Settings, the second link opens Details in Each File inside Settings.
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         let row = settingsElement(app, "settings.howToUse")
@@ -277,7 +279,7 @@ extension NopeAppUITests {
         app.buttons["guide.next"].tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
         app.buttons["guide.link"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 10), "the link didn't open Details in Each Photo")
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 10), "the link didn't open Details in Each File")
         // The drive modes page, 7 of 9, links to Settings › Shooting Modes (issue #172).
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
@@ -296,18 +298,20 @@ extension NopeAppUITests {
         modes.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
         XCTAssertTrue(app.navigationBars["Shooting Modes"].appears(timeout: 10), "the link didn't open Shooting Modes")
-        // The Picture Styles page, 8 of 9, links to Settings › Picture Styles (issue #362).
-        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+        // The LUTs page, 8 of 9, links to Settings › LUTs (issue #362). Back goes to All Photo
+        // Settings, which has the Shooting Modes row, then to the list.
+        app.navigationBars["Shooting Modes"].buttons["BackButton"].tap()
+        leaveAllPhotoSettings(app, after: "settings.shootingModes")
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
         settingsElement(app, "settings.howToUse").tap()
         XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]))
         moveToGuidePage(app, Self.pictureStylesPage)
         let styles = app.buttons["guide.link"]
-        XCTAssertTrue(styles.label.hasPrefix("Picture Styles"), styles.label)
+        XCTAssertTrue(styles.label.hasPrefix("LUTs"), styles.label)
         scrollUntilHittable(app, styles)
         styles.tap()
         XCTAssertTrue(guideIsClosed(app), "the link didn't close the guide")
-        XCTAssertTrue(app.navigationBars["Picture Styles"].appears(timeout: 10), "the link didn't open Picture Styles")
+        XCTAssertTrue(app.navigationBars["LUTs"].appears(timeout: 10), "the link didn't open LUTs")
     }
 
     @MainActor
@@ -368,6 +372,37 @@ extension NopeAppUITests {
             try audit(app, afterScrolling: true)
             if index < Self.guideTitles.count - 1 { forward.tap() }
         }
+    }
+
+    /// The arrow keys of a keyboard move between the pages, on iPad too (issue #145). Right to left
+    /// they swap.
+    @MainActor
+    func testGuideArrowKeys() throws {
+        var app = launchWithGuideCard()
+        openGuideFromCard(app)
+        settle()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "the right arrow didn't go forward")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "the left arrow didn't go back")
+        app.typeKey(.leftArrow, modifierFlags: [])
+        settle()
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "the right arrow didn't go forward after the first page")
+        // A click on Next leaves the keys with the page.
+        app.buttons["guide.next"].tap()
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[2]))
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "the left arrow didn't go back after Next")
+        app.terminate()
+
+        app = launchWithGuideCard(Self.rightToLeft)
+        openGuideFromCard(app)
+        settle()
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[1]), "right to left, the left arrow didn't go forward")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(guideTitle(app, is: Self.guideTitles[0]), "right to left, the right arrow didn't go back")
     }
 
     @MainActor
@@ -437,7 +472,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Quick Start"].exists, "the guide's title isn't Quick Start")
         moveToGuidePage(app, Self.lastPage)
         let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
-        let text = app.staticTexts[Self.lastPageText]
+        // By its label: XCTest looks up an identifier of at most 128 characters.
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.lastPageText)).firstMatch
         XCTAssertTrue(text.exists, "the last page's text isn't string 211")
         let openHelp = app.buttons["guide.link"]
         XCTAssertTrue(openHelp.label.hasPrefix("Open Help"), openHelp.label)
@@ -456,7 +492,7 @@ extension NopeAppUITests {
         XCTAssertFalse(guideCard(app).exists, "opening the guide didn't answer the card")
     }
 
-    /// Picture Styles and the last page in Night Mode and right to left: red on black, with the
+    /// LUTs and the last page in Night Mode and right to left: red on black, with the
     /// link to Help; Back and Done swap sides; Done closes the guide. Audited.
     @MainActor
     func testQuickStartLastPageInNightModeRightToLeft() throws {
@@ -465,7 +501,7 @@ extension NopeAppUITests {
         moveToGuidePage(app, Self.pictureStylesPage)
         settle()
         let close = app.buttons["guide.close"].frame.insetBy(dx: -6, dy: -6)
-        XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the Picture Styles page isn't all red")
+        XCTAssertEqual(nonRedPixels(app, outside: close), 0, "the LUTs page isn't all red")
         keepGuideScreenshot(app, "guide-page-8-night")
         try audit(app)
         app.buttons["guide.next"].tap()

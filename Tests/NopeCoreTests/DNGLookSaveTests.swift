@@ -90,7 +90,7 @@ struct DNGLookSaveTests {
             viewer: TestConfiguration.viewer, pictureStyleOptions: styles, dngLook: look)
     }
 
-    /// Save settings with Picture Style in RAW Files on, unless `stores` is `false`.
+    /// Save settings with LUT in RAW Files on, unless `stores` is `false`.
     static func settings(
         _ formats: Set<PhotoFormat> = [.raw], style: PictureStyle?, signs: Bool = false, stores: Bool = true
     ) -> SaveSettings {
@@ -229,7 +229,7 @@ struct DNGLookSaveTests {
         }
     }
 
-    /// With Picture Style in RAW Files off, the default, a styled photo's DNG is an unstyled one's
+    /// With LUT in RAW Files off, the default, a styled photo's DNG is an unstyled one's
     /// byte for byte, with exactly its tags: no tag 700, and neither the signer nor the details are
     /// told of a style in it. The copy keeps its style.
     @Test(arguments: [false, true], [Set<PhotoFormat>([.raw]), [.raw, .heif]])
@@ -352,7 +352,7 @@ struct DNGLookSaveTests {
         #expect(try await signed(LookDeveloper(), style: nil).map(\.storesPictureStyle) == [false, false])
     }
 
-    /// The signer gets the style's name exactly when the DNG holds the settings and Picture Style
+    /// The signer gets the style's name exactly when the DNG holds the settings and LUT
     /// Name is on; a copy's name follows the same switch, in its own mark.
     @Test(arguments: [false, true])
     func theSignerGetsTheNameOnlyWithTheSwitch(namesStyle: Bool) async throws {

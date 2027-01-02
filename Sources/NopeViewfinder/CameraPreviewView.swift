@@ -22,12 +22,18 @@ import UIKit
 ///
 /// With a color table set (``SwiftUICore/View/viewfinderColorTable(_:)``), the view draws the
 /// live frames through the table instead, over the hidden layer (issue #350).
+///
+/// With a monitor's picture set (``SwiftUICore/View/cleanMonitorPicture(_:)``), a connected monitor
+/// shows the live frames alone. They are drawn from the same frames, not shown in a second layer.
 public struct CameraPreviewView: View {
     /// The preview handle whose session to show.
     let source: CaptureSessionPreviewSource
 
     /// The color table to draw the live picture through, or `nil` for the layer as it is.
     @Environment(\.viewfinderColorTable) private var colorTable
+
+    /// What the color table reads.
+    @Environment(\.viewfinderColorTableInput) private var tableInput
 
     /// Creates the preview view.
     ///
@@ -36,9 +42,14 @@ public struct CameraPreviewView: View {
         self.source = source
     }
 
-    /// The host of the session's shared preview layer.
+    /// The picture a connected monitor shows, or `nil` for none.
+    @Environment(\.cleanMonitorPicture) private var monitorPicture
+
+    /// The host of the session's shared preview layer, with the picture for a connected monitor
+    /// behind it (``SwiftUICore/View/cleanMonitorPicture(_:)``).
     public var body: some View {
-        PreviewHost(source: source, colorTable: colorTable)
+        PreviewHost(source: source, colorTable: colorTable, tableInput: tableInput)
+            .modifier(MonitorPictureModifier(source: source, picture: monitorPicture))
     }
 }
 
@@ -50,14 +61,22 @@ struct PreviewHost: UIViewRepresentable {
     /// The color table to draw the live picture through, or `nil`.
     let colorTable: ColorLookupTable?
 
+    /// What the color table reads.
+    let tableInput: ViewfinderTableInput
+
     /// Creates a host for a preview handle.
     ///
     /// - Parameters:
     ///   - source: The preview handle whose session to show.
     ///   - colorTable: The color table to draw the live picture through, or `nil`.
-    init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?) {
+    ///   - tableInput: What the color table reads.
+    init(
+        source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?,
+        tableInput: ViewfinderTableInput = .displayedColor
+    ) {
         self.source = source
         self.colorTable = colorTable
+        self.tableInput = tableInput
     }
 
     /// Creates a host for the session's shared preview layer.
@@ -66,7 +85,7 @@ struct PreviewHost: UIViewRepresentable {
     /// - Returns: The host.
     func makeUIView(context: Context) -> PreviewHostView {
         let view = PreviewHostView(source: source)
-        view.colorTable = colorTable
+        view.setTable(colorTable, input: tableInput)
         return view
     }
 
@@ -77,7 +96,7 @@ struct PreviewHost: UIViewRepresentable {
     ///   - context: The representable context.
     func updateUIView(_ view: PreviewHostView, context: Context) {
         view.source = source
-        view.colorTable = colorTable
+        view.setTable(colorTable, input: tableInput)
     }
 }
 
@@ -104,6 +123,22 @@ class PreviewHostView: UIView {
         didSet { if oldValue != colorTable { updateTableMode() } }
     }
 
+    /// What the color table reads. Set it with ``setTable(_:input:)``.
+    private(set) var tableInput = ViewfinderTableInput.displayedColor
+
+    /// Sets the color table and what it reads together, so no frame is drawn through a table with
+    /// another table's input.
+    ///
+    /// - Parameters:
+    ///   - table: The table, or `nil` for the preview layer.
+    ///   - input: What the table reads.
+    func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) {
+        let changesInputOnly = tableInput != input && table == colorTable
+        tableInput = input
+        colorTable = table
+        if changesInputOnly { updateTableMode() }
+    }
+
     /// The table mode, made the first time a table is set; `nil` before, and on a device
     /// without Metal.
     private(set) var tableMode: TableMode?
@@ -123,7 +158,7 @@ class PreviewHostView: UIView {
             tableView = parts.view
             tableMode = parts.mode
         }
-        let active = tableMode?.update(table: colorTable, isOnScreen: isOnScreen) ?? false
+        let active = tableMode?.update(table: colorTable, input: tableInput, isOnScreen: isOnScreen) ?? false
         if let tableView {
             tableView.isHidden = !active
             if tableView.superview !== self {

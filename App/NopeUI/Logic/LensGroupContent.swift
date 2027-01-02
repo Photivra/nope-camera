@@ -1,28 +1,28 @@
 import NopeCore
 
-// What the lens group's place shows (issue #302; docs/design/release-1.2.md, section 3.1). App
+// What the lens group's place shows (issue #302; docs/design/one-rear-lens.md). App
 // logic under the coverage gate (App/NopeUI/Logic/).
 
-/// What the lens group's place shows: the lens buttons, or the lens label for a device's only
-/// rear lens while it is in use (issue #302, decision 172).
+/// What the lens group's place shows: the lens buttons, or nothing on a device with one rear
+/// lens (the maintainer's decision of 2026-12-25, which replaces the lens label of decision 172).
 enum LensGroupContent: Equatable {
     /// One button per lens.
     case buttons
-    /// The lens label of this lens, not a button: there is nothing to choose.
-    case label(Lens)
+    /// Nothing, and no place kept: the device has one rear lens, so there is nothing to choose.
+    /// The app has no digital zoom, so "1×" would say nothing, and Switch Camera is the way to the
+    /// front camera and back.
+    case nothing
 
     /// What the group shows.
     ///
-    /// The label is shown for a group of one lens while that lens is in use. A group of two or
-    /// more, an empty group, or one lens that is not in use (the front camera is, so a tap on the
-    /// rear lens returns to it) shows buttons.
+    /// A group of one rear lens shows nothing, whether that lens or the front camera is in use.
+    /// A group of two or more lenses shows buttons, and so does an empty group, before the
+    /// lenses are known, and a group of front lenses.
     ///
-    /// - Parameters:
-    ///   - lenses: The lenses the group shows (`CameraSwitch.lensGroup(lenses:selected:)`).
-    ///   - selectedID: The identifier of the lens the group shows selected.
-    /// - Returns: The buttons, or the label.
-    static func resolve(_ lenses: [Lens], selectedID: Lens.ID?) -> LensGroupContent {
-        guard lenses.count == 1, let lens = lenses.first, lens.id == selectedID else { return .buttons }
-        return .label(lens)
+    /// - Parameter lenses: The lenses the group shows (`CameraSwitch.lensGroup(lenses:selected:)`).
+    /// - Returns: The buttons, or nothing.
+    static func resolve(_ lenses: [Lens]) -> LensGroupContent {
+        guard lenses.count == 1, let lens = lenses.first, lens.kind != .front else { return .buttons }
+        return .nothing
     }
 }

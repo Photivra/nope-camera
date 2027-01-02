@@ -159,6 +159,8 @@ enum CleanFiles {
         for id in allowlist.tags where !pointers.contains(id.tag) && id.directory != .subImage {
             let rule = allowlist.textRules[id]
             var value: TIFFBuilder.Value = rule == nil ? .short([1]) : .ascii(text(for: rule))
+            // A tag that may only say "unknown" is one RATIONAL of 0/0, as iOS writes it.
+            if allowlist.unknownRationalTags.contains(id) { value = .raw(type: 5, count: 1, bytes: [UInt8](repeating: 0, count: 8)) }
             if id == MetadataAllowlist.TagID(.primary, 0x02BC), let packet = allowlist.developSettings {
                 value = .raw(type: 1, count: UInt32(packet.count), bytes: [UInt8](packet))
             }
@@ -274,6 +276,12 @@ enum HEIFBuilder {
     /// A box: a 32-bit size, a type and a payload.
     static func box(_ type: String, _ payload: [UInt8]) -> [UInt8] {
         be32(UInt32(payload.count + 8)) + Array(type.utf8) + payload
+    }
+
+    /// A top-level `uuid` box with the extended type of a Content Credentials manifest
+    /// (C2PA 2.2, appendix A.5), as a signer adds.
+    static func manifestBox(_ payload: [UInt8]) -> [UInt8] {
+        box("uuid", [0xD8, 0xFE, 0xC3, 0xD6, 0x1B, 0x0E, 0x48, 0x3C, 0x92, 0x97, 0x58, 0x28, 0x87, 0x7E, 0xC4, 0x81] + payload)
     }
 
     /// A full box: a box whose payload starts with a version and 24 bits of flags.

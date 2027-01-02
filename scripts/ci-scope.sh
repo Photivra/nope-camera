@@ -10,8 +10,8 @@
 #
 # The changed paths are those of `git diff --name-only -z --no-renames <base>...<head>`: the
 # changes on <head> since it left <base>, with both names of a moved file. Each path gets the
-# group of the first rule in scripts/ci-scope-rules.txt that matches it, or "none". The run is
-# light only when every path is in a light group (docs, store, site). It is full when:
+# group of the first rule in scripts/ci-scope-rules.txt that matches it, or "none". The rules are
+# the base commit's, so a change to them counts only once it is merged. The run is light only when every path is in a light group (docs, store, site). It is full when:
 #
 #   - the event isn't a pull request (a push to main);
 #   - the pull request is to main from a branch named release-*, release/* or int-*;
@@ -34,8 +34,7 @@
 # are only compared with patterns and never shown. Run it in the repository's top directory.
 set -uo pipefail
 
-here=$(cd "$(dirname "$0")" && pwd)
-rules_file=$here/ci-scope-rules.txt
+rules_file=scripts/ci-scope-rules.txt
 max_listed=200
 summary=${GITHUB_STEP_SUMMARY:-/dev/stderr}
 
@@ -46,10 +45,19 @@ trap '[[ $decided == 1 ]] || echo "app=true"' EXIT
 work=$(mktemp -d) || { echo "app=true"; decided=1; exit 1; }
 trap '[[ $decided == 1 ]] || echo "app=true"; rm -rf "$work"' EXIT
 
-# --- The rules --------------------------------------------------------------------------------
+# --- The two commits --------------------------------------------------------------------------
+base='' head=''
+if [[ $# -eq 2 ]]; then
+  base=$(git rev-parse --verify --quiet --end-of-options "$1^{commit}" 2>/dev/null) || base=
+  head=$(git rev-parse --verify --quiet --end-of-options "$2^{commit}" 2>/dev/null) || head=
+fi
+
+# --- The rules, as the base commit has them ---------------------------------------------------
 rule_groups=() rule_patterns=() rules_problem=
-if [[ ! -r $rules_file ]]; then
-  rules_problem="the rules file scripts/ci-scope-rules.txt can't be read"
+if [[ -z $base ]]; then
+  : # Without a base there are no paths either: path_problem below says why the run is full.
+elif ! git show "$base:$rules_file" >"$work/rules" 2>/dev/null; then
+  rules_problem="the base commit's rules file $rules_file can't be read"
 else
   while IFS= read -r line || [[ -n $line ]]; do
     [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
@@ -59,7 +67,7 @@ else
       rules_problem="the rules file has a line that isn't \"<group> <pattern>\""
       break
     fi
-  done <"$rules_file"
+  done <"$work/rules"
   [[ -n $rules_problem || ${#rule_patterns[@]} -gt 0 ]] || rules_problem="the rules file has no rules"
 fi
 
@@ -78,19 +86,15 @@ classify() {
 paths=() path_problem=
 if [[ $# -ne 2 ]]; then
   path_problem="the script needs a base and a head commit"
+elif [[ -z $base ]]; then
+  path_problem="the base commit is missing"
+elif [[ -z $head ]]; then
+  path_problem="the head commit is missing"
+elif ! git diff --name-only -z --no-renames "$base...$head" -- >"$work/paths" 2>"$work/diff-error"; then
+  path_problem="the diff from the base to the head failed (for example, no common ancestor)"
 else
-  base=$(git rev-parse --verify --quiet --end-of-options "$1^{commit}" 2>/dev/null) || base=
-  head=$(git rev-parse --verify --quiet --end-of-options "$2^{commit}" 2>/dev/null) || head=
-  if [[ -z $base ]]; then
-    path_problem="the base commit is missing"
-  elif [[ -z $head ]]; then
-    path_problem="the head commit is missing"
-  elif ! git diff --name-only -z --no-renames "$base...$head" -- >"$work/paths" 2>"$work/diff-error"; then
-    path_problem="the diff from the base to the head failed (for example, no common ancestor)"
-  else
-    while IFS= read -r -d '' path; do paths+=("$path"); done <"$work/paths"
-    [[ ${#paths[@]} -gt 0 ]] || path_problem="the diff is empty"
-  fi
+  while IFS= read -r -d '' path; do paths+=("$path"); done <"$work/paths"
+  [[ ${#paths[@]} -gt 0 ]] || path_problem="the diff is empty"
 fi
 
 count_app=0 count_ci=0 count_docs=0 count_store=0 count_site=0 count_none=0

@@ -1,1 +1,1 @@
-raw,dng,bayer,unprocessed,privacy,private,metadata,exif,c2pa,content credentials,offline,open source
+raw,dng,bayer,unprocessed,privacy,video,metadata,exif,c2pa,content credentials,offline,open source

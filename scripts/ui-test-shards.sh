@@ -29,7 +29,9 @@
 #                                               iPhone only, comma-separated; empty when none is left
 #
 # Tests are found in App/NopeAppUITests/*.swift: each `func test…(` belongs to the last
-# `class … : XCTestCase` or `extension …` declared above it in its file.
+# `class … : XCTestCase` or `extension …` declared above it in its file. Attributes and modifiers
+# before either, on the same line, don't hide it. A private or static function is no test: XCTest
+# doesn't run it.
 set -euo pipefail
 
 usage() { echo "usage: $0 check [root] | args <iphone|ipad> <shard> [root] | count <iphone|ipad> [root] | times [root] | iphone-only [root] | ipad-ids <ids> [root]" >&2; exit 2; }
@@ -55,15 +57,23 @@ trap 'rm -rf "$work"' EXIT
 # Class/test for every test method in the sources.
 for file in "$tests_dir"/*.swift; do
   awk '
+    # The line without its indentation, attributes and modifiers.
+    function bare(line,   before) {
+      sub(/^[[:space:]]+/, "", line)
+      do {
+        before = line
+        sub(/^@[A-Za-z_][A-Za-z0-9_.]*(\([^)]*\))?[[:space:]]+/, "", line)
+        sub(/^(public|open|package|internal|final|override|nonisolated)[[:space:]]+/, "", line)
+      } while (line != before)
+      return line
+    }
     /^[[:space:]]*\/\// { next }
-    match($0, /^(final[[:space:]]+)?class[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/) {
-      n = split(substr($0, RSTART, RLENGTH), w, /[[:space:]]+/); cls = w[n]; next
+    { text = bare($0) }
+    /^[^[:space:]]/ && match(text, /^(class|extension)[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/) {
+      n = split(substr(text, RSTART, RLENGTH), w, /[[:space:]]+/); cls = w[n]; next
     }
-    match($0, /^extension[[:space:]]+[A-Za-z_][A-Za-z0-9_]*/) {
-      n = split(substr($0, RSTART, RLENGTH), w, /[[:space:]]+/); cls = w[n]; next
-    }
-    match($0, /^[[:space:]]+func[[:space:]]+test[A-Za-z0-9_]*[[:space:]]*\(/) {
-      name = substr($0, RSTART, RLENGTH); sub(/^[[:space:]]+func[[:space:]]+/, "", name); sub(/[[:space:]]*\($/, "", name)
+    /^[[:space:]]/ && match(text, /^func[[:space:]]+test[A-Za-z0-9_]*[[:space:]]*\(/) {
+      name = substr(text, RSTART, RLENGTH); sub(/^func[[:space:]]+/, "", name); sub(/[[:space:]]*\($/, "", name)
       if (cls == "") { print "error: " FILENAME ": " name " is outside a class" > "/dev/stderr"; exit 1 }
       print cls "/" name
     }

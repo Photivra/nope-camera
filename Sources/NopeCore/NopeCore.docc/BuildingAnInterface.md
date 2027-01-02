@@ -103,16 +103,32 @@ These work with manual controls off, and never change a manual setting
 - Far Focus: where ``ManualCapabilities/supportsFarFocusLimit``, send
   ``AutoControlIntent/setFarFocusLimit(_:)`` (it lifts the near limit, and Close-Up lifts it);
 - send the person's ``NopeSettings/followsFaces`` with ``AutoControlIntent/setFollowsFaces(_:)``,
+  their ``NopeSettings/smoothsPhotoFocus`` with ``AutoControlIntent/setSmoothsPhotoFocus(_:)`` (offer
+  it where ``ManualCapabilities/supportsSmoothFocus``),
+  their ``NopeSettings/stabilizesLens`` with ``CameraIntent/setLensStabilization(_:)`` (offer it
+  where ``Lens/reportsStabilization``),
+  their ``NopeSettings/captureControlItems`` with ``CameraIntent/setCaptureControlItems(_:)`` (offer
+  it where ``CaptureControlsModel/isSupported``; set ``CaptureControlsModel/labels`` first, and run
+  ``CameraModel/observeCaptureControls()`` and ``CameraModel/serveCaptureControlPicks()`` as tasks
+  of the camera screen, so the capture button shows the pickers and its picks are performed),
   and their ``NopeSettings/photoSizes`` with ``CameraIntent/setPhotoSizes(_:)`` (offer a size
   only from ``Lens/photoSizeChoices``, and disable the size controls with a reason while
   ``CameraModel/photoSizeChangeBlocker`` is ``PhotoSizeChangeBlocker/runningSeries``; a size sent
   while the camera is busy waits until it is free);
 - show "Hold it steady or use a tripod." while ``CameraModel/showsSteadyHint`` (it is only ever
-  `true` with Manual Controls off; keep it at least two seconds once shown, so it can be read),
-  and offer a button to switch to ``CameraModel/closeUpLens`` when it isn't `nil`;
+  `true` in Photo with Manual Controls off; keep it at least two seconds once shown, so it can be
+  read, but hide it at once in Video),
+  and offer a button to switch to ``CameraModel/closeUpLens`` when it isn't `nil` (it follows the
+  person's ``NopeSettings/showsCloseUpHint``);
 - send the person's ``NopeSettings/fastShutter`` with ``AutoControlIntent/setFastShutter(_:)``. Clean view is ``CameraModel/isCleanView``, set with
 ``CameraIntent/setCleanView(_:)``; it never hides a warning that changes what the photo is, such
-as the no-RAW badge.
+as the no-RAW badge;
+- where the person's ``NopeSettings/offersControlsLock`` is on, offer a control that sends
+  ``CameraIntent/setControlsLocked(_:)``. While ``CameraModel/areControlsLocked``, ignore touches
+  except on the shutter and on the control that unlocks, which a touch must hold and VoiceOver,
+  Voice Control and Switch Control activate as any button. The model disables the capture button's
+  pickers meanwhile (``CameraModel/captureControlPickers()``); its full press still works. Unlock when the person turns the setting
+  off.
 
 ### Test against a simulated backend
 

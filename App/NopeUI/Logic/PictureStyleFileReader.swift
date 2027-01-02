@@ -1,7 +1,7 @@
 import Foundation
 import NopeCore
 
-// Reading the files the person picks in Settings > Picture Styles (issue #362, plan 4.2). App
+// Reading the files the person picks in Settings > LUTs (issue #362, plan 4.2). App
 // logic under the coverage gate (App/NopeUI/Logic/).
 //
 // Privacy and safety (AGENTS.md, "Every file a user supplies is validated"; plan decision PS3):

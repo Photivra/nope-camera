@@ -84,14 +84,15 @@ enum SimulatedMeterReading {
                 supportsAutoFocus: controls.supportsAutoFocus, supportsFocusLock: controls.supportsFocusLock,
                 supportsManualFocus: controls.supportsManualFocus, supportsManualWhiteBalance: controls.supportsManualWhiteBalance,
                 meteringModes: controls.meteringModes, supportsFocusPoint: controls.supportsFocusPoint, supportsExposurePoint: true,
-                supportsNearFocusLimit: controls.supportsNearFocusLimit)
+                supportsNearFocusLimit: controls.supportsNearFocusLimit, supportsSmoothFocus: controls.supportsSmoothFocus)
             return Lens(
                 id: lens.id, kind: lens.kind, bayerRAWFormat: lens.bayerRAWFormat, processedFallback: lens.processedFallback,
                 magnification: lens.magnification, isoRange: lens.isoRange, exposureDurationRange: lens.exposureDurationRange,
                 aperture: lens.aperture, maxBracketedPhotoCount: lens.maxBracketedPhotoCount,
                 photoDimensions: lens.photoDimensions, manualControls: pointed, equivalentFocalLength: lens.equivalentFocalLength,
                 flashModes: lens.flashModes, hasTorch: lens.hasTorch, distortionCorrection: lens.distortionCorrection,
-                minimumFocusDistance: lens.minimumFocusDistance, reportsStabilization: lens.reportsStabilization)
+                minimumFocusDistance: lens.minimumFocusDistance, reportsStabilization: lens.reportsStabilization,
+                reportsFlicker: lens.reportsFlicker)
         }
     }
 
@@ -204,8 +205,7 @@ final class SpotMeteringBackend: ManualCaptureBackend, LightCaptureBackend, Live
     ///
     /// - Parameter controls: The controls.
     func applyControls(_ controls: DeviceControls) async throws(CaptureError) {
-        let exposed = controls.pointOfInterest.flatMap { $0.exposes ? $0.point : nil }
-        spot.withLock { $0 = controls.meteringSpot ?? exposed }
+        spot.withLock { $0 = controls.meteringSpot ?? controls.exposurePoint }
     }
 
     /// Sends ``readings`` one every ``interval`` seconds, each moved by the spot's shift at the

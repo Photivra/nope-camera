@@ -23,15 +23,28 @@ struct SettingsSearchTests {
         for page in SettingsPage.allCases {
             #expect(page.id.rawValue == page.rawValue)
             #expect(page.id.opensPage == page)
-            #expect(page.id.page == nil, "a page is one level below Settings")
+            // Only these pages are opened by a page: Video's (issue #22), such as Settings › All
+            // Video Settings › Microphone, and HEIF and JPEG Copies, Photo Size, Shooting Modes and Fast Shutter, on
+            // All Photo Settings.
+            let isPhotoPage = page == .copies || page == .photoSize || page == .shootingModes || page == .fastShutter
+            let parent: SettingsPage? = Self.videoPages.contains(page.id) ? .video : isPhotoPage ? .allPhotoSettings : nil
+            #expect(page.id.page == parent, "\(page)")
         }
     }
 
+    /// The rows of the Video page that open a page of their own. Format and Save To are rows of
+    /// the Settings list.
+    private static let videoPages: Set<SettingsID> = [
+        .videoMicrophone, .videoMonitoring, .videoTimeLapse, .videoWatchHaptics,
+    ]
+
     @Test func nothingIsDeeperThanTwoLevels() {
         for id in SettingsID.allCases {
-            #expect(id.navigationPath.count <= 1, "\(id)")
-            if let page = id.page {
-                #expect(page.id.page == nil)
+            // Two pages at most: a page of the list, or a page and a page its row opens.
+            #expect(id.navigationPath.count <= 2, "\(id)")
+            #expect(id.navigationPath.count == Set(id.navigationPath).count, "\(id)")
+            if let parent = id.page?.id.page {
+                #expect(parent.id.page == nil, "\(id)")
             }
         }
     }
@@ -48,10 +61,10 @@ struct SettingsSearchTests {
         #expect(SettingsID.photos.navigationPath.isEmpty)
         #expect(SettingsID.photos.scrollTarget == .formats)
         #expect(SettingsID.privacy.scrollTarget == .details)
-        #expect(SettingsID.camera.scrollTarget == .fastShutter)
+        #expect(SettingsID.camera.scrollTarget == .focusOnFaces)
         #expect(SettingsID.screen.scrollTarget == .startInCleanView)
         #expect(SettingsID.more.scrollTarget == .howToUse)
-        #expect(SettingsID.copies.navigationPath == [.copies])
+        #expect(SettingsID.copies.navigationPath == [.allPhotoSettings, .copies])
         #expect(SettingsID.copies.scrollTarget == nil)
         #expect(SettingsID.detailsLocation.navigationPath == [.details])
         #expect(SettingsID.detailsLocation.scrollTarget == .detailsLocation)
@@ -59,10 +72,17 @@ struct SettingsSearchTests {
         #expect(SettingsID.nightMode.scrollTarget == .nightMode)
     }
 
-    @Test func everyItemButPresetsHasAGroup() {
-        for id in SettingsID.allCases where ![.presets, .factoryDefaults, .saveCurrentSettings].contains(id) {
-            #expect(id.group != nil, "\(id)")
+    @Test func everyItemButPresetsAndLUTsHasAGroup() {
+        // Only Presets and LUTs, with the rows of their pages, are on the list under no header.
+        let ungrouped: Set<SettingsID> = [
+            .presets, .factoryDefaults, .saveCurrentSettings, .pictureStyles, .pictureStyleInUse, .importPictureStyles, .exportPictureStyles,
+            .toneCurveWithStyles, .alsoSaveUnmodified, .pictureStyleInRAW, .showStyleName, .showSwipeHint,
+        ]
+        for id in SettingsID.allCases {
+            #expect((id.group == nil) == ungrouped.contains(id), "\(id)")
         }
+        #expect(SettingsID.videoFormat.group == .video)
+        #expect(SettingsID.videoMicrophone.group == .video)
     }
 
     @Test func navigationOpensAndResets() {
@@ -122,6 +142,12 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.settings(matching: "jpg", availability: .init()).contains(.copies))
         #expect(SettingsSearch.settings(matching: "mp", availability: .init(offersPhotoSize: true)).contains(.photoSize))
         #expect(SettingsSearch.settings(matching: "metadata", availability: .init()).contains(.detailsLocation))
+    }
+
+    /// The plural finds both rows named "Format".
+    @Test func formatsFindsBothFormatRows() {
+        let found = SettingsSearch.settings(matching: "formats", availability: .init(offersVideo: true, hasVideoFormat: true))
+        #expect(found.contains(.formats) && found.contains(.videoFormat))
     }
 
     /// Fast Shutter's keywords (`docs/design/SETTING-SCOPE.md`, decision 7).
@@ -207,8 +233,11 @@ struct SettingsSearchTests {
             Set(ids)
                 == [
                     "manualControls", "selfTimer", "burst", "interval", "astro", "flash", "light", "exposure", "closeUp",
-                    "farFocus", "magnify", "grid", "level", "compare",
+                    "farFocus", "magnify", "grid", "level", "compare", "bodyLook",
                 ])
+        #expect(CameraPointer.all.last?.place == .inAppearance)
+        #expect(String(localized: CameraPointer.Place.inAppearance.text) == "In Q, under Appearance")
+        #expect(SettingsSearch.pointers(matching: "steel").map(\.id) == ["bodyLook"])
     }
 
     @Test func keepNightModeAfterAstroIsFoundByAKeywordWhereAstroIsOffered() {
@@ -257,7 +286,7 @@ struct SettingsSearchTests {
         #expect(order.firstIndex(of: .lastPhotoOpens) == order.firstIndex(of: .startInCleanView).map { $0 + 1 })
     }
 
-    /// Active Style is found only once a picture style is imported.
+    /// Active LUT is found only once a picture style is imported.
     @Test func activeStyleIsFoundOnlyWithStyles() {
         #expect(SettingsSearch.Availability().offers(.pictureStyleInUse))
         #expect(!SettingsSearch.Availability(hasPictureStyles: false).offers(.pictureStyleInUse))
@@ -269,7 +298,7 @@ struct SettingsSearchTests {
         #expect(LastPhotoOpens.allCases.map(LastPhotoOpensText.string) == ["Photos", "Viewer"])
         #expect(
             String(localized: LastPhotoOpensText.explanation)
-                == "Photos shows your whole library. The viewer shows the photos taken since Photivra Nope Camera opened, with what's in each one and Share….")
+                == "Photos: your whole library. Viewer: photos taken since the app opened, with their details and sharing.")
     }
 
     /// Rate or Review is found by its keywords on About, only where the app has an App Store ID
@@ -327,18 +356,32 @@ struct SettingsSearchTests {
     /// Root rows found by their names as a person types them, each with a result whose title
     /// starts with the name (moved from the UI test `testSettingsSearchFindsEveryRootRowByName`,
     /// issue #273).
-    @Test(arguments: ["Formats", "Mirror Front Camera", "Sign Each Photo", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
+    @Test(arguments: ["Format", "Mirror Front Camera", "Sign Each File", "Fast Shutter", "Focus on Faces", "Red Viewfinder", "Honesty"])
     func aRootRowIsFoundByItsName(_ name: String) {
         let phone = SettingsSearch.Availability(hasFrontCamera: true)
         let titles = SettingsSearch.settings(matching: name, availability: phone).map { String(localized: SettingsText.title(of: $0)) }
         #expect(titles.contains { $0.hasPrefix(name) }, "\(name): \(titles)")
     }
 
+    /// Photos and Video name the same choice the same way (the maintainer's decisions of 2026-12-28), and
+    /// what search shows under a result, and VoiceOver says with it, tells the two apart.
+    @Test(arguments: [(SettingsID.formats, SettingsID.videoFormat, "Format"), (.savePhotosTo, .videoRecordTo, "Save To")])
+    func photosAndVideoShareARowsName(photo: SettingsID, video: SettingsID, name: String) {
+        for id in [photo, video] { #expect(String(localized: SettingsText.title(of: id)) == name, "\(id)") }
+        #expect(SettingsSearch.place(of: photo) == "Photos")
+        #expect(SettingsSearch.place(of: video) == "Video")
+        #expect(SettingsSearch.spokenPlace(of: photo) != SettingsSearch.spokenPlace(of: video))
+    }
+
     @Test func everyRowIsFoundByItsOwnTitle() {
         let all = SettingsSearch.Availability(
             hasPresets: true, offersPhotoSize: true, hasFrontCamera: true, offersLocation: true,
             offersProcessedMarker: true, offersDistortionCorrection: true, offersLiveActivity: true, offersAstro: true,
-            offersPinch: true, offersRateOrReview: true, offersHelp: true)
+            offersPinch: true, offersRateOrReview: true, offersHelp: true, offersVideo: true, hasVideoFormat: true, offersUncompressedSound: true,
+            offersVideoStabilization: true, offersSlowMotion: true, offersVideoPictureStyles: true, offersNormalContrast: true, offersFlickerHint: true, offersCleanMonitor: true, offersDrives: true,
+            offersPhotoDrives: true, offersReservedStorage: true, offersFinishSaving: true, offersWatchHaptics: true,
+            offersVideoSmoothFocus: true, offersOpticalStabilization: true,
+            offersCameraControl: true, offersTooCloseHint: true, offersLensFocalLengths: true)
         for id in SettingsSearch.searchable {
             let title = String(localized: SettingsText.title(of: id))
             #expect(SettingsSearch.settings(matching: title, availability: all).contains(id), "\(id): \(title)")
@@ -357,6 +400,23 @@ struct SettingsSearchTests {
             #expect(id.navigationPath == [.overlays], "\(id)")
             #expect(id.scrollTarget == id, "\(id)")
         }
+    }
+
+    /// Peaking Color and Peaking Strength are found on Viewfinder Overlays, by their names, by "focus
+    /// peaking" and by words that aren't on screen.
+    @Test func theFocusPeakingChoicesAreFoundOnViewfinderOverlays() {
+        func found(_ word: String) -> [SettingsID] {
+            SettingsSearch.settings(matching: word, availability: SettingsSearch.Availability())
+        }
+        for id in [SettingsID.overlaysPeakingColor, .overlaysPeakingStrength] {
+            #expect(found(String(localized: SettingsText.title(of: id))).contains(id), "\(id)")
+            #expect(found("focus peaking").contains(id), "\(id)")
+            #expect(SettingsSearch.place(of: id) == "Screen › Viewfinder Overlays", "\(id)")
+            #expect(id.navigationPath == [.overlays], "\(id)")
+            #expect(id.scrollTarget == id, "\(id)")
+        }
+        #expect(found("magenta").contains(.overlaysPeakingColor))
+        #expect(found("sensitivity").contains(.overlaysPeakingStrength))
     }
 
     /// The exposure aids' search keywords (docs/design/release-1.1-final.md, 32): words
@@ -409,22 +469,22 @@ struct SettingsSearchTests {
         for word in ["Distortion Correction", "lens correction", "barrel", "wide angle"] {
             #expect(SettingsSearch.settings(matching: word, availability: shown).contains(.distortionCorrection), "\(word)")
         }
-        #expect(SettingsSearch.place(of: .distortionCorrection) == "Photos")
+        #expect(SettingsSearch.place(of: .distortionCorrection) == "Camera")
         #expect(SettingsID.distortionCorrection.page == nil)
-        #expect(SettingsID.distortionCorrection.group == .photos)
+        #expect(SettingsID.distortionCorrection.group == .camera)
         #expect(String(localized: SettingsText.title(of: .distortionCorrection)) == "Distortion Correction")
     }
 
     @Test func placesNameTheGroupAndThePage() {
-        #expect(SettingsSearch.place(of: .detailsLocation) == "Privacy › Details in Each Photo")
+        #expect(SettingsSearch.place(of: .detailsLocation) == "Privacy › Details in Each File")
         #expect(SettingsSearch.place(of: .details) == "Privacy")
         #expect(SettingsSearch.place(of: .factoryDefaults) == "Presets")
         #expect(SettingsSearch.place(of: .presets) == "Settings")
-        #expect(SettingsSearch.spokenPlace(of: .detailsLocation) == "Privacy, Details in Each Photo")
+        #expect(SettingsSearch.spokenPlace(of: .detailsLocation) == "Privacy, Details in Each File")
         #expect(SettingsSearch.spokenPlace(of: .factoryDefaults) == "Presets")
         #expect(SettingsSearch.spokenPlace(of: .nightMode) == "Screen")
         #expect(SettingsSearch.place(of: .keepNightModeAfterAstro) == "Screen")
-        #expect(SettingsText.spokenResult("Location", "Privacy, Details in Each Photo") == "Location, in Privacy, Details in Each Photo")
+        #expect(SettingsText.spokenResult("Location", "Privacy, Details in Each File") == "Location, in Privacy, Details in Each File")
     }
 
     @Test func overlayValueNamesWhatIsOn() {
@@ -437,6 +497,27 @@ struct SettingsSearchTests {
         options.showsFocusPeaking = true
         options.showsHistogram = true
         #expect(OverlaySettingsView.onNames(of: options).count == 5)
+        options.showsWaveform = true
+        options.showsVectorscope = true
+        #expect(OverlaySettingsView.onNames(of: options).map { String(localized: $0) }.dropFirst(4).prefix(2) == ["Waveform", "Vectorscope"])
+    }
+
+    /// Waveform, Waveform Style and Vectorscope (issue #417) are found on Viewfinder Overlays, by
+    /// their names and by words that aren't on screen.
+    @Test func theScopesAreFoundOnViewfinderOverlays() {
+        func found(_ word: String) -> [SettingsID] {
+            SettingsSearch.settings(matching: word, availability: SettingsSearch.Availability())
+        }
+        #expect(found("Waveform").contains(.overlaysWaveform) && found("Waveform").contains(.overlaysWaveformStyle))
+        #expect(found("Vectorscope").contains(.overlaysVectorscope))
+        #expect(found("scope").contains(.overlaysWaveform) && found("scope").contains(.overlaysVectorscope))
+        #expect(found("parade").contains(.overlaysWaveformStyle))
+        #expect(found("saturation").contains(.overlaysVectorscope))
+        for id in [SettingsID.overlaysWaveform, .overlaysWaveformStyle, .overlaysVectorscope] {
+            #expect(SettingsSearch.place(of: id) == "Screen › Viewfinder Overlays", "\(id)")
+            #expect(id.navigationPath == [.overlays], "\(id)")
+            #expect(id.scrollTarget == id, "\(id)")
+        }
     }
 
     /// The guide is Quick Start (issue #237): "how to use", its 1.0 name, still finds it, as do

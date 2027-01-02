@@ -83,9 +83,9 @@ extension NopeAppUITests {
         typeInNightSearch(app, "gps\n")
         let result = app.buttons["settings.search.settings.details.location"]
         XCTAssertTrue(result.appears(timeout: 5))
-        XCTAssertTrue(result.label.contains("Details in Each Photo"), result.label)
+        XCTAssertTrue(result.label.contains("Details in Each File"), result.label)
         result.tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         // Going back shows the same search: its text and results (section 3).
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))

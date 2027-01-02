@@ -1,43 +1,47 @@
 {
   "settings.fastShutter": {
     "title": "Fast Shutter",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.formats": {
-    "title": "Formats",
+    "title": "Format",
     "place": "Photos"
   },
   "settings.mirrorFrontCamera": {
     "title": "Mirror Front Camera",
-    "place": "Photos"
+    "place": "Photos › All Photo Settings"
   },
   "settings.distortionCorrection": {
     "title": "Distortion Correction",
-    "place": "Photos"
+    "place": "Camera"
   },
   "settings.showProcessedMarker": {
     "title": "Show Processed Marker",
-    "place": "Screen"
-  },
-  "settings.showNoRAWOnLensButtons": {
-    "title": "Show No RAW on Lens Buttons",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.honesty": {
     "title": "Honesty",
     "place": "More"
   },
   "settings.details": {
-    "title": "Details in Each Photo",
+    "title": "Details in Each File",
     "place": "Privacy"
   },
   "settings.details.exactCameraModel": {
     "title": "Exact Model for RAW Editors",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.lensCorrections": {
     "title": "Lens Correction Instructions",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.noiseData": {
+    "title": "Noise Data",
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.rawPreview": {
+    "title": "Preview in RAW Files",
+    "place": "Privacy › Details in Each File"
   },
   "settings.about": {
     "title": "About and Licenses",
@@ -55,20 +59,24 @@
     "title": "Rate or Review",
     "place": "More › About and Licenses"
   },
+  "settings.allPhotoSettings": {
+    "title": "All Photo Settings",
+    "place": "Photos"
+  },
   "settings.copies": {
     "title": "HEIF and JPEG Copies",
-    "place": "Photos"
+    "place": "Photos › All Photo Settings"
   },
   "settings.copies.colorSpace": {
     "title": "Color Space",
     "place": "Photos › HEIF and JPEG Copies"
   },
-  "settings.copies.copySize": {
-    "title": "Copy Size",
-    "place": "Photos › HEIF and JPEG Copies"
-  },
   "settings.copies.development": {
     "title": "Development",
+    "place": "Photos › HEIF and JPEG Copies"
+  },
+  "settings.copies.lensCorrection": {
+    "title": "Lens Correction",
     "place": "Photos › HEIF and JPEG Copies"
   },
   "settings.copies.restoreDefaults": {
@@ -77,22 +85,50 @@
   },
   "settings.formats.pairedWithRAW": {
     "title": "Paired with RAW",
-    "place": "Photos › Formats"
+    "place": "Photos › Format"
+  },
+  "settings.savePhotosTo": {
+    "title": "Save To",
+    "place": "Photos"
   },
   "settings.photoSize": {
     "title": "Photo Size",
-    "place": "Photos"
+    "place": "Photos › All Photo Settings"
   },
   "settings.pinch": {
     "title": "Pinch",
+    "place": "Camera"
+  },
+  "settings.cameraControl": {
+    "title": "Camera Control",
+    "place": "Camera"
+  },
+  "settings.manualControls": {
+    "title": "Manual Controls",
+    "place": "Camera"
+  },
+  "settings.lockControls": {
+    "title": "Lock Controls",
     "place": "Camera"
   },
   "settings.honesty.closeUpFocus": {
     "title": "Lenses Never Switch on Their Own",
     "place": "More › Honesty"
   },
+  "settings.honesty.video": {
+    "title": "What Video Formats Still Process",
+    "place": "More › Honesty"
+  },
   "settings.overlays.focusPeaking": {
     "title": "Focus Peaking",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.peakingColor": {
+    "title": "Peaking Color",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.peakingStrength": {
+    "title": "Peaking Strength",
     "place": "Screen › Viewfinder Overlays"
   },
   "settings.overlays.grid": {
@@ -109,6 +145,18 @@
   },
   "settings.overlays.histogram": {
     "title": "Histogram",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.waveform": {
+    "title": "Waveform",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.waveformStyle": {
+    "title": "Waveform Style",
+    "place": "Screen › Viewfinder Overlays"
+  },
+  "settings.overlays.vectorscope": {
+    "title": "Vectorscope",
     "place": "Screen › Viewfinder Overlays"
   },
   "settings.overlays.liveReadout": {
@@ -131,9 +179,17 @@
     "title": "Viewfinder Overlays",
     "place": "Screen"
   },
+  "settings.overlayOpacity": {
+    "title": "Overlay Opacity",
+    "place": "Screen"
+  },
   "settings.focusOnFaces": {
     "title": "Focus on Faces",
     "place": "Camera"
+  },
+  "settings.opticalStabilization": {
+    "title": "Optical Stabilization",
+    "place": "Photos › All Photo Settings"
   },
   "settings.keepNightModeAfterAstro": {
     "title": "Keep Night Mode After Astro",
@@ -141,62 +197,74 @@
   },
   "settings.liveActivity": {
     "title": "Live Activity",
-    "place": "Screen"
+    "place": "Photos › All Photo Settings"
   },
   "settings.details.dateAndTime": {
     "title": "Date and Time Taken",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.subSecondTime": {
     "title": "Sub-Second Time",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.timeZone": {
     "title": "Time Zone",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.cameraMakeAndModel": {
     "title": "Camera Make and Model",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.lensMakeAndModel": {
     "title": "Lens Make and Model",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.exposureSettings": {
     "title": "Exposure Settings",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.systemVersion": {
     "title": "iOS Version",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.makerNotes": {
     "title": "Maker Notes",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.noteUnrecognizedEntries": {
+    "title": "Note Unrecognized Entries",
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.copyrightLine": {
+    "title": "Copyright Line",
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.appNameAndVersion": {
     "title": "App Name and Version",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
+  },
+  "settings.details.viewingEnvironment": {
+    "title": "Room Light",
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.alwaysSaved": {
     "title": "Always Saved",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.removeAll": {
     "title": "Remove All Optional Details",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.details.location": {
     "title": "Location",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
-  "settings.details.standardFileTags": {
-    "title": "Standard File Tags",
-    "place": "Privacy › Details in Each Photo"
+  "settings.details.colorSpaceTags": {
+    "title": "Color Space Tags",
+    "place": "Privacy › Details in Each File"
   },
   "settings.signEachPhoto": {
-    "title": "Sign Each Photo",
+    "title": "Sign Each File",
     "place": "Privacy"
   },
   "settings.assistantAccess": {
@@ -253,7 +321,7 @@
   },
   "settings.shutterSound": {
     "title": "Shutter Sound",
-    "place": "Camera"
+    "place": "Photos › All Photo Settings"
   },
   "settings.honesty.shutterSound": {
     "title": "The Shutter Sound",
@@ -265,15 +333,171 @@
   },
   "settings.details.neutralFileNames": {
     "title": "Neutral File Names",
-    "place": "Privacy › Details in Each Photo"
+    "place": "Privacy › Details in Each File"
   },
   "settings.shootingModes": {
     "title": "Shooting Modes",
+    "place": "Photos › All Photo Settings"
+  },
+  "settings.cameraModes": {
+    "title": "Camera Modes",
     "place": "Camera"
+  },
+  "settings.video": {
+    "title": "Video",
+    "place": "Video"
+  },
+  "settings.video.format": {
+    "title": "Format",
+    "place": "Video"
+  },
+  "settings.video.frameRate": {
+    "title": "Frame Rate",
+    "place": "Video › Format"
+  },
+  "settings.video.keepShutterAngle": {
+    "title": "Keep Shutter Angle",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.stabilization": {
+    "title": "Stabilization",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.smoothFocus": {
+    "title": "Smooth Autofocus",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.lockExposureAndWhiteBalance": {
+    "title": "Lock Exposure and White Balance",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.alsoSaveUnmodified": {
+    "title": "Also Save Unmodified",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.timecode": {
+    "title": "Timecode",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.sound": {
+    "title": "Sound",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.microphone": {
+    "title": "Microphone",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.uncompressedSound": {
+    "title": "Uncompressed Sound",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.soundProcessing": {
+    "title": "iOS Sound Processing",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.monitoring": {
+    "title": "Headphone Monitoring",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.recordTo": {
+    "title": "Save To",
+    "place": "Video"
+  },
+  "settings.video.clipNames": {
+    "title": "Clip Names",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.proVideoStorage": {
+    "title": "Pro Video Storage",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.finishSavingWhileLocked": {
+    "title": "Finish Saving While Locked",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.timeLapse": {
+    "title": "Time-lapse",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.slowMotionPlayback": {
+    "title": "Slow Motion Playback",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.normalContrast": {
+    "title": "Normal Contrast LUT",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.frameGuides": {
+    "title": "Frame Guides",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.safeArea": {
+    "title": "Safe Area",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.falseColor": {
+    "title": "False Color",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.cleanViewScopes": {
+    "title": "Keep Scopes and Readout",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.cleanViewGuides": {
+    "title": "Keep Guides and Exposure Aids",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.showTimecode": {
+    "title": "Show Timecode",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.showShutterAngle": {
+    "title": "Show Shutter Angle",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.redFrame": {
+    "title": "Red Frame While Recording",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.flickerHint": {
+    "title": "Flicker Hint",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.tooBrightHint": {
+    "title": "Too Bright Hint",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.cleanMonitor": {
+    "title": "Clean Picture on Monitor",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.themeColor": {
+    "title": "Theme Color for Recording",
+    "place": "Video › All Video Settings"
+  },
+  "settings.video.watchHaptics": {
+    "title": "Watch Haptics",
+    "place": "Video › All Video Settings"
+  },
+  "settings.tooCloseHint": {
+    "title": "Too Close Hint",
+    "place": "Screen"
+  },
+  "settings.lensButtonsInMillimeters": {
+    "title": "Lens Buttons in mm",
+    "place": "Screen"
   },
   "settings.showSteadyHint": {
     "title": "Show Steady Hint",
-    "place": "Screen"
+    "place": "Photos › All Photo Settings"
+  },
+  "settings.cleanViewScopes": {
+    "title": "Keep Scopes and Readout",
+    "place": "Photos › All Photo Settings"
+  },
+  "settings.cleanViewGuides": {
+    "title": "Keep Guides and Exposure Aids",
+    "place": "Photos › All Photo Settings"
   },
   "settings.about.sendFeedback": {
     "title": "Send Feedback",
@@ -292,44 +516,44 @@
     "place": "More"
   },
   "settings.pictureStyles": {
-    "title": "Picture Styles",
-    "place": "Photos"
+    "title": "LUTs",
+    "place": "Settings"
   },
   "settings.pictureStyles.inUse": {
-    "title": "Active Style",
-    "place": "Photos › Picture Styles"
+    "title": "Active LUT",
+    "place": "LUTs"
   },
   "settings.pictureStyles.import": {
     "title": "Import .cube Files",
-    "place": "Photos › Picture Styles"
+    "place": "LUTs"
   },
   "settings.pictureStyles.export": {
     "title": "Export Backup",
-    "place": "Photos › Picture Styles"
+    "place": "LUTs"
   },
   "settings.pictureStyles.toneCurve": {
-    "title": "Tone Curve with Styles",
-    "place": "Photos › Picture Styles"
+    "title": "Tone Curve with LUTs",
+    "place": "LUTs"
   },
   "settings.pictureStyles.alsoSaveUnmodified": {
     "title": "Also Save Unmodified",
-    "place": "Photos › Picture Styles"
+    "place": "LUTs"
   },
   "settings.pictureStyles.storeInRAW": {
-    "title": "Picture Style in RAW Files",
-    "place": "Photos › Picture Styles"
+    "title": "LUT in RAW Files",
+    "place": "LUTs"
   },
   "settings.pictureStyles.showStyleName": {
-    "title": "Show Style Name",
-    "place": "Photos › Picture Styles"
+    "title": "Show LUT Name",
+    "place": "LUTs"
   },
   "settings.pictureStyles.showSwipeHint": {
     "title": "Show Swipe Hint",
-    "place": "Photos › Picture Styles"
+    "place": "LUTs"
   },
   "settings.details.pictureStyleName": {
-    "title": "Picture Style Name",
-    "place": "Privacy › Details in Each Photo"
+    "title": "LUT Name",
+    "place": "Privacy › Details in Each File"
   },
   "settings.lightMeter.matchYourMeter": {
     "title": "Calibration",

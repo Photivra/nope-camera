@@ -8,7 +8,7 @@ extension CameraModel {
     public var astroEstimate: AstroEstimate? {
         guard astro.isOn, let lens = selectedLens else { return nil }
         let bytesPerFrame = PhotoSizeEstimate.bytes(for: lens, settings: saveSettings)
-        let framesThatFit = deviceStatus.availableStorageBytes.map { Int($0 / max(bytesPerFrame, 1)) }
+        let framesThatFit = deviceStatus.photosThatFit(bytesPerPhoto: bytesPerFrame)
         return AstroEstimate(
             frameCount: astro.frameCount, shutter: manual.value(of: .shutter),
             bytes: bytesPerFrame * Int64(astro.frameCount), framesThatFit: framesThatFit)
@@ -19,11 +19,13 @@ extension CameraModel {
     /// while the person's Show Steady Hint is on (``SaveSettings/showsSteadyHint``, issue #178).
     /// Astro's long exposures are meant for a tripod, and its own guidance already says "Use a
     /// tripod.", so the hint would only repeat it (the Astro screens in docs/design draw no hint).
+    /// Never in Video, from the moment the mode changes: the hint is about a sharp photo.
     /// The setting hides only this hint; when a shutter is slow is decided as before. Interfaces
     /// show the hint from this property. Closing it (``AutoControlIntent/dismissSteadyHint``)
-    /// hides it until the shutter is fast enough again (issue #258).
+    /// hides it for at least ``TimingOptions/steadyHintQuietTime``, and until the shutter is fast
+    /// enough again (issue #258).
     public var showsSteadyHint: Bool {
-        saveSettings.showsSteadyHint && manual.showsSteadyHint && !manual.steadyHintDismissed && !astro.isOn
+        saveSettings.showsSteadyHint && manual.showsSteadyHint && !manual.steadyHintDismissed && !astro.isOn && !video.isOn
     }
 
     /// Whether the helper can be turned on: the selected lens suits it, and the storage and
@@ -274,12 +276,14 @@ extension CameraModel {
     }
 
     /// Records whether the app is in the foreground, and applies it to the self-timer and the
-    /// astro helper (``CameraIntent/setInForeground(_:)``).
+    /// astro helper; leaving it unlocks the controls (``CameraIntent/setInForeground(_:)``).
     ///
     /// - Parameter isInForeground: Whether the app is in the foreground now.
     func setInForeground(_ isInForeground: Bool) {
         self.isInForeground = isInForeground
         guard !isInForeground else { return }
+        // A lock forgotten in the last use must not meet the person when they come back.
+        areControlsLocked = false
         // A running focus bracket's countdown to continue is never an astro start delay, also
         // with the helper on: cancelling it only pauses the bracket again, and no astro run
         // starts beside it (third review of 1.0.0, S3).

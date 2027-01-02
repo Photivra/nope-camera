@@ -8,7 +8,7 @@ index: Interval = drive.interval; Interval Shooting = camera.interval; Start Del
 screens: sheet.interval
 controls: camera.interval, drive.interval
 since: 1.0.0
-related: live-activity, astro, keep-screen-on
+related: live-activity, astro, keep-screen-on, time-lapse-slow-motion
 tests: RememberedIntervalTests, IntervalScheduleTests, IntervalTimeTests, IntervalPauseTests, IntervalOptionsTests, IntervalScheduleUITests, IntervalTimeUITests, IntervalOptionsUITests, DriveCardsUITests
 ---
 

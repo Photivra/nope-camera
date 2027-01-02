@@ -46,7 +46,8 @@ With a manual shutter or ISO, each line changes one value so the meter reads 0;
 
 ## The meter scale {#scale}
 
-A scale counts the stops between a manual exposure and the meter.
+A scale above the manual controls counts the stops between a manual exposure and the meter. It shows
+while you set ISO or the shutter.
 
 ## Good to know {#notes}
 

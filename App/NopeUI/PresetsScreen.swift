@@ -71,7 +71,7 @@ struct PresetsScreen: View {
                 Text("Apply a Preset", bundle: .module, comment: "Header of the list of settings presets: tapping one applies all of its settings.")
             } footer: {
                 if presets.saved.isEmpty {
-                    Text("No saved presets yet. Save your current settings to come back to them with one tap.", bundle: .module, comment: "Shown under the presets list before any preset is saved.")
+                    Text("No saved presets yet.", bundle: .module, comment: "Shown under the presets list before any preset is saved.")
                 }
             }
             Section {
@@ -79,8 +79,8 @@ struct PresetsScreen: View {
                     .settingsRow(.saveCurrentSettings)
             } footer: {
                 VStack(alignment: .leading, spacing: NopeSpace.xs) {
-                    Text("A preset holds every setting: photos, privacy, camera, the app's colors, and the lens, exposure and drive mode. A preset that includes Location still asks for location access.", bundle: .module, comment: "Explains what a settings preset contains. \"The app's colors\" is the Appearance theme chosen from the Quick Menu. Location is the name of the privacy switch.")
-                    Text("Photivra Nope Camera doesn't sync or send presets. Your device backups include them, like other app settings.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Draft for the Honesty review.")
+                    Text("A preset saves your settings, theme, lens, exposure and drive mode. Location still asks for access.", bundle: .module, comment: "Explains what a settings preset contains. The theme is the app's colors, chosen in Appearance. Location is the name of the privacy switch.")
+                    Text("The app doesn't sync or send presets. Device backups include them.", tableName: "Honesty", bundle: .module, comment: "Privacy note under the settings presets: presets are never synced or sent, but device backups (iCloud Backup or a computer) include them with the other settings (docs/PRIVACY.md, \"Settings presets\"). Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-28.")
                 }
             }
         }
@@ -283,21 +283,12 @@ struct PresetRow: View {
         // docs/design/release-1.1-final.md, 34). The reach stays inside the list's own padding
         // around a row's content: with it the row measured 52 points, as Save Current
         // Settings' does (iPhone 18 Pro Max Simulator, iOS 27.2).
-        .padding(.vertical, -Self.targetOverhang(nameHeight: nameHeight))
+        .padding(.vertical, -RowTargetReach.reach(contentHeight: nameHeight))
         .modifier(NopeSwipeActions {
             NopeSwipeButton(PresetText.delete, systemImage: "trash", role: .destructive, keepsRow: true) { confirmsDelete = true }
             NopeSwipeButton(PresetText.rename, systemImage: "pencil") { rename() }
         })
         .accessibilityIdentifier("settings.presets.saved.\(preset.name)")
-    }
-
-    /// How far the row's 44-point targets reach above and below the name: half of what they
-    /// are taller than it, or nothing when the name is 44 points high or more.
-    ///
-    /// - Parameter nameHeight: The name's height as drawn, in points.
-    /// - Returns: The reach above, and the same below, in points.
-    nonisolated static func targetOverhang(nameHeight: CGFloat) -> CGFloat {
-        max(0, NopeSize.minTarget - nameHeight) / 2
     }
 }
 
@@ -467,7 +458,7 @@ enum PresetText {
     static let factoryDefaults = Text("Factory Defaults", bundle: .module, comment: "Built-in settings preset that returns every setting to what a fresh install has.")
 
     /// What Factory Defaults does.
-    static let factoryDefaultsExplanation = Text("Every setting as on a fresh install. Saved presets are kept.", bundle: .module, comment: "Explains the Factory Defaults preset.")
+    static let factoryDefaultsExplanation = Text("Resets your settings. Keeps saved presets.", bundle: .module, comment: "Explains the Factory Defaults preset.")
 
     /// "Rename", in a preset's More menu.
     static let rename = Text("Rename", bundle: .module, comment: "Action in a saved preset's More menu, swipe actions and VoiceOver actions: opens the page that renames the preset.")
@@ -549,7 +540,7 @@ enum PresetText {
         case .unreadable:
             String(localized: "This preset can't be read.", bundle: .module, comment: "Shown when a saved settings preset is damaged and can't be applied.")
         case .pictureStyleUnavailable:
-            String(localized: "This preset's picture style was deleted or is turned off, so no style is in use.", bundle: .module, comment: "Shown after applying a settings preset whose picture style (a .cube color look the person imported) was deleted or is turned off in Picture Styles; the copies are then saved without a style.")
+            String(localized: "This preset's LUT was deleted or is turned off, so no LUT is in use.", bundle: .module, comment: "Shown after applying a settings preset whose LUT (a .cube color look the person imported) was deleted or is turned off in LUTs; the copies are then saved without a LUT.")
         }
     }
 

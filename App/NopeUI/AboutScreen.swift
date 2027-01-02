@@ -220,9 +220,9 @@ struct AboutScreen: View {
             }
             Section {
                 Link(destination: Self.privacyPolicyURL) {
-                    Text("Privacy Policy", tableName: "Honesty", bundle: .module, comment: "Row on the About screen that opens the privacy policy in the browser. Draft for the Honesty review.")
+                    Text("Privacy Policy", tableName: "Honesty", bundle: .module, comment: "Row on the About screen that opens the privacy policy in the browser. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
                 }
-                .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+                .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
                 .accessibilityValue(Text(verbatim: Self.privacyPolicyAddress))
                 // A link, not a button, for VoiceOver: the iOS 26.5 Simulator reports a `Link` in
                 // a `Form` as a button unless the button trait is removed; the same on the other
@@ -230,7 +230,7 @@ struct AboutScreen: View {
                 .accessibilityAddTraits(.isLink)
                 .accessibilityRemoveTraits(.isButton)
             } footer: {
-                Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review.")
+                Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
             }
             Section {
                 Link(destination: Self.sourceURL) {
@@ -330,7 +330,7 @@ struct AboutScreen: View {
             Link(destination: Self.issuesURL) {
                 Text(SettingsText.reportProblem)
             }
-            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
             .accessibilityValue(Text(verbatim: Self.issuesValue))
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
@@ -399,13 +399,13 @@ struct AboutScreen: View {
         let systemVersion = FeedbackMessage.systemVersion(system)
         return FeedbackMessage(
             address: feedbackAddress,
-            subject: String(localized: "Photivra Nope Camera feedback", bundle: .module, comment: "Subject of the mail draft that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged."),
+            subject: String(localized: "Photivra Nope Camera feedback", bundle: .module, comment: "Subject of the mail message that Send Feedback on the About screen opens. Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-31."),
             appLine: String(
                 localized: "Photivra Nope Camera \(app.version) (\(app.build))", bundle: .module,
-                comment: "First line of the mail draft that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged."),
+                comment: "First line of the mail message that Send Feedback opens: the app's version, then its build number in parentheses, such as \"Photivra Nope Camera 1.1.0 (57)\". Keep \"Photivra Nope Camera\" unchanged. Approved by the maintainer, 2026-12-31."),
             systemLine: String(
                 localized: "iOS \(systemVersion)", bundle: .module,
-                comment: "Second line of the mail draft that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged."))
+                comment: "Second line of the mail message that Send Feedback opens: the system's version, such as \"iOS 27.2\". On iPad the English says iPadOS. Keep iOS and iPadOS unchanged. Approved by the maintainer, 2026-12-31."))
     }
 
     /// The App Store section: the Rate or Review link, last on the screen, drawn like the
@@ -535,7 +535,7 @@ struct AboutScreen: View {
             }
             .accessibilityLabel(Text(Self.commitTitle))
             .accessibilityValue(commitSpokenValue(short: short))
-            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Draft for the Honesty review."))
+            .accessibilityHint(Text("Opens in your browser.", tableName: "Honesty", bundle: .module, comment: "Footer under the Privacy Policy row on the About screen, and the row's VoiceOver hint: the policy opens in the browser, not in the app. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
             .accessibilityInputLabels([Text(Self.commitTitle)])
             .accessibilityAddTraits(.isLink)
             .accessibilityRemoveTraits(.isButton)
@@ -655,8 +655,9 @@ struct LegalTextView: View {
     }
 
     /// The texts of Notices and Trademarks: the project's notice, then the third-party license
-    /// texts it refers to (written by `scripts/third_party_notices.py`).
-    static let noticeResources = ["NOTICE", "THIRD-PARTY-NOTICES", "C2PA-LIBRARY-LICENSES"]
+    /// texts it refers to (written by `scripts/third_party_notices.py`), and those of the tables that
+    /// preview Log video (`NormalContrastConfig`).
+    static let noticeResources = ["NOTICE", "THIRD-PARTY-NOTICES", "ACES-TABLES-NOTICES", "C2PA-LIBRARY-LICENSES"]
 
     /// The text in a scrolling, selectable column.
     ///

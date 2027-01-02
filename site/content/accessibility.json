@@ -51,7 +51,7 @@
       "heading": "Sound and video",
       "source": "docs/store/accessibility-label.md",
       "items": [
-        {"md": "The app has no audio or video content, so captions and audio descriptions don’t apply.", "claims": ["none"], "evidence": ["| Captions | Not applicable |", "| Audio Descriptions | Not applicable |"]}
+        {"md": "The app has no audio or video content of its own and doesn’t play the videos it records, which play in Photos. So captions and audio descriptions don’t apply.", "claims": ["none"], "evidence": ["| Captions | Not applicable |", "| Audio Descriptions | Not applicable |"]}
       ]
     }
   ],

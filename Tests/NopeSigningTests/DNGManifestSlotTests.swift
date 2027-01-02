@@ -284,6 +284,9 @@ struct DNGManifestSlotTests {
         pastEnd.replaceSubrange(4..<8, with: [0xF0, 0xFF, 0, 0])
         rejects(pastEnd, .unreadable)
         rejects(good.prefix(20), .unreadable)  // IFD0's table runs past the end
+        var noDirectory = good
+        noDirectory.replaceSubrange(4..<8, with: [0, 0, 0, 0])
+        rejects(noDirectory, .unreadable)
         rejects(SlotTIFF.build(SlotTIFF.Directory([(0x0100, .bytes(type: 99, count: 1, [1]))])), .unreadable)
         rejects(SlotTIFF.build(SlotTIFF.Directory([(0x0100, .bytes(type: 4, count: 900, [1, 2, 3, 4, 5]))])), .unreadable)
         rejects(SlotTIFF.build(SlotTIFF.Directory([(0x8769, .bytes(type: 2, count: 2, [0, 0]))])), .unreadable)

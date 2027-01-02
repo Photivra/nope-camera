@@ -308,7 +308,7 @@ struct QuickTile: View {
             .buttonStyle(NopeTileStyle(isOn: item.isOn))
             .accessibilityAddTraits(isOn ? .isSelected : [])
         case .menu(let options):
-            Menu {
+            UprightMenu {
                 QuickMenuPicker(item: item, options: options)
             } label: {
                 QuickTileLabel(item: item)
@@ -318,7 +318,8 @@ struct QuickTile: View {
     }
 }
 
-/// A menu item's values as a native picker, with a checkmark on the one in use.
+/// A menu item's values as a native picker, with a checkmark on the one in use; in a menu the app
+/// draws (``UprightMenu``), where a picker would be a wheel, as rows with the same checkmark.
 struct QuickMenuPicker: View {
     /// The item, for the picker's name.
     let item: QuickControlItem
@@ -336,8 +337,37 @@ struct QuickMenuPicker: View {
         self.options = options
     }
 
-    /// The picker.
+    /// Whether the app draws the menu.
+    @Environment(\.isInTurnedMenu) private var isInTurnedMenu
+
+    /// The picker, or its rows.
     var body: some View {
+        if isInTurnedMenu {
+            ForEach(options) { option in row(option) }
+        } else {
+            picker
+        }
+    }
+
+    /// One value as a row, with room for the checkmark in every row.
+    ///
+    /// - Parameter option: The value.
+    private func row(_ option: QuickControlItem.Option) -> some View {
+        Button {
+            option.select()
+        } label: {
+            HStack(spacing: NopeSpace.xs) {
+                Image(systemName: "checkmark")
+                    .opacity(option.isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+                option.title
+            }
+        }
+        .accessibilityAddTraits(option.isSelected ? .isSelected : [])
+    }
+
+    /// The native picker.
+    private var picker: some View {
         Picker(
             selection: Binding(
                 get: { options.first(where: \.isSelected)?.id ?? "" },
@@ -769,7 +799,7 @@ struct QuickListRow: View {
             .buttonStyle(NopeTileStyle(isOn: item.isOn))
             .accessibilityAddTraits(isOn ? .isSelected : [])
         case .menu(let options):
-            Menu {
+            UprightMenu {
                 QuickMenuPicker(item: item, options: options)
             } label: {
                 QuickListRowLabel(item: item)
@@ -887,6 +917,48 @@ enum QuickPanelMetrics {
     /// ``NopeSpace/xs``, 8 points, at the top, the trailing side and the lower edge.
     static let columnInset = NopeSpace.xs
 
+    /// The height at the top of the column layout's picture area that the status takes, in points,
+    /// for ``columnTopInset(statusHeight:areaHeight:panelHeight:holdsNotices:)``: above the picture, the space
+    /// down to the picture's top; on the picture, down to the status's lower edge with
+    /// ``NopeSpace/xs`` under it, so the panel doesn't cover the status (on the open iPhone Duo,
+    /// turned, it covered the last 14 points of the sound meter in 16:9; iOS 27.2 Simulator).
+    ///
+    /// - Parameters:
+    ///   - pictureTop: How far the picture's top lies under the area's top, in points.
+    ///   - statusHeight: The status's measured height on the picture, in points; zero when it
+    ///     isn't known or the panel keeps the whole area.
+    ///   - isOnPicture: Whether the status is on the picture, not above it.
+    /// - Returns: The height, never negative; zero for a status on the picture without a height.
+    static func columnStatusReach(pictureTop: CGFloat, statusHeight: CGFloat, isOnPicture: Bool) -> CGFloat {
+        guard isOnPicture else { return max(pictureTop - columnInset, 0) }
+        guard statusHeight > 0 else { return 0 }
+        // The status starts ``NopeSpace/xs`` under the picture's top; the panel keeps
+        // ``columnInset`` under what this returns, which is the gap between the two.
+        return max(pictureTop + NopeSpace.xs + statusHeight, 0)
+    }
+
+    /// How far under the area's top the panel's own space starts in the column layout, in
+    /// points: under the status that lies above the picture, while the whole panel fits there
+    /// without scrolling. A panel too tall for that keeps the whole area, as before, and covers
+    /// the status (on the open iPhone Duo, turned, it cut through the format's text; iOS 27.2
+    /// Simulator).
+    ///
+    /// - Parameters:
+    ///   - statusHeight: The height at the area's top that the status above the picture takes,
+    ///     in points; zero where it is on the picture.
+    ///   - areaHeight: The picture area's height, in points.
+    ///   - panelHeight: The panel's height with all its content, in points.
+    ///   - holdsNotices: Whether the height is down to a warning's or a banner's lower edge. Those
+    ///     are never covered while half the area is left for the panel, which then scrolls.
+    /// - Returns: The status's height, or zero.
+    static func columnTopInset(
+        statusHeight: CGFloat, areaHeight: CGFloat, panelHeight: CGFloat, holdsNotices: Bool = false
+    ) -> CGFloat {
+        guard statusHeight > 0 else { return 0 }
+        let fits = panelHeight <= areaHeight - statusHeight - 2 * columnInset
+        return fits || (holdsNotices && statusHeight <= areaHeight / 2) ? statusHeight : 0
+    }
+
     /// Where the panel sits in the column layout, measured down from the top of the picture area
     /// beside the control column (docs/design/release-1.1-final.md, section 23).
     ///
@@ -939,12 +1011,26 @@ struct QuickPanelColumnLayout: Layout {
     /// The distance from the area's lower edge up to Q's bottom edge, in points.
     let quickLineInset: CGFloat
 
+    /// The height at the area's top that the status above the picture takes, in points, which
+    /// the panel leaves free while it fits under it; zero where the status is on the picture.
+    let statusHeight: CGFloat
+
+    /// Whether ``statusHeight`` is down to a warning's or a banner's lower edge, which the panel
+    /// leaves free also where it then scrolls.
+    let holdsNotices: Bool
+
     /// Creates the layout.
     ///
-    /// - Parameter quickLineInset: The distance from the area's lower edge up to Q's bottom
-    ///   edge, in points.
-    init(quickLineInset: CGFloat) {
+    /// - Parameters:
+    ///   - quickLineInset: The distance from the area's lower edge up to Q's bottom edge, in
+    ///     points.
+    ///   - statusHeight: The height at the area's top that the status above the picture takes,
+    ///     in points.
+    ///   - holdsNotices: Whether that height is down to a warning's or a banner's lower edge.
+    init(quickLineInset: CGFloat, statusHeight: CGFloat = 0, holdsNotices: Bool = false) {
         self.quickLineInset = quickLineInset
+        self.statusHeight = statusHeight
+        self.holdsNotices = holdsNotices
     }
 
     /// The whole space offered.
@@ -968,10 +1054,12 @@ struct QuickPanelColumnLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for subview in subviews {
             let content = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+            let top = QuickPanelMetrics.columnTopInset(
+                statusHeight: statusHeight, areaHeight: bounds.height, panelHeight: content.height, holdsNotices: holdsNotices)
             let placement = QuickPanelMetrics.columnPlacement(
-                areaHeight: bounds.height, quickLine: bounds.height - quickLineInset, panelHeight: content.height)
+                areaHeight: bounds.height - top, quickLine: bounds.height - top - quickLineInset, panelHeight: content.height)
             subview.place(
-                at: CGPoint(x: bounds.maxX, y: bounds.minY + placement.top), anchor: .topTrailing,
+                at: CGPoint(x: bounds.maxX, y: bounds.minY + top + placement.top), anchor: .topTrailing,
                 proposal: ProposedViewSize(width: bounds.width, height: placement.height))
         }
     }

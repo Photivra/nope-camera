@@ -7,17 +7,19 @@ import os
 /// Stability: stable since 1.2.
 ///
 /// Privacy (AGENTS.md, "Photos never linger"): every temporary file the app writes goes in one of
-/// two folders of its own inside the temporary directory, so nothing else needs to know where
-/// such files are, and both folders can be emptied without touching anything the system keeps
+/// four folders of its own inside the temporary directory, so nothing else needs to know where
+/// such files are, and the folders can be emptied without touching anything the system keeps
 /// there:
 ///
 /// - ``Folder/staging``: the alternate of a RAW pair, which PhotoKit takes only from a file
 ///   (``ResourceStaging``).
 /// - ``Folder/share``: the copies a share hands to the share sheet (issue #132).
+/// - ``Folder/recording``: the movie being recorded (issue #22).
+/// - ``Folder/recordingWhileLocked``: the same, where its save may end while the device is locked.
 ///
 /// A file is ``reserve(in:pathExtension:)``d before it is written and ``release(_:)``d when it is
 /// done with, which deletes it. ``sweep()`` runs once at launch, in the app and in the Lock Screen
-/// camera, before the camera starts: it deletes whatever an earlier run left in either folder, for
+/// camera, before the camera starts: it deletes whatever an earlier run left in any folder, for
 /// example after the app was closed during a save, and the files the app's first release (1.0.0)
 /// staged in the temporary directory itself. ``empty(_:)`` empties one folder, for example the
 /// share folder when a share ends.
@@ -38,17 +40,40 @@ public final class TemporaryFiles: Sendable {
         /// The copies handed to the share sheet (issue #132).
         case share = "NopeShare"
 
+        /// The movie being recorded, and until it is saved (issue #22).
+        @_spi(NopeInternals) case recording = "NopeRecording"
+
+        /// The same as ``recording``, while the person lets a save go on once the device is locked
+        /// (`VideoSettings.finishesSavingWhileLocked`). A folder of its own, because a file takes the
+        /// protection of the folder it is made in, and the signed or cleaned copy is made beside it.
+        @_spi(NopeInternals) case recordingWhileLocked = "NopeRecordingWhileLocked"
+
+        /// The folder for a recording.
+        ///
+        /// - Parameter readableWhileLocked: Whether its files can be opened while the device is locked.
+        /// - Returns: The folder.
+        static func recording(readableWhileLocked: Bool) -> Folder {
+            readableWhileLocked ? .recordingWhileLocked : .recording
+        }
+
         /// The file protection the folder is created with, which new files in it take unless
         /// they are written with their own.
         ///
         /// The staging folder uses protection until first unlock, as each staged file does
         /// (``ResourceStaging/protection``): a RAW pair taken with the Lock Screen camera is
         /// staged while the device is locked. The share folder uses complete protection
-        /// (AGENTS.md, "Photos never linger"), because a share needs an unlocked device.
+        /// (AGENTS.md, "Photos never linger"), because a share needs an unlocked device. A recording is too
+        /// large for memory, and the camera must be able to finish writing it when the screen locks.
+        /// Privacy: ``recording`` uses complete protection unless open, so a finished file can't be
+        /// read back, copied or saved until the device is unlocked. ``recordingWhileLocked`` uses
+        /// protection until first unlock, as the staging folder does, so that the save can end. That
+        /// is Apple's description of the classes; spike VS4 checks both on a device
+        /// (docs/plans/1.3.0.md, 3.2).
         @_spi(NopeInternals) public var protection: FileProtectionType {
             switch self {
-            case .staging: .completeUntilFirstUserAuthentication
+            case .staging, .recordingWhileLocked: .completeUntilFirstUserAuthentication
             case .share: .complete
+            case .recording: .completeUnlessOpen
             }
         }
     }

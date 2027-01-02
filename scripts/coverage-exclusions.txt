@@ -10,9 +10,32 @@ Sources/NopeCapture/SystemCameraAuthorization.swift
 # CaptureReadiness, which are fully tested.
 Sources/NopeCapture/SystemCaptureHardware.swift
 # The live view's video output and key-value observations need a running camera; the Simulator
-# has none. Its decisions are in LumaSampler, FrameAnalysis, LiveUpdateRate, RateLimiter,
-# PreviewFrameFeed and LiveVideoOutputRule, which are fully tested.
+# has none. Its decisions are in LumaSampler, LumaFormat, FrameAnalysis, LiveUpdateRate,
+# RateLimiter, PreviewFrameFeed, LiveVideoOutputRule and LiveVideoFrameSize, which are fully tested.
 Sources/NopeCapture/SystemLiveView.swift
+# The capture button's pickers (the Camera Control) need a device with the button; the Simulator
+# has none. Its decisions are in NopeCore's CameraModel+CaptureControls and CaptureControls, which
+# are fully tested.
+Sources/NopeCapture/SystemCaptureControls.swift
+# The movie output, the microphone and the camera's video formats need camera hardware. Its
+# decisions are in VideoCatalog, VideoSessionConfiguration, MovieOutputEnd and FrameTurn, which are
+# fully tested.
+Sources/NopeCapture/SystemVideo.swift
+# The video output of a time-lapse and of a video with a look needs a running camera. Its decisions are
+# in TimeLapseSchedule, TimeLapseWriter, LookMovieWriter, MovieFrameDrawer and LookRecording, which are
+# fully tested.
+Sources/NopeCapture/SystemFrameRecorder.swift
+# The audio session, the level meter's audio output and the headphones need a microphone and an audio
+# route. Its decisions are in SoundSessionRules, PCMLayout, SoundPeaks, SoundAccumulator and
+# SoundMonitorQueue, which are fully tested.
+Sources/NopeCapture/SystemSound.swift
+# Adding to the photo library shows the add-only Photos prompt and changes the person's library,
+# as for PhotoKitLibrary below.
+Sources/NopeCapture/PhotoKitMovieLibrary.swift
+# External drives need a device with a drive connected; the Simulator has none, and access shows a
+# system prompt. The decisions are in ExternalDrive, DriveFileName and DriveAccess+AVFoundation,
+# which are fully tested.
+Sources/NopeCapture/SystemExternalStorage.swift
 # The rotation coordinator needs a camera device; the Simulator has none. The layer hookup is in
 # CaptureSessionPreviewSource, which is fully tested.
 Sources/NopeCapture/PreviewRotation.swift

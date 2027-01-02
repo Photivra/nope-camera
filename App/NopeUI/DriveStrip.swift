@@ -110,7 +110,7 @@ enum DriveWord: CaseIterable, Identifiable, Hashable, Sendable {
         case .single:
             Text(String(localized: "Drive strip: Single", defaultValue: "Single", bundle: .module, comment: "Drive mode word in the strip above the shutter: each press takes one photo. A short word; the strip holds five."))
         case .timer:
-            Text(String(localized: "Drive strip: Timer", defaultValue: "Timer", bundle: .module, comment: "Drive mode word in the strip above the shutter: a self-timer of 3 or 10 seconds. A short word; the strip holds five."))
+            DriveText.timerName
         case .burst:
             Text("Burst", bundle: .module, comment: "Drive menu option on the camera: holding the shutter takes a rapid run of separate photos.")
         case .bracket:
@@ -288,6 +288,9 @@ struct DriveStrip: View {
     /// The strip.
     var body: some View {
         content
+            // The container is as large as the words' row: the track a skin draws behind them reaches past
+            // it, and made the container 20 points wider and 8 higher (iPhone 18 Pro Simulator, iOS 27.2).
+            .contentShape(.accessibility, .rect)
             .accessibilityElement(children: .contain)
             // For the UI tests that measure the strip against the mode card above it.
             .accessibilityIdentifier("driveStrip")
@@ -298,18 +301,41 @@ struct DriveStrip: View {
             }
     }
 
+    /// The space between the first and last words' shapes and the backing's ends, in points: 6, the same as
+    /// above and below a word's 32-point shape in the 44-point strip, so that the selected word has an even
+    /// border (the maintainer's comment of 2026-12-31; it was 4 at the ends).
+    static let backingInset: CGFloat = (NopeSize.minTarget - NopeSize.driveWord) / 2
+
+    /// The skin the strip is drawn with, on the camera's body (issue #449).
+    @ControlSkin private var skin
+
+    /// The track the words lie in on the camera's body, as far past the first and last words' own shapes as
+    /// above and below them. Behind them, so no word moves.
+    @ViewBuilder private var track: some View {
+        if let skin {
+            SkinWell(palette: skin, shape: Capsule())
+                .padding(.horizontal, -Self.backingInset)
+        }
+    }
+
     /// The words in the presentation's arrangement.
     @ViewBuilder private var content: some View {
         switch presentation {
         case .words:
             fittedWords
+                .background { track }
+        case .backedWords where skin != nil:
+            // Beside the picture on the camera's body: the same place, in a track of the body.
+            fittedWords
+                .background { track }
+                .padding(.horizontal, Self.backingInset)
         case .backedWords:
             // The capsule fits its words: it ends its padding past the first and last words'
             // own shapes, and the stack it is in centers it under the mode card, never wider
             // than the stack (docs/design/release-1.2.md, section 8; decision 173 (a), issue
             // #293). Where the words don't fit, the scrolling row takes the width it is given.
             fittedWords
-                .padding(.horizontal, NopeSpace.xxs)
+                .padding(.horizontal, Self.backingInset)
                 .nopeBackground(.backing, in: Capsule())
         case .symbols:
             // 8 points between the symbols' shapes, as between the words (design, 25.2); a
@@ -318,6 +344,7 @@ struct DriveStrip: View {
                 ForEach(words) { word in control(for: word, padding: NopeSpace.xs).selectionSlideItem(word) }
             }
             .modifier(slide)
+            .background { track }
         case .rows:
             // 12 points apart, as every row of the scrolling layout (docs/design/screens/ax-camera).
             VStack(spacing: NopeSpace.s) {
@@ -631,6 +658,9 @@ struct DriveWordStyle: ButtonStyle {
     /// aren't selected take the disabled color while the drive is busy (issue #142).
     @NopeDrawnEnabled private var isDrawnEnabled
 
+    /// The skin the word is drawn with, on the camera's body.
+    @ControlSkin private var skin
+
     /// Creates the style.
     ///
     /// - Parameters:
@@ -648,6 +678,7 @@ struct DriveWordStyle: ButtonStyle {
         let appearance = NopeControlAppearance.resolve(
             isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled, isNightMode: isNightMode,
             increaseContrast: contrast == .increased, isOverPicture: surface == .picture)
+            .onSkin(skin, isSelected: isSelected, idleFill: .none, isEnabled: isDrawnEnabled)
         configuration.label
             // While the slide's outline is on the word, the label color (issue #239).
             .selectionSlideLabel(isSelected: isSelected)

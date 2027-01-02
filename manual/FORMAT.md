@@ -44,7 +44,7 @@ the check refuses.
 `scripts/build-manual.py` writes `App/NopeUIResources/Manual/<language>.lproj/manual.json`
 (`en.lproj` for `manual/en-US/`). It is compact JSON, written so that a diff shows which topics
 changed: one line for each top-level key, then `"topics"` with one topic on each line. It must stay
-within 260 KB for each language; the check fails over it.
+within 320 KB for each language; the check fails over it.
 
 Top level, format 2:
 

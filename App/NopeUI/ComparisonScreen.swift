@@ -100,7 +100,7 @@ struct ComparisonScreen: View {
                     message: Text(
                         "Your photo was saved. The second photo, with the phone's processing, couldn't be taken, so there is nothing to compare. You can try again.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review."))
+                        comment: "Compare view, when the second photo of the comparison shot failed. Must not claim more than the English. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0."))
             }
         case .preparing, .idle:
             ComparisonNavigation(close: close) {
@@ -201,8 +201,9 @@ struct ComparisonPicturesView: View {
     /// Whether the images have been made.
     @State private var hasPictures = false
 
-    /// The height of the scroll view, to keep the controls in view below the pictures.
-    @State private var viewportHeight: CGFloat = 0
+    /// The space under the bar, which decides where the controls are and, with them below the
+    /// pictures, keeps them in view.
+    @State private var viewport = CGSize.zero
 
     /// The height of the controls below the pictures.
     @State private var controlsHeight: CGFloat = 0
@@ -218,6 +219,9 @@ struct ComparisonPicturesView: View {
 
     /// The layout direction: the slider is mirrored in right-to-left.
     @Environment(\.layoutDirection) private var layoutDirection
+
+    /// The text size: at the accessibility sizes the controls stay below the pictures.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The largest zoom: 4×, enough to see noise and sharpening at the photos' full size.
     static let maximumZoom = 4.0
@@ -249,14 +253,63 @@ struct ComparisonPicturesView: View {
         }
     }
 
-    /// The pictures above the controls, scrolling at large text sizes.
+    /// The pictures with the controls below them, or beside them in a low window.
     var body: some View {
+        arrangement
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // The space under the bar, which already leaves out the Home indicator: subtracting
+            // the safe area insets as well left 574 of 724 points on the iPhone 18 Pro Simulator
+            // (iOS 27.2) and narrowed the pictures.
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
+            .task {
+                // Made once: each image holds the photo's full-size pixels.
+                nopePicture = result.nopeImage.flatMap(Image.photo)
+                phonePicture = result.phoneImage.flatMap(Image.photo)
+                hasPictures = true
+            }
+    }
+
+    /// The pictures and the controls in the arrangement the space asks for
+    /// (``besidePictureSize(viewport:aspectRatio:isAccessibilitySize:)``).
+    @ViewBuilder private var arrangement: some View {
+        if let size = Self.besidePictureSize(
+            viewport: viewport, aspectRatio: aspectRatio, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+        {
+            HStack(alignment: .top, spacing: NopeSpace.m) {
+                orderedPictures
+                    .frame(width: size.width, height: size.height)
+                ScrollView {
+                    VStack(spacing: NopeSpace.m) {
+                        controls
+                        ComparisonSavedStatus()
+                    }
+                    .padding(.trailing, NopeSpace.m)
+                    .padding(.bottom, NopeSpace.m)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicatorsFlash(onAppear: true)
+            }
+        } else {
+            stacked
+        }
+    }
+
+    /// The pictures, laid out left to right in every language: the app's photo on the left, as its
+    /// label says. Text elsewhere follows the language.
+    private var orderedPictures: some View {
+        pictures.environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// The pictures above the controls, scrolling at large text sizes.
+    private var stacked: some View {
         ScrollView {
             VStack(spacing: NopeSpace.m) {
-                pictures
-                    // The pictures are laid out left to right in every language: the app's photo
-                    // on the left, as its label says. Text elsewhere follows the language.
-                    .environment(\.layoutDirection, .leftToRight)
+                if dynamicTypeSize.isAccessibilitySize {
+                    ComparisonSideNames(view: view)
+                        .frame(maxWidth: max(maximumPictureWidth, Self.sideNamesMinimumWidth))
+                        .padding(.horizontal, NopeSpace.m)
+                }
+                orderedPictures
                     .aspectRatio(aspectRatio, contentMode: .fit)
                     .frame(maxWidth: maximumPictureWidth)
                     .frame(maxWidth: .infinity)
@@ -267,7 +320,8 @@ struct ComparisonPicturesView: View {
                     .padding(.horizontal, NopeSpace.m)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { statusHeight = $0 }
             }
-            // The pictures start right under the bar, as in docs/design/screens/sheet-compare.
+            // The pictures start right under the bar, as in docs/design/screens/sheet-compare; at
+            // the accessibility text sizes their names are between the two.
             .padding(.bottom, NopeSpace.m)
         }
         // Everything fits at the default text size (``maximumPictureWidth``), so nothing is cut by
@@ -275,16 +329,38 @@ struct ComparisonPicturesView: View {
         // At the largest text sizes it scrolls, and the flash shows that it does.
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicatorsFlash(onAppear: true)
-        // The scroll view's own height, which already leaves out the bar and the Home indicator:
-        // subtracting its safe area insets as well left 574 of 724 points on the iPhone 18 Pro
-        // Simulator (iOS 27.2) and narrowed the pictures.
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
-        .task {
-            // Made once: each image holds the photo's full-size pixels.
-            nopePicture = result.nopeImage.flatMap(Image.photo)
-            phonePicture = result.phoneImage.flatMap(Image.photo)
-            hasPictures = true
-        }
+    }
+
+    /// The tallest space, in points, in which the pictures may stand beside the controls: more than
+    /// an iPhone held sideways has, less than an iPad's whole window.
+    static let besideMaximumHeight: CGFloat = 480
+
+    /// The width the names above the pictures may take, in points, where the pictures are narrower:
+    /// more than an upright iPhone has, so there they get the whole width.
+    static let sideNamesMinimumWidth: CGFloat = 440
+
+    /// The least width of the controls beside the pictures, in points: the divider's slider at its
+    /// least width (``dividerSliderMinimumWidth``) with its word and the zoom buttons.
+    static let besideControlsMinimumWidth: CGFloat = 280
+
+    /// The pictures' size beside the controls, or `nil` where the controls belong below them.
+    ///
+    /// Beside, in a space wider than tall and at most ``besideMaximumHeight`` high, such as an
+    /// iPhone on its side: below the pictures the controls left them half of that height (the
+    /// closed iPhone Duo held sideways, issue #415). Not at the accessibility text sizes, whose
+    /// words need the whole width, and not where the pictures would be smaller for it.
+    ///
+    /// - Parameters:
+    ///   - viewport: The space under the bar, in points.
+    ///   - aspectRatio: The photos' width over their height.
+    ///   - isAccessibilitySize: Whether the text size is an accessibility size.
+    /// - Returns: The size, in points, or `nil`.
+    static func besidePictureSize(viewport: CGSize, aspectRatio: CGFloat, isAccessibilitySize: Bool) -> CGSize? {
+        guard !isAccessibilitySize, viewport.height <= besideMaximumHeight, viewport.width > viewport.height else { return nil }
+        let widest = viewport.width - besideControlsMinimumWidth - 2 * NopeSpace.m
+        let width = min((viewport.height - NopeSpace.m) * aspectRatio, widest)
+        guard width > viewport.height / 2 * aspectRatio else { return nil }
+        return CGSize(width: width, height: width / aspectRatio)
     }
 
     /// The widest the pictures may be, on iPhone and iPad: narrow enough for their full height to
@@ -293,11 +369,11 @@ struct ComparisonPicturesView: View {
     /// so at large text sizes the pictures stay large and the screen scrolls instead. Where they
     /// fit, as on a 402 by 874 point iPhone, the pictures keep the full width.
     private var maximumPictureWidth: CGFloat {
-        guard viewportHeight > 0 else { return .infinity }
+        guard viewport.height > 0 else { return .infinity }
         // The space between the pictures and the controls, between the controls and the status
         // row, and the bottom padding.
         let spacing = NopeSpace.m * 3
-        let height = max(viewportHeight - controlsHeight - statusHeight - spacing, viewportHeight / 2)
+        let height = max(viewport.height - controlsHeight - statusHeight - spacing, viewport.height / 2)
         return height * aspectRatio
     }
 
@@ -319,12 +395,14 @@ struct ComparisonPicturesView: View {
                         Rectangle().frame(width: width * split)
                     }
                 divider(width: width)
-                labels
+                // At the accessibility sizes the names are above the pictures, where they fit.
+                if !dynamicTypeSize.isAccessibilitySize { labels }
             }
             .clipped()
             .contentShape(.rect)
             .coordinateSpace(.named(Self.space))
-            .gesture(panGesture)
+            // Only while zoomed: at 1× a drag on the pictures scrolls the page, as beside them.
+            .gesture(panGesture, isEnabled: zoom > 1)
             .simultaneousGesture(pinchGesture)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Comparison", bundle: .module, comment: "VoiceOver name of the compare view's picture: the app's photo and the phone-processed version, split by a divider. Swipe up or down to move the divider."))
@@ -339,6 +417,18 @@ struct ComparisonPicturesView: View {
             }
             .accessibilityZoomAction { action in
                 setZoom(zoom + (action.direction == .zoomIn ? Self.zoomStep : -Self.zoomStep))
+            }
+            // Zoomed pictures move without a drag too (WCAG 2.2, 2.5.7): one named action for
+            // each direction they can still move in.
+            .accessibilityActions {
+                if zoom > 1 {
+                    ForEach(PictureMove.allCases, id: \.self) { step in
+                        let moved = step.moved(pan, page: proxy.size, scale: zoom)
+                        if moved != pan {
+                            Button { pan = moved } label: { PhotoViewerText.moveName(step) }
+                        }
+                    }
+                }
             }
         }
     }
@@ -400,14 +490,17 @@ struct ComparisonPicturesView: View {
     /// The coordinate space of the pictures, for the divider's drag.
     private static let space = "ComparisonPictures"
 
-    /// The two labels, on the photos' top corners.
+    /// The two labels, on the photos' top corners. They share the width before the space between
+    /// them, so the longer name gets what the short one leaves.
     private var labels: some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .top, spacing: 0) {
             ComparisonSideLabel(text: ComparisonText.nopeSide)
                 .opacity(view == .phone ? 0 : 1)
+                .layoutPriority(1)
             Spacer(minLength: NopeSpace.xs)
             ComparisonSideLabel(text: ComparisonText.phoneSide)
                 .opacity(view == .nope ? 0 : 1)
+                .layoutPriority(1)
         }
         .padding(NopeSpace.xs)
     }
@@ -452,7 +545,7 @@ struct ComparisonPicturesView: View {
                 Label {
                     Text("Zoom Out", bundle: .module, comment: "Button in the compare view: shows more of both photos.")
                 } icon: {
-                    Image(systemName: "minus.magnifyingglass")
+                    Image(systemName: "minus.magnifyingglass").iconButtonSymbolSize()
                 }
                 .labelStyle(.iconOnly)
             }
@@ -467,7 +560,7 @@ struct ComparisonPicturesView: View {
                 Label {
                     Text("Zoom In", bundle: .module, comment: "Button in the compare view: enlarges both photos together, to see detail, noise and sharpening.")
                 } icon: {
-                    Image(systemName: "plus.magnifyingglass")
+                    Image(systemName: "plus.magnifyingglass").iconButtonSymbolSize()
                 }
                 .labelStyle(.iconOnly)
             }
@@ -560,15 +653,14 @@ struct ComparisonPicturesView: View {
             Text(
                 "Split: \(split.formatted(.percent.precision(.fractionLength(0)))) this app, \((1 - split).formatted(.percent.precision(.fractionLength(0)))) phone processing",
                 bundle: .module,
-                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                comment: "VoiceOver value of the compare view's divider: how much of the width shows this app's photo and how much the phone-processed version, such as 60% and 40%. \"this app\" is Photivra Nope Camera. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
         }
     }
 
-    /// Pans both photos while zoomed.
+    /// Pans both photos. Used only while they are zoomed.
     private var panGesture: some Gesture {
         DragGesture(minimumDistance: 10)
             .onChanged { value in
-                guard zoom > 1 else { return }
                 let start = dragStartPan ?? pan
                 dragStartPan = start
                 pan = CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height)
@@ -599,11 +691,16 @@ struct ComparisonPicturesView: View {
     /// - Parameter value: The new zoom.
     private func setZoom(_ value: Double) {
         zoom = min(max(value, 1), Self.maximumZoom)
-        if zoom == 1 { pan = .zero }
+        if zoom == 1 {
+            pan = .zero
+            // A pan cut off by the return to 1× has no end of its own.
+            dragStartPan = nil
+        }
     }
 }
 
-/// A side's label on the pictures: white text on a dark backing.
+/// A side's label on the pictures: white text on a dark backing. At the accessibility text sizes
+/// ``ComparisonSideNames`` takes its place.
 struct ComparisonSideLabel: View {
     /// The label.
     let text: Text
@@ -626,6 +723,57 @@ struct ComparisonSideLabel: View {
     }
 }
 
+/// The two sides' names above the pictures, at the accessibility text sizes: each over its own
+/// side, in one line where both fit, else the app's on the left and the phone's below it on the
+/// right. On the pictures, names this large broke inside a word and hid the photos (issue #416).
+/// Left to right in every language, as the pictures are.
+struct ComparisonSideNames: View {
+    /// Which picture is shown: the name of a side that isn't is hidden, and keeps its place.
+    let view: ComparisonView
+
+    /// Creates the names.
+    ///
+    /// - Parameter view: Which picture is shown.
+    init(view: ComparisonView) {
+        self.view = view
+    }
+
+    /// The names, side by side or one above the other.
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                nopeName
+                Spacer(minLength: NopeSpace.m)
+                phoneName
+            }
+            VStack(spacing: NopeSpace.xxs) {
+                nopeName.frame(maxWidth: .infinity, alignment: .leading)
+                phoneName.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(NopeColor.primaryStyle)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// The app's side.
+    private var nopeName: some View {
+        ComparisonText.nopeSide
+            .accessibilityLabel(ComparisonSavedStatus.nopeName)
+            .accessibilityIdentifier("comparison.name.nope")
+            .opacity(view == .phone ? 0 : 1)
+    }
+
+    /// The phone's side.
+    private var phoneName: some View {
+        ComparisonText.phoneSide
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("comparison.name.phone")
+            .opacity(view == .nope ? 0 : 1)
+    }
+}
+
 /// Which side of the comparison is saved, in a row under the controls: on the left, under the app's
 /// side, that its photo was saved; on the right, that the phone's version isn't. Left to right in
 /// every language, as the pictures are; at accessibility text sizes each sentence is under its
@@ -640,7 +788,7 @@ struct ComparisonSavedStatus: View {
     /// The name of the app's side for VoiceOver, without the period: the audit flags "nope." as a
     /// label that isn't human-readable, and the name is read the same way (as on the first run's
     /// heading).
-    private static var nopeName: Text { Text(verbatim: "nope") }
+    static var nopeName: Text { Text(verbatim: "nope") }
 
     /// The sentence on the app's side.
     private var savedText: Text {
@@ -845,7 +993,7 @@ struct ComparisonEntryRow: View {
                 Text(verbatim: entry.isSignature ? ComparisonText.signatureName : entry.name)
                     .font(.body.monospaced())
                 if let value = entry.phoneValue {
-                    Text("Phone: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                    Text("Phone: \(ComparisonText.describe(value, masked: isMasked))", bundle: .module, comment: "Compare view: the value the phone-processed version holds for a metadata item. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
                         .foregroundStyle(CameraStyle.secondaryText)
                 }
                 if let value = entry.nopeValue {
@@ -861,10 +1009,11 @@ struct ComparisonEntryRow: View {
             .accessibilityHint(ComparisonText.heading(of: entry.difference))
             if isMasked {
                 Button(action: reveal) {
+                    // Inside the button: outside it, only the words take a tap.
                     Text("Show Value", bundle: .module, comment: "Button in the compare view: shows a hidden identifying value, such as a unique photo ID, on screen.")
+                        .nopeHitTarget()
                 }
                 .buttonStyle(.borderless)
-                .frame(minHeight: NopeSize.minTarget)
             }
         }
     }
@@ -905,7 +1054,7 @@ enum ComparisonText {
 
     /// The label of the phone's side.
     static var phoneSide: Text {
-        Text("Phone Processing", bundle: .module, comment: "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+        Text("Phone Processing", bundle: .module, comment: "Compare view: the label of the side that shows the photo with the phone's full processing, which isn't saved. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The name of the signature item.
@@ -918,7 +1067,7 @@ enum ComparisonText {
         switch view {
         case .nope: Text("This App Only", bundle: .module, comment: "Button in the compare view: shows only this app's photo, not the phone-processed one. \"This App\" is Photivra Nope Camera.")
         case .split: Text("Split", bundle: .module, comment: "Button in the compare view: shows the app's photo and the phone-processed version side by side, split by a divider.")
-        case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+        case .phone: Text("Phone Only", bundle: .module, comment: "Button in the compare view: shows only the phone-processed version. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-31.")
         }
     }
 
@@ -927,7 +1076,7 @@ enum ComparisonText {
     /// - Parameter difference: The difference.
     static func heading(of difference: MetadataComparison.Difference) -> Text {
         switch difference {
-        case .onlyInPhoneVersion: Text("Only in Phone Version", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+        case .onlyInPhoneVersion: Text("Only in Phone Version", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the phone-processed version holds. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         case .different: Text("Different", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold, with different values.")
         case .onlyInNopeFile: Text("Only in the App's File", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata only the app's saved file holds, such as its signature.")
         case .same: Text("Same in Both", tableName: "Honesty", bundle: .module, comment: "Heading in the compare view's details, also spoken for each item: metadata both files hold with the same value.")
@@ -969,12 +1118,13 @@ enum ComparisonText {
 
 /// The comparison shot's camera controls: the tray switch, the state pill and the hint.
 extension QuickControls {
-    /// Compare: the comparison shot (issue #55). Shown where the device can take it.
+    /// Compare: the comparison shot (issue #55). Shown where the device can take it, and only in Photo:
+    /// nothing is compared in Video, and the choice is still there on returning to Photo.
     ///
     /// - Parameter context: The model and settings.
     static func compare(_ context: CameraControlContext) -> QuickControlItem? {
         let comparison = context.model.comparison
-        guard comparison.isAvailable else { return nil }
+        guard comparison.isAvailable, !context.model.video.isOn else { return nil }
         return QuickControlItem(
             id: "compare", title: ComparisonText.title, systemImage: "rectangle.split.2x1",
             kind: .toggle(isOn: comparison.isOn) { context.send(.comparison(.setOn($0))) })
@@ -1012,7 +1162,7 @@ struct ComparisonHint: View {
         self.model = model
     }
 
-    /// The hint, while the next photo is a comparison shot.
+    /// The hint, while the next photo is a comparison shot, never in Video.
     var body: some View {
         if model.comparisonAppliesToNextPhoto {
             NoticeHint(
@@ -1063,7 +1213,7 @@ struct ComparisonCover: ViewModifier {
             // VoiceOver and the other assistive technologies to read the screen again.
             .fullScreenCover(isPresented: $isShown, onDismiss: { AccessibilityNotification.ScreenChanged().post() }) {
                 ComparisonScreen(model: model)
-                    .nightModeStyle(isNightMode)
+                    .nightCoverStyle(isNightMode)
             }
             .onChange(of: isShown) { _, isShown in
                 if !isShown && model.comparison.isPresented { Task { await model.send(.comparison(.close)) } }

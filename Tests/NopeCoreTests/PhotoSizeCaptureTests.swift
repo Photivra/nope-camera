@@ -36,7 +36,9 @@ actor SessionCheckingBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     /// `CapturePolicy.sessionConfiguration(for:options:)` resolves it: the request's size when the lens
     /// reports it, otherwise the lens's default.
     static func configuredSize(_ request: CaptureRequest) -> PhotoDimensions? {
-        request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil } ?? request.lens.defaultPhotoSize
+        // A format the app added has its own sizes, and its own capture code configures them.
+        if request.format.addedFormat != nil { return request.photoSize }
+        return request.photoSize.flatMap { request.lens.photoDimensions.contains($0) ? $0 : nil } ?? request.lens.defaultPhotoSize
     }
 
     /// Throws ``CaptureError/notRunning`` unless `request` configures the camera as the last start.

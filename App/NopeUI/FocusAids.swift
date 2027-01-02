@@ -234,11 +234,14 @@ struct FocusSquareLayer: View {
         low <= high ? min(max(value, low), high) : nil
     }
 
+    /// The strength of the marks on the picture.
+    @MarkStrength(.focusSquare) private var strength
+
     /// The square: white with a dark edge on both sides.
     private var square: some View {
         Rectangle()
-            .strokeBorder(NopeColor.pictureGuideEdge.opacity(0.7), lineWidth: 4)
-            .overlay(Rectangle().inset(by: 1).strokeBorder(NopeColor.pictureGuide, lineWidth: 2))
+            .strokeBorder(NopeColor.pictureGuideEdge.opacity(0.7 * strength), lineWidth: 4)
+            .overlay(Rectangle().inset(by: 1).strokeBorder(NopeColor.pictureGuide.opacity(strength), lineWidth: 2))
             .frame(width: Self.side, height: Self.side)
     }
 }
@@ -663,8 +666,10 @@ struct AutoExposureDial: View {
 }
 
 /// Plain hints over the picture: "Hold it steady or use a tripod." when the shutter is slow
-/// (issue #56), and the suggestion to switch to the ultra wide lens when the subject seems too
-/// close to focus (issue #51). They aren't warnings about the photo, so they aren't amber. Each
+/// (issue #56), the suggestion to switch to the ultra wide lens when the subject seems too
+/// close to focus (issue #51), that lights may flicker in the video (``FlickerHint``),
+/// and that a video is too bright for the shutter (``TooBrightHint``). They
+/// aren't warnings about the photo, so they aren't amber. Each
 /// is announced once when it appears, and stays while its cause lasts.
 struct CameraHints: View {
     /// The camera model.
@@ -674,22 +679,34 @@ struct CameraHints: View {
     /// button sets it to `false`.
     @Binding var showsSteadyHint: Bool
 
+    /// Whether the flicker hint shows, as ``showsSteadyHint``.
+    @Binding var showsFlickerHint: Bool
+
+    /// Whether the too bright hint shows, as ``showsSteadyHint``.
+    @Binding var showsTooBrightHint: Bool
+
     /// Creates the hints.
     ///
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsSteadyHint: Whether "Hold it steady or use a tripod." shows.
-    init(model: CameraModel, showsSteadyHint: Binding<Bool>) {
+    ///   - showsFlickerHint: Whether the flicker hint shows.
+    ///   - showsTooBrightHint: Whether the too bright hint shows.
+    init(
+        model: CameraModel, showsSteadyHint: Binding<Bool>, showsFlickerHint: Binding<Bool>, showsTooBrightHint: Binding<Bool>
+    ) {
         self.model = model
         _showsSteadyHint = showsSteadyHint
+        _showsFlickerHint = showsFlickerHint
+        _showsTooBrightHint = showsTooBrightHint
     }
 
     /// The hints that apply, or nothing.
     var body: some View {
-        SteadyHint(isShown: showsSteadyHint) {
+        SteadyHint(isShown: SteadyHint.hasPlace(isShown: showsSteadyHint, isVideoOn: model.video.isOn)) {
             // Hidden at once, without the minimum time shown, which is for a hint that leaves on
-            // its own; the model then keeps it away until the shutter is fast enough again
-            // (issue #258, decision 170 (a)).
+            // its own; the model then keeps it away for the app's quiet time
+            // (`TimingConfig`, issue #258).
             showsSteadyHint = false
             let model = model
             Task { await model.send(.auto(.dismissSteadyHint)) }
@@ -697,6 +714,8 @@ struct CameraHints: View {
         if let lens = model.closeUpLens {
             CloseUpSuggestion(model: model, lens: lens)
         }
+        FlickerHint(model: model, isShown: $showsFlickerHint)
+        TooBrightHint(model: model, isShown: $showsTooBrightHint)
         ComparisonHint(model: model)
         // What an assistant did (issue #82).
         AssistantHints(model: model)
@@ -753,8 +772,8 @@ struct SteadyHintTiming: Equatable {
 
 /// "Hold it steady or use a tripod.", while ``SteadyHintPresence`` says it shows; it comes and
 /// leaves with ``NopeMotion/fade``. Its close button, "Close Hint" (Voice Control: "Close"),
-/// hides it until the shutter is fast enough again (issue #258; docs/design/release-1.2.md,
-/// section 4). It doesn't change Show Steady Hint in Settings.
+/// hides it for at least the app's quiet time, an hour (`TimingConfig`; issue #258). It doesn't
+/// change Show Steady Hint in Settings.
 struct SteadyHint: View {
     /// Whether the hint shows (``SteadyHintPresence``).
     let isShown: Bool
@@ -770,6 +789,18 @@ struct SteadyHint: View {
     init(isShown: Bool, close: @escaping @MainActor () -> Void) {
         self.isShown = isShown
         self.close = close
+    }
+
+    /// Whether the hint has its place: in Photo only. A change to Video hides it at once, also
+    /// within ``SteadyHintTiming/minimumShown``: there it would lie higher on an iPhone held
+    /// sideways, above the sound meter, and Video never asks for it.
+    ///
+    /// - Parameters:
+    ///   - isShown: Whether ``SteadyHintPresence`` shows it.
+    ///   - isVideoOn: Whether the camera is in Video.
+    /// - Returns: `true` to show it.
+    static func hasPlace(isShown: Bool, isVideoOn: Bool) -> Bool {
+        isShown && !isVideoOn
     }
 
     /// "Close Hint", the close button's spoken name (string 534).
@@ -808,8 +839,9 @@ struct SteadyHint: View {
     }
 }
 
-/// Decides when ``SteadyHint`` shows: while `CameraModel.showsSteadyHint` is `true`, and at
-/// least ``SteadyHintTiming/minimumShown`` once shown; VoiceOver hears it when it appears.
+/// Decides when ``SteadyHint`` shows, ``FlickerHint`` and ``TooBrightHint``, each with a modifier of its own: while the
+/// camera wants it (`CameraModel.showsSteadyHint`), and at least ``SteadyHintTiming/minimumShown``
+/// once shown; VoiceOver hears it when it appears.
 ///
 /// It is put on the camera screen, a view that is always there, not on the hint: while the hint
 /// isn't shown it has no view, and modifiers on a view with no content have nowhere to live. On
@@ -827,14 +859,19 @@ struct SteadyHintPresence: ViewModifier {
     /// When it appeared and was announced.
     @State private var timing = SteadyHintTiming()
 
+    /// What VoiceOver hears when it appears.
+    let announcement: AttributedString
+
     /// Creates the modifier.
     ///
     /// - Parameters:
     ///   - isWanted: Whether the camera wants the hint now.
     ///   - isShown: Whether the hint shows; set here.
-    init(isWanted: Bool, isShown: Binding<Bool>) {
+    ///   - announcement: What VoiceOver hears when it appears.
+    init(isWanted: Bool, isShown: Binding<Bool>, announcement: AttributedString) {
         self.isWanted = isWanted
         _isShown = isShown
+        self.announcement = announcement
     }
 
     /// The screen, unchanged, with the hint's state kept up to date.
@@ -845,7 +882,7 @@ struct SteadyHintPresence: ViewModifier {
             .onChange(of: isWanted, initial: true) { _, wanted in
                 guard wanted, !isShown else { return }
                 isShown = true
-                if timing.appear(at: .now) { AccessibilityNotification.Announcement(SteadyHint.text).post() }
+                if timing.appear(at: .now) { AccessibilityNotification.Announcement(announcement).post() }
             }
             // Leaves once the cause has ended and the minimum has passed; nothing runs meanwhile.
             .task(id: isWanted) {
@@ -863,8 +900,8 @@ struct SteadyHintPresence: ViewModifier {
 /// "The subject may be too close to focus." (docs/design/device-feedback-1.0.md, section 3),
 /// drawn as a hint (issue #221, form 3; release-1.1-final.md, 3.3): the close-up symbol and the
 /// sentence on the backing, its one action, Switch to the ultra wide lens, under the sentence, and
-/// Dismiss at the top trailing corner, which hides it until the lens changes. The app never
-/// switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
+/// Dismiss at the top trailing corner, which hides it for a while (`TimingConfig`,
+/// `closeUpHintQuietTime`). Too Close Hint in Settings hides it always. The app never switches by itself. Under the hint, About Close-Up Focus opens the Honesty entry Lenses Never
 /// Switch on Their Own: it is not an action on the photo, so it isn't in the action row. While the
 /// lens can't be changed (``LensBusyState``), only Switch is disabled.
 struct CloseUpSuggestion: View {
@@ -899,7 +936,7 @@ struct CloseUpSuggestion: View {
 
     /// The name of About Close-Up Focus.
     static var aboutLabel: Text {
-        Text("About Close-Up Focus", bundle: .module, comment: "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Draft for the Honesty review.")
+        Text("About Close-Up Focus", bundle: .module, comment: "Information button on the camera's close-up hint: opens the Honesty entry that explains why the app never changes lenses for a close-up. Approved by the maintainer, 2026-12-31.")
     }
 
     /// The suggestion.
@@ -990,7 +1027,7 @@ enum FastShutterText {
     static var scopeNote: Text {
         Text(
             "Used only while Manual Controls are off.", tableName: "Honesty", bundle: .module,
-            comment: "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Note under the Fast Shutter row in Settings: the choice is used only while the app's Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.")
     }
 }
 
@@ -1053,7 +1090,7 @@ struct FastShutterSettingsView: View {
                     // showed in full (iPhone 18 Pro Simulator, iOS 27.2).
                     Text(
                         "Manual Controls are on, so this choice is not used now.", tableName: "Honesty", bundle: .module,
-                        comment: "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
+                        comment: "First row of the Fast Shutter page in Settings while the app's Manual Controls are on: the choice is kept, but not used until Manual Controls are off. Manual Controls is the name of the app's button; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.")
                         .accessibilityIdentifier("settings.fastShutter.notUsedNow")
                 }
             }
@@ -1072,12 +1109,12 @@ struct FastShutterSettingsView: View {
                 Text(
                     "Used only while Manual Controls are off. The camera keeps the shutter at least as fast as your choice while there is enough light, and uses a higher ISO to do it. In low light the shutter can be slower. Standard aims for a speed you can hold by hand.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
+                    comment: "First paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. Standard is the name of the first choice. ISO is a standard name. Must not claim more than the English: the app sets a limit for the camera's auto exposure, which is lifted when there isn't enough light. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.")
                     .font(.footnote)
                 Text(
                     "With Manual Controls on, this choice is not used. A shutter you set is used as set. A shutter on Auto is chosen by the camera.",
                     tableName: "Honesty", bundle: .module,
-                    comment: "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Draft wording for the Honesty review (docs/design/SETTING-SCOPE.md). Honesty wording: a fluent speaker must review every translation before release.")
+                    comment: "Second paragraph of the Fast Shutter page in Settings. Manual Controls is the name of the app's button; use its translation. \"Auto\" is the word on a manual readout; use its translation. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release.")
                     .font(.footnote)
             }
         }

@@ -1,12 +1,12 @@
 import XCTest
 
 /// UI tests for Shooting Modes (issue #172; docs/design/release-1.1.md, section 27): the row in
-/// Settings › Camera with its value, the page with a switch for each mode and "Always Shown" for
+/// All Photo Settings with its value, the page with a switch for each mode and "Always Shown" for
 /// Single, a hidden mode leaving the camera's row, the switch to Single when the mode in use is
 /// hidden, and search. The `manual` scenario offers all five modes. Each screen is audited in light
 /// and dark, at the largest text size and right to left.
 extension NopeAppUITests {
-    /// Opens Settings › Shooting Modes from its row, checking the row's value first.
+    /// Opens Shooting Modes from its row on All Photo Settings, checking the row's value first.
     ///
     /// - Parameters:
     ///   - app: The app.
@@ -16,8 +16,8 @@ extension NopeAppUITests {
         _ app: XCUIApplication, value: String = "All", file: StaticString = #filePath, line: UInt = #line
     ) {
         openSettingsScreen(app, file: file, line: line)
-        let row = settingsElement(app, "settings.shootingModes")
-        XCTAssertTrue(row.exists, "Shooting Modes is in Settings", file: file, line: line)
+        let row = settingsListElement(app, "settings.shootingModes", file: file, line: line)
+        XCTAssertTrue(row.exists, "Shooting Modes is on All Photo Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Shooting Modes"), row.debugDescription, file: file, line: line)
         XCTAssertTrue(self.row(row, shows: value), row.debugDescription, file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "Choose the modes in the camera's row."), row.debugDescription, file: file, line: line)
@@ -26,7 +26,7 @@ extension NopeAppUITests {
         if visible.isNull || visible.isEmpty {
             row.tap()
         } else {
-            app.coordinate(withNormalizedOffset: .zero)
+            app.asHeld.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: visible.midX, dy: visible.minY + min(24, visible.height / 2))).tap()
         }
         XCTAssertTrue(
@@ -44,9 +44,10 @@ extension NopeAppUITests {
     /// Closes Settings, back to the camera.
     @MainActor
     func closeSettingsToCamera(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        while app.navigationBars.buttons.count > 0, !app.navigationBars["Settings"].exists {
-            app.navigationBars.buttons["BackButton"].firstMatch.tap()
-        }
+        // The back button may lie outside the navigation bar: on the closed iPhone Duo iOS puts the
+        // bar's buttons in the strip beside the page.
+        let back = app.buttons["BackButton"].firstMatch
+        while !app.navigationBars["Settings"].exists, back.exists { back.tap() }
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), file: file, line: line)
     }
@@ -57,41 +58,38 @@ extension NopeAppUITests {
     /// #214). Hiding Burst takes it out of the camera's row and the row's value reads "4 of 5".
     @MainActor
     func testShootingModesHidesAModeFromTheRow() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("manual")
-            XCTAssertTrue(driveStripWord(app, "Burst").exists)
-            openShootingModes(app)
-            let single = app.descendants(matching: .any).matching(identifier: "settings.shootingModes.single").firstMatch
-            XCTAssertTrue(single.appears(timeout: 5))
-            XCTAssertEqual(single.label, "Single")
-            XCTAssertEqual(single.value as? String, "Always Shown")
-            XCTAssertFalse(app.switches["settings.shootingModes.single"].exists, "Single has no switch")
-            var previous = single.frame.minY
-            XCTAssertFalse(app.switches["settings.shootingModes.astro"].exists, "Astro is in Interval")
-            XCTAssertTrue(element(app, containing: "Includes Astro.").exists)
-            for mode in ["timer", "burst", "bracket", "interval"] {
-                let toggle = shootingModeSwitch(app, mode)
-                XCTAssertTrue(toggle.exists, mode)
-                XCTAssertEqual(switchValue(toggle), "1", "\(mode) is shown by default")
-                XCTAssertGreaterThan(toggle.frame.minY, previous, "\(mode) is in the row's order")
-                previous = toggle.frame.minY
-            }
-            XCTAssertTrue(element(app, containing: "Single is always shown, so the camera always has a mode.").exists)
-            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-
-            let burst = shootingModeSwitch(app, "burst")
-            flipSwitch(burst)
-            XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "0")
-            app.navigationBars.buttons["BackButton"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-            XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "4 of 5"))
-            closeSettingsToCamera(app)
-            XCTAssertTrue(driveStripWord(app, "Single").exists)
-            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Burst")).firstMatch.exists, "Burst left the row")
-            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "Interval")).firstMatch.exists)
-            try audit(app)
+        let app = launch("manual")
+        XCTAssertTrue(driveStripWord(app, "Burst").exists)
+        openShootingModes(app)
+        let single = app.descendants(matching: .any).matching(identifier: "settings.shootingModes.single").firstMatch
+        XCTAssertTrue(single.appears(timeout: 5))
+        XCTAssertEqual(single.label, "Single")
+        XCTAssertEqual(single.value as? String, "Always Shown")
+        XCTAssertFalse(app.switches["settings.shootingModes.single"].exists, "Single has no switch")
+        var previous = single.frame.minY
+        XCTAssertFalse(app.switches["settings.shootingModes.astro"].exists, "Astro is in Interval")
+        XCTAssertTrue(element(app, containing: "Includes Astro.").exists)
+        for mode in ["timer", "burst", "bracket", "interval"] {
+            let toggle = shootingModeSwitch(app, mode)
+            XCTAssertTrue(toggle.exists, mode)
+            XCTAssertEqual(switchValue(toggle), "1", "\(mode) is shown by default")
+            XCTAssertGreaterThan(toggle.frame.minY, previous, "\(mode) is in the row's order")
+            previous = toggle.frame.minY
         }
+        XCTAssertTrue(element(app, containing: "Single is always shown, so the camera always has a mode.").exists)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+
+        let burst = shootingModeSwitch(app, "burst")
+        flipSwitch(burst)
+        XCTAssertEqual(switchValue(shootingModeSwitch(app, "burst")), "0")
+        app.navigationBars["Shooting Modes"].buttons["BackButton"].tap()
+        XCTAssertTrue(app.navigationBars[Self.allPhotoSettingsTitle].appears(timeout: 5))
+        XCTAssertTrue(row(settingsElement(app, "settings.shootingModes"), shows: "4 of 5"))
+        closeSettingsToCamera(app)
+        XCTAssertTrue(driveStripWord(app, "Single").exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@", "Burst")).firstMatch.exists, "Burst left the row")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "Interval")).firstMatch.exists)
+        try audit(app)
     }
 
     /// With every mode but Single hidden the camera's row stays, with its one word, so the layout

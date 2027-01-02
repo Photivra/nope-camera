@@ -3,7 +3,7 @@ import NopeWatchLink
 import SwiftUI
 
 /// The Photivra Nope Camera app for Apple Watch (issue #63): a remote shutter and delay for the
-/// iPhone app.
+/// iPhone app, in Photo and in Video (issue #22).
 ///
 /// The watch takes no photos and runs no timer: it sends commands to the iPhone app over
 /// WatchConnectivity (``WatchSessionLink``), and the phone's camera and self-timer do the work.

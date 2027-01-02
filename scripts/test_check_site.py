@@ -43,6 +43,8 @@ COPY = [
     "manual", "scripts/manual_tool.py", "scripts/site_manual.py", "llms.txt",
     "scripts/preview-site.sh",
     "scripts/site_api.py", "scripts/site_style_chart.py", "docs/BUILDING-YOUR-OWN-CAMERA.md", "docs/BUILDING-AN-INTERFACE.md",
+    # What a file may hold (/file-data/): its builder and the list the code's tests check.
+    "scripts/site_file_data.py", "docs/file-data.json",
 ]
 # Folders and files the guides link and show (scripts/site_api.py), and the store pictures the home
 # page's are made from: linked in, read-only.
@@ -118,7 +120,7 @@ def make_tree(base):
     (tree / "site/node_modules").symlink_to(ROOT / "site/node_modules")
     # Cases edit page text without committing, which the build dates today (UTC): the pages'
     # "Last updated" dates are today too, so only the rule a case tests can stop its build.
-    for page in ("site/content/support.json", "site/content/accessibility.json"):
+    for page in ("site/content/support.json", "site/content/accessibility.json", "site/content/file-data.json"):
         set_last_updated(tree, page, TODAY)
     # The cases start from the site before the app is on the App Store (no id, no badge), whatever
     # the repository's site.json says; "available" below checks the published state.
@@ -328,10 +330,12 @@ PAGE_CASES = [
     ("api: guide text", "developers/api/building-an-interface/index.html", "The package in this repository", "A package in this repository", "the page's text is not its source's"),
     ("api: id twice", "developers/api/nopedevelop/index.html", "</main>", '<p id="x"></p><p id="x"></p></main>', "ids used more than once: x"),
     ("api: declaration not listed", "developers/api/nopedevelop/index.html", 'href="/developers/api/nopedevelop/detailfreecopywriter/"', 'href="/developers/api/nopedevelop/"', "doesn't list DetailFreeCopyWriter"),
+    ("api: the C2PA library elsewhere", "support/index.html", "</main>", '<a href="https://github.com/Shackelford-Creative/c2pa-swift-offline">x</a></main>', "not on the allowed list"),
     ("api: Apple's documentation elsewhere", "support/index.html", "</main>", '<a href="https://developer.apple.com/documentation/swift">x</a></main>', "not on the allowed list"),
     ("api: another Apple address", "developers/api/index.html", "</main>", '<a href="https://developer.apple.com/account">x</a></main>', "not on the allowed list"),
     ("api: llms.txt without a module", "llms.txt", "/developers/api/nopedevelop/)", "/developers/api/nopecore/)", "isn't listed with its page's own title"),
-    ("api: big declaration", "developers/api/nopedevelop/detailfreecopywriter/index.html", "</main>", noise(16000), "HTML"),
+    ("api: big declaration", "developers/api/nopedevelop/detailfreecopywriter/index.html", "</main>", noise(28000), "over 28672"),
+    ("api: big module page", "developers/api/nopecapture/index.html", "</main>", noise(28000), "over 28672"),
     ("api: big guide", "developers/api/building-an-interface/index.html", "</main>", noise(140000), "bytes, over 133120"),
     # The manual's pages (scripts/site_checks.py, "manual"; docs/design/manual-1.1.md, section 10).
     ("help: long title", "help/shoot-raw/index.html", "<title>Shoot RAW · ", "<title>Shoot RAW " + "x" * 80 + " · ", "at most 90"),
@@ -364,6 +368,8 @@ PAGE_CASES = [
     ("help: markdown hash", "help/shoot-raw/index.md", "hash: ", "hash: 0", "its hash is not"),
     ("help: markdown text", "help/shoot-raw/index.md", "2. Tap the format.", "2. Tap the button.", "its text is not the topic's text"),
     ("help: markdown title", "help/shoot-raw/index.md", "# Shoot RAW\n", "# Shoot RAW files\n", "title and summary"),
+    ("file data: llms without the data file", "llms.txt", "](https://nope.photivra.com/file-data.json)", "](https://nope.photivra.com/file-data/)", 'under "Data" it lists exactly /file-data.json'),
+    ("file data: another list", "file-data.json", '"format": ', '"format": 1', "is not docs/file-data.json"),
     ("help: llms extra page", "llms.txt", "## Help", "- [Elsewhere](https://nope.photivra.com/privacy/): x\n\n## Help", "isn't listed with its page's own title"),
     ("help: llms missing page", "llms.txt", "- [Help and support · Photivra Nope Camera]", "- [Support]", "isn't listed with its page's own title"),
     ("help: llms help list", "llms.txt", "](https://nope.photivra.com/help/shoot-raw/index.md)", "](https://nope.photivra.com/help/shoot-raw/)", 'under "Help"'),
@@ -501,7 +507,7 @@ HOME_CASES = [
     ("home: short description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
      '<meta name="description" content="Support.">', "70 to 160"),
     ("home: same description", "support/index.html", '<meta name="description" content="How to get help with Photivra Nope Camera, report a problem, and check which devices it runs on.">',
-     '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG), never many frames stacked into one. No network connections. Optional signing. Free and open source.">', "the same meta description"),
+     '<meta name="description" content="Photivra Nope Camera saves single-frame Bayer RAW (DNG) and records video, labeled for what the camera still does to it. No network connections. Open source.">', "the same meta description"),
     ("home: og:title", "support/index.html", '<meta property="og:title" content="Help and support · Photivra Nope Camera">', '<meta property="og:title" content="Support">',
      "og:title and og:description must equal"),
     ("home: skipped heading", "index.html", '<h3 class="mb-2 font-semibold text-h3 tracking-[-0.01em]">Devices</h3>',
@@ -541,7 +547,7 @@ def home_cases(tree, good):
     if HOME_ACCESSIBILITY_LINK + '<p class="mt-6 text-small text-muted">Screens of Photivra Nope Camera ' not in home:
         failures.append("home: the line about the pictures isn't under More ways to shoot")
     # A group shows only the statements "show" names in home.json; a group without it shows all.
-    if "Picture styles are optional." in home or "Want a HEIF or JPEG?" not in home or "The volume buttons work as a shutter." not in home:
+    if "LUTs are optional." in home or "Want a HEIF or JPEG?" not in home or "The volume buttons work as a shutter." not in home:
         failures.append("home: the statements shown aren't those site/content/home.json names")
     for name, file, old, new, needle in HOME_CASES:
         with tempfile.TemporaryDirectory() as tmp:
@@ -712,7 +718,7 @@ def build_cases(base):
         ("manual pass date", "store/accessibility-status.json", "\"manualPass\": null", "\"manualPass\": {\"date\": \"19 November\", \"device\": \"iPhone 16 Pro Max\"}", "YYYY-MM-DD"),
         ("unknown feature", "store/accessibility-status.json", "\"manualPass\": null,\n      \"declared\": []",
          "\"manualPass\": {\"date\": \"2026-11-19\", \"device\": \"iPhone 16 Pro Max\"},\n      \"declared\": [\"Talking\"]", "unknown features"),
-        ("badge file", "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": 123,\n  \"available\": true", "badge file"),
+        ("badge file", "site/site.json", "\"appStoreId\": null,\n  \"available\": false", "\"appStoreId\": \"6838151647\",\n  \"available\": true", "badge file"),
         ("available without id", "site/site.json", "\"available\": false", "\"available\": true", "appStoreId is missing"),
         ("token", "site/styles/site.css", "--color-period: #40C8E0;", "--color-period: #6AC5DD;", "token period"),
         ("radius", "site/styles/site.css", "--radius-large: 24px;", "--radius-large: 20px;", "token radius large"),
@@ -947,6 +953,49 @@ def build_cases(base):
     page = (out / "accessibility/index.html").read_text()
     if "Declared on the App Store for iPhone: VoiceOver, Larger Text." not in page or "Done on an iPhone 16 Pro Max, 2026-11-19" not in page:
         failures.append("a recorded pass: the page doesn't show the declared features and the pass")
+
+
+def app_store_id_cases(tree):
+    """The site's App Store ID is compared with the app's own, wherever the app declares it (issue #408)."""
+    global passed
+    spec = importlib.util.spec_from_file_location("build_site_app_store_id", tree / "scripts/build-site.py")
+    build_site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_site)
+    about = tree / "App/NopeUI/AboutScreen.swift"
+    original = about.read_text(encoding="utf-8")
+    line = '    nonisolated static let appStoreID: String? = "6838151647"\n'
+    if original.count(line) != 1:
+        failures.append("app store id: AboutScreen.swift's declaration isn't the one these cases change")
+        return
+    unread = "no appStoreID declaration"
+    cases = [
+        ("the same ID", original, "6838151647", None),
+        ("the same ID as a number", original, 6838151647, None),
+        ("no ID on the site yet", original, None, None),
+        ("another ID", original, "123", "differs from App/NopeUI/AboutScreen.swift (6838151647)"),
+        ("no ID in the app yet", original.replace(line, "    static let appStoreID: String? = nil\n"), "123", None),
+        ("a declaration that is gone", original.replace(line, ""), "6838151647", unread),
+        ("a declaration only in a comment", original.replace(line, "    // " + line.strip() + "\n"), "6838151647", unread),
+        ("a declaration written another way", original.replace(line, "    static let appStoreID = makeID()\n"), "6838151647", unread),
+        ("a file that is gone", None, "6838151647", unread),
+    ]
+    try:
+        for name, text, site_id, message in cases:
+            if text is None:
+                about.unlink()
+            else:
+                about.write_text(text, encoding="utf-8")
+            try:
+                build_site.check_app_store_id(site_id)
+                problem = None
+            except build_site.BuildError as error:
+                problem = str(error)
+            if (message is None and problem is None) or (message and problem and message in problem):
+                passed += 1
+            else:
+                failures.append(f"app store id: {name}: expected {message or 'to pass'}, got {problem or 'a pass'}")
+    finally:
+        about.write_text(original, encoding="utf-8")
 
 
 def figure_row_cases(tree):
@@ -1191,7 +1240,9 @@ def guard_cases(base):
          [text_edit("scripts/build-site.py", "copyright_notice(utc_today().year)", "copyright_notice(2099)")], [], (), False,
          "the live site has"),
         ("guard: a changed third-party copyright line", [support_title("Support \u00a9 2019 Example")],
-         [support_title("Support \u00a9 2020 Example")], (), False, "main's build has"),
+         [support_title("Support \u00a9 2020 Example")], (), False, "  support/index.html (changed)"),
+        ("guard: a year in a text about copyright, in a later year", [support_title("Support \u00a9 2026 Example")],
+         [support_title("Support \u00a9 2026 Example")], ("--date", next_year), True, None),
         ("guard: the site tools changed", [], [text_edit("site/.nvmrc", "\n", "\n\n")], (), False, "the site tools changed"),
         ("guard: --date with a build script that can't take it",
          [lambda: (tree / "scripts/build-site.py").write_text((tree / "scripts/build-site.py").read_text().replace("utc_today", "today_utc"))],
@@ -1460,6 +1511,7 @@ def main():
         expect("a preview build", build(tree, good), True)
         expect("the checks pass on a good build", check(tree, good), True)
         page_cases(tree, good)
+        app_store_id_cases(tree)
         copyright_cases(tree, good, BUILD_YEAR)
         figure_row_cases(tree)
         guard_cases(base)

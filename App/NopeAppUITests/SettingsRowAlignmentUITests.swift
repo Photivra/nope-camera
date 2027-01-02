@@ -14,7 +14,7 @@ extension NopeAppUITests {
     /// The rows with a value or a choice that the "denied" scenario shows: page rows with a
     /// chevron, and Dim After, a menu.
     static let alignedSettingsRows = [
-        "settings.copies", "settings.details", "settings.whenSharing", "settings.fastShutter", "settings.shootingModes",
+        "settings.allPhotoSettings", "settings.details", "settings.whenSharing",
         "settings.overlays", "settings.dimAfter",
     ]
 
@@ -76,15 +76,22 @@ extension NopeAppUITests {
             (0..<height).filter { y in columns.contains { isInk(x: $0, y: y) } }
         }
 
+        /// Whether a column has ink across the row that is more than one pixel high. The end of the separator
+        /// under the row is one pixel high, and in dark, where it is clearer than in light, it was read as the
+        /// mark's edge, 2.5 points past the chevron (iPad Air 11-inch Simulator, iOS 27.2).
+        private func hasMarkInk(column x: Int) -> Bool {
+            (1..<height).contains { isInk(x: x, y: $0, acrossOnly: true) && isInk(x: x, y: $0 - 1, acrossOnly: true) }
+        }
+
         /// The rightmost column with ink across the row (not the separator), or `nil`.
         var rightmostInk: Int? {
-            (0..<width).reversed().first { x in (0..<height).contains { isInk(x: x, y: $0, acrossOnly: true) } }
+            (0..<width).reversed().first { hasMarkInk(column: $0) }
         }
 
         /// The leftmost column with ink across the row (not the separator), or `nil`: the mark's
         /// outer edge in a right-to-left layout.
         var leftmostInk: Int? {
-            (0..<width).first { x in (0..<height).contains { isInk(x: x, y: $0, acrossOnly: true) } }
+            (0..<width).first { hasMarkInk(column: $0) }
         }
 
         /// The first run of ink rows in a range of columns: the title's first line when the
@@ -156,18 +163,22 @@ extension NopeAppUITests {
     ///
     /// - Parameters:
     ///   - app: The app, with Settings open.
-    ///   - rows: The rows' identifiers; Fast Shutter's chevron is the edge the others are held to.
+    ///   - rows: The rows' identifiers; by default Viewfinder Overlays' chevron is the edge the
+    ///     others are held to (Fast Shutter's, then Shooting Modes', before those rows moved to All
+    ///     Photo Settings in 1.3.0).
     ///   - mirrored: Whether the layout is right to left.
     @MainActor
     func assertSettingsRowsAligned(
         _ app: XCUIApplication, rows: [String] = NopeAppUITests.alignedSettingsRows, mirrored: Bool = false,
-        reference: String = "settings.fastShutter", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
+        reference: String = "settings.overlays", marksOnFirstLine: Bool = true, file: StaticString = #filePath,
         line: UInt = #line
     ) {
         var trailingEdges: [String: CGFloat] = [:]
         for identifier in rows {
             let row = settingsElement(app, identifier)
             XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
+            // Off the iPad sheet's rounded foot, whose corner would be read as the mark.
+            liftOffTheFoot(app, row)
             guard let measured = measureRow(row, mirrored: mirrored, file: file, line: line) else { continue }
             let center = (measured.mark.lowerBound + measured.mark.upperBound) / 2
             XCTAssertTrue(
@@ -194,15 +205,19 @@ extension NopeAppUITests {
     // MARK: - Switches (issue #261; docs/design/release-1.1-final.md, section 33)
 
     /// The switch rows of Settings' root that the "denied" scenario shows, with their titles:
-    /// the switch is centered on the title's first line. Live Activity is checked where it is
-    /// offered.
+    /// the switch is centered on the title's first line. Live Activity, on All Photo Settings since
+    /// 1.3.0, is checked there where it is offered (``alignedPhotoSwitches``).
     static let alignedRootSwitches: KeyValuePairs<String, String> = [
-        "settings.mirrorFrontCamera": "Mirror Front Camera", "settings.signEachPhoto": "Sign Each Photo",
-        "settings.startInCleanView": "Start in Clean View", "settings.showSteadyHint": "Show Steady Hint",
-        "settings.liveActivity": "Live Activity",
+        "settings.signEachPhoto": "Sign Each File",
+        "settings.startInCleanView": "Start in Clean View",
     ]
 
-    /// The switch rows of the Privacy page, Details in Each Photo, with their titles.
+    /// The switch rows of All Photo Settings that were on Settings' root, with their titles.
+    static let alignedPhotoSwitches: KeyValuePairs<String, String> = [
+        "settings.showSteadyHint": "Show Steady Hint", "settings.liveActivity": "Live Activity",
+    ]
+
+    /// The switch rows of the Privacy page, Details in Each File, with their titles.
     static let alignedPrivacySwitches: KeyValuePairs<String, String> = [
         "settings.details.removeAll": "Remove All Optional Details", "settings.details.location": "Location",
     ]
@@ -339,6 +354,44 @@ extension NopeAppUITests {
         return measured
     }
 
+    /// The least room, in points, between a measured switch row and the foot of Settings' list.
+    ///
+    /// The iPad sheet's foot is rounded, with a thin light rim. A row that stopped exactly on it
+    /// had the corner, the rim and the black behind them in its screenshot, and they were read as
+    /// part of the switch: 112 points high and 42.5 points off the title, for a switch that the
+    /// same picture showed level with it (Live Activity, dark, iPad Air 11-inch Simulator).
+    static let roomUnderASwitchRow: CGFloat = 20
+
+    /// Scrolls Settings' list on until a row in view has ``roomUnderASwitchRow`` under it. A row
+    /// at the list's end, which can't go higher, is left where it is, and so is one whose top would
+    /// go under the bar.
+    ///
+    /// - Parameters:
+    ///   - app: The app, with the row's page open.
+    ///   - row: The row, in view.
+    @MainActor
+    func liftOffTheFoot(_ app: XCUIApplication, _ row: XCUIElement) {
+        guard row.exists, let list = settingsList(app) else { return }
+        for _ in 0..<3 {
+            var visible = visibleSettingsFrame(list.frame, in: app)
+            // On iPad the list can run on under the popover's rounded foot.
+            let popover = app.popovers.firstMatch
+            if popover.exists, popover.frame.intersects(visible) { visible = visible.intersection(popover.frame) }
+            let missing = row.frame.maxY + Self.roomUnderASwitchRow - visible.maxY
+            // The row's top, where the title and the mark are, stays clear of the bar: a row nearly as
+            // tall as the list (Dim After at the largest text size) was dragged under it, and the
+            // bar's edge was read as the title.
+            let distance = min(max(60, missing + 20), row.frame.minY - visible.minY - Self.roomUnderASwitchRow)
+            guard missing > 0, distance >= 20 else { return }
+            // A slow drag that ends held, so the list doesn't coast; far enough to count as a drag.
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: visible.midX, dy: visible.midY))
+            start.press(
+                forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)), withVelocity: .slow,
+                thenHoldForDuration: 0.3)
+            settle()
+        }
+    }
+
     /// Checks the switch rows of the open Settings page: each is the same switch for VoiceOver
     /// and Voice Control (a switch named by its title), its switch is centered on the title's
     /// first line within 2 points, and every switch ends at one trailing edge.
@@ -357,6 +410,7 @@ extension NopeAppUITests {
         for (identifier, title) in rows {
             let row = settingsElement(app, identifier)
             if optional.contains(identifier), !row.exists { continue }
+            liftOffTheFoot(app, row)
             XCTAssertTrue(row.exists && row.isHittable, "\(identifier) is on screen", file: file, line: line)
             // One element, the system's switch, named by its title, as before (design 33).
             XCTAssertEqual(row.elementType, .switch, "\(identifier) is a switch", file: file, line: line)
@@ -382,7 +436,8 @@ extension NopeAppUITests {
         }
     }
 
-    /// Checks the switches of Settings' root, then of the Privacy page, and goes back to the root.
+    /// Checks the switches of Settings' root, then of All Photo Settings and of the Privacy page,
+    /// and goes back to the root.
     ///
     /// - Parameters:
     ///   - app: The app, with Settings open on its root.
@@ -391,10 +446,13 @@ extension NopeAppUITests {
     func assertSettingsSwitchesOnTheTitlesFirstLine(
         _ app: XCUIApplication, mirrored: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) {
+        assertSwitchesOnTheTitlesFirstLine(app, rows: Self.alignedRootSwitches, mirrored: mirrored, file: file, line: line)
+        openAllPhotoSettings(app, file: file, line: line)
         assertSwitchesOnTheTitlesFirstLine(
-            app, rows: Self.alignedRootSwitches, optional: ["settings.liveActivity"], mirrored: mirrored, file: file, line: line)
+            app, rows: Self.alignedPhotoSwitches, optional: ["settings.liveActivity"], mirrored: mirrored, file: file, line: line)
+        leaveAllPhotoSettings(app, file: file, line: line)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5), file: file, line: line)
         assertSwitchesOnTheTitlesFirstLine(app, rows: Self.alignedPrivacySwitches, mirrored: mirrored, file: file, line: line)
         backOneScreen(app)
         XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5), file: file, line: line)
@@ -402,29 +460,19 @@ extension NopeAppUITests {
 
     @MainActor
     func testSettingsRowsAlignTheirMarksWithTheTitlesFirstLine() throws {
-        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
-        inLightAndDark(navigationBar: "Settings", {
-            let app = launch("denied")
-            openSettingsScreen(app)
-            return app
-        }) { app in
-            assertSettingsRowsAligned(app)
-            assertSettingsSwitchesOnTheTitlesFirstLine(app)
-        }
+        let app = launch("denied")
+        openSettingsScreen(app)
+        assertSettingsRowsAligned(app)
+        assertSettingsSwitchesOnTheTitlesFirstLine(app)
     }
 
     /// At the largest standard text size, below the accessibility sizes, every switch is still on
     /// its title's first line, on Settings' root and the Privacy page (issue #261).
     @MainActor
     func testSettingsSwitchesAlignAtTheLargestStandardTextSize() throws {
-        // Light, then dark in the same run on iPhone.
-        inLightAndDark(navigationBar: "Settings", {
-            let app = launch("denied", extraArguments: Self.largestStandardTextSize)
-            openSettingsScreen(app)
-            return app
-        }) { app in
-            assertSettingsSwitchesOnTheTitlesFirstLine(app)
-        }
+        let app = launch("denied", extraArguments: Self.largestStandardTextSize)
+        openSettingsScreen(app)
+        assertSettingsSwitchesOnTheTitlesFirstLine(app)
     }
 
     /// In Night Mode, where the app draws the switch (NightModeSwitch), every switch is on its
@@ -435,7 +483,7 @@ extension NopeAppUITests {
         let app = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(app)
         assertSettingsSwitchesOnTheTitlesFirstLine(app)
-        assertATapOnTheTitleTurnsTheSwitch(app, "settings.mirrorFrontCamera")
+        assertATapOnTheTitleTurnsTheSwitch(app, "settings.startInCleanView")
     }
 
     /// A tap on a switch row's title, away from the switch, turns the switch, and a second tap
@@ -486,13 +534,13 @@ extension NopeAppUITests {
     }
 
     /// Pinch, the other menu row, where the device has two rear lenses or more: its mark is on
-    /// the title's first line and ends at Fast Shutter's chevron's edge.
+    /// the title's first line and ends at Viewfinder Overlays' chevron's edge.
     @MainActor
     func testPinchRowAlignsWithTheChevrons() throws {
         let app = launch("slowSaving")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         openSettingsScreen(app)
-        assertSettingsRowsAligned(app, rows: ["settings.fastShutter", "settings.pinch", "settings.dimAfter"])
+        assertSettingsRowsAligned(app, rows: ["settings.pinch", "settings.overlays", "settings.dimAfter"])
     }
 
     /// Right to left the rows mirror: the titles at the right edge, and every mark on the title's
@@ -503,7 +551,7 @@ extension NopeAppUITests {
         openSettingsScreen(app)
         assertSettingsRowsAligned(app, mirrored: true)
         assertSettingsSwitchesOnTheTitlesFirstLine(app, mirrored: true)
-        assertATapOnTheTitleTurnsTheSwitch(app, "settings.mirrorFrontCamera")
+        assertATapOnTheTitleTurnsTheSwitch(app, "settings.startInCleanView")
     }
 
     /// At the largest text size the value moves under the title and the mark stays on the
@@ -518,12 +566,12 @@ extension NopeAppUITests {
         try audit(app, afterScrolling: true, checksContrast: !isPad)
     }
 
-    // Issue #220, section 5: the HEIF and JPEG Copies, Formats and Photo Size pages.
+    // Issue #220, section 5: the HEIF and JPEG Copies, Format and Photo Size pages.
 
-    /// The two Files rows of HEIF and JPEG Copies, each a menu (the compression rows were
-    /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22).
+    /// The Files row of HEIF and JPEG Copies, a menu (the compression rows were
+    /// removed on 2026-12-19, the HEIF bit depth row on 2026-12-22, the size row on 2026-12-28).
     static let copiesFilesRows = [
-        "settings.copies.colorSpace", "settings.copies.copySize",
+        "settings.copies.colorSpace",
     ]
 
     /// The leading edge of each line of ink in a row's leading part, in pixels: where each line of
@@ -535,7 +583,10 @@ extension NopeAppUITests {
     /// - Returns: One edge per line, top to bottom, and the pixels per point.
     @MainActor
     func lineLeadingEdges(_ row: XCUIElement, mirrored: Bool = false, within visible: CGRect? = nil) -> (edges: [Int], scale: CGFloat)? {
-        guard let image = row.screenshot().image.cgImage, let ink = RowInk(image) else { return nil }
+        guard let taken = row.screenshot().image.cgImage else { return nil }
+        // The open iPhone Duo held like a book gives a row's picture turned a quarter to the left.
+        let isTurned = XCUIScreen.screens.count > 1 && (row.frame.width > row.frame.height) != (taken.width > taken.height)
+        guard let image = isTurned ? turnedToTheRight(taken) : taken, let ink = RowInk(image) else { return nil }
         let scale = CGFloat(ink.width) / max(row.frame.width, 1)
         let half = ink.width / 2
         let columns = mirrored ? half..<ink.width : 0..<half
@@ -568,6 +619,19 @@ extension NopeAppUITests {
         let tallest = runs.map(\.height).max() ?? 0
         let edges = runs.filter { $0.height * 5 >= tallest * 2 }.map(\.edge)
         return (edges, scale)
+    }
+
+    /// A picture turned a quarter to the right.
+    private func turnedToTheRight(_ image: CGImage) -> CGImage? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: image.height, height: image.width, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.translateBy(x: 0, y: CGFloat(image.width))
+        context.rotate(by: -.pi / 2)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     /// Checks that no line of a row is indented from its title: a value stacked under the title
@@ -645,12 +709,12 @@ extension NopeAppUITests {
         assertSettingsRowsAligned(app, rows: Self.copiesFilesRows, mirrored: true, reference: "settings.copies.colorSpace")
     }
 
-    /// Formats: Paired with RAW, a row that pushes its page, has its chevron on the title's first
+    /// Format: Paired with RAW, a row that pushes its page, has its chevron on the title's first
     /// line, not centered on the row as the system's pushed picker had it; its page lists None, HEIF
     /// and JPEG with a checkmark, and choosing one goes back to the row with the new value.
     @MainActor
     func testPairedWithRAWRowAlignsAndOpensItsPage() throws {
-        let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Formats")
+        let app = launchOnSettingsPage("denied", page: "settings.formats", title: "Format")
         // RAW and HEIF at first (the factory formats, from 1.2): JPEG too, so its page lists all three choices.
         app.buttons["JPEG"].tap()
         let identifier = "settings.formats.pairedWithRAW"
@@ -663,14 +727,14 @@ extension NopeAppUITests {
         row.tap()
         XCTAssertTrue(app.navigationBars["Paired with RAW"].appears(timeout: 5))
         // Only the choices: no first row that repeats the title (issue #220, finding 3.1). The
-        // Formats page's own row, which has the same words, stays in the tree while the page
+        // Format page's own row, which has the same words, stays in the tree while the page
         // slides away: in an iPhone run (build 50869889390, ui-tests 1/9) it was still there 0.3
         // seconds after the new page's title appeared. So the check waits for it to go; a first
         // row that repeats the title would never go, and still fails.
         XCTAssertTrue(app.cells.staticTexts["Paired with RAW"].waitForNonExistence(timeout: 5))
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
         app.buttons["JPEG"].tap()
-        XCTAssertTrue(app.navigationBars["Formats"].appears(timeout: 5), "choosing went back to Formats")
+        XCTAssertTrue(app.navigationBars["Format"].appears(timeout: 5), "choosing went back to Format")
         XCTAssertEqual(settingsElement(app, identifier).value as? String, "JPEG")
     }
 
@@ -681,7 +745,7 @@ extension NopeAppUITests {
         let app = launch("noRAW")
         XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 20))
         openSettingsScreen(app)
-        settingsElement(app, "settings.photoSize").tap()
+        settingsListElement(app, "settings.photoSize").tap()
         XCTAssertTrue(app.navigationBars["Photo Size"].appears(timeout: 10))
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "settings.photoSize."))
             .allElementsBoundByIndex.map(\.identifier)

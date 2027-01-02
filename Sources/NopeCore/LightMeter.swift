@@ -526,19 +526,21 @@ extension ManualControlsModel {
 
     /// Where the camera meters now (``MeteredArea``), by the same rule the hardware follows
     /// (``DeviceControls/init(settings:lens:assist:)``): in Spot, the smallest region at the
-    /// tapped point (``DeviceControls/meteringSpot``), or in the middle; otherwise a tapped point
-    /// that auto exposure follows replaces the metering region, and without one the Metering
-    /// setting decides. `nil` before the lens is known.
+    /// tapped point (``DeviceControls/meteringSpot``), or in the middle; in Whole Frame, the whole
+    /// frame, also after a tap (issue #307); in Center, a tapped point that auto exposure follows
+    /// (``DeviceControls/exposurePoint``), or the middle. `nil` before the lens is known.
     public var meteredArea: MeteredArea? {
         guard let lens else { return nil }
         let controls = DeviceControls(settings: settings, lens: lens, assist: assist)
-        if controls.metering == .spot {
+        switch controls.metering {
+        case .spot:
             return .region(at: meteringSpotPoint ?? .center, isSmallest: true)
+        case .wholeFrame:
+            return .wholeFrame
+        case .center:
+            let tapped = controls.exposurePoint == nil ? nil : focusTarget?.viewfinderPoint
+            return .region(at: tapped ?? .center, isSmallest: false)
         }
-        if let focusTarget, controls.pointOfInterest?.exposes == true {
-            return .region(at: focusTarget.viewfinderPoint, isSmallest: false)
-        }
-        return controls.metering == .wholeFrame ? .wholeFrame : .region(at: .center, isSmallest: false)
     }
 
     /// Where Spot meters, as drawn in the picture: the tapped point while Metering is Spot on a

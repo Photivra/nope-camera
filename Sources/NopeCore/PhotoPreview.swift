@@ -66,4 +66,19 @@ public protocol PhotoPreviewing: Sendable {
     ///     faster and uses less memory.
     /// - Returns: The pixels, or `nil` if the data can't be decoded.
     func decode(_ preview: PhotoPreview, maximumPixelSize: Int?) -> PhotoThumbnail?
+
+    /// Compresses pixels into a preview: a video's first frame (``MoviePictures``).
+    ///
+    /// - Parameter picture: The pixels, upright.
+    /// - Returns: The preview, or `nil` where it can't be made. An adapter that doesn't implement it
+    ///   makes none, and Last Photo then shows a video without its picture.
+    func preview(of picture: PhotoThumbnail) -> PhotoPreview?
+}
+
+extension PhotoPreviewing {
+    /// No preview of pixels.
+    ///
+    /// - Parameter picture: Not used.
+    /// - Returns: `nil`.
+    public func preview(of picture: PhotoThumbnail) -> PhotoPreview? { nil }
 }

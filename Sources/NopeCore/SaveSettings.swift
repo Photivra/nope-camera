@@ -7,9 +7,11 @@ import Foundation
 ///
 /// ``CameraModel/saveSettings`` holds the current value. The format rule from issue #1,
 /// "Formats", lives here: RAW only by default (issue #80), any combination of RAW, HEIF and JPEG, and
-/// never none. A lens without Bayer RAW always saves its labeled processed fallback instead.
+/// never none. A lens without Bayer RAW saves one labeled processed file instead: a JPEG when JPEG is
+/// chosen and HEIF isn't, otherwise its processed fallback.
 public struct SaveSettings: Equatable, Codable, Sendable {
-    /// The formats saved for a photo taken with a Bayer RAW lens. Never empty.
+    /// The formats saved for a photo taken with a Bayer RAW lens. Never empty. A lens without Bayer RAW
+    /// saves one file, a JPEG when these hold JPEG and not HEIF.
     public private(set) var formats: Set<PhotoFormat>
 
     /// The metadata choices, including the signature switch.
@@ -63,6 +65,10 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// saved before it existed still decode; read ``showsPictureStyleSwipeHint``.
     private var storedShowsPictureStyleSwipeHint: Bool?
 
+    /// The drive photos are saved to. Stored as an optional so settings saved before it existed still
+    /// decode, as Photos; read ``photoDriveID``.
+    private var storedPhotoDriveID: String?
+
     /// The chosen picture style itself, with its table: set by the model from the person's
     /// library whenever the library or ``chosenPictureStyle`` changes, and never encoded, so no
     /// preset or stored setting holds a table (plan section 4.6). `nil` when no style is chosen,
@@ -90,8 +96,16 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     /// ``neutralFileNames`` it is never encoded: ``NopeSettings`` stores it under its own key.
     public var showsSteadyHint = true
 
+    /// Whether the camera may say that the subject may be too close to focus and suggest another
+    /// lens (``NopeSettings/showsCloseUpHint``). On unless set. It travels to
+    /// ``CameraModel/closeUpLens`` as ``showsSteadyHint`` does, and like it is never encoded:
+    /// ``NopeSettings`` stores it under its own key.
+    ///
+    /// Stability: stable since 1.3.
+    public var showsCloseUpHint = true
+
     /// The encoded properties: every stored property except ``neutralFileNames``,
-    /// ``whenSharing`` and ``showsSteadyHint``.
+    /// ``whenSharing``, ``showsSteadyHint`` and ``showsCloseUpHint``.
     private enum CodingKeys: String, CodingKey {
         /// ``formats``.
         case formats
@@ -115,6 +129,21 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         case storedShowsPictureStyleName
         /// ``showsPictureStyleSwipeHint``'s stored value.
         case storedShowsPictureStyleSwipeHint
+        /// ``photoDriveID``.
+        case storedPhotoDriveID
+    }
+
+    /// The external drive photos are saved to (``ExternalDrive/id``), or `nil` for Photos, the
+    /// default. A photo on a drive is only on the drive (the maintainer's decision of 2026-12-26);
+    /// one that can't be saved there goes to Photos instead (``PhotoPlace``).
+    ///
+    /// A pipeline without drives (``PhotoSaver/savingToDrives(of:)``), such as the Lock Screen
+    /// camera's, ignores it and saves to Photos. ``rawPairing`` means nothing on a drive.
+    ///
+    /// Stability: stable since 1.3.
+    public var photoDriveID: String? {
+        get { storedPhotoDriveID }
+        set { storedPhotoDriveID = newValue }
     }
 
     /// Which processed copy is saved as one photo with the RAW (issues #50 and #362).
@@ -157,7 +186,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     public var chosenPictureStyle: PictureStyleID?
 
     /// Whether a styled copy is developed with the decoder's standard tone curve before the
-    /// style (Tone Curve with Styles, plan decision PS24). Off by default: the style goes on the
+    /// style (Tone Curve with LUTs, plan decision PS24). Off by default: the style goes on the
     /// no-curve development.
     public var toneCurveWithStyles: Bool {
         get { storedToneCurveWithStyles ?? false }
@@ -171,8 +200,8 @@ public struct SaveSettings: Equatable, Codable, Sendable {
         set { storedAlsoSaveUnmodified = newValue ? true : nil }
     }
 
-    /// Whether a RAW file holds the picture style in use as develop settings (Picture Style in RAW
-    /// Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
+    /// Whether a RAW file holds the picture style in use as develop settings (LUT in
+    /// RAW Files, issue #362), in an app whose saver can write them (``PhotoSaver/canStoreStyleInRAW``).
     ///
     /// Off by default, the private choice (the maintainer's decision of 2026-12-23): the same style
     /// is stored as the same bytes in every RAW, so it can link those photos to each other. Off, a
@@ -192,7 +221,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     }
 
     /// Whether the camera shows the active picture style's name beside the photo format (Show
-    /// Style Name, issue #362). On by default. It changes no file: it rides with the picture
+    /// LUT Name, issue #362). On by default. It changes no file: it rides with the picture
     /// style settings so that presets keep it with them.
     public var showsPictureStyleName: Bool {
         get { storedShowsPictureStyleName ?? true }
@@ -200,7 +229,7 @@ public struct SaveSettings: Equatable, Codable, Sendable {
     }
 
     /// Whether a sideways swipe on the camera with no picture style turned on shows the hint
-    /// that leads to Picture Styles (Show Swipe Hint, issue #362, plan decision PS19). On by
+    /// that leads to LUTs (Show Swipe Hint, issue #362, plan decision PS19). On by
     /// default. It changes no file: it rides with the picture style settings so that presets
     /// keep it with them. The app's configuration can still leave the hint out altogether.
     public var showsPictureStyleSwipeHint: Bool {

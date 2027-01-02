@@ -54,6 +54,38 @@ public enum ExposureBand: String, CaseIterable, Sendable {
         }
     }
 
+    /// The band's range in what a live frame holds: the preview's brightness, or the Log signal.
+    ///
+    /// The Log ranges are the preview's, moved to where the same light is in Apple's log curve
+    /// (``AppleLogCurve``; Apple Log and Apple Log 2 share it): a preview code is turned into light
+    /// with the sRGB curve (IEC 61966-2-1) and the light into the Log signal, each bound rounded
+    /// half up. An 18% gray card, 118 of 255 in sRGB, is 125 in Log, in the middle of
+    /// ``middleGray`` both times. The two ends differ:
+    ///
+    /// - ``nearClipping`` starts one stop below the brightest light the curve holds, because its
+    ///   preview range is Log's ordinary bright tones. The stop is this package's choice.
+    /// - ``highlightsClipped`` keeps the histogram's threshold, the top of the signal. Whether a
+    ///   camera's Log ever reaches it is a device check (docs/TESTING.md, "Live aids in Video on a
+    ///   device").
+    ///
+    /// The camera's own preview isn't an exact sRGB rendering, so an interface calls the Log bands
+    /// approximate.
+    ///
+    /// - Parameter signal: What the frame holds.
+    /// - Returns: The darkest and the brightest value in the band, 0 to 255.
+    ///
+    /// Stability: stable since 1.3.
+    public func lumaRange(in signal: HistogramSignal) -> ClosedRange<UInt8> {
+        switch (signal, self) {
+        case (.preview, _), (.log, .highlightsClipped): lowestLuma...highestLuma
+        case (.log, .nearClipping): 233...(Histogram.highlightThreshold - 1)
+        case (.log, .bright): 160...173
+        case (.log, .middleGray): 119...130
+        case (.log, .deepShadows): 41...54
+        case (.log, .shadowsClipped): 0...40
+        }
+    }
+
     /// The band's place in the legend, brightest first: 0 for ``highlightsClipped`` to 5 for
     /// ``shadowsClipped``, the order of `allCases`.
     var legendPosition: Int {
@@ -80,6 +112,22 @@ public enum ExposureBand: String, CaseIterable, Sendable {
         if luma <= ExposureBand.shadowsClipped.highestLuma { return .shadowsClipped }
         if luma <= ExposureBand.deepShadows.highestLuma { return .deepShadows }
         return nil
+    }
+
+    /// The band a value of a live frame is in, found by comparing it with the bands' ranges for
+    /// what the frame holds (``lumaRange(in:)``), brightest first.
+    ///
+    /// - Parameters:
+    ///   - luma: One cell's value, 0 to 255.
+    ///   - signal: What the frame holds.
+    /// - Returns: The band, or `nil` for a value outside every band (drawn in gray).
+    ///
+    /// Stability: stable since 1.3.
+    public static func band(forLuma luma: UInt8, in signal: HistogramSignal) -> ExposureBand? {
+        switch signal {
+        case .preview: band(forLuma: luma)
+        case .log: allCases.first { $0.lumaRange(in: .log).contains(luma) }
+        }
     }
 }
 
@@ -207,14 +255,17 @@ public struct FalseColorMap: Equatable, Sendable {
     /// The share of the picture in each band present, 0 to 1. A band with no cell is left out.
     public let shares: [ExposureBand: Double]
 
-    /// Classifies the cells of a frame, one cell at a time (``ExposureBand/band(forLuma:)``).
+    /// Classifies the cells of a frame, one cell at a time (``ExposureBand/band(forLuma:in:)``).
     ///
-    /// - Parameter frame: The frame, as the viewfinder shows it.
-    public init(frame: LumaFrame) {
+    /// - Parameters:
+    ///   - frame: The frame, as the viewfinder shows it.
+    ///   - signal: What the frame holds: the preview, or the Log signal while the camera records
+    ///     Log.
+    public init(frame: LumaFrame, signal: HistogramSignal = .preview) {
         width = frame.width
         height = frame.height
         luma = frame.luma
-        let bands = frame.luma.map(ExposureBand.band(forLuma:))
+        let bands = frame.luma.map { ExposureBand.band(forLuma: $0, in: signal) }
         self.bands = bands
         // One counter per band, in the legend's order: a dictionary update per cell made the map
         // about three times as slow (measured on a Mac, 160 × 120 cells; docs/POWER.md).

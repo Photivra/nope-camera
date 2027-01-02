@@ -206,6 +206,10 @@ struct ManualCoverageTests {
             "offersDistortionCorrection", "offersLiveActivity", "offersAstro", "offersKeepScreenOn", "offersPinch", "offersAssistantAccessPage",
             "offersRateOrReview", "offersHelp", "offersShutterSoundRow", "offersLastPhotoOpens",
             "offersPictureStyles", "hasPictureStyles", "offersLightMeter",
+            "offersVideo", "hasVideoFormat", "offersUncompressedSound", "offersVideoStabilization", "offersSlowMotion", "offersVideoPictureStyles", "offersNormalContrast", "offersFlickerHint", "offersCleanMonitor", "offersDrives",
+            "offersReservedStorage", "offersFinishSaving",
+            "offersWatchHaptics", "offersPhotoDrives", "offersVideoSmoothFocus",
+            "offersOpticalStabilization", "offersCameraControl", "offersTooCloseHint", "offersLensFocalLengths",
         ]
         // The names `SettingsSearch.Availability.has(_:)` reads are its properties: all of them.
         let source = try String(contentsOf: Self.repositoryRoot.appending(path: "App/NopeUI/SettingsSearch.swift"), encoding: .utf8)

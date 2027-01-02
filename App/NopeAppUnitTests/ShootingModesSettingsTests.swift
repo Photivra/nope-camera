@@ -12,21 +12,41 @@ import Testing
 struct ShootingModesSettingsTests {
     // MARK: - Shooting Modes
 
-    @Test func theRowIsInTheCameraGroupAfterFocusOnFacesAndOpensItsPage() throws {
+    @Test func theRowIsOnAllPhotoSettingsBeforeShutterSoundAndOpensItsPage() throws {
         #expect(SettingsID.shootingModes.rawValue == "settings.shootingModes")
-        #expect(SettingsID.shootingModes.group == .camera)
+        #expect(SettingsID.shootingModes.group == .photos)
+        #expect(SettingsID.shootingModes.page == .allPhotoSettings)
+        #expect(SettingsSearch.place(of: .shootingModes) == "Photos › All Photo Settings")
         #expect(SettingsID.shootingModes.opensPage == .shootingModes)
-        #expect(SettingsID.shootingModes.navigationPath == [.shootingModes])
+        #expect(SettingsID.shootingModes.navigationPath == [.allPhotoSettings, .shootingModes])
         #expect(String(localized: SettingsText.title(of: .shootingModes)) == "Shooting Modes")
-        let order = SettingsID.allCases
-        let row = try #require(order.firstIndex(of: .shootingModes))
-        #expect(order[row - 1] == .focusOnFaces)
+        let rows = SettingsRootRows.allPhotoSettings
+        let row = try #require(rows.firstIndex(of: .shootingModes))
+        #expect(rows[row + 1] == .shutterSound)
         #expect(SettingsSearch.Availability().offers(.shootingModes), "on every device, the Lock Screen camera too")
     }
 
     @Test(arguments: ["Shooting Modes", "modes", "hide", "drive", "Single", "Timer", "Burst", "Bracket", "Interval", "Astro"])
     func searchFindsTheRow(_ word: String) {
         #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.shootingModes), "\(word)")
+    }
+
+    /// Camera Modes, a menu in Settings › Camera, only where the camera records video.
+    @Test func cameraModesIsARowOfTheCameraGroupWhereThereIsVideo() {
+        #expect(SettingsID.cameraModes.rawValue == "settings.cameraModes")
+        #expect(SettingsID.cameraModes.group == .camera)
+        #expect(SettingsID.cameraModes.page == nil)
+        #expect(SettingsID.cameraModes.opensPage == nil, "a menu, not a page")
+        #expect(SettingsID.cameraModes.navigationPath.isEmpty)
+        #expect(SettingsID.cameraModes.scrollTarget == .cameraModes)
+        #expect(String(localized: SettingsText.title(of: .cameraModes)) == "Camera Modes")
+        let video = SettingsSearch.Availability(offersVideo: true)
+        #expect(SettingsRootRows.rows(in: .camera, availability: video).contains(.cameraModes))
+        #expect(!SettingsRootRows.rows(in: .camera, availability: .init()).contains(.cameraModes))
+        for word in ["Camera Modes", "photo only", "video only"] {
+            #expect(SettingsSearch.settings(matching: word, availability: video).contains(.cameraModes), "\(word)")
+            #expect(!SettingsSearch.settings(matching: word, availability: .init()).contains(.cameraModes), "\(word)")
+        }
     }
 
     @Test func eachModeHasAStableIdentifierAndTheStripsWord() {
@@ -76,10 +96,10 @@ struct ShootingModesSettingsTests {
 
     // MARK: - Show Steady Hint
 
-    @Test func theSwitchIsInTheScreenGroupAfterShowProcessedMarker() throws {
+    @Test func theSwitchIsOnAllPhotoSettings() throws {
         #expect(SettingsID.showSteadyHint.rawValue == "settings.showSteadyHint")
-        #expect(SettingsID.showSteadyHint.group == .screen)
-        #expect(SettingsID.showSteadyHint.page == nil)
+        #expect(SettingsID.showSteadyHint.group == .photos)
+        #expect(SettingsID.showSteadyHint.page == .allPhotoSettings)
         #expect(SettingsID.showSteadyHint.scrollTarget == .showSteadyHint)
         #expect(String(localized: SettingsText.title(of: .showSteadyHint)) == "Show Steady Hint")
         let order = SettingsID.allCases
@@ -91,5 +111,42 @@ struct ShootingModesSettingsTests {
     @Test(arguments: ["Show Steady Hint", "tripod", "steady", "shake", "blur", "hint"])
     func searchFindsTheSwitch(_ word: String) {
         #expect(SettingsSearch.settings(matching: word, availability: .init()).contains(.showSteadyHint), "\(word)")
+    }
+
+    // MARK: - Too Close Hint
+
+    /// The hint shows in Photo and in Video, so its switch is on the list, in Screen, and only
+    /// where the ultra wide lens the hint suggests can autofocus.
+    @Test func theTooCloseHintSwitchIsInScreen() {
+        #expect(SettingsID.tooCloseHint.rawValue == "settings.tooCloseHint")
+        #expect(SettingsID.tooCloseHint.group == .screen)
+        #expect(SettingsID.tooCloseHint.page == nil)
+        #expect(SettingsID.tooCloseHint.scrollTarget == .tooCloseHint)
+        #expect(SettingsSearch.place(of: .tooCloseHint) == "Screen")
+        #expect(String(localized: SettingsText.title(of: .tooCloseHint)) == "Too Close Hint")
+        #expect(!SettingsSearch.Availability().offers(.tooCloseHint))
+        #expect(SettingsSearch.Availability(offersTooCloseHint: true).offers(.tooCloseHint))
+        #expect(SettingsSearch.offerToName(for: [.tooCloseHint], offer: .videoOnly) == nil)
+    }
+
+    @Test func theTooCloseHintNeedsAnUltraWideThatCanAutofocus() {
+        let focusing = ManualCapabilities(
+            supportsManualExposure: false, supportsShutterPriority: false, supportsISOPriority: false,
+            supportsAperturePriority: false, exposureCompensationRange: nil, supportsExposureLock: false,
+            supportsAutoFocus: true, supportsFocusLock: false, supportsManualFocus: false, supportsManualWhiteBalance: false,
+            meteringModes: [])
+        let wide = Lens(id: "wide", kind: .wide, bayerRAWFormat: "rgg4", manualControls: focusing)
+        let fixed = Lens(id: "fixed", kind: .ultraWide, bayerRAWFormat: "rgg4", manualControls: .none)
+        let ultraWide = Lens(id: "ultraWide", kind: .ultraWide, bayerRAWFormat: "rgg4", manualControls: focusing)
+        #expect(!SettingsSearch.Availability.offersTooCloseHint(on: []))
+        #expect(!SettingsSearch.Availability.offersTooCloseHint(on: [wide]))
+        #expect(!SettingsSearch.Availability.offersTooCloseHint(on: [wide, fixed]))
+        #expect(SettingsSearch.Availability.offersTooCloseHint(on: [wide, ultraWide]))
+    }
+
+    @Test(arguments: ["Too Close Hint", "macro", "close-up", "distance", "ultra wide", "notice"])
+    func searchFindsTheTooCloseHint(_ word: String) {
+        #expect(
+            SettingsSearch.settings(matching: word, availability: .init(offersTooCloseHint: true)).contains(.tooCloseHint), "\(word)")
     }
 }

@@ -51,6 +51,21 @@ extension NopeAppUITests {
             XCTAssertLessThanOrEqual(max(picture.maxY - card.frame.minY, 0) / picture.height, 0.25)
         }
         try audit(app)
+
+        // The text and the arrow each open the Burst sheet from a touch near the edge of their 44
+        // points. The arrow is hidden from assistive technologies, so it is found by its place: 44
+        // points wide, inside the card's 16 point margin, level with Start Burst.
+        let options = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fast burst")).firstMatch
+        assertTargetSize(options, "the Burst card's text")
+        let arrow = CGRect(x: card.frame.maxX - 16 - 44, y: start.frame.midY - 22, width: 44, height: 44)
+        for (target, name) in [(options.frame, "text"), (arrow, "arrow")] {
+            nearTargetLowerEdge(app, of: target).tap()
+            XCTAssertTrue(
+                app.navigationBars["Burst"].appears(timeout: 5),
+                "the Burst card's \(name) didn't answer a tap 3 points inside its target's lower edge")
+            app.navigationBars.buttons["Done"].tap()
+            XCTAssertTrue(app.navigationBars["Burst"].waitForNonExistence(timeout: 5))
+        }
     }
 
     /// A tap takes one photo: no summary, and the photo reads as a single photo.

@@ -93,14 +93,18 @@ struct MovableOverlayContent: View {
 
     /// The overlays that are on and have something to show now.
     ///
-    /// - Parameter model: The camera model.
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - settings: The person's settings.
     /// - Returns: The overlays.
-    static func shown(_ model: CameraModel) -> Set<MovableOverlay> {
+    static func shown(_ model: CameraModel, _ settings: NopeSettings) -> Set<MovableOverlay> {
         var shown: Set<MovableOverlay> = []
-        let parts = LiveAidsPanel.shownParts(model)
+        let parts = LiveAidsPanel.shownParts(model, settings)
         if parts.contains(.histogram) { shown.insert(.histogram) }
+        if parts.contains(.waveform) { shown.insert(.waveform) }
+        if parts.contains(.vectorscope) { shown.insert(.vectorscope) }
         if parts.contains(.readout) { shown.insert(.liveReadout) }
-        if LiveAidsPanel.showsLegend(model) { shown.insert(.falseColorLegend) }
+        if LiveAidsPanel.showsLegend(model, settings) { shown.insert(.falseColorLegend) }
         return shown
     }
 
@@ -109,16 +113,64 @@ struct MovableOverlayContent: View {
         switch overlay {
         case .histogram:
             if model.live.needs.contains(.histogram), let histogram = model.live.analysis?.histogram {
-                HistogramView(histogram: histogram)
+                HistogramView(histogram: histogram, signal: model.histogramSignal)
+            }
+        case .waveform:
+            if let content = LiveAidsPanel.waveformContent(model) {
+                WaveformView(content: content, signal: model.histogramSignal)
+            }
+        case .vectorscope:
+            if model.live.needs.contains(.vectorscope), let scope = model.live.analysis?.vectorscope {
+                VectorscopeView(scope: scope, signal: model.histogramSignal)
             }
         case .liveReadout:
             if model.live.showsStats, let stats = model.live.stats {
-                LiveReadoutView(rows: LiveReadoutText.rows(
-                    for: stats, lens: model.selectedLens, format: model.captureFormat,
-                    savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+                if model.video.isOn, let plan = model.video.plan {
+                    videoReadout(stats, plan: plan)
+                } else {
+                    LiveReadoutView(rows: LiveReadoutText.rows(
+                        for: stats, lens: model.selectedLens, format: model.captureFormat,
+                        savedFormats: settings.selectedFormats(deviceSupportsBayerRAW: model.captureFormat?.isBayerRAW ?? false)))
+                }
             }
         case .falseColorLegend:
-            FalseColorLegend(map: model.live.analysis?.falseColor)
+            FalseColorLegend(map: model.live.analysis?.falseColor, isApproximate: model.falseColorIsApproximate)
+        }
+    }
+
+    /// The timecode while the recording is paused, when it stands still, or `nil` at any other time and
+    /// with Show Timecode off.
+    private var heldTimecode: MovieTimecode? {
+        guard case .paused(let elapsed) = model.video.state, model.video.settings.showsTimecode else { return nil }
+        return model.video.details?.timecode?.advanced(by: elapsed)
+    }
+
+    /// The readout in Video. Its timecode counts on by itself, only while the camera records with
+    /// Show Timecode on; the other values change as the camera reports them.
+    ///
+    /// - Parameters:
+    ///   - stats: The hardware's values.
+    ///   - plan: What the camera is configured to record.
+    @ViewBuilder private func videoReadout(_ stats: CameraStatsReading, plan: VideoPlan) -> some View {
+        let video = model.video
+        let isRecording = video.state.isActive
+        let holdsExposure = model.manual.holdsAutomatic(.iso) || model.manual.holdsAutomatic(.shutter)
+        if case .recording(let start) = video.state, video.settings.showsTimecode, let first = video.details?.timecode {
+            TimelineView(.periodic(from: .now, by: LiveReadoutText.timecodeInterval)) { _ in
+                LiveReadoutView(rows: LiveReadoutText.rows(
+                    for: stats, lens: model.selectedLens,
+                    recording: .init(
+                        plan: plan, isRecording: true, canStart: false, timecode: first.advanced(by: start.duration(to: .now)),
+                        holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance,
+                        showsShutterAngle: video.settings.showsShutterAngle)))
+            }
+        } else {
+            LiveReadoutView(rows: LiveReadoutText.rows(
+                for: stats, lens: model.selectedLens,
+                recording: .init(
+                    plan: plan, isRecording: isRecording, canStart: model.canStartRecording, timecode: heldTimecode,
+                    holdsExposure: holdsExposure, holdsWhiteBalance: model.holdsAutomaticWhiteBalance,
+                    showsShutterAngle: video.settings.showsShutterAngle)))
         }
     }
 }
@@ -289,7 +341,7 @@ struct MovableOverlaysLayer: View {
         let isRightToLeft = layoutDirection == .rightToLeft
         let leading = { (rect: CGRect) in MovableOverlayFrames.leading(rect, width: proxy.size.width, isRightToLeft: isRightToLeft) }
         return MovableOverlayFrames.Inputs(
-            bounds: CGRect(origin: .zero, size: proxy.size), padding: padding, shown: MovableOverlayContent.shown(model),
+            bounds: CGRect(origin: .zero, size: proxy.size), padding: padding, shown: MovableOverlayContent.shown(model, settings),
             sizes: sizes, slots: anchors.slots.mapValues { leading(proxy[$0]) }, blocks: anchors.blocks.map { leading(proxy[$0]) },
             places: settings.overlays.places, layout: layout)
     }

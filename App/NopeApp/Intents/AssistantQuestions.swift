@@ -217,7 +217,12 @@ enum AssistantQuestions {
             button: set)
     }
 
-    /// Choose Picture Style (issue #362).
+    /// Measure White Balance (issue #418).
+    static let measureWhiteBalance = AssistantQuestion(
+        question: LocalizedStringResource("Measure the white balance from the middle of the picture?", comment: "Question Siri asks before nope. measures the white balance from the middle of the picture and sets it (issue #418)."),
+        button: LocalizedStringResource("Measure", comment: "Button of the question Siri asks before nope. measures the white balance (issue #418)."))
+
+    /// Choose LUT (issue #362).
     ///
     /// - Parameter name: The style's name, the person's own text, or `nil` for None.
     /// - Returns: The question.
@@ -225,12 +230,12 @@ enum AssistantQuestions {
         let question: LocalizedStringResource =
             if let name {
                 LocalizedStringResource(
-                    "Use the picture style \(name)?",
-                    comment: "Question Siri asks before nope. chooses a picture style for the photos. The placeholder is the style's name, which the person gave.")
+                    "Use the LUT \(name)?",
+                    comment: "Question Siri asks before nope. chooses a LUT for the photos. The placeholder is the LUT's name, which the person gave.")
             } else {
                 LocalizedStringResource(
-                    "Stop using a picture style?",
-                    comment: "Question Siri asks before nope. chooses no picture style, so copies are saved without one.")
+                    "Stop using a LUT?",
+                    comment: "Question Siri asks before nope. chooses no LUT, so copies are saved without one.")
             }
         return AssistantQuestion(question: question, button: set)
     }
@@ -255,6 +260,65 @@ enum AssistantQuestions {
         return AssistantQuestion(question: question, button: set)
     }
 
+    /// Start Recording (issue #22).
+    ///
+    /// - Parameter delaySeconds: The delay in seconds; 0 for none.
+    /// - Returns: The question.
+    static func startRecording(delaySeconds: Int) -> AssistantQuestion {
+        AssistantQuestion(
+            question: delaySeconds > 0
+                ? LocalizedStringResource("Start recording a video in \(delaySeconds) seconds?", comment: "Question Siri asks before nope. records a video after a delay. The number is the delay in seconds.")
+                : LocalizedStringResource("Start recording a video?", comment: "Question Siri asks before nope. records a video."),
+            button: LocalizedStringResource("Start Recording", comment: "The name of nope.'s action that starts recording a video, in Siri and the Shortcuts app, and the button of the question before it (issue #22, string VT79)."))
+    }
+
+    /// Stop Recording (issue #22).
+    static let stopRecording = AssistantQuestion(
+        question: LocalizedStringResource("Stop recording the video?", comment: "Question Siri asks before nope. stops recording a video."),
+        button: LocalizedStringResource("Stop Recording", comment: "The name of nope.'s action that stops recording a video and saves it, in the Shortcuts app, and the button of the question before it (issue #22, string VT80)."))
+
+    /// Set Camera Mode (issue #22).
+    ///
+    /// - Parameter mode: The mode.
+    /// - Returns: The question.
+    static func cameraMode(_ mode: CameraMode) -> AssistantQuestion {
+        AssistantQuestion(
+            question: mode == .video
+                ? LocalizedStringResource("Switch the camera to Video?", comment: "Question Siri asks before nope. changes the camera from taking photos to recording video.")
+                : LocalizedStringResource("Switch the camera to Photo?", comment: "Question Siri asks before nope. changes the camera from recording video to taking photos."),
+            button: LocalizedStringResource("Switch", comment: "Button of the question Siri asks before nope. changes the camera between Photo and Video."))
+    }
+
+    /// Set Sound (issue #22).
+    ///
+    /// - Parameter isOn: Whether Sound is turned on.
+    /// - Returns: The question.
+    static func sound(isOn: Bool) -> AssistantQuestion {
+        isOn
+            ? AssistantQuestion(
+                question: LocalizedStringResource("Turn on Sound for videos?", comment: "Question Siri asks before nope. turns on Sound, the setting that records sound with videos."),
+                button: turnOn)
+            : AssistantQuestion(
+                question: LocalizedStringResource("Turn off Sound for videos?", comment: "Question Siri asks before nope. turns off Sound, the setting that records sound with videos."),
+                button: turnOff)
+    }
+
+    /// Set Video Option (issue #22).
+    ///
+    /// - Parameters:
+    ///   - name: The setting's name, as Settings shows it.
+    ///   - isOn: Whether it is turned on.
+    /// - Returns: The question.
+    static func videoSwitch(named name: String, isOn: Bool) -> AssistantQuestion {
+        isOn
+            ? AssistantQuestion(
+                question: LocalizedStringResource("Turn on \(name)?", comment: "Question Siri asks before nope. turns a video setting on. The placeholder is the setting's name: Red Frame While Recording or Watch Haptics."),
+                button: turnOn)
+            : AssistantQuestion(
+                question: LocalizedStringResource("Turn off \(name)?", comment: "Question Siri asks before nope. turns a video setting off. The placeholder is the setting's name: Red Frame While Recording or Watch Haptics."),
+                button: turnOff)
+    }
+
     /// Set Fast Shutter.
     ///
     /// - Parameter name: The choice's name.
@@ -276,13 +340,13 @@ enum AssistantQuestions {
             return AssistantQuestion(
                 question: LocalizedStringResource(
                     "Apply Factory Defaults? Privacy settings stay as they are.", table: "Honesty",
-                    comment: "Question Siri asks before nope. applies Factory Defaults through Siri or Shortcuts, which leaves every Privacy setting as it is. Factory Defaults and Privacy are names in nope.'s Settings. Draft for the Honesty review. Must not claim more than the English."),
+                    comment: "Question Siri asks before nope. applies Factory Defaults through Siri or Shortcuts, which leaves every Privacy setting as it is. Factory Defaults and Privacy are names in nope.'s Settings. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."),
                 button: LocalizedStringResource("Apply", comment: "Button of the question Siri asks before nope. applies Factory Defaults."))
         }
         return AssistantQuestion(
             question: LocalizedStringResource(
                 "Apply the preset “\(name)”? Its privacy settings are not applied.", table: "Honesty",
-                comment: "Question Siri asks before nope. applies a saved preset through Siri or Shortcuts, which leaves every Privacy setting as it is. The placeholder is the preset's name, in the language's quotation marks. Draft for the Honesty review. Must not claim more than the English."),
+                comment: "Question Siri asks before nope. applies a saved preset through Siri or Shortcuts, which leaves every Privacy setting as it is. The placeholder is the preset's name, in the language's quotation marks. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Must not claim more than the English."),
             button: LocalizedStringResource(
                 "Apply Preset", comment: "The name of nope.'s action that applies a settings preset (Factory Defaults or one the person saved), in the Shortcuts app."))
     }

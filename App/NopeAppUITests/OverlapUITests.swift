@@ -25,6 +25,11 @@ final class OverlapUITests: XCTestCase {
     /// The largest text size below the accessibility sizes.
     private static let extraLargeText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
 
+    /// Another text size, by the end of its category's name.
+    private static func textSize(_ size: String) -> [String] {
+        ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]
+    }
+
     /// The largest accessibility text size.
     private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
@@ -90,10 +95,56 @@ final class OverlapUITests: XCTestCase {
         let button = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", name, name)).firstMatch
         let element = button.exists ? button : overlapElement(app, name)
         guard element.appears(timeout: 2) else { return false }
+        slideTheReadoutRow(app, to: element)
         if element.isHittable { element.tap() } else { element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         // The screen settles: until the layout holds still, at most 0.8 seconds (issue #334).
         waitForStillLayout(app, timeout: .milliseconds(800))
         return true
+    }
+
+    /// Slides the readout row until the element is wholly in sight, when it is one of the row's
+    /// readouts and stands past the row's edge: on an iPhone White Balance does, and a tap on the
+    /// middle of its frame meets Manual Tools or the picture instead. On an iPhone held sideways the
+    /// content is turned in an upright window, so there the row runs down the window.
+    @MainActor
+    private func slideTheReadoutRow(_ app: XCUIApplication, to element: XCUIElement) {
+        let row = app.scrollViews.containing(.button, identifier: "ISO").firstMatch
+        let name = element.identifier.isEmpty ? element.label : element.identifier
+        guard row.exists, row.buttons[name].firstMatch.exists else { return }
+        let rowFrame = row.frame
+        let isUpright = rowFrame.height > rowFrame.width
+        // The accessibility sizes list the controls below each other, in a view as wide as the window.
+        guard min(rowFrame.width, rowFrame.height) < 100 else { return }
+        let span = { (frame: CGRect) in isUpright ? (start: frame.minY, end: frame.maxY) : (start: frame.minX, end: frame.maxX) }
+        for _ in 0..<6 {
+            var (start, end) = span(rowFrame)
+            let more = app.buttons["manualRowManualTools"].firstMatch
+            if more.exists {
+                let place = span(more.frame)
+                if place.start + place.end > start + end { end = min(end, place.start) } else { start = max(start, place.end) }
+            }
+            let (from, to) = span(element.frame)
+            guard from < start - 1 || to > end + 1 else { return }
+            let reach = (end - start) * 0.6
+            let distance = to > end ? max(end - to - 12, -reach) : min(start - from + 12, reach)
+            let middle = (start + end) / 2
+            let screen = app.asHeld.coordinate(withNormalizedOffset: .zero)
+            let point = { (along: CGFloat) in
+                screen.withOffset(isUpright ? CGVector(dx: rowFrame.midX, dy: along) : CGVector(dx: along, dy: rowFrame.midY))
+            }
+            point(middle - distance / 2).press(
+                forDuration: 0.05, thenDragTo: point(middle + distance / 2), withVelocity: 300, thenHoldForDuration: 0.3)
+            waitForStillLayout(app, timeout: .milliseconds(800))
+        }
+    }
+
+    /// Opens or closes the White Balance dial and checks that it did: its step buttons come or go.
+    @MainActor
+    private func setWhiteBalanceDial(_ app: XCUIApplication, open: Bool, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(tap(app, "White Balance"), "\(name): no White Balance", file: file, line: line)
+        let step = app.buttons["Increase"].firstMatch
+        let isRight = open ? step.appears(timeout: 5) : step.waitForNonExistence(timeout: 5)
+        XCTAssertTrue(isRight, "\(name): the White Balance dial didn't \(open ? "open" : "close")", file: file, line: line)
     }
 
     /// The frame of the element with this identifier or label, or `nil` when there is none.
@@ -173,54 +224,79 @@ final class OverlapUITests: XCTestCase {
     }
 
     /// An aid that doesn't fit is removed, not covered, and comes back when there is room again,
-    /// on every device: at the largest text size below the accessibility sizes, on the manual
-    /// camera with every aid and false color, the White Balance dial and the Timer card take the
+    /// on the iPhone: on the manual camera the White Balance dial and the Timer card take the
     /// room of at least one aid that showed before; each one that left comes back when the card
-    /// and the dial close. On the iPhone 18 Pro Simulator (402 points) the legend leaves in
-    /// portrait; the iPad turns sideways, where the readout leaves (iPad Air 11-inch (M4)
-    /// Simulator, iOS 27.2: in portrait every aid fits). The 375-point iPhone's own steps are
-    /// `testAnAidThatDoesNotFitIsRemovedAndComesBack`.
+    /// and the dial close. On the iPhone 18 Pro Simulator (402 points) the readout leaves in
+    /// portrait, with every aid and zebras at the default text size. At the largest text size below
+    /// the accessibility sizes nothing has to leave there since the dials are lower (#442), so only
+    /// the overlaps are checked. On the iPad, sideways at that text size, the readout leaves: below the
+    /// histogram it ends lower than the open dial begins (iPad Pro 11-inch Simulator, iOS 27.2). A
+    /// 13-inch iPad has room for every aid, and the test checks that none leaves without need. The
+    /// 375-point iPhone's own steps are `testAnAidThatDoesNotFitIsRemovedAndComesBack`.
     @MainActor
     func testAnAidLeavesForADialAndACardAndComesBack() {
-        let app = launch(
-            Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText,
-            orientation: isPad ? .landscapeLeft : .portrait)
+        let extraLarge = Self.everyOverlayWithFalseColor + Self.extraLargeText
+        openAndCloseDialAndCard(extraLarge, "XXXL", needsRoom: isPad)
+        if !isPad { openAndCloseDialAndCard(Self.everyOverlayWithZebras, "default size", needsRoom: true) }
+    }
+
+    /// Opens the White Balance dial and the Timer card over the aids and closes them again.
+    /// Nothing may overlap, and every aid that left must come back.
+    ///
+    /// - Parameters:
+    ///   - aids: The aids and the text size, as launch arguments.
+    ///   - name: What a failure calls them.
+    ///   - needsRoom: Whether at least one aid must leave.
+    @MainActor
+    private func openAndCloseDialAndCard(_ aids: [String], _ name: String, needsRoom: Bool) {
+        let app = launch(Self.manual + aids + Self.busyStatus, orientation: isPad ? .landscapeLeft : .portrait)
         let before = shownAids(app)
-        NSLog("Aids before: %@", before.sorted().joined(separator: ", "))
-        XCTAssertFalse(before.isEmpty, "no aid is shown before the dial and the card open")
-        XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
-        XCTAssertTrue(tap(app, "Timer"), "no Timer card")
+        NSLog("Aids before, %@: %@", name, before.sorted().joined(separator: ", "))
+        XCTAssertFalse(before.isEmpty, "\(name): no aid is shown before the dial and the card open")
+        setWhiteBalanceDial(app, open: true, name)
+        XCTAssertTrue(tap(app, "Timer"), "\(name): no Timer card")
         waitForStillLayout(app, timeout: .seconds(1))
         let squeezed = shownAids(app)
         let removed = before.subtracting(squeezed)
-        NSLog("Aids with the dial and the card: %@; removed: %@", squeezed.sorted().joined(separator: ", "), removed.sorted().joined(separator: ", "))
-        XCTAssertFalse(removed.isEmpty, "no aid made room for the dial and the card: \(squeezed.sorted())")
-        assertNoOverlaps(app, "White Balance dial and Timer card at XXXL")
-        XCTAssertTrue(tap(app, "Single"), "the Timer card didn't close")
-        XCTAssertTrue(tap(app, "White Balance"), "the White Balance dial didn't close")
-        for aid in removed.sorted() {
-            XCTAssertTrue(overlapElement(app, aid).appears(timeout: 5), "\(aid) didn't come back")
+        NSLog(
+            "Aids with the dial and the card, %@: %@; removed: %@", name, squeezed.sorted().joined(separator: ", "),
+            removed.sorted().joined(separator: ", "))
+        // The closed iPhone Duo follows an iPhone's rule: with the White Balance dial open 136 points are
+        // free above it and the readout needs 143 (default text size, iOS 27.2 Simulator).
+        if isPad, min(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height) >= 1000 {
+            XCTAssertEqual(removed, [], "\(name): an aid left though the 13-inch iPad has room")
+        } else if needsRoom {
+            XCTAssertFalse(removed.isEmpty, "\(name): no aid made room for the dial and the card: \(squeezed.sorted())")
         }
-        assertNoOverlaps(app, "dial and card closed at XXXL")
+        assertNoOverlaps(app, "White Balance dial and Timer card, \(name)")
+        XCTAssertTrue(tap(app, "Single"), "\(name): the Timer card didn't close")
+        setWhiteBalanceDial(app, open: false, name)
+        for aid in removed.sorted() {
+            XCTAssertTrue(overlapElement(app, aid).appears(timeout: 5), "\(name): \(aid) didn't come back")
+        }
+        assertNoOverlaps(app, "dial and card closed, \(name)")
     }
 
     /// On a 375-point iPhone in portrait with the manual controls on, an aid that doesn't fit is
-    /// removed, not covered, and comes back when there is room again: the readout alone shows
-    /// until the White Balance dial needs its room; with every aid and false color, the legend
-    /// shows and the readout, which never fits beside it in 359 points, is removed from the start;
-    /// with a dial open the legend goes too, and it comes back when the dial closes. It runs only
-    /// on a 375-point iPhone (the iPhone 13 mini Simulator; docs/TESTING.md, "The 375-point
-    /// overlap checks"), not on CI's devices; `testAnAidLeavesForADialAndACardAndComesBack`
-    /// runs everywhere.
+    /// removed, not covered, and comes back when there is room again. Since the dials are lower
+    /// (#442) it takes larger text: the readout alone leaves for the White Balance dial above
+    /// the Burst card at the second largest size below the accessibility sizes. With every aid and
+    /// false color the legend shows, the readout, which never fits beside it in 359 points, is
+    /// removed from the start, and at the third largest size the legend leaves for the same two. It
+    /// runs only on a 375-point iPhone (the iPhone 13 mini Simulator; docs/TESTING.md, "The
+    /// 375-point overlap checks"), not on CI's devices;
+    /// `testAnAidLeavesForADialAndACardAndComesBack` runs everywhere.
     @MainActor
     func testAnAidThatDoesNotFitIsRemovedAndComesBack() throws {
-        var app = launch(Self.manual + Self.overlays(["showsLiveReadout"]) + Self.busyStatus)
+        var app = launch(Self.manual + Self.overlays(["showsLiveReadout"]) + Self.busyStatus + Self.textSize("XXL"))
         try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
         XCTAssertTrue(overlapElement(app, "liveReadout").appears(timeout: 5), "the readout is shown with no dial open")
-        XCTAssertTrue(tap(app, "White Balance"))
-        XCTAssertFalse(overlapElement(app, "liveReadout").exists, "the readout is removed while the dial needs the room")
-        assertNoOverlaps(app, "White Balance dial, readout")
-        XCTAssertTrue(tap(app, "White Balance"))
+        XCTAssertTrue(tap(app, "Burst"))
+        XCTAssertTrue(overlapElement(app, "liveReadout").appears(timeout: 5), "the readout is shown with the Burst card")
+        setWhiteBalanceDial(app, open: true, "readout")
+        XCTAssertFalse(overlapElement(app, "liveReadout").exists, "the readout is removed while the dial and the card need the room")
+        assertNoOverlaps(app, "White Balance dial and Burst card, readout")
+        setWhiteBalanceDial(app, open: false, "readout")
         XCTAssertTrue(overlapElement(app, "liveReadout").appears(timeout: 5), "the readout comes back")
         assertNoOverlaps(app, "dial closed, readout")
 
@@ -228,9 +304,18 @@ final class OverlapUITests: XCTestCase {
         XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5), "the legend is shown")
         XCTAssertFalse(overlapElement(app, "liveReadout").exists, "the readout doesn't fit beside the legend")
         assertNoOverlaps(app, "every aid, false color")
-        XCTAssertTrue(tap(app, "White Balance"))
+        setWhiteBalanceDial(app, open: true, "false color")
         assertNoOverlaps(app, "White Balance dial, false color")
-        XCTAssertTrue(tap(app, "White Balance"))
+        setWhiteBalanceDial(app, open: false, "false color")
+        XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5), "the legend stays or comes back")
+
+        app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.textSize("XL"))
+        XCTAssertTrue(tap(app, "Burst"))
+        XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5), "the legend is shown with the Burst card")
+        setWhiteBalanceDial(app, open: true, "false color, Burst card")
+        XCTAssertFalse(overlapElement(app, "falseColorLegend").exists, "the legend is removed while the dial and the card need the room")
+        assertNoOverlaps(app, "White Balance dial and Burst card, false color")
+        setWhiteBalanceDial(app, open: false, "false color, Burst card")
         XCTAssertTrue(overlapElement(app, "falseColorLegend").appears(timeout: 5), "the legend comes back")
     }
 
@@ -249,7 +334,7 @@ final class OverlapUITests: XCTestCase {
         NSLog("Quick Start card %@, picture %@", NSCoder.string(for: card.frame), NSCoder.string(for: picture))
         try XCTSkipIf(room < 44, "no picture beside the bottom stack at this width")
         XCTAssertFalse(app.descendants(matching: .any)["focusLock"].exists, "Lock showed before the tap")
-        app.coordinate(withNormalizedOffset: .zero)
+        app.asHeld.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: picture.minX + room / 2, dy: card.frame.midY)).tap()
         XCTAssertTrue(app.descendants(matching: .any)["focusLock"].appears(timeout: 3), "the tap beside the card didn't reach the picture")
     }
@@ -268,11 +353,16 @@ final class OverlapUITests: XCTestCase {
         }
     }
 
-    /// The status bar's height, from the system's status bar, or `nil` when XCTest doesn't list it.
+    /// Whether a status bar is the closed iPhone Duo's, in the strip beside the picture. SpringBoard
+    /// reports that one 223 × 317 points large, not where it is drawn (Simulator, iOS 27.2); a bar at
+    /// the top is at most 62 points high.
+    private static func isBesideThePicture(_ bar: CGRect) -> Bool { bar.height > 100 }
+
+    /// The system's status bar, or `nil` when XCTest doesn't list it.
     @MainActor
-    private func statusBarHeight() -> CGFloat? {
+    private func statusBarFrame() -> CGRect? {
         let bar = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
-        return bar.exists && !bar.frame.isEmpty ? bar.frame.maxY : nil
+        return bar.exists && !bar.frame.isEmpty ? bar.frame : nil
     }
 
     /// On every device, at the largest text size below the accessibility sizes, with the White
@@ -282,16 +372,21 @@ final class OverlapUITests: XCTestCase {
     @MainActor
     func testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen() throws {
         let app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText)
-        XCTAssertTrue(tap(app, "White Balance"), "no White Balance dial")
+        setWhiteBalanceDial(app, open: true, "XXXL")
         XCTAssertTrue(tap(app, "Timer"), "no Timer card")
         waitForStillLayout(app, timeout: .seconds(1))
         let window = app.windows.firstMatch.frame
         let chip = try XCTUnwrap(frame(app, "FormatStatus.raw"))
-        let statusBar = statusBarHeight()
+        let statusBar = statusBarFrame()
         NSLog("Format status %@, status bar %@, window %@", NSCoder.string(for: chip), String(describing: statusBar), NSCoder.string(for: window))
         if !isPad {
             let bar = try XCTUnwrap(statusBar, "the status bar isn't listed")
-            XCTAssertGreaterThanOrEqual(chip.minY, window.minY + bar - OverlapCheck.tolerance, "the format status is below the status bar")
+            if Self.isBesideThePicture(bar) {
+                // The closed iPhone Duo: the clock is in the strip with the shutter, beside the picture.
+                XCTAssertLessThanOrEqual(chip.maxX, app.buttons["Take Photo"].frame.minX, "the format status is beside the status bar")
+            } else {
+                XCTAssertGreaterThanOrEqual(chip.minY, bar.maxY - OverlapCheck.tolerance, "the format status is below the status bar")
+            }
         }
         XCTAssertGreaterThanOrEqual(chip.minY, window.minY, "the format status is on screen")
         XCTAssertLessThanOrEqual(app.buttons["Take Photo"].frame.maxY, window.maxY, "the shutter is on screen")
@@ -307,7 +402,7 @@ final class OverlapUITests: XCTestCase {
     func testADialAndACardKeepTheShutterOnScreen() throws {
         let app = launch(Self.manual + Self.everyOverlayWithFalseColor + Self.busyStatus + Self.extraLargeText)
         try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
-        XCTAssertTrue(tap(app, "White Balance"))
+        setWhiteBalanceDial(app, open: true, "XXXL")
         XCTAssertTrue(tap(app, "Timer"))
         waitForStillLayout(app, timeout: .seconds(1))
         let window = app.windows.firstMatch.frame
@@ -316,6 +411,34 @@ final class OverlapUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(chip.minY, window.minY + 20 - OverlapCheck.tolerance, "the format status is below the status bar")
         XCTAssertLessThanOrEqual(app.buttons["Take Photo"].frame.maxY, window.maxY, "the shutter is on screen")
         assertNoOverlaps(app, "dial and Timer card at XXXL")
+    }
+
+    /// A burst's summary stays while a dial opens and closes under it and the legend leaves for the
+    /// dial and comes back. It runs only on a 375-point iPhone (docs/TESTING.md, "The 375-point
+    /// overlap checks"). The case it was written for, where the dial made the bottom stack scroll
+    /// and rebuilt its views (issue #275), no longer comes up below the accessibility text sizes
+    /// since the dials are lower (#442), so the test expects no scrolling: if it returns, this
+    /// fails and the summary has to be checked across it again. What clears a summary is
+    /// unit-tested (`EndedRunsTests`).
+    @MainActor
+    func testABurstSummaryStaysWhileADialOpensAndCloses() throws {
+        let app = launch(
+            Self.manual + Self.everyOverlayWithFalseColor + ["-NopeSimulatedDeviceStatus", "lowBattery"] + Self.extraLargeText)
+        try XCTSkipUnless(!isPad && app.windows.firstMatch.frame.width <= 380, "a 375-point iPhone")
+        XCTAssertTrue(tap(app, "Burst"))
+        // The simulated manual camera reaches a burst's limit at once, so the card says why it ended.
+        app.buttons["Take Photo"].press(forDuration: 1.5)
+        let isSummary = NSPredicate(format: "label CONTAINS %@", "Burst stopped at 50 photos")
+        let summary = app.descendants(matching: .any).matching(isSummary).firstMatch
+        XCTAssertTrue(summary.appears(timeout: 15), "the burst ends with a message")
+        let scrolling = app.scrollViews.containing(isSummary).firstMatch
+        XCTAssertFalse(scrolling.exists, "the stack fits before the dial opens")
+        setWhiteBalanceDial(app, open: true, "burst")
+        XCTAssertFalse(scrolling.exists, "the stack fits with the dial")
+        XCTAssertTrue(summary.exists, "the summary stays while the dial is open")
+        assertNoOverlaps(app, "White Balance dial and a burst's summary")
+        setWhiteBalanceDial(app, open: false, "burst")
+        XCTAssertTrue(summary.exists, "the summary stays")
     }
 
     // MARK: Matrix
@@ -418,6 +541,7 @@ final class OverlapUITests: XCTestCase {
             let offersDials = configuration.arguments != Self.largestText
             for dial in dials {
                 let button = app.buttons.matching(NSPredicate(format: "label == %@", dial)).firstMatch
+                if button.exists { slideTheReadoutRow(app, to: button) }
                 if dial == "ISO", offersDials {
                     XCTAssertTrue(button.exists && button.isEnabled && button.isHittable, "\(prefix): no ISO dial to open")
                 }
@@ -437,10 +561,10 @@ final class OverlapUITests: XCTestCase {
             check(app, "\(prefix) Q open", expects: [])
             XCTAssertTrue(tap(app, "quickMenuButton"), "\(prefix): Q didn't close")
             guard configuration.isFull else { continue }
-            XCTAssertTrue(tap(app, "White Balance"), "\(prefix): no White Balance dial")
+            setWhiteBalanceDial(app, open: true, prefix)
             XCTAssertTrue(tap(app, "Timer"), "\(prefix): no Timer card")
             check(app, "\(prefix) White Balance dial and Timer card", expects: expects)
-            XCTAssertTrue(tap(app, "White Balance"), "\(prefix): the White Balance dial didn't close")
+            setWhiteBalanceDial(app, open: false, prefix)
             // Each mode once from another: a tap on the selected mode opens its sheet.
             XCTAssertTrue(tap(app, "Single"), "\(prefix): no Single")
             for mode in ["Timer", "Burst", "Bracket", "Interval"] {
@@ -593,7 +717,7 @@ final class OverlapUITests: XCTestCase {
                 XCTFail("\(state): no free picture to press")
                 return
             }
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
+            app.asHeld.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).press(forDuration: isPad ? 2 : 1.2)
             // Lock reads Unlock once the press has locked, instead of a fixed 0.8 seconds (issue
             // #334); the assertions below say what was missing if it never does.
             waitUntil(timeout: .seconds(3)) { lock.exists && lock.label == "Unlock Focus and Exposure" }

@@ -37,12 +37,12 @@ hand that each feature needs are in the last one.
 | VoiceOver | Yes | Labels, values and hints on every element; tasks 1 to 5 done with VoiceOver only in the manual release pass; viewfinder and result announcements tested |
 | Voice Control | Yes | Every control reachable by its visible name ("Take photo", "Settings"); tasks 1 to 5 done by voice in the manual pass |
 | Larger Text | Yes | Every screen at the largest accessibility size with no clipped or truncated essential text; UI tests at that size for every screen |
-| Dark Interface | Yes | Every screen dark by default or following Dark Mode, checked in light and dark in UI tests |
+| Dark Interface | Yes | Every screen dark whatever the device's setting (since 1.3.0), except in a light theme the person chooses; checked in the device's light setting in UI tests |
 | Differentiate Without Color Alone | Yes | Every status has text or a symbol (RAW badge, fallback badge, switch states, warnings); tested with the setting on |
 | Sufficient Contrast | Yes | Text 4.5:1 and icons 3:1, including over the viewfinder; audits pass with Increase Contrast on |
 | Reduced Motion | Yes | Crossfades instead of slides, no animated badges, with Reduce Motion on; tested |
-| Captions | Not applicable | The app has no video or audio content |
-| Audio Descriptions | Not applicable | The app has no video content |
+| Captions | Not applicable | The app has no audio or video content of its own, and doesn't play the videos it records: its viewer shows a video's first frame, and the video plays in Photos (1.3.0) |
+| Audio Descriptions | Not applicable | The app has no video content of its own and plays no video |
 
 ## Evidence from the automated tests (issue #321)
 
@@ -55,7 +55,7 @@ technology (#320), which every feature still needs before it is declared.
 | VoiceOver | Every screen and state passes `performAccessibilityAudit()` (labels, traits, hit areas, Dynamic Type, contrast, clipped text): 1,370 rows in `scripts/audit-coverage-baseline.txt`, kept by `scripts/check-audit-coverage.sh`. The viewfinder's value names the lens and format; the result says Saved, Saved and signed, or what went wrong | Audit coverage table in `docs/TESTING.md`; `StatusLineTests.theViewfinderSaysTheLensAndTheFormat`, `.theFormatNameNamesTheSavedFiles`; `NopeAppUITests.testPermissionCaptureAndFallbackPassAccessibilityAudits` (viewfinder value, Saved and signed); `FirstTapUITests` | Spoken order and announcements as heard: the manual pass |
 | Voice Control | That each control's spoken name is its visible name | none | XCTest can't read `accessibilityInputLabels` (no `XCUIElement` property holds them) and they are view modifiers, not model data, so no unit test can reach them. The manual pass (#320) says each visible name |
 | Larger Text | Every Settings page swept for clipped text at the default and largest sizes, upright and sideways; about 100 UI tests at the largest accessibility size (camera states, sheets, Help, the viewer, Photo Details) | `NopeAppUITests.testSettingsPagesHaveNoClippedTextAtTheLargestSize`, `testSettingsAtTheLargestTextSize`, the `…AtTheLargestTextSize…` tests; `ShutterSoundTests.theAccessibilityRowsTitleAndValueGrowAtEveryTextSize` (unit test) and the `…GrowsAtEveryTextSize` UI tests | none |
-| Dark Interface | Settings follow the system's light and dark settings; the camera and its sheets stay dark in the light setting; bar buttons in both | `NopeAppUITests.testSettingsAndPresetsFollowTheLightSetting`, `testSettingsFollowTheDarkSetting`, `testCameraSheetsStayDarkInTheLightSetting`, `testSettingsScreensPassAccessibilityAuditsInTheLightSetting`, `testBarButtonsLightAndDark` | none |
+| Dark Interface | First run, the camera and its sheets, Settings, Presets, Camera Access Is Off and Help are dark in the device's light setting; bar buttons measured | `NopeAppUITests.testEveryScreenIsDarkInTheLightSetting`, `testCameraSheetsStayDarkInTheLightSetting`, `testBarButtonsWithStandard`; `ScreenAppearanceTests` (unit tests) | none |
 | Differentiate Without Color | With the setting on, the false color bands show their patterns (as in Night Mode), and no two bands share one; every status has words or a symbol (the audits name each element) | `AccessibilitySettingsTests.differentiateWithoutColorShowsTheBandPatterns`, `.everyBandIsToldApartWithoutItsColor`; `NopeAppUITests.testFalseColorAndZebrasInNightMode` (the patterns drawn) | The setting itself can't be turned on from a UI test (no launch argument or XCTest API); the drawing it selects is the Night Mode drawing, which is UI tested. The manual pass turns it on |
 | Sufficient Contrast | Audits check contrast on every screen; theme colors 7:1 for text; text over the picture 4.5:1, measured over white and black scenes; disabled text 3:1 (4.5:1 with Increase Contrast); the solid backings with Increase Contrast or Reduce Transparency | `DesignTokensTests`, `NopeThemeTests`, `OverlayContrastTests.materialsTurnSolid`; `OverlayContrastUITests`; `NopeAppUITests.testShowControlsWithIncreaseContrastIsWhite`, `testNoticeFormsOnTheCameraPassAudits` (the Increase Contrast samples of the button gallery) | Increase Contrast can't be turned on from inside a UI test (`docs/TESTING.md`, the overlay contrast measurements); the galleries draw its forms instead. A whole-app audit with the setting on needs the Simulator setting set before the run (assumption: `xcrun simctl ui <device> increase_contrast enabled`, to be confirmed on the Mac) |
 | Reduce Motion | Panels crossfade, the selection doesn't slide, the viewer fades instead of following the finger | `DesignTokensTests.reduceMotionCrossfadesAndStopsSliding`; `PhotoViewerTests` (dismiss offset with Reduce Motion) | The setting can't be turned on from a UI test; the rules are unit tested where the views read them. The manual pass turns it on |
@@ -87,15 +87,15 @@ complete. Not run yet.
 
 | Feature | iPhone and iPad | Apple Watch |
 |---|---|---|
-| VoiceOver | VO-1 to VO-24 | AW-1 to AW-5 |
-| Voice Control | VC-1 to VC-11 | Not offered by Apple |
-| Larger Text | DS-1, DS-2, DS-11 | AW-6 |
+| VoiceOver | VO-1 to VO-24, VV-1 to VV-8, VV-19 | AW-1 to AW-5, VV-18 |
+| Voice Control | VC-1 to VC-11, VV-9, VV-10 | Not offered by Apple |
+| Larger Text | DS-1, DS-2, DS-11, VV-13 | AW-6 |
 | Dark Interface | DS-10, DS-12 | None: watchOS draws apps on black |
-| Differentiate Without Color Alone | DS-7 | AW-8 |
-| Sufficient Contrast | DS-5, DS-6, DS-11, DS-12 | AW-6 |
-| Reduced Motion | DS-8 | AW-7 |
+| Differentiate Without Color Alone | DS-7, VV-14 | AW-8 |
+| Sufficient Contrast | DS-5, DS-6, DS-11, DS-12, VV-16 | AW-6 |
+| Reduced Motion | DS-8, VV-17 | AW-7 |
 
-Switch Control (SC-1 to SC-6), Full Keyboard Access (KB-1 to KB-6), Bold Text, Button Shapes and
+Switch Control (SC-1 to SC-6, VV-11), Full Keyboard Access (KB-1 to KB-6, VV-12), Bold Text, Button Shapes and
 Smart Invert have no label of their own. AGENTS.md requires them, so a failure there still blocks
 the release.
 
@@ -104,9 +104,9 @@ What 1.2.0 adds to the common tasks:
 | Issue | Effect on the answers | Rows |
 |---|---|---|
 | #259 Moving the overlays | A drag, so it needs another way: the Move actions | VO-19, VC-9, SC-6, DS-8 |
-| #362 Picture styles | A swipe on the picture, so it needs another way: Next Style and Previous Style, and Settings | VO-20, DS-1 to DS-8 |
+| #362 Picture styles | A swipe on the picture, so it needs another way: Next LUT and Previous LUT, and Settings | VO-20, DS-1 to DS-8 |
 | #297, #302 Front view and one-lens label | Task 3: a lens with nothing to choose is read as text | VO-8 |
-| #266, #267 No RAW on lens buttons | Task 3: the struck-through short form keeps its spoken name | VO-7, VC-10 |
+| A lens without RAW: its button shows only its number from 1.3.0 on, and the format line says Processed | Task 3: the button's hint still says why | VO-7, VC-10 |
 | #258, #327 Closing the steady hint; Last Photo empties | Task 2: focus after something disappears | VO-12, VO-21, VC-11 |
 | Remove All Optional Details turns nothing on; Fewest Details | Task 4 | VO-13 |
 | #256 Light Meter works out the ISO | None on the common tasks | VO-22 |

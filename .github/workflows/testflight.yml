@@ -5,9 +5,10 @@ name: testflight
 # "Run workflow", with the branch or tag to build.
 #
 # Two jobs, so the code being built never runs beside the App Store Connect API key:
-#   archive  no secrets. Checks out the chosen ref, builds the C2PA library from source as
-#            build.yml does, archives the app unsigned (scripts/archive-app.sh, which also runs
-#            the archive checks), and uploads the archive with its SHA-256.
+#   archive  no secrets. Checks out the chosen ref, archives the app unsigned with the C2PA
+#            library SwiftPM fetches from c2pa-swift-offline by its pinned checksum
+#            (scripts/archive-app.sh, which also runs the archive checks), and uploads the
+#            archive with its SHA-256.
 #   upload   in the `app-store` environment, which holds the key as environment secrets and
 #            waits for the maintainer's approval of each run. Checks out main only, never the
 #            chosen ref, checks the archive's SHA-256, signs and exports it with cloud-managed
@@ -57,31 +58,9 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - name: Reuse the library when its inputs are unchanged
-        id: cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: c2pa-lib-work/C2PAC.xcframework.zip
-          key: c2pa-lib-${{ hashFiles('c2pa-lib/**', 'scripts/build-c2pa-lib.sh', 'scripts/check-c2pa-lib-licenses.sh', 'scripts/third_party_notices.py', 'App/NopeUIResources/C2PA-LIBRARY-LICENSES.txt') }}
-      - name: Install Rust (official rustup installer; toolchain pinned in c2pa-lib/rust-toolchain.toml)
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none --no-modify-path
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - name: Build C2PAC.xcframework from c2pa-rs source, network features off
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: scripts/build-c2pa-lib.sh c2pa-lib-work
-      - name: Checksum matches the pin in Package.swift
-        run: |
-          actual=$(swift package compute-checksum c2pa-lib-work/C2PAC.xcframework.zip)
-          pinned=$(grep -oE 'checksum: "[0-9a-f]{64}"' Package.swift | grep -oE '[0-9a-f]{64}')
-          echo "built:  $actual"; echo "pinned: $pinned"
-          [[ "$actual" == "$pinned" ]]
-          mkdir -p build/c2pa-lib && (cd build/c2pa-lib && unzip -q ../../c2pa-lib-work/C2PAC.xcframework.zip)
       - name: Archive, unsigned, and check the archive
         id: archive
         env:
-          NOPE_C2PA_LIB_FROM_SOURCE: "1"
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           build=$((RUN_NUMBER + BUILD_NUMBER_OFFSET))

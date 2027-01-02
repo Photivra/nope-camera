@@ -16,6 +16,10 @@ struct ExampleCameraApp: App {
     @State private var model = Self.makeModel()
     /// Location for photos, used only while the Location switch is on and the camera runs.
     @State private var location = LocationTagging(provider: CoreLocationProvider())
+    /// The LUTs: the one the example comes with. It imports none (a capacity of 0).
+    @State private var looks = PictureStyles(
+        store: PictureStyleFileStore(folder: ExampleConfiguration.looksFolder), capacity: 0,
+        builtIn: ExampleConfiguration.builtInLooks(name: String(localized: "Warm")))
     /// The screen shown.
     @State private var tab = Self.startTab
 
@@ -34,6 +38,8 @@ struct ExampleCameraApp: App {
             }
             // The person's formats, details and signing apply from the next photo.
             .onChange(of: settings.save, initial: true) { _, save in model.saveSettings = save }
+            // The camera applies the chosen LUT from this list.
+            .onChange(of: looks.library, initial: true) { _, library in model.pictureStyles = library }
             // Location runs only while its switch is on and the camera is running.
             .task(id: [settings.metadata.isOn(.location), model.sessionStatus == .running]) {
                 if model.location !== location { model.location = location }
@@ -84,7 +90,8 @@ struct ExampleCameraApp: App {
             reader: ImageIOReadBack(), library: FolderLibrary.standard,
             appVersion: ExampleConfiguration.version, softwareName: brand.softwareName,
             metadataPolicy: configuration.metadataPolicy, metadataText: configuration.metadataText,
-            dngPreview: configuration.dngPreview, viewer: configuration.viewer)
+            dngPreview: configuration.dngPreview, viewer: configuration.viewer,
+            pictureStyleOptions: ExampleConfiguration.lookRendering)
     }
 
     /// The screen shown at launch: the camera, or in Debug builds the one named after

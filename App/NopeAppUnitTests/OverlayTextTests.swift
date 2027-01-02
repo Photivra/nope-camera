@@ -15,7 +15,7 @@ struct LiveReadoutTextTests {
             savedFormats: [.raw])
         let values = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.value) })
         #expect(rows.map(\.id) == ["exposure", "bias", "focus", "whiteBalance", "gains", "lens", "processingOff", "status"])
-        #expect(values["exposure"] == "1/120 · ISO 100 · f/1.8 · Auto")
+        #expect(values["exposure"] == "1/120 s · ISO 100 · f/1.8 · Auto")
         #expect(values["bias"] == "0.0 EV / 0.0 EV")
         #expect(values["focus"] == "0.50 · Continuous")
         #expect(values["whiteBalance"] == "5,200 K / 0 · Auto")
@@ -77,8 +77,8 @@ struct LiveReadoutTextTests {
     }
 
     @Test func theLongestExposureStaysOnOneLine() {
-        let short = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/120")
-        let long = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/71,429 · ISO 12,096 · f/1.48 · Custom")
+        let short = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/120 s")
+        let long = LiveReadoutText.Row(id: "exposure", name: "White Balance / Tint", value: "1/71429 s · ISO 12,096 · f/1.48 · Custom")
         #expect(Self.naturalSize([long], room: 378).height == Self.naturalSize([short], room: 378).height)
     }
 
@@ -144,7 +144,7 @@ struct LiveReadoutTextTests {
             let value = try #require(spoken.range(of: row.value, range: name.upperBound..<spoken.endIndex))
             searchStart = value.upperBound
         }
-        #expect(spoken.contains("1/120 · ISO 100 · f/1.8 · Auto"))
+        #expect(spoken.contains("1/120 s · ISO 100 · f/1.8 · Auto"))
         #expect(LiveReadoutText.spokenValue(of: []).isEmpty)
     }
 }

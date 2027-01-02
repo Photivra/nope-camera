@@ -29,18 +29,32 @@ struct SettingsPresetsTests {
         "dimAfter": { $0.setDimAfter(.never) },
         "keepsNightModeAfterAstro": { $0.setKeepsNightModeAfterAstro(true) },
         "followsFaces": { $0.setFollowsFaces(true) },
+        "smoothsPhotoFocus": { $0.setSmoothsPhotoFocus(true) },
+        "stabilizesLens": { $0.setStabilizesLens(true) },
+        "captureControlItems": { $0.setCaptureControl(.iso, isOn: true) },
+        "offersControlsLock": { $0.setOffersControlsLock(true) },
         "pinch": { $0.setPinch(.off) },
         "showsSteadyHint": { $0.setShowsSteadyHint(false) },
+        "showsCloseUpHint": { $0.setShowsCloseUpHint(false) },
         "appearance": { $0.setAppearance("white") },
         "customColors": { $0.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background) },
         "showsProcessedMarker": { $0.setShowsProcessedMarker(false) },
         "showsNoRAWOnLensButtons": { $0.setShowsNoRAWOnLensButtons(false) },
+        "showsFocalLengths": { $0.setShowsFocalLengths(true) },
         "correctsDistortion": { $0.setCorrectsDistortion(true) },
         "showsLiveActivity": { $0.setShowsLiveActivity(true) },
         "timerDelay": { $0.storeRememberedDrive(RememberedDrive(timerDelay: .tenSeconds)) },
         "burstSpeed": { $0.storeRememberedDrive(RememberedDrive(burstSpeed: .slow)) },
         "startsOnTimer": { $0.storeRememberedDrive(RememberedDrive(startsOnTimer: true)) },
         "interval": { $0.storeRememberedDrive(RememberedDrive(interval: IntervalSettings(interval: 30, count: 50))) },
+        "video": {
+            var video = $0.video
+            video.recordsSound = false
+            $0.setVideo(video)
+        },
+        "cameraMode": { $0.setCameraMode(.video) },
+        "cameraModeOffer": { $0.setCameraModeOffer(.videoOnly) },
+        "appValues": { $0.setValue(.never, of: .tips) },
         "photoSizes": {
             // A lens without Bayer RAW that offers two sizes; the larger isn't the default.
             let lens = Lens(
@@ -53,16 +67,20 @@ struct SettingsPresetsTests {
     /// `NopeSettings` properties that aren't settings: where they are stored and the app's
     /// configuration (issue #206, part 4), Observation's
     /// bookkeeping, and whether the astro helper turned night mode on (the app's state, which a
-    /// preset never carries; `AstroNightModeTests`), Assistant Access, which no preset stores
+    /// preset never carries; `AstroNightModeTests`), Record Run's count (`RecordRunTests`), Assistant Access, which no preset stores
     /// (issue #82; `AssistantAccessTests`), Shutter Sound, which no preset stores either
     /// (issue #128; `ShutterSoundTests`), and When Sharing and Neutral File Names (issues #132
     /// and #133; `ShareSettingsTests`), and the hidden shooting modes, which no preset stores
     /// either (issue #172; `ShootingModesTests`), and Last Photo Opens, which no preset stores
     /// either (issue #263; `LastPhotoOpensPresetTests`), and Calibration, which no preset
-    /// stores either (issue #391; `MeterMatchTests`).
+    /// stores either (issue #391; `MeterMatchTests`), and the app's own video choices, which nothing
+    /// changes (issue #22; `VideoSettingsTests`), and the overlay opacity (issue #446; `OverlayOpacityTests`), the hidden manual controls (issue #441; `ManualControlVisibilityTests`), the tools kept in clean view (issue #447; `CleanViewToolsTests`), and the note about unrecognized entries with the names
+    /// already noted (`UnrecognizedEntryNotesTests`).
     static let notSettings: Set<String> = [
-        "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "assistantAccess", "assistantAsk",
-        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch",
+        "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "assistantAccess",
+        "assistantAsk", "notesUnrecognizedEntries", "notedUnrecognizedEntries",
+        "shutterSound", "whenSharing", "neutralFileNames", "hiddenDriveModes", "lastPhotoOpens", "meterMatch", "overlayOpacity", "hiddenManualControls", "cleanViewTools",
+        "factoryVideo",
     ]
 
     /// The names of the stored properties of a value, without Observation's `_` prefix.
@@ -124,6 +142,20 @@ struct SettingsPresetsTests {
         #expect(presets.lastResult == result)
         #expect(presets.saved.map(\.name) == ["Night"])
         #expect(SettingsPresets(settings: settings).saved.map(\.name) == ["Night"])
+    }
+
+    @Test func reloadShowsPresetsStoredWithoutThisList() throws {
+        let settings = NopeSettings(store: InMemorySettingsStore(), configuration: .test)
+        let presets = SettingsPresets(settings: settings)
+        #expect(!presets.reload(), "nothing changed")
+        // Another process of the app, or a store that receives presets from elsewhere.
+        let preset = try SettingsPresets(settings: settings).saveCurrent(named: "Night", camera: nil)
+        #expect(presets.saved.isEmpty)
+        #expect(presets.reload())
+        #expect(presets.saved == [preset])
+        SettingsPresets(settings: settings).delete(preset.id)
+        #expect(presets.reload())
+        #expect(presets.saved.isEmpty)
     }
 
     @Test func anOlderPresetGivesALaterSettingItsDefault() async throws {
@@ -224,6 +256,32 @@ struct SettingsPresetsTests {
         settings.setShutterSound(false)
         #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
         #expect(!settings.shutterSound)
+    }
+
+    @Test func factoryDefaultsStartRecordRunAgainAndUndoPutsItBack() async throws {
+        // The count says how much was recorded, so Factory Defaults doesn't keep it. No preset
+        // holds it, so applying one leaves it as it is.
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        let presets = SettingsPresets(settings: settings)
+        let counted = RecordRun(end: MovieTimecode(frameNumber: 720, frameRate: 24))
+        let later = RecordRun(end: MovieTimecode(frameNumber: 48, frameRate: 24))
+        settings.setRecordRun(counted)
+        let preset = try presets.saveCurrent(named: "Saved", camera: nil)
+        #expect(await presets.apply(.saved(preset.id), camera: nil, location: nil).isApplied)
+        #expect(settings.recordRun == counted)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.recordRun == counted)
+
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        #expect(settings.recordRun == .zero)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.recordRun == counted)
+
+        // A video recorded since the apply moved the count on, and Undo leaves it there.
+        #expect(await presets.apply(.factoryDefaults, camera: nil, location: nil).isApplied)
+        settings.setRecordRun(later)
+        #expect(await presets.undo(camera: nil, location: nil))
+        #expect(settings.recordRun == later)
     }
 
     @Test func aPresetSavedBeforeTheNewDefaultsDecodesAndKeepsItsChoices() throws {
@@ -593,6 +651,8 @@ struct CameraSetupTests {
         let model = CameraModel(
             driveOptions: .test, timingOptions: .test, backend: ScriptedManualBackend(lenses: lenses), saver: CameraModelTests.saver(), sleep: { _ in },
             deviceStatusReader: FakeStatusReader(bytes: nil))
+        // An app with video, where Photo and Video each keep their own exposure values.
+        model.video.options = VideoFixture.app
         await model.send(.start)
         return model
     }
@@ -605,6 +665,9 @@ struct CameraSetupTests {
         "iso": { $0.iso = 400 },
         "shutter": { $0.shutter = 0.5 },
         "aperture": { $0.aperture = 2.8 },
+        "videoISO": { $0.videoISO = 100 },
+        "videoShutter": { $0.videoShutter = 0.02 },
+        "videoAperture": { $0.videoAperture = 4 },
         "focus": { $0.focus = 0.25 },
         "whiteBalance": { $0.whiteBalance = CameraSetup.WhiteBalanceValue(WhiteBalance(temperature: 3200, tint: 5)) },
         "exposureCompensation": { $0.exposureCompensation = 1 },

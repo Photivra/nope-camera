@@ -17,6 +17,9 @@ struct OverlayContrastTests {
     /// WCAG 2.2's minimum for text (1.4.3).
     static let textMinimum = 4.5
 
+    /// What the manual controls' small text keeps: 7:1, WCAG 2.2's enhanced contrast (1.4.6).
+    static let smallTextMinimum = 7.0
+
     /// The floor of disabled text and symbols (issue #142, decision 51).
     static let disabledMinimum = 3.0
 
@@ -51,7 +54,7 @@ struct OverlayContrastTests {
         scenes.map { text.contrast(with: ground.mixed(toward: $0, by: 1 - opacity)) }.min() ?? 0
     }
 
-    /// The token's value in each theme (decision 138): 80% with Standard, 88% with Blue and
+    /// The lowest passing value of the shared background in each theme (decision 138): 80% with Standard, 88% with Blue and
     /// White, 90% with the others and Custom; the dark themes of 1.2.0 (issue #257) by the same
     /// rule, 84% to 90%. The rows over the picture take the same value.
     @Test func theSharedTokenHasOneValuePerTheme() {
@@ -61,20 +64,22 @@ struct OverlayContrastTests {
             .darkOrange: 0.86, .darkPurpleAndYellow: 0.9, .darkGray: 0.86,
         ]
         for identifier in NopeTheme.Identifier.allCases {
-            #expect(NopeMaterial.backingDimming(for: identifier) == expected[identifier], "\(identifier)")
+            #expect(NopeMaterial.passingDimming(for: identifier) == expected[identifier], "\(identifier)")
             // No theme is drawn more opaque than the value its secondary text is worked out for.
-            #expect(NopeMaterial.backingDimming(for: identifier) <= NopeThemePalette.panelBackingOpacity)
+            #expect(NopeMaterial.passingDimming(for: identifier) <= NopeThemePalette.panelBackingOpacity)
         }
         #expect(NopeThemeState.drawn.theme == .standard)
-        #expect(NopeMaterial.backingDimming == 0.8)
-        #expect(NopeMaterial.rowOverlayOpacity == NopeMaterial.backingDimming)
+        #expect(NopeMaterial.passingDimming == 0.8)
+        // Every theme starts at one value, and it is under no theme's passing one (issue #446).
+        #expect(NopeMaterial.defaultOverlayOpacity == 0.9)
+        #expect(NopeTheme.Identifier.allCases.allSatisfy { NopeMaterial.passingDimming(for: $0) <= NopeMaterial.defaultOverlayOpacity })
         #expect(NopeMaterial.photoBackingDimming == 0.9)
     }
 
     /// With Standard, every text color over the picture keeps its minimum on the panel at 80% and
     /// on the rows at 80%, over white and over black; secondary text with the margin.
     @Test func standardTextHoldsAtEightyPercent() {
-        let opacity = NopeMaterial.backingDimming(for: .standard)
+        let opacity = NopeMaterial.passingDimming(for: .standard)
         for (name, color, minimum) in Self.standardText {
             let ratio = Self.worst(color, on: .black, opacity: opacity)
             #expect(ratio >= minimum + (name == "labelSecondary" ? Self.secondaryMargin : 0), "\(name): \(ratio)")
@@ -92,7 +97,7 @@ struct OverlayContrastTests {
     @Test(arguments: NopeTheme.provided.filter { !$0.isStandard })
     func themeTextHoldsAtItsValue(theme: NopeTheme) {
         let palette = theme.palette
-        let opacity = NopeMaterial.backingDimming(for: theme.identifier)
+        let opacity = NopeMaterial.passingDimming(for: theme.identifier)
         for (name, color, minimum) in Self.text(of: palette) {
             let onPanel = Self.worst(color, on: palette.panel, opacity: opacity)
             #expect(onPanel >= minimum, "\(theme.identifier) \(name) on the panel: \(onPanel)")
@@ -112,12 +117,45 @@ struct OverlayContrastTests {
         }
     }
 
+    /// The small text of the manual controls (a readout's "A" and "M", the meter scale's word and
+    /// numbers, the dial's range line, notes and meter) and of the mode cards is in the text color and keeps 7:1,
+    /// the least at which a finding of the accessibility audit is set aside (WCAG 2.2, 1.4.6), in
+    /// every provided theme: on the panel and on a tile over a white and a black scene, and on an
+    /// open readout, filled with the text color. The secondary text and the tile names' color
+    /// don't, which is why this text doesn't take them (the maintainer's decision of 2026-12-26).
+    @Test(arguments: NopeTheme.provided)
+    func theManualControlsSmallTextHoldsSevenToOne(theme: NopeTheme) {
+        let palette = theme.palette
+        let opacity = NopeMaterial.passingDimming(for: theme.identifier)
+        // Standard draws a black panel and the system gray's tiles (`standardTilesHold`).
+        let panel = theme.isStandard ? NopeRGB.black : palette.panel
+        let tileGray = theme.isStandard ? NopeRGB(hex: 0x8E8E93) : palette.controlFill
+        for scene in Self.scenes {
+            let backing = panel.mixed(toward: scene, by: 1 - opacity)
+            let tile = tileGray.mixed(toward: backing, by: 1 - NopeMaterial.tileFillOpacity)
+            #expect(palette.label.contrast(with: backing) >= Self.smallTextMinimum, "\(theme.identifier) on the panel")
+            #expect(palette.label.contrast(with: tile) >= Self.smallTextMinimum, "\(theme.identifier) on a tile")
+        }
+        #expect(palette.selectedLabel.contrast(with: palette.selectedFill) >= Self.smallTextMinimum, "\(theme.identifier) open")
+        #expect(Self.worst(palette.labelSecondary, on: panel, opacity: opacity) < Self.smallTextMinimum)
+    }
+
+    /// A button that lies on the picture itself, as a wide video's lens buttons do: its label, in the
+    /// text color, keeps 4.5:1 on its fill at the lowest value without the text's edge, and so at
+    /// the default too (issue #446).
+    @Test(arguments: NopeTheme.provided)
+    func buttonsOnThePictureHold(theme: NopeTheme) {
+        let palette = theme.palette
+        let ratio = Self.worst(palette.label, on: palette.controlFill, opacity: NopeMaterial.passingDimming(for: theme.identifier))
+        #expect(ratio >= Self.textMinimum, "\(theme.identifier): \(ratio)")
+    }
+
     /// The meter scale's line marks the match in the accent color, a symbol that keeps 3:1 on the
     /// panel in every provided theme; Standard's teal, resolved in the dark appearance, too.
     @Test(arguments: NopeTheme.provided.filter { !$0.isStandard })
     func theMeterLinesAccentHolds(theme: NopeTheme) {
         let palette = theme.palette
-        let ratio = Self.worst(palette.accent, on: palette.panel, opacity: NopeMaterial.backingDimming(for: theme.identifier))
+        let ratio = Self.worst(palette.accent, on: palette.panel, opacity: NopeMaterial.passingDimming(for: theme.identifier))
         #expect(ratio >= Self.disabledMinimum, "\(theme.identifier): \(ratio)")
     }
 
@@ -126,7 +164,7 @@ struct OverlayContrastTests {
     @Test func standardMeterLineHolds() {
         let teal = DesignTokensTests.luminance(NopeColor.fact)
         for scene in Self.scenes {
-            let ground = NopeRGB.black.mixed(toward: scene, by: 1 - NopeMaterial.backingDimming(for: .standard))
+            let ground = NopeRGB.black.mixed(toward: scene, by: 1 - NopeMaterial.passingDimming(for: .standard))
             let ratio = (max(teal, ground.relativeLuminance) + 0.05) / (min(teal, ground.relativeLuminance) + 0.05)
             #expect(ratio >= Self.disabledMinimum, "teal over \(scene): \(ratio)")
         }
@@ -136,7 +174,7 @@ struct OverlayContrastTests {
     /// system gray (`#8E8E93`, an assumption: the dark appearance's value) at 30% over the panel
     /// at 80%.
     @Test func standardTilesHold() {
-        let opacity = NopeMaterial.backingDimming(for: .standard)
+        let opacity = NopeMaterial.passingDimming(for: .standard)
         for scene in Self.scenes {
             let tile = NopeRGB(hex: 0x8E8E93).mixed(
                 toward: NopeRGB.black.mixed(toward: scene, by: 1 - opacity), by: 1 - NopeMaterial.tileFillOpacity)
@@ -160,7 +198,7 @@ struct OverlayContrastTests {
     @Test(arguments: NopeTheme.provided.filter { !$0.isStandard })
     func eachThemeTakesItsMostTransparentPassingValue(theme: NopeTheme) {
         let palette = theme.palette
-        let opacity = NopeMaterial.backingDimming(for: theme.identifier)
+        let opacity = NopeMaterial.passingDimming(for: theme.identifier)
         let secondary = { Self.worst(palette.labelSecondary, on: palette.panel, opacity: $0) }
         let wanted = Self.textMinimum + Self.secondaryMargin
         if opacity < NopeThemePalette.panelBackingOpacity {

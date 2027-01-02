@@ -42,20 +42,33 @@ struct SwitchRowStyleTests {
         #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: false, isAccessibilitySize: true))
         #expect(!NopeSwitchRowStyle.placesSwitchOnFirstLine(labelsHidden: true, isAccessibilitySize: true))
     }
+
+    /// A word that doesn't fit beside the switch at an accessibility size puts the switch under the label.
+    @Test func theSwitchGoesUnderALabelWhoseWordDoesNotFitBesideIt() {
+        func isBelow(_ word: CGFloat, in row: CGFloat, large: Bool = true) -> Bool {
+            NopeSwitchRow.putsSwitchBelow(longestWord: word, rowWidth: row, switchWidth: 63, isAccessibilitySize: large)
+        }
+        #expect(isBelow(300, in: 330))
+        #expect(!isBelow(259, in: 330), "it just fits: 330 less 71")
+        #expect(!isBelow(0, in: 330), "the words aren't known")
+        #expect(!isBelow(300, in: 0), "not measured yet")
+        #expect(!isBelow(300, in: 330, large: false))
+    }
 }
 
-/// A saved preset's row keeps its 44-point targets without growing taller than the list's other
-/// rows (issue #262; docs/design/release-1.1-final.md, 34).
-struct PresetRowTargetTests {
-    /// The targets reach into the row's padding by half of what they are taller than the name.
+/// A row with a button of its own style (a saved preset, a format, a choice of the share step) keeps
+/// its 44-point target without growing taller than the list's other rows (issue #262;
+/// docs/design/release-1.1-final.md, 34).
+struct RowTargetReachTests {
+    /// The targets reach into the row's padding by half of what they are taller than the content.
     @Test func theTargetsReachIntoThePadding() {
-        #expect(PresetRow.targetOverhang(nameHeight: 22) == 11)
-        #expect(PresetRow.targetOverhang(nameHeight: 30) == 7)
+        #expect(RowTargetReach.reach(contentHeight: 22) == 11)
+        #expect(RowTargetReach.reach(contentHeight: 30) == 7)
     }
 
-    /// A name 44 points high or more, at large text or on two lines, needs no reach.
-    @Test func aTallNameNeedsNoReach() {
-        #expect(PresetRow.targetOverhang(nameHeight: 44) == 0)
-        #expect(PresetRow.targetOverhang(nameHeight: 60) == 0)
+    /// Content 44 points high or more, at large text or on two lines, needs no reach.
+    @Test func tallContentNeedsNoReach() {
+        #expect(RowTargetReach.reach(contentHeight: 44) == 0)
+        #expect(RowTargetReach.reach(contentHeight: 60) == 0)
     }
 }

@@ -66,7 +66,7 @@ enum PictureStyleStatus: Equatable {
     ///
     /// - Parameters:
     ///   - applied: The name of the style the next photo is saved with, or `nil`.
-    ///   - showsName: Whether Show Style Name is on. Off, the name is hidden.
+    ///   - showsName: Whether Show LUT Name is on. Off, the name is hidden.
     /// - Returns: What the status shows.
     static func of(applied: String?, showsName: Bool) -> PictureStyleStatus {
         guard let applied, showsName else { return .none }

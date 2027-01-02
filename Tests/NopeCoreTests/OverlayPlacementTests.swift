@@ -46,16 +46,34 @@ struct OverlayPlacementTests {
         places[.histogram, .column] = OverlayPlace(x: 0.25, y: 0.75)
         places[.falseColorLegend, .stackedSideways] = OverlayPlace(x: 1, y: 0)
         places[.liveReadout, .stackedUpright] = OverlayPlace(x: 0.1234, y: 0.5)
+        places[.waveform, .stackedUpright] = OverlayPlace(x: 0.5, y: 0.25)
         #expect(!places.isEmpty)
         #expect(
-            places.storedValue == "histogram@column=0.250,0.750;legend@sideways=1.000,0.000;readout@upright=0.123,0.500")
+            places.storedValue
+                == "histogram@column=0.250,0.750;legend@sideways=1.000,0.000;readout@upright=0.123,0.500;wave@upright=0.500,0.250")
         let read = OverlayPlaces(storedValue: places.storedValue)
+        #expect(read[.waveform, .stackedUpright] == OverlayPlace(x: 0.5, y: 0.25))
         #expect(read[.histogram, .column] == OverlayPlace(x: 0.25, y: 0.75))
         #expect(read[.falseColorLegend, .stackedSideways] == OverlayPlace(x: 1, y: 0))
         #expect(read[.liveReadout, .stackedUpright] == OverlayPlace(x: 0.123, y: 0.5))
         #expect(read[.histogram, .stackedUpright] == nil)
         places[.histogram, .column] = nil
         #expect(places[.histogram, .column] == nil)
+    }
+
+    /// The Lock Screen camera's copy of the settings leaves out the waveform's and the
+    /// vectorscope's places, which don't fit under its size limit.
+    @Test func placesCanLeaveOutSomeOverlays() {
+        var places = OverlayPlaces()
+        places[.histogram, .column] = OverlayPlace(x: 0.25, y: 0.75)
+        places[.waveform, .column] = OverlayPlace(x: 0.5, y: 0.25)
+        places[.vectorscope, .stackedUpright] = OverlayPlace(x: 0.5, y: 0.5)
+        #expect(MovableOverlay.leftOutOfTheLockScreenCopy == [.waveform, .vectorscope])
+        let kept = places.leavingOut(MovableOverlay.leftOutOfTheLockScreenCopy)
+        #expect(kept.storedValue == "histogram@column=0.250,0.750")
+        #expect(kept[.waveform, .column] == nil && kept[.vectorscope, .stackedUpright] == nil)
+        #expect(places.leavingOut([]) == places)
+        #expect(OverlayPlaces().leavingOut([.histogram]).isEmpty)
     }
 
     @Test func anEntryThatCantBeReadIsLeftOut() {

@@ -21,4 +21,17 @@ enum ViewfinderConfig {
     /// enough for a level that follows the hand without drawing more often than the screen
     /// needs. 1.1.0's value.
     static let levelUpdateInterval = 1.0 / 20.0
+
+    /// The side of the gray card box as a part of each side of the picture: 0.71, so the box covers
+    /// half of the picture's area (0.71 × 0.71 ≈ 0.5). Apple's gray card value assumes a neutral
+    /// subject "filling the center 50% of the frame"
+    /// (https://developer.apple.com/documentation/avfoundation/avcapturedevice/grayworlddevicewhitebalancegains);
+    /// whether that means half of the area or half of each side is not documented, and a card that
+    /// fills the larger box covers both readings. An assumption until measured on a device
+    /// (docs/TESTING.md, "Gray card white balance on a device"). New in 1.3.0 (issue #418).
+    static let whiteBalanceBoxSide = 0.71
+
+    /// The part of the picture's width and height inside the Safe Area box: 90%, this app's choice. The
+    /// line under the switch names it (`FrameGuideText.safeAreaExplanation`). New in 1.3.0.
+    static let safeAreaShare = 0.9
 }

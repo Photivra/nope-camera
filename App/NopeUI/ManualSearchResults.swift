@@ -190,9 +190,6 @@ struct ManualSearchField: ViewModifier {
     /// The search text.
     @Binding var text: String
 
-    /// Whether Night Mode is on.
-    @Environment(\.isNightMode) private var isNightMode
-
     /// Creates the modifier.
     ///
     /// - Parameter text: The search text.
@@ -204,18 +201,11 @@ struct ManualSearchField: ViewModifier {
     ///
     /// - Parameter content: The page's list or the results.
     func body(content: Content) -> some View {
-        Group {
-            if isNightMode {
-                VStack(spacing: 0) {
-                    NightSearchField(text: $text, prompt: NightSearchable.prompt, accessibilityName: Text(ManualText.searchHelp))
-                    content
-                        .scrollDismissesKeyboard(.interactively)
-                }
-            } else {
-                content
-                    .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(ManualText.searchHelp))
-            }
-        }
-        .autocorrectionDisabled()
+        // One list in both modes (``NightSearchable``), so switching Night Mode moves nothing.
+        content
+            .nightSearchable(
+                text: $text, accessibilityName: Text(ManualText.searchHelp),
+                placement: .navigationBarDrawer(displayMode: .always), systemPrompt: Text(ManualText.searchHelp))
+            .autocorrectionDisabled()
     }
 }

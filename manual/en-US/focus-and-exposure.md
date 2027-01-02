@@ -7,7 +7,7 @@ keywords: tap to focus, focus point, exposure, brightness, ae lock, af lock, ae/
 index: Tap to focus; Focus and exposure lock > #lock; AE/AF > #lock; Lock, under the focus square > #lock; Lock, at the top of the camera > #lock; Exposure, in Q = q.exposure; Brightness, of a photo (see); Exposure, making photos brighter or darker > #exposure = camera.exposure
 controls: q.exposure, camera.exposure
 since: 1.0.0
-related: manual-controls, focus-aids, focus-on-faces
+related: manual-controls, focus-aids, focus-on-faces, smooth-autofocus
 tests: AutoControlsTests, DeviceFeedbackUITests, CameraModelTests
 ---
 
@@ -45,5 +45,6 @@ they are locked.
 - Q shows **{ui:Exposure}** only while Manual Controls are off, on a lens that can change
   it. With Manual Controls on, see [Turn on Manual Controls](topic:manual-controls).
 - Changing lenses clears the point you tapped.
+- While **{ui:Metering}** is **{ui:Whole Frame}**, a tap moves focus only.
 - On a camera with no focus point, a tap sets exposure only; where it has neither, a tap
   does nothing.

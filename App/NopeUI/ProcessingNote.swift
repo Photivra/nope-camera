@@ -45,7 +45,7 @@ struct ProcessingNote: View {
         } header: {
             Text(
                 "What the Phone Does on This Lens", tableName: "Honesty", bundle: .module,
-                comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+                comment: "Heading in the processing note of a lens that can't save RAW: what the phone's camera does to the file. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
         }
         Section {
             Group {
@@ -66,7 +66,7 @@ struct ProcessingNote: View {
         Text(
             "The phone's camera processes this file before Photivra Nope Camera receives it. The app can't turn that processing off.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant. Draft for the Honesty review.")
+            comment: "Processing note of a lens that can't save RAW. Must not name any processing step: it says only that the phone processes the file and that the app can't turn it off. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release. On iPad the English names the iPad, and on other devices it says \"device\"; translate each variant.")
     }
 
     /// What the app does to this lens's file and to the copies it develops from a RAW.
@@ -74,15 +74,15 @@ struct ProcessingNote: View {
         Text(
             "Nothing more to this lens's file. By default, copies developed from its RAW get no tone curve, noise reduction, sharpening or local tone mapping.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with Styles setting can add a tone curve to styled copies. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW: the app adds no processing to this lens's file, and what it does to copies developed from a RAW (no tone curve, issue #353). \"By default\": the Tone Curve with LUTs setting can add a tone curve to copies with a LUT. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// The sentence shown while a picture style is in use: the lens's own file is never styled.
     static var pictureStyle: Text {
         Text(
-            "A picture style is in use, so those copies also get it. A file from this lens never does.",
+            "A LUT is in use, so those copies also get it. A file from this lens never does.",
             tableName: "Honesty", bundle: .module,
-            comment: "Processing note of a lens that can't save RAW, while the person has a picture style in use (issue #362): the style goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-21. Honesty wording: a fluent speaker must review every translation before release.")
+            comment: "Processing note of a lens that can't save RAW, while the person has a LUT in use (issue #362): the LUT goes on the HEIF and JPEG copies developed from a RAW, never on this lens's own file. Must not claim more than the English. Approved by the maintainer, 2026-12-24. Honesty wording: a fluent speaker must review every translation before release.")
     }
 
     /// Whether a lens lets the app turn off distortion correction, and whether the app does, in

@@ -147,7 +147,7 @@ public struct PhotoDetails: Equatable, Sendable {
         /// Developed by the app from the RAW, with the app's development (`DevelopmentOptions`).
         case developed
         /// Developed by the app from the RAW with a picture style and the global tone curve,
-        /// because the app's Tone Curve with Styles setting was on
+        /// because the app's Tone Curve with LUTs setting was on
         /// (``AppliedPictureStyle/hasToneCurve``).
         case developedWithToneCurve
         /// Processed by the phone's camera, because the lens can't save RAW.
@@ -312,8 +312,8 @@ public struct PhotoDetails: Equatable, Sendable {
     /// How a RAW and a copy were added to Photos as one asset, or `nil` when every file was added
     /// as its own.
     public let inPhotos: PhotosPairing?
-    /// Whether the files were written with the Standard File Tags (``MetadataSettings/writesStandardFileTags``).
-    public let writesStandardFileTags: Bool
+    /// Whether the files were written with the Color Space Tags (``MetadataSettings/writesColorSpaceTags``).
+    public let writesColorSpaceTags: Bool
     /// The app's ``NopeBrand/softwareName`` the files were written with, which tells the app's
     /// part of `Software` from the system's; empty when the plan named no app.
     public let appName: String
@@ -337,7 +337,7 @@ public struct PhotoDetails: Equatable, Sendable {
     ///   - lensAndCamera: The lens and camera names in the files, or `nil`.
     ///   - capture: What the camera reported, or `nil`.
     ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
-    ///   - writesStandardFileTags: Whether the Standard File Tags were written. Defaults to `true`.
+    ///   - writesColorSpaceTags: Whether the Color Space Tags were written. Defaults to `true`.
     ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
     ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``. Required: the
     ///     package has no default.
@@ -345,8 +345,7 @@ public struct PhotoDetails: Equatable, Sendable {
         files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
         signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
         distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
-        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool = true,
-        appName: String = "", genericCameraModel: String
+        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesColorSpaceTags: Bool = true, appName: String = "", genericCameraModel: String
     ) {
         self.rawClipping = rawClipping
         self.distortionCorrection = distortionCorrection
@@ -359,10 +358,50 @@ public struct PhotoDetails: Equatable, Sendable {
         self.lensAndCamera = lensAndCamera
         self.capture = capture
         self.inPhotos = inPhotos
-        self.writesStandardFileTags = writesStandardFileTags
+        self.writesColorSpaceTags = writesColorSpaceTags
         self.appName = appName
         self.genericCameraModel = genericCameraModel
     }
+
+    /// Creates details as 1.2 did, with the Color Space Tags' earlier name.
+    ///
+    /// - Parameters:
+    ///   - files: Each file's details.
+    ///   - exposure: The exposure as written.
+    ///   - items: What happened to each optional item.
+    ///   - lockedItems: The locked items kept.
+    ///   - signature: The signature status.
+    ///   - timings: The timings.
+    ///   - rawClipping: The RAW clipping, or `nil`.
+    ///   - distortionCorrection: The lens's distortion correction, or `nil`.
+    ///   - lensAndCamera: The lens and camera names in the files, or `nil`.
+    ///   - capture: What the camera reported, or `nil`.
+    ///   - inPhotos: How a RAW and a copy were paired in Photos, or `nil`.
+    ///   - writesStandardFileTags: See ``writesColorSpaceTags``.
+    ///   - appName: The app's ``NopeBrand/softwareName``. Defaults to none.
+    ///   - genericCameraModel: The plan's ``MetadataTextOptions/genericCameraModel``.
+    @available(*, deprecated, message: "Pass writesColorSpaceTags instead of writesStandardFileTags.")
+    public init(
+        files: [File], exposure: Exposure?, items: [ItemReceipt], lockedItems: [LockedMetadataItem],
+        signature: SignatureStatus, timings: SaveTimings, rawClipping: RAWClippingResult? = nil,
+        distortionCorrection: DistortionCorrection? = nil, lensAndCamera: LensAndCamera? = nil,
+        capture: CaptureReport? = nil, inPhotos: PhotosPairing? = nil, writesStandardFileTags: Bool,
+        appName: String = "", genericCameraModel: String
+    ) {
+        self.init(
+            files: files, exposure: exposure, items: items, lockedItems: lockedItems, signature: signature,
+            timings: timings, rawClipping: rawClipping, distortionCorrection: distortionCorrection,
+            lensAndCamera: lensAndCamera, capture: capture, inPhotos: inPhotos,
+            writesColorSpaceTags: writesStandardFileTags, appName: appName, genericCameraModel: genericCameraModel)
+    }
+
+    /// The name of ``writesColorSpaceTags`` in 1.2, when the choice covered more tags.
+    @available(*, deprecated, renamed: "writesColorSpaceTags")
+    public var writesStandardFileTags: Bool { writesColorSpaceTags }
+
+    /// Whether a HEIF or JPEG is among the files: the only formats the Color Space Tags are
+    /// written into, so an interface shows their state only for a photo with one.
+    public var hasHEIFOrJPEG: Bool { files.contains { $0.format != .raw } }
 
     /// The optional items that were written.
     public var writtenItems: [MetadataItem] { items.filter { $0.state == .written }.map(\.item) }
@@ -558,7 +597,8 @@ extension PhotoDetails {
             files: files.map {
                 fileDetails(
                     $0, options: options, appName: plan.softwareName,
-                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields)
+                    genericCameraModel: plan.metadataText.genericCameraModel, fields: plan.policy.fields,
+                    unrecognized: unrecognizedEntries(in: $0, plan: plan))
             },
             exposure: inventories.lazy.compactMap(exposure(in:)).first,
             items: MetadataItem.allCases.map { item in
@@ -572,8 +612,51 @@ extension PhotoDetails {
             lockedItems: lockedItems(for: formats), signature: signature, timings: timings, rawClipping: rawClipping,
             distortionCorrection: distortionCorrection, lensAndCamera: lensAndCamera(in: inventories),
             capture: capture, inPhotos: PhotosPairing(files: files.map(\.file), pairing: pairing),
-            writesStandardFileTags: plan.settings.writesStandardFileTags, appName: plan.softwareName,
+            writesColorSpaceTags: plan.settings.writesColorSpaceTags, appName: plan.softwareName,
             genericCameraModel: plan.metadataText.genericCameraModel)
+    }
+
+    /// The entries a saved file holds although its allowlist doesn't name them: what a policy that
+    /// keeps unrecognized entries let pass (``UnrecognizedEntries/kept``).
+    ///
+    /// - Parameters:
+    ///   - checked: The saved file with its read-back.
+    ///   - plan: The plan it was written with.
+    /// - Returns: The identifiers of those entries, as ``MetadataComparison`` names its items; empty
+    ///   under a policy that refuses them, whose files hold none.
+    static func unrecognizedEntries(in checked: CheckedFile, plan: MetadataPlan) -> Set<String> {
+        let file = checked.readBack.file
+        // The file passed its check, so its own develop settings and RAW data are the expected ones.
+        let allowlist = plan.allowlist(
+            for: checked.file.format, signed: checked.file.contentCredentials != nil,
+            developSettings: file.developSettings.first)
+        let violations = MetadataVerifier.violations(
+            in: checked.readBack, allowlist: allowlist, expectedRawImageData: file.rawImageData)
+        return Set(
+            violations.filter { MetadataVerifier.isUnrecognized($0, allowlist: allowlist) }.compactMap { violation in
+                switch violation {
+                case .unexpectedTag(let id): "tag:\(id.directory.rawValue):\(id.tag)"
+                case .unexpectedBlock(let block): "block:\(block)"
+                case .unexpectedXMPProperty(let name): "xmp:\(name.namespace)\(name.name)"
+                default: nil
+                }
+            })
+    }
+
+    /// The names of the entries a checked file holds although its allowlist doesn't name them, as
+    /// the photo's details show them.
+    ///
+    /// - Parameters:
+    ///   - checked: The file with its read-back.
+    ///   - plan: The plan it was written with.
+    /// - Returns: The names, once each, in file order; empty when every entry is recognized.
+    static func unrecognizedEntryNames(in checked: CheckedFile, plan: MetadataPlan) -> [String] {
+        var seen: Set<String> = []
+        return entries(
+            of: checked.readBack.file.inventory, appName: plan.softwareName,
+            genericCameraModel: plan.metadataText.genericCameraModel,
+            unrecognized: unrecognizedEntries(in: checked, plan: plan)
+        ).filter { $0.control == .notRecognized && seen.insert($0.name).inserted }.map(\.name)
     }
 
     /// One file's details.
@@ -584,10 +667,12 @@ extension PhotoDetails {
     ///   - appName: The app's ``NopeBrand/softwareName``, which tells the app's part of `Software`.
     ///   - genericCameraModel: The plan's generic camera model, which tells a hidden camera model.
     ///   - fields: The metadata policy's fields (``MetadataPlan/policy``), which name the tags.
+    ///   - unrecognized: The entries the file was saved with although no list names them
+    ///     (``unrecognizedEntries(in:plan:)``).
     /// - Returns: The details.
     static func fileDetails(
         _ checked: CheckedFile, options: DevelopedFileOptions = DevelopedFileOptions(),
-        appName: String, genericCameraModel: String, fields: [MetadataField]
+        appName: String, genericCameraModel: String, fields: [MetadataField], unrecognized: Set<String> = []
     ) -> File {
         let file = checked.file
         let inventory = checked.readBack.file.inventory
@@ -606,7 +691,8 @@ extension PhotoDetails {
             whiteLevels: isRAW ? values(Tag.whiteLevel, in: inventory) : [],
             storesLensCorrections: isRAW && inventory.tags.contains { $0.directory == .primary && Tag.opcodeLists.contains($0.tag) },
             processing: processing, contentCredentials: file.contentCredentials, contents: contents(of: inventory, fields: fields),
-            entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel), rawStructure: isRAW ? rawStructure(in: inventory) : nil,
+            entries: entries(of: inventory, appName: appName, genericCameraModel: genericCameraModel, unrecognized: unrecognized),
+            rawStructure: isRAW ? rawStructure(in: inventory) : nil,
             colorSpace: isDeveloped ? options.colorSpace : nil,
             quality: isDeveloped ? options.quality(for: file.format) : nil,
             preview: isRAW ? Preview(inventory.previews.first) : nil,
@@ -775,6 +861,8 @@ extension PhotoDetails {
             return item == .appNameAndVersion
                 ? hasAppName : MetadataPlan.systemVersion(fromSoftware: text, appName: appName) != nil
         default:
+            // A tag that only says "unknown" (0/0) holds no detail, whatever its switch.
+            guard !tag.isUnknownRational else { return false }
             return fields.contains { field in
                 field.directory == tag.directory && field.tag == tag.tag && field.group == .optional([item])
             }
@@ -792,7 +880,7 @@ extension PhotoDetails {
             switch item {
             case .imageLayout, .orientation: true
             case .colorFilterPattern, .blackAndWhiteLevels, .colorCalibration, .dngVersion: hasRAW
-            case .colorProfile: hasProcessed
+            case .colorProfile, .versionNumbers: hasProcessed
             }
         }
     }

@@ -57,4 +57,23 @@ struct SaveQueueSpotTests {
         #expect(tile.count == 3)
         #expect(PendingPhotoTile(preview: nil, isNotSaved: false).count == nil)
     }
+
+    /// A video still saving after a change to Photo shows here; in Video the record button shows it.
+    @Test func aVideoSavingInPhotoShows() throws {
+        #expect(LastPhotoSpot.showsVideoSaving(.saving, isInVideo: false))
+        #expect(!LastPhotoSpot.showsVideoSaving(.saving, isInVideo: true))
+        #expect(!LastPhotoSpot.showsVideoSaving(.idle, isInVideo: false))
+        #expect(!LastPhotoSpot.showsVideoSaving(try VideoControlsTests.saved(.person), isInVideo: false))
+        #expect(ThumbnailSlot(photos: nil, isBusy: false, isSavingVideo: true).isSavingVideo)
+        #expect(!ThumbnailSlot(photos: nil, isBusy: false).isSavingVideo)
+    }
+
+    @Test func voiceOverSaysThatAVideoIsSaving() {
+        #expect(PendingPhotoTile(preview: nil, isNotSaved: false, isVideo: true).label == Text(verbatim: VideoText.saving))
+        #expect(PendingPhotoTile(preview: nil, isNotSaved: false).label == PendingPhotoTile.savingLabel)
+        // Two texts with a number in them are never equal, so the count's is told from the others.
+        let count = PendingPhotoTile(preview: nil, isNotSaved: false, count: 2).label
+        #expect(count != PendingPhotoTile.savingLabel && count != Text(verbatim: VideoText.saving))
+        #expect(PendingPhotoTile(preview: nil, isNotSaved: true, isVideo: true).label == PendingPhotoTile.notSavedLabel)
+    }
 }

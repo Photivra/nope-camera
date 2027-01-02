@@ -48,9 +48,8 @@
 # Differences from CI, on purpose: no second run after an infrastructure failure
 # (NOPE_UI_TEST_SECOND_RUN=0). Each UI test runs once here as on CI, with no retry (issue #333):
 # a test that passes only on a second try counts as a failure. The wait for a runner's runtime remount is off
-# (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library that
-# Package.swift pins by checksum, as the owner's Mac proof does; the c2pa-lib job builds it from
-# source and is run by hand when a change touches the library.
+# (SIMULATOR_RUNTIME_SETTLE_SECONDS=0). The build uses the published C2PA library (c2pa-swift-offline) that
+# Package.swift pins by checksum, as CI and the owner's Mac proof do.
 #
 # --affected BASE is for the runs while a change is built (docs/TESTING.md, "Run the tests a change
 # affects"). The repository checks, the unit tests, file-compat, package-consumer, example-app and
@@ -88,7 +87,6 @@ oldest_steps=(unit-tests-ios26 ui-tests-ios26 ui-tests-watch-watchos26)
 jobs_table() {
   cat <<'TABLE'
 repo-checks.yml	repo-checks	repo-checks	the repository checks
-build.yml	c2pa-lib	-	builds the C2PA library from source, or reuses it when its inputs are unchanged, and checks it for networking code; run by hand when a change touches the library (docs/TESTING.md, "The C2PA library and the networking check")
 build.yml	release-checks	-	the Release builds of the signing link check and the app, checked for networking code, Debug-only tools and the notices, and the normal build that fetches the published library; run by hand before a release (docs/SECURITY_AUDIT.md)
 build.yml	scope	-	decides which jobs a change needs; not a test
 build.yml	unit-tests-run	unit-tests	unit tests with the coverage gate
@@ -98,7 +96,7 @@ build.yml	example-app	example-app	the example app built for a generic iOS device
 build.yml	ui-build	ui-build	build-for-testing and the built app's launch screen checks
 build.yml	ui-tests-shard	ui-tests	the iPhone shards
 build.yml	ui-tests-smoke	ui-tests	the smoke tests, run in place of the shards when a proof from the owner's Mac covers the change; the ui-tests step runs every one of them
-build.yml	ui-tests-targeted	-	only a test-only fix after a failed CI run (issue #329): the chosen tests; on the Mac, scripts/owner-mac-ui-proof.sh --after does the same
+build.yml	ui-tests-planned	ui-tests	only on a draft or when some UI tests already passed on the same app and tests: the tests that are left; the ui-tests and ui-tests-ipad steps run every one of them
 build.yml	ui-tests-hot	ui-tests	only a hot release (issue #384): the smoke tests and the tests the change can affect; the ui-tests and ui-tests-ipad steps run every one of them
 build.yml	ui-tests	ui-tests	passes when the iPhone shards pass, or with a Mac proof and the smoke tests
 build.yml	ui-tests-ipad-shard	ui-tests-ipad	the iPad shards
@@ -310,7 +308,8 @@ step_file_compat() {
 # Tools/PackageConsumer builds from its own folder, as build.yml's job does (working-directory).
 step_package_consumer() {
   part package-consumer - in_folder Tools/PackageConsumer xcodebuild build -quiet -scheme PackageConsumer \
-    -destination generic/platform=iOS -derivedDataPath "$out/DerivedData-package-consumer" CODE_SIGNING_ALLOWED=NO
+    -destination generic/platform=iOS -derivedDataPath "$out/DerivedData-package-consumer" CODE_SIGNING_ALLOWED=NO || return 1
+  part "package-consumer: tested versions" - scripts/check-package-adoption.sh
 }
 in_folder() { # in_folder <folder> <command…>: runs the command in that folder of the repository
   local folder=$1
@@ -323,7 +322,8 @@ step_example_app() {
   local derived="$out/DerivedData-example-app"
   part "example-app: build" - xcodebuild build -quiet -project Examples/ExampleCamera/ExampleCamera.xcodeproj \
     -scheme ExampleCamera -destination generic/platform=iOS -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO || return 1
-  part "example-app: brand check" - scripts/check-brand.sh --products "$derived/Build/Products/Debug-iphoneos/ExampleCamera.app"
+  part "example-app: brand check" - scripts/check-brand.sh --products "$derived/Build/Products/Debug-iphoneos/ExampleCamera.app" || return 1
+  part "example-app: tested versions" - scripts/check-package-adoption.sh
 }
 
 products="$out/DerivedData-ui/Build/Products"

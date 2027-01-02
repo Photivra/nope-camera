@@ -89,14 +89,31 @@ Related documentation in the repository:
 - ``DarwinSettingsChangeSignal``
 - ``NopeSettingsSnapshot``
 
+### An app's own data
+
+- ``AppSetting``
+- ``AppSettingScope``
+- ``StoredDataUpdate``
+- ``SettingsStoring``
+
 ### Saving
 
 - ``PhotoSaver``
 - ``SavedPhoto``
+- ``PhotoPlace``
+- ``PhotoDriveProblem``
 - ``SignatureStatus``
 - ``PhotoFile``
 - ``PhotoDeveloping``
 - ``PhotoSigning``
+- ``RecordingSigning``
+- ``RecordingSigningError``
+- ``RecordingSaveStep``
+- ``RecordingStyle``
+- ``RecordingLook``
+- ``RecordingLookUse``
+- ``UnmodifiedMovie``
+- ``UnmodifiedRecording``
 - ``MetadataReading``
 - ``MetadataReadBack``
 - ``PhotoLibrary``

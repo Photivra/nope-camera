@@ -14,12 +14,17 @@ import class C2PA.Stream
 ///
 /// - Returns: The reader's report as a JSON object.
 func validate(_ data: Data, as file: SignableFile) throws -> [String: Any] {
+    try validate(data, mediaType: file.mediaType)
+}
+
+/// Reads and validates a signed file of a media type, as ``validate(_:as:)``.
+func validate(_ data: Data, mediaType: String) throws -> [String: Any] {
     let settings = C2PASettingsDefinition(
         version: 1, core: CoreSettings(allowedNetworkHosts: []),
         verify: VerifySettings(
             verifyAfterReading: true, verifyTrust: true, ocspFetch: false, remoteManifestFetch: false))
     let context = try C2PAContext(settings: C2PASettings(definition: settings))
-    let reader = try Reader(context: context, format: file.mediaType, stream: Stream(data: data))
+    let reader = try Reader(context: context, format: mediaType, stream: Stream(data: data))
     let json = try reader.json()
     return try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
 }
@@ -127,9 +132,10 @@ enum C2PAStore {
 extension ContentCredentialsSigner {
     /// Signs bytes as one kind of file, through the `PhotoSigning` entry point.
     func signData(_ data: Data, as file: SignableFile) async throws(PhotoSigningError) -> Data {
-        let signed = try await sign(PhotoFile(format: file.format, data: data, isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice))
+        let signed = try await sign(file.photoFile(data))
         #expect(signed.format == file.format)
+        // The signed file is still the kind it was, a file of an added format included.
+        #expect(SignableFile(signed) == file)
         #expect(signed.isProcessedByDevice == file.isProcessedByDevice)
         #expect(signed.isProcessedByChoice == file.isProcessedByChoice)
         return signed.data
@@ -284,9 +290,7 @@ struct ContentCredentialsSignerTests {
         let example = ContentCredentialsSigner(
             keyProvider: SimulatorSoftwareKeyProvider(), generator: ClaimGenerator(name: "Example Camera", version: "2.0.0"),
             certificateName: "Example Camera anonymous signer")
-        let signed = try await example.sign(
-            PhotoFile(format: file.format, data: SyntheticPhotos.data(for: file), isProcessedByDevice: file.isProcessedByDevice,
-            isProcessedByChoice: file.isProcessedByChoice))
+        let signed = try await example.sign(file.photoFile(SyntheticPhotos.data(for: file)))
         let manifest = Report(try validate(signed.data, as: file)).manifest
         let generator = try #require((manifest["claim_generator_info"] as? [[String: Any]])?.first)
         #expect(generator["name"] as? String == "Example Camera")

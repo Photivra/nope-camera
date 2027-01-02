@@ -39,6 +39,12 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
     private(set) var startCorrections: [Bool] = []
     /// The correction the session runs with.
     private var activeCorrection = false
+    /// The format each start configured.
+    private(set) var startFormats: [CaptureFormat] = []
+    /// The format the session runs with.
+    private var activeFormat: CaptureFormat?
+    /// The format of each photo or bracket taken.
+    private(set) var shotFormats: [CaptureFormat] = []
     /// The size of each photo or bracket taken.
     private(set) var shotSizes: [PhotoDimensions?] = []
     private(set) var shots: [Shot] = []
@@ -76,12 +82,14 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         activeSize = SessionCheckingBackend.configuredSize(request)
         startCorrections.append(Self.configuredCorrection(request))
         activeCorrection = Self.configuredCorrection(request)
+        startFormats.append(request.format)
+        activeFormat = request.format
     }
 
     /// The correction a request configures, as `CapturePolicy.correctsDistortion(for:)` in
     /// NopeCapture resolves it: only for a processed photo on a lens with the switch.
     static func configuredCorrection(_ request: CaptureRequest) -> Bool {
-        !request.format.isBayerRAW && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
+request.format.isProcessedFallback && request.correctsDistortion && request.lens.distortionCorrection.isSwitchable
     }
 
     func stopSession() async { activeLensID = nil }
@@ -93,7 +101,7 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         captureCount += 1
         await onCapture?(captureCount)
         guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request),
-            activeCorrection == Self.configuredCorrection(request)
+            activeCorrection == Self.configuredCorrection(request), activeFormat == request.format
         else {
             throw .notRunning
         }
@@ -102,6 +110,7 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         if holdsCapture { await withCheckedContinuation { heldCapture = $0 } }
         shots.append(Shot(requested: request.lens.id, activeAtStart: atStart, activeAtEnd: activeLensID))
         shotSizes.append(SessionCheckingBackend.configuredSize(request))
+        shotFormats.append(request.format)
         return ScriptedManualBackend.photo(for: request, exposureDuration: 0.01, iso: 100)
     }
 
@@ -109,7 +118,7 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         -> [CapturedPhoto]
     {
         guard activeLensID == request.lens.id, activeSize == SessionCheckingBackend.configuredSize(request),
-            activeCorrection == Self.configuredCorrection(request)
+            activeCorrection == Self.configuredCorrection(request), activeFormat == request.format
         else {
             throw .notRunning
         }
@@ -118,6 +127,7 @@ actor GatedLensBackend: ManualCaptureBackend, ComparisonCaptureBackend {
         if holdsCapture { await withCheckedContinuation { heldCapture = $0 } }
         shots.append(Shot(requested: request.lens.id, activeAtStart: atStart, activeAtEnd: activeLensID))
         shotSizes.append(SessionCheckingBackend.configuredSize(request))
+        shotFormats.append(request.format)
         return frames.map { ScriptedManualBackend.photo(for: request, exposureDuration: $0.exposureDuration, iso: $0.iso) }
     }
 
@@ -360,6 +370,7 @@ struct LensWhileBusyTests {
             await camera.model.send(.comparison(.setOn(true)))
             await camera.model.send(.capture)
             #expect(camera.model.comparison.isPresented)
+            #expect(camera.model.cameraModeChangeBlocker == .comparing)
             await action(camera.model)
             await camera.model.send(.comparison(.close))
             return camera

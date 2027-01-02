@@ -115,7 +115,7 @@ extension NopeAppUITests {
         XCTAssertTrue(row.exists, "Last Photo Opens is in Settings")
         XCTAssertTrue(self.row(row, shows: "Last Photo Opens"), row.debugDescription)
         XCTAssertTrue(self.row(row, shows: Self.rowValue("Photos")), "Photos on a new install: \(row.debugDescription)")
-        XCTAssertTrue(self.row(row, shows: "Photos shows your whole library."), row.debugDescription)
+        XCTAssertTrue(self.row(row, shows: "Photos: your whole library."), row.debugDescription)
         if clean.exists, clean.isHittable {
             XCTAssertLessThan(clean.frame.minY, row.frame.minY, "Last Photo Opens comes after Start in Clean View")
         }

@@ -30,6 +30,14 @@ public final class PhoneWatchSession: WatchLink, WatchSessionEvents {
     /// They are sent only while the watch app is reachable.
     public let appMessages: WatchAppMessages
 
+    /// Plays a Watch Haptics pattern on the watch for the settings screen (issue #22). Kept current
+    /// with the watch's reachability.
+    public let hapticTrial = WatchHapticTrial()
+
+    /// Whether the phone is in Night Mode, which the watch's recording screen follows. Set it, before
+    /// ``serve(model:inbox:)``, to read the person's setting (`NopeSettings.isNightModeOn`).
+    public var isNightModeOn: @MainActor () -> Bool = { false }
+
     /// Creates the link.
     ///
     /// - Parameter session: The WatchConnectivity session: the system's by default.
@@ -54,14 +62,28 @@ public final class PhoneWatchSession: WatchLink, WatchSessionEvents {
     public func serve(model: CameraModel, inbox: ShortcutInbox) async {
         guard session.isSupported else { return }
         let server = WatchCommandServer(model: model, inbox: inbox, link: self, burstGuard: burstGuard)
+        server.isNightModeOn = isNightModeOn
         self.server = server
+        updateHapticTrial()
         await server.sendStatusChanges()
         if self.server === server { self.server = nil }
+        updateHapticTrial()
+    }
+
+    /// Lets the settings screen play a haptic while the watch app is reachable and served.
+    private func updateHapticTrial() {
+        guard isWatchReachable, let server else { return hapticTrial.update(play: nil) }
+        hapticTrial.update { [weak server] in server?.tryHaptic($0) }
     }
 
     /// Whether a camera screen serves the watch now; for tests.
     var isServing: Bool {
         server != nil
+    }
+
+    /// Whether an Apple Watch can be paired with this device: not on iPad.
+    public var isSupported: Bool {
+        session.isSupported
     }
 
     /// Whether the watch app can get a message now: the session is active and the watch app is
@@ -88,6 +110,7 @@ public final class PhoneWatchSession: WatchLink, WatchSessionEvents {
     /// watch app is reachable (issue #170).
     public func sessionChanged() async {
         server?.watchReachabilityChanged()
+        updateHapticTrial()
     }
 
     /// The reply to a message from the watch: an app's own message is answered by

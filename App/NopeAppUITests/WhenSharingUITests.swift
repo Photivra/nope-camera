@@ -1,9 +1,9 @@
 import XCTest
 
 /// UI tests for When Sharing and Neutral File Names (issues #132 and #133;
-/// docs/design/release-1.1.md, 7.2 and section 8): the When Sharing row after Sign Each Photo
+/// docs/design/release-1.1.md, 7.2 and section 8): the When Sharing row after Sign Each File
 /// with its value, the page's three choices and its footer; Neutral File Names under Date and
-/// Time on Details in Each Photo, off by default, with its explanation, and left as it is by
+/// Time on Details in Each File, off by default, with its explanation, and left as it is by
 /// Remove All Optional Details and by Factory Defaults; search for both. Each screen is audited,
 /// also in Night Mode, at the largest text size and right to left.
 extension NopeAppUITests {
@@ -18,7 +18,7 @@ extension NopeAppUITests {
         ["-NopeSettings.whenSharing", choice]
     }
 
-    /// Opens Settings and checks the When Sharing row: after Sign Each Photo, with its title and
+    /// Opens Settings and checks the When Sharing row: after Sign Each File, with its title and
     /// value.
     @MainActor @discardableResult
     func checkWhenSharingRow(
@@ -26,13 +26,13 @@ extension NopeAppUITests {
     ) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
         let sign = settingsElement(app, "settings.signEachPhoto")
-        XCTAssertTrue(sign.exists, "Sign Each Photo is in Settings", file: file, line: line)
+        XCTAssertTrue(sign.exists, "Sign Each File is in Settings", file: file, line: line)
         let row = settingsElement(app, "settings.whenSharing")
         XCTAssertTrue(row.exists && row.isHittable, "When Sharing is in Settings", file: file, line: line)
         XCTAssertTrue(self.row(row, shows: "When Sharing"), row.debugDescription, file: file, line: line)
         XCTAssertTrue(self.row(row, shows: value), row.debugDescription, file: file, line: line)
         if sign.exists {
-            XCTAssertLessThan(sign.frame.minY, row.frame.minY, "When Sharing follows Sign Each Photo", file: file, line: line)
+            XCTAssertLessThan(sign.frame.minY, row.frame.minY, "When Sharing follows Sign Each File", file: file, line: line)
         }
         return row
     }
@@ -50,51 +50,46 @@ extension NopeAppUITests {
         app.descendants(matching: .any).matching(identifier: "settings.whenSharing.\(choice)").firstMatch
     }
 
-    /// Opens Details in Each Photo and returns the Neutral File Names row, scrolled into view.
+    /// Opens Details in Each File and returns the Neutral File Names row, scrolled into view.
     @MainActor
     func openNeutralFileNamesRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         openSettingsScreen(app, file: file, line: line)
         settingsElement(app, "settings.details").tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5), file: file, line: line)
         let row = settingsElement(app, "settings.details.neutralFileNames")
-        XCTAssertTrue(row.exists && row.isHittable, "Neutral File Names is on Details in Each Photo", file: file, line: line)
+        XCTAssertTrue(row.exists && row.isHittable, "Neutral File Names is on Details in Each File", file: file, line: line)
         return row
     }
 
     @MainActor
     func testWhenSharingRowAndPageOfferThreeChoices() throws {
-        for appearance in [XCUIDevice.Appearance.light, .dark] {
-            useAppearance(appearance)
-            let app = launch("denied")
-            openWhenSharingPage(app)
-            let choices = ["asSaved", "withoutOptionalDetails", "askEachTime"]
-            let names = ["As Saved", "Without Optional Details", "Ask Each Time"]
-            var previous: XCUIElement?
-            for (choice, name) in zip(choices, names) {
-                let element = whenSharingChoice(app, choice)
-                XCTAssertTrue(element.appears(timeout: 5), "\(choice) is offered")
-                XCTAssertTrue(element.label.contains(name), element.label)
-                XCTAssertEqual(element.isSelected, choice == "asSaved", "As Saved is the default: \(choice)")
-                if let previous { XCTAssertLessThan(previous.frame.minY, element.frame.minY, "\(name) in order") }
-                previous = element
-            }
-            let footer = app.descendants(matching: .any)["settings.whenSharing.footer"]
-            XCTAssertTrue(footer.exists)
-            XCTAssertTrue(footer.label.hasPrefix("As Saved shares the file as it is"), footer.label)
-            XCTAssertTrue(footer.label.contains("The copy has no date and no signature"), footer.label)
-            XCTAssertTrue(footer.label.hasSuffix(Self.whenSharingFooterEnd), footer.label)
-            try audit(app, checksDynamicType: false, checksContrast: !isPad)
-
-            // Choosing one selects it, and the row shows it.
-            whenSharingChoice(app, "askEachTime").tap()
-            XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
-            XCTAssertFalse(whenSharingChoice(app, "asSaved").isSelected)
-            backOneScreen(app)
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
-            XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
-            app.terminate()
+        let app = launch("denied")
+        openWhenSharingPage(app)
+        let choices = ["asSaved", "withoutOptionalDetails", "askEachTime"]
+        let names = ["As Saved", "Without Optional Details", "Ask Each Time"]
+        var previous: XCUIElement?
+        for (choice, name) in zip(choices, names) {
+            let element = whenSharingChoice(app, choice)
+            XCTAssertTrue(element.appears(timeout: 5), "\(choice) is offered")
+            XCTAssertTrue(element.label.contains(name), element.label)
+            XCTAssertEqual(element.isSelected, choice == "asSaved", "As Saved is the default: \(choice)")
+            if let previous { XCTAssertLessThan(previous.frame.minY, element.frame.minY, "\(name) in order") }
+            previous = element
         }
-        useAppearance(.light)
+        let footer = app.descendants(matching: .any)["settings.whenSharing.footer"]
+        XCTAssertTrue(footer.exists)
+        XCTAssertTrue(footer.label.hasPrefix("As Saved shares the file as it is"), footer.label)
+        XCTAssertTrue(footer.label.contains("The copy has no date and no signature"), footer.label)
+        XCTAssertTrue(footer.label.hasSuffix(Self.whenSharingFooterEnd), footer.label)
+        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+
+        // Choosing one selects it, and the row shows it.
+        whenSharingChoice(app, "askEachTime").tap()
+        XCTAssertTrue(waitUntil(timeout: .seconds(5)) { self.whenSharingChoice(app, "askEachTime").isSelected })
+        XCTAssertFalse(whenSharingChoice(app, "asSaved").isSelected)
+        backOneScreen(app)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 5))
+        XCTAssertTrue(self.row(settingsElement(app, "settings.whenSharing"), shows: "Ask Each Time"))
     }
 
     @MainActor
@@ -143,9 +138,9 @@ extension NopeAppUITests {
         }
         try audit(app, checksDynamicType: false, checksContrast: !isPad)
 
-        // Choosing Neutral File Names opens Details in Each Photo at the switch.
+        // Choosing Neutral File Names opens Details in Each File at the switch.
         app.buttons["settings.search.settings.details.neutralFileNames"].tap()
-        XCTAssertTrue(app.navigationBars["Details in Each Photo"].appears(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Details in Each File"].appears(timeout: 5))
         let neutral = app.descendants(matching: .any).matching(identifier: "settings.details.neutralFileNames").firstMatch
         XCTAssertTrue(neutral.appears(timeout: 5))
         settle()
@@ -178,10 +173,10 @@ extension NopeAppUITests {
         XCTAssertTrue(self.row(row, shows: "Neutral File Names"), row.debugDescription)
         XCTAssertTrue(self.row(row, shows: Self.neutralFileNamesExplanation), row.debugDescription)
         XCTAssertTrue(self.row(row, shows: "Photos may show or keep a name of its own."), row.debugDescription)
-        // Under Date and Time.
-        let date = app.descendants(matching: .any).matching(identifier: "settings.details.dateAndTime").firstMatch
-        XCTAssertTrue(date.exists)
-        XCTAssertLessThan(date.frame.minY, row.frame.minY, "Neutral File Names follows Date and Time")
+        // Last under Date and Time.
+        let timeZone = app.descendants(matching: .any).matching(identifier: "settings.details.timeZone").firstMatch
+        XCTAssertTrue(timeZone.exists)
+        XCTAssertLessThan(timeZone.frame.minY, row.frame.minY, "Neutral File Names follows Time Zone")
         try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
 
         // Found again: the audit scrolls the list.

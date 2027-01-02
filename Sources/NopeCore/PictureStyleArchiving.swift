@@ -48,7 +48,7 @@ public struct SystemFolderArchiver: PictureStyleArchiving {
 
 extension PictureStyleBackup {
     /// The name of the backup's ZIP file.
-    public static let archiveName = "Picture Styles.zip"
+    public static let archiveName = "LUTs.zip"
 
     /// Makes the backup ZIP of a library (plan section 4.6).
     ///
@@ -71,7 +71,7 @@ extension PictureStyleBackup {
         of library: PictureStyleLibrary, in staging: URL, archiver: any PictureStyleArchiving
     ) throws(PictureStyleExportError) -> URL {
         removeStaging(staging)
-        let folder = staging.appendingPathComponent("Picture Styles", isDirectory: true)
+        let folder = staging.appendingPathComponent("LUTs", isDirectory: true)
         let destination = staging.appendingPathComponent(archiveName)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

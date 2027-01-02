@@ -7,6 +7,10 @@ import SwiftUI
 /// the word, shown before the photo is taken (issue #80). Tapping it opens the explanation, the
 /// lens's processing note and the formats (``FormatDetailsSheet``).
 ///
+/// While photos are saved to an external drive, a drive symbol and "Drive" follow the format, as on
+/// the video format line; the symbol is filled while a photo is being saved (issue #251). Photos
+/// that go to Photos have no mark.
+///
 /// The person can hide the marker in Settings (`NopeSettings/showsProcessedMarker`). The status
 /// then names the file the lens saves ("HEIF") with no symbol, and never the teal seal; VoiceOver
 /// still says the photo is processed, and so do the photo's details.
@@ -56,11 +60,20 @@ struct FormatChip: View {
     /// style in use).
     let styleName: String?
 
+    /// The external drive the next photo is saved to, or `nil` for Photos (issue #251).
+    let drive: ExternalDrive?
+
+    /// Whether a photo is being saved now, which fills the drive's symbol.
+    let isSaving: Bool
+
     /// Opens the explanation and the formats.
     let action: () -> Void
 
     /// Whether the status is drawn over the picture, where it gets a backing.
     @Environment(\.isStatusOnPicture) private var isOnPicture
+
+    /// The text size: at accessibility sizes the drive is its symbol alone, for the room.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the format status.
     ///
@@ -70,15 +83,19 @@ struct FormatChip: View {
     ///   - showsProcessedMarker: Whether the "Processed" marker shows on a lens without RAW
     ///     (`NopeSettings/showsProcessedMarker`).
     ///   - styleName: The chosen picture style's name, or `nil`.
+    ///   - drive: The external drive the next photo is saved to, or `nil` for Photos.
+    ///   - isSaving: Whether a photo is being saved now.
     ///   - action: Opens the explanation and the formats.
     init(
         format: CaptureFormat, savedFormats: [PhotoFormat], showsProcessedMarker: Bool = true, styleName: String? = nil,
-        action: @escaping () -> Void
+        drive: ExternalDrive? = nil, isSaving: Bool = false, action: @escaping () -> Void
     ) {
         self.format = format
         self.savedFormats = savedFormats
         self.showsProcessedMarker = showsProcessedMarker
         self.styleName = styleName
+        self.drive = drive
+        self.isSaving = isSaving
         self.action = action
     }
 
@@ -93,6 +110,19 @@ struct FormatChip: View {
     /// - Returns: The name, or `nil`.
     static func shownStyleName(_ styleName: String?, format: CaptureFormat) -> String? {
         format.isBayerRAW ? styleName : nil
+    }
+
+    /// Whether the status tries its line with the word "Drive", leaving first the style's name and then
+    /// the word out where the line is too short. Without a drive there is no word. At accessibility text
+    /// sizes the drive is its symbol alone, for the room, and the style's name is always shown: it stands
+    /// under the format there and takes no room from the line.
+    ///
+    /// - Parameters:
+    ///   - hasDrive: Whether photos are saved to an external drive.
+    ///   - isAccessibilitySize: Whether the text size is an accessibility size.
+    /// - Returns: `true` for a drive at a text size below the accessibility sizes.
+    static func fitsDriveWord(hasDrive: Bool, isAccessibilitySize: Bool) -> Bool {
+        hasDrive && !isAccessibilitySize
     }
 
     /// The style name this status shows, or `nil`.
@@ -133,14 +163,20 @@ struct FormatChip: View {
     /// The format status.
     var body: some View {
         Button(action: action) {
-            HStack(spacing: NopeSpace.xs) {
-                symbol
-                title
-                if let shownStyleName {
-                    // The person's own name for the style, after the formats.
-                    Text(verbatim: "· " + shownStyleName)
-                        .lineLimit(1)
+            if Self.fitsDriveWord(hasDrive: drive != nil, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) {
+                // Where the line is short, the style's name goes first, then the word "Drive", before
+                // the format's name wraps and moves the picture down.
+                RoundingAllowance {
+                    ViewThatFits(in: .horizontal) {
+                        line(showsDriveWord: true, showsStyleName: true)
+                        line(showsDriveWord: true, showsStyleName: false)
+                        line(showsDriveWord: false, showsStyleName: false)
+                    }
                 }
+            } else {
+                // At accessibility sizes the style's name stands on a line of its own under the format
+                // (``StatusLineWithLUT``), so it takes no room from the line and is shown with a drive too.
+                line(showsDriveWord: false, showsStyleName: true)
             }
         }
         .buttonStyle(FormatStatusStyle(isOnPicture: isOnPicture, isWarning: presentation == .processedMarker))
@@ -150,9 +186,49 @@ struct FormatChip: View {
         .accessibilityValue(
             Text(
                 verbatim: Self.spokenValue(for: format, savedFormats: savedFormats)
+                    + (drive.map { ", " + Self.spokenDrive($0) } ?? "")
                     + (shownStyleName.map { ", " + PictureStyleText.announcement(name: $0) } ?? "")))
         .accessibilityInputLabels([Self.accessibilityName, title])
         .accessibilityShowsLargeContentViewer()
+    }
+
+    /// The status's symbol and words in one line. VoiceOver says every part, shown or not.
+    ///
+    /// - Parameters:
+    ///   - showsDriveWord: Whether "Drive" stands beside the drive's symbol.
+    ///   - showsStyleName: Whether the style's name is shown, while a style is in use.
+    private func line(showsDriveWord: Bool, showsStyleName: Bool) -> some View {
+        StatusLineWithLUT(lutName: showsStyleName ? shownStyleName : nil) {
+            symbol
+            title
+            driveMark(showsWord: showsDriveWord)
+        }
+    }
+
+    /// The drive's symbol and "Drive", or nothing while photos go to Photos. The word is never cut.
+    ///
+    /// - Parameter showsWord: Whether the word is shown.
+    @ViewBuilder private func driveMark(showsWord: Bool) -> some View {
+        if let drive {
+            let place = RecordingPlace.drive(drive)
+            if let symbol = ExternalDriveText.symbol(for: place, isRecording: isSaving) {
+                Image(systemName: symbol)
+                    .accessibilityHidden(true)
+            }
+            if showsWord, let word = ExternalDriveText.indicator(for: place, isRecording: false) {
+                Text(verbatim: word)
+                    .fixedSize()
+            }
+        }
+    }
+
+    /// The drive in the format status's VoiceOver value: "Drive, T7".
+    ///
+    /// - Parameter drive: The drive.
+    /// - Returns: "Drive" and its name.
+    static func spokenDrive(_ drive: ExternalDrive) -> String {
+        [ExternalDriveText.indicator(for: .drive(drive), isRecording: false), ExternalDriveText.name(of: drive)]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The seal, the triangle, or nothing for a hidden marker.
@@ -193,7 +269,9 @@ struct FormatChip: View {
 
     /// The files a photo with this format is saved as: the selected formats for a single-frame
     /// RAW, or the lens's one processed file (`PhotoSaver` saves only that file for a lens
-    /// without RAW).
+    /// without RAW). A format an app adds to the package (`AddedPhotoFormat`), which Photivra Nope
+    /// Camera has none of, is saved as the selected formats when its file is a DNG and otherwise
+    /// as its one file.
     ///
     /// - Parameters:
     ///   - format: The format of the next photo.
@@ -204,6 +282,7 @@ struct FormatChip: View {
         case .bayerRAW: savedFormats
         case .processedFallback(.heif): [.heif]
         case .processedFallback(.jpeg): [.jpeg]
+        case .added(let added): added.container == .raw ? savedFormats : [added.container]
         }
     }
 
@@ -218,6 +297,9 @@ struct FormatChip: View {
     /// - Returns: The value.
     static func spokenValue(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         let files = names(of: files(for: format, savedFormats: savedFormats))
+        // Honesty: an added format is neither single-frame RAW nor the lens's processed fallback,
+        // so only its files are named.
+        guard format.addedFormat == nil else { return files }
         guard !format.isBayerRAW else { return "\(spokenName(for: format, savedFormats: savedFormats)), \(files)" }
         let processed = String(
             localized: "Processed marker: spoken value", defaultValue: "Processed: no RAW on this lens", table: "Honesty",
@@ -267,9 +349,12 @@ struct FormatChip: View {
     ///   - format: A capture format.
     ///   - savedFormats: The selected formats, in display order. Used only for a lens that gives
     ///     Bayer RAW; none counts as RAW only.
-    /// - Returns: The name.
+    /// - Returns: The name. For a format an app adds to the package (`AddedPhotoFormat`), which
+    ///   Photivra Nope Camera has none of, only the files' names: nothing is claimed of it.
     static func spokenName(for format: CaptureFormat, savedFormats: [PhotoFormat]) -> String {
         switch format {
+        case .added:
+            return names(of: files(for: format, savedFormats: savedFormats))
         case .bayerRAW:
             let copies = savedFormats.filter { $0 != .raw }
             guard !copies.isEmpty else {
@@ -293,6 +378,117 @@ struct FormatChip: View {
         case .processedFallback(.jpeg):
             return String(localized: "JPEG with some device processing", table: "Honesty", bundle: .module, comment: "Format name of the next photo, spoken by VoiceOver in the viewfinder's value and the Photo Format chip's value and shown in the live readout, when the lens can't save RAW and the app saves the device's own JPEG instead (the no-RAW fallback). The device processes this photo, for example noise reduction and tone mapping, before the app gets it. JPEG is a file format name; it is not translated. Must not claim more than the English: say the photo is processed by the device; never call it RAW, unprocessed or one frame. Honesty wording: a fluent speaker must review every translation before release.")
         }
+    }
+}
+
+/// The format status's words and then the LUT's name, in Photo (``FormatChip``) and in Video
+/// (``VideoFormatStatus``).
+///
+/// The name has one line. Where it is too long, its middle is cut, so the end that tells similar
+/// names apart stays, and the format is never cut for it. Where there is room for less than about four
+/// characters of it, it is left out with its dot (``NameOrNothingLayout``). At accessibility text sizes, where one line
+/// would leave little of it, the name stands whole under the format and wraps. A file name ending is
+/// left off (``StatusLUTName``). VoiceOver hears the whole name, from the status's own value.
+struct StatusLineWithLUT<Format: View>: View {
+    /// The LUT's name, or `nil` to show none.
+    let lutName: String?
+
+    /// The format's symbol and words.
+    let format: Format
+
+    /// The text size.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The least room a cut name is shown in, in points: the dot, about four characters and "…".
+    @ScaledMetric(relativeTo: .subheadline) private var leastNameWidth: CGFloat = 48
+
+    /// Creates the line.
+    ///
+    /// - Parameters:
+    ///   - lutName: The LUT's name (`PictureStyle.name`), or `nil` to show none.
+    ///   - format: The format's symbol and words, in a row.
+    init(lutName: String?, @ViewBuilder format: () -> Format) {
+        self.lutName = lutName
+        self.format = format()
+    }
+
+    /// The format, and the name after or under it.
+    var body: some View {
+        if let lutName, dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: NopeSpace.xs) { format }
+                Text(verbatim: StatusLUTName.shown(lutName))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            HStack(spacing: NopeSpace.xs) {
+                HStack(spacing: NopeSpace.xs) { format }
+                    .layoutPriority(1)
+                if let lutName {
+                    NameOrNothingLayout(least: leastNameWidth) {
+                        Text(verbatim: "· " + StatusLUTName.shown(lutName))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    // A name left out takes no room, and nothing is drawn outside it.
+                    .clipped()
+                }
+            }
+        }
+    }
+}
+
+/// Shows a name that fits whole, or cut in at least the least room, and otherwise nothing: it then takes no
+/// room, and the caller clips it. With almost no room a lone dot stood after the format.
+struct NameOrNothingLayout: Layout {
+    /// The least room a cut name is shown in, in points.
+    let least: CGFloat
+
+    /// Creates the layout.
+    ///
+    /// - Parameter least: The least room a cut name is shown in, in points.
+    init(least: CGFloat) {
+        self.least = least
+    }
+
+    /// The name's size, the whole room where the name is cut, or zero where it is left out.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let name = subviews.first else { return .zero }
+        // Room a fraction of a point short, from rounding to pixels, still holds the whole name.
+        guard let width = proposal.width, name.sizeThatFits(.unspecified).width > width + 0.5 else {
+            return name.sizeThatFits(proposal)
+        }
+        guard width >= least else { return .zero }
+        // A cut name is a little narrower than its room. It takes all of the room, or the line would offer it
+        // the narrower width next, leave the name out, and stand in the middle of the room it asked for.
+        return CGSize(width: width, height: name.sizeThatFits(proposal).height)
+    }
+
+    /// Places the name in its room.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// Makes a view at least ``NopeSize/minTarget`` (44 points) in each direction, as `nopeHitTarget()` does, and
+/// never says that it can be narrower than its content.
+///
+/// `frame(minWidth:)` answers an offer of no width with its minimum, whatever the content needs, so a line that
+/// asks how narrow its parts can be (``VideoStatusRowLayout``) let the clock and the pills cover the format.
+struct MinimumTargetLayout: Layout {
+    /// Creates the layout. It has no choices.
+    init() {}
+
+    /// The content's size for the same offer, and at least the target.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(proposal) ?? .zero
+        return CGSize(width: max(size.width, NopeSize.minTarget), height: max(size.height, NopeSize.minTarget))
+    }
+
+    /// Places the content in the middle, with the offer it was measured with.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: proposal)
     }
 }
 
@@ -330,15 +526,17 @@ struct FormatStatusStyle: ButtonStyle {
             secondaryLabel: NopeColor.labelSecondary,
             outline: isOnPicture && contrast == .increased ? NopeColor.labelSecondary : nil)
         let isFilled = isWarning && !NopeColor.isStandardTheme
-        configuration.label
-            .font(NopeFont.status)
-            .padding(.horizontal, isOnPicture || isFilled ? NopeSpace.s : 0)
-            .frame(minHeight: NopeSize.pill)
-            .warningFilled(in: Capsule(), standard: standard, when: isWarning)
-            .nopeHitTarget()
-            .contentShape(.hoverEffect, .capsule)
-            .hoverEffect(.highlight)
-            .modifier(NopePressEffect(isPressed: configuration.isPressed))
+        MinimumTargetLayout {
+            configuration.label
+                .font(NopeFont.status)
+                .padding(.horizontal, isOnPicture || isFilled ? NopeSpace.s : 0)
+                .frame(minHeight: NopeSize.pill)
+                .warningFilled(in: Capsule(), standard: standard, when: isWarning)
+        }
+        .contentShape(.rect)
+        .contentShape(.hoverEffect, .capsule)
+        .hoverEffect(.highlight)
+        .modifier(NopePressEffect(isPressed: configuration.isPressed))
     }
 }
 
@@ -348,10 +546,10 @@ struct FormatStatusStyle: ButtonStyle {
 ///
 /// For a lens without RAW the formats are read-only (owner decision of 2026-11-18): the sheet
 /// shows the processing note (``ProcessingNote``, issue #80), the one processed file that lens
-/// saves, that the format choices are for the other lenses, the Show Processed Marker switch, and
-/// a row that opens Settings at Formats to change them. Nothing on it changes the formats.
+/// saves and which one that is, the Show Processed Marker switch, and
+/// a row that opens Settings at Format to change them. Nothing on it changes the formats.
 ///
-/// Look, All Photo Settings and Formats for Other Lenses close the sheet and then open Settings
+/// Look, All Photo Settings and Choose Formats close the sheet and then open Settings
 /// through `openSettingsAt`. Settings opens only once the sheet has gone, since the camera can't
 /// show both at once.
 struct FormatDetailsSheet: View {
@@ -460,14 +658,14 @@ struct FormatDetailsSheet: View {
         if openSettingsAt != nil {
             Section {
                 settingsLink(.photos) {
-                    Text("All Photo Settings", bundle: .module, comment: "Button on the Photo Format sheet: closes the sheet and opens Settings at the Photos group (formats, HEIF and JPEG copies, photo size).")
+                    Text("All Photo Settings", bundle: .module, comment: "Button on the Photo Format sheet, which closes the sheet and opens Settings at the Photos group; and the last row of the Photos group in Settings, its page's title and its Voice Control name: the page holds the photo settings that aren't on the list (HEIF and JPEG copies, photo size, mirror front camera).")
                 }
             }
         }
     }
 
     /// The sheet for a lens without RAW: the summary and the processing note, the one file the
-    /// lens saves (read-only), the Show Processed Marker switch, and the row that opens Formats.
+    /// lens saves (read-only), the Show Processed Marker switch, and the row that opens Format.
     private var processedLensForm: some View {
         NopeForm {
             Section {
@@ -484,10 +682,10 @@ struct FormatDetailsSheet: View {
                     comment: "Section header on the Photo Format sheet of a lens that can't save RAW, above the one file format that lens saves (for example HEIF). The list can't be changed there."))
             } footer: {
                 Text(String(
-                    localized: "Photo Format sheet: choices are for the other lenses",
-                    defaultValue: "This lens saves one processed file. The formats you choose in Settings are for the other lenses.",
+                    localized: "Photo Format sheet: one processed file",
+                    defaultValue: "This lens saves one processed file. It's HEIF, or JPEG if you chose JPEG without HEIF.",
                     table: "Honesty", bundle: .module,
-                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens always saves its one processed file, and the format choices apply to the lenses that save RAW. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release."))
+                    comment: "Footer on the Photo Format sheet of a lens that can't save RAW: that lens saves one file the device's camera processed. It is a JPEG when JPEG is among the chosen formats and HEIF isn't, and a HEIF otherwise. HEIF and JPEG are file format names. Must not claim more than the English. Honesty wording: a fluent speaker must review every translation before release. Approved by the maintainer, 2026-12-31."))
             }
             Section {
                 ExplainedToggle(
@@ -495,20 +693,20 @@ struct FormatDetailsSheet: View {
                     title: Text(SettingsText.showProcessedMarker),
                     explanation: Text(
                         "Shows Processed on the camera when a lens can't save RAW.", tableName: "Honesty", bundle: .module,
-                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Draft wording for the Honesty review (docs/design/BUILD-SPEC.md, section 5). Honesty wording: a fluent speaker must review every translation before release."))
+                        comment: "Explains the Show Processed Marker switch. \"Processed\" is the marker's text on the camera; use the same word as its translation. RAW is a file format name. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0. Honesty wording: a fluent speaker must review every translation before release."))
             }
             if openSettingsAt != nil {
                 Section {
                     settingsLink(.formats) {
                         Text(String(
-                            localized: "Photo Format sheet: Formats for Other Lenses", defaultValue: "Formats for Other Lenses",
+                            localized: "Photo Format sheet: Choose Formats", defaultValue: "Choose Formats",
                             bundle: .module,
-                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Formats, where the formats of the other lenses are chosen."))
+                            comment: "Button on the Photo Format sheet of a lens that can't save RAW: closes the sheet and opens Settings at Format, where the file formats are chosen. Approved by the maintainer, 2026-12-31."))
                     }
                 }
             }
         }
-        .sheetTitle(Text("Formats", bundle: .module, comment: "Settings row and screen title: the file formats each photo is saved in."))
+        .sheetTitle(Text(SettingsText.formats))
     }
 
     /// A row that closes the sheet and then opens Settings at a page, drawn like a navigation
@@ -557,7 +755,7 @@ struct FormatDetailsSheet: View {
                     Text(
                         "Each photo is one frame from the sensor. RAW is off, so Photivra Nope Camera saves only the HEIF or JPEG copies it develops from that frame, with no frames merged.",
                         tableName: "Honesty", bundle: .module,
-                        comment: "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Draft for the Honesty review.")
+                        comment: "Explains the format chip on the camera while RAW is not among the chosen formats: each photo is saved only as the HEIF or JPEG copy the app develops from one frame. Keep \"Photivra Nope Camera\" unchanged: it is the app's full name. RAW, HEIF and JPEG are file format names. Must not claim more than the English: one frame, never merged; don't say the saved file is RAW or unprocessed. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
                 } else {
                     Text(
                         "This lens can't save unprocessed RAW. Its photos have some device processing.",
@@ -600,5 +798,49 @@ struct DoneButton: View {
             .nopeHitTarget()
         }
         .accessibilityShowsLargeContentViewer()
+    }
+}
+
+/// Offers a `ViewThatFits` one point more than there is, when it is measured and when it is placed.
+///
+/// The width a view reports is rounded to the screen's pixels, so the line that fitted could be a
+/// fraction of a point too wide for its own reported width. `ViewThatFits` then drew the shorter one, in
+/// the middle of the room of the longer (iPhone 18 Pro, iOS 27.2).
+struct RoundingAllowance: Layout {
+    /// The room added, in points: more than any rounding to a pixel, and too little to see.
+    static let allowance: CGFloat = 1
+
+    /// Creates the layout. It holds no state.
+    init() {}
+
+    /// The view's size in the room offered and the allowance.
+    ///
+    /// - Parameters:
+    ///   - proposal: The proposed size.
+    ///   - subviews: The one view.
+    ///   - cache: Unused.
+    /// - Returns: The size.
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(Self.widened(proposal)) ?? .zero
+    }
+
+    /// Places the view at the leading edge, with the same room as it was measured in.
+    ///
+    /// - Parameters:
+    ///   - bounds: The room.
+    ///   - proposal: The proposed size.
+    ///   - subviews: The one view.
+    ///   - cache: Unused.
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: bounds.origin, proposal: Self.widened(ProposedViewSize(width: bounds.width, height: proposal.height)))
+    }
+
+    /// A proposal with the allowance added to its width.
+    ///
+    /// - Parameter proposal: The proposed size.
+    /// - Returns: The wider one; the same without a width.
+    private static func widened(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width.map { $0 + allowance }, height: proposal.height)
     }
 }

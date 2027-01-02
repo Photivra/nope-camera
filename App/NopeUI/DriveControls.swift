@@ -19,6 +19,18 @@ enum DriveText {
         Duration.seconds(seconds).formatted(.units(allowed: [.seconds], width: .wide))
     }
 
+    /// The self-timer's name, the drive strip's word for it.
+    static var timerName: Text {
+        Text(String(localized: "Drive strip: Timer", defaultValue: "Timer", bundle: .module, comment: "Drive mode word in the strip above the shutter: a self-timer of 3 or 10 seconds. A short word; the strip holds five."))
+    }
+
+    /// The shutter's VoiceOver value while a self-timer is set.
+    ///
+    /// - Parameter delay: The delay.
+    static func timerValue(_ delay: SelfTimerDelay) -> Text {
+        Text("Self-timer: \(spokenSeconds(delay.seconds))", bundle: .module, comment: "VoiceOver value of the shutter when the self-timer is on. The value is a number of seconds in words, such as 3 seconds, formatted by the system.")
+    }
+
     /// What the shutter does now, for VoiceOver, or `nil` in single mode with nothing running.
     ///
     /// - Parameter model: The camera model.
@@ -29,6 +41,10 @@ enum DriveText {
         }
         if drive.countdown.isRunning {
             return Text("Counting down. Press to cancel.", bundle: .module, comment: "VoiceOver value of the shutter while the self-timer counts down: pressing the shutter cancels the photo.")
+        }
+        // Photo's modes and brackets don't change what the record button does.
+        if model.video.isOn {
+            return model.video.state.isActive ? nil : model.video.startDelay.map(timerValue)
         }
         if drive.burstProgress != nil {
             return Text("Taking a burst. Press to stop.", bundle: .module, comment: "VoiceOver value of the shutter while a burst runs: pressing the shutter stops it.")
@@ -45,7 +61,7 @@ enum DriveText {
         switch drive.mode {
         case .single: return nil
         case .timer(let delay):
-            return Text("Self-timer: \(spokenSeconds(delay.seconds))", bundle: .module, comment: "VoiceOver value of the shutter when the self-timer is on. The value is a number of seconds in words, such as 3 seconds, formatted by the system.")
+            return timerValue(delay)
         case .burst:
             return burstValue(model.burstSpeed)
         case .interval:
@@ -69,7 +85,7 @@ enum DriveText {
     ///
     /// - Parameter model: The camera model.
     static func shutterHint(_ model: CameraModel) -> Text? {
-        guard model.drive.mode == .burst, !model.astro.isOn, !model.drive.isBusy else { return nil }
+        guard model.drive.mode == .burst, !model.video.isOn, !model.astro.isOn, !model.drive.isBusy else { return nil }
         return Text("Double tap for one photo. Double tap and hold for a burst.", bundle: .module, comment: "VoiceOver hint of the shutter in burst mode: a double tap takes one photo; a double tap and hold takes photos until the finger lifts.")
     }
 
@@ -100,6 +116,11 @@ extension EnvironmentValues {
     /// `nil` by default, as in the Lock Screen camera and previews; the app sets its watch link's
     /// guard.
     @Entry public var watchBurstGuard: WatchBurstGuard?
+
+    /// Plays a Watch Haptics pattern on the Apple Watch, for Settings (issue #22). `nil` by default,
+    /// and where no Apple Watch can be paired, which has no Watch Haptics; the app sets its watch
+    /// link's.
+    @Entry public var watchHapticTrial: WatchHapticTrial?
 }
 
 /// The large countdown number in the middle of the picture while the self-timer, or Astro's start
@@ -355,6 +376,30 @@ enum ModeCardState: Equatable {
         }
         return ready
     }
+
+    /// Whether a shooting mode's card is on the camera: never in Video, where the modes chosen in
+    /// Photo are kept and do nothing.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model.
+    ///   - showsControls: Whether the controls show, so not in clean view.
+    /// - Returns: `true` while a card shows.
+    @MainActor static func isShown(_ model: CameraModel, showsControls: Bool) -> Bool {
+        !model.video.isOn && current(model, endedBurst: nil, showsControls: showsControls) != nil
+    }
+
+    /// Whether the scrolling layout moves to a mode's card when the mode is chosen (issue #423):
+    /// when there is a card, and VoiceOver is off. With VoiceOver on the page stays, because its
+    /// focus is on the mode's row, which moving the page would take out of view.
+    ///
+    /// - Parameters:
+    ///   - model: The camera model, after the choice.
+    ///   - showsControls: Whether the controls show, so not in clean view.
+    ///   - isVoiceOverOn: Whether VoiceOver is on.
+    /// - Returns: `true` when the page moves to the card.
+    @MainActor static func comesIntoView(_ model: CameraModel, showsControls: Bool, isVoiceOverOn: Bool) -> Bool {
+        !isVoiceOverOn && isShown(model, showsControls: showsControls)
+    }
 }
 
 /// When an interval series' next photo is due, for the running card's "Next photo in 6s", or that
@@ -602,7 +647,7 @@ enum ModeCardText {
     static var behindScheduleString: String {
         String(
             localized: "Each photo takes longer than the interval", table: "Honesty", bundle: .module,
-            comment: "Interval card on the camera while a series runs: the last photo took longer to take and save than the time between photo starts, so the next photo starts as soon as the camera is ready instead of on schedule. No photo is skipped or taken twice. Must not claim more than the English. Draft for the Honesty review.")
+            comment: "Interval card on the camera while a series runs: the last photo took longer to take and save than the time between photo starts, so the next photo starts as soon as the camera is ready instead of on schedule. No photo is skipped or taken twice. Must not claim more than the English. Approved by the maintainer, 2026-12-23: unchanged since 1.1.0.")
     }
 
     /// "Next photo in 6s" (BUILD-SPEC.md, figure drive-interval-running).
@@ -944,18 +989,10 @@ struct ModeCards: View {
     /// than one speed.
     let openBurstOptions: () -> Void
 
-    /// A burst whose summary or end message the card shows until the next action.
-    @State private var endedBurst: BurstResult?
-
-    /// An interval series whose end message the card shows until the next action (issue #213).
-    @State private var endedInterval: IntervalResult?
-
-    /// An astro run whose end message Astro's card shows until the next action (owner decision,
-    /// 2026-12-06).
-    @State private var endedAstro: BurstResult?
-
-    /// The last bracket saved, whose card shows until the next action.
-    @State private var savedBracket: BracketCardState?
+    /// The ends the cards still show. They are kept by the camera screen (``EndedRunsPresence``),
+    /// not here: these cards are rebuilt when the picture's bottom stack starts or stops scrolling
+    /// (``ScrollingWhenTaller``), and an end message would be gone after that (issue #275).
+    let ended: EndedRuns
 
     /// The guard of bursts the Apple Watch starts, or `nil` where there is no watch link (the
     /// Lock Screen camera, previews): it says when the phone ended a watch burst for a lost link.
@@ -966,17 +1003,19 @@ struct ModeCards: View {
     /// - Parameters:
     ///   - model: The camera model.
     ///   - showsControls: Whether the controls are shown.
+    ///   - ended: The ends the cards still show.
     ///   - openIntervalSettings: Opens Interval Settings.
     ///   - openBracketSettings: Opens Bracket Settings.
     ///   - openTimerOptions: Opens the Self-Timer sheet.
     ///   - openBurstOptions: Opens the Burst sheet.
     init(
-        model: CameraModel, showsControls: Bool, openIntervalSettings: @escaping () -> Void,
+        model: CameraModel, showsControls: Bool, ended: EndedRuns, openIntervalSettings: @escaping () -> Void,
         openBracketSettings: @escaping () -> Void = {}, openTimerOptions: @escaping () -> Void = {},
         openBurstOptions: @escaping () -> Void = {}
     ) {
         self.model = model
         self.showsControls = showsControls
+        self.ended = ended
         self.openIntervalSettings = openIntervalSettings
         self.openBracketSettings = openBracketSettings
         self.openTimerOptions = openTimerOptions
@@ -986,73 +1025,15 @@ struct ModeCards: View {
     /// The card for now.
     private var state: ModeCardState? {
         ModeCardState.current(
-            model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: endedBurst,
-            showsControls: showsControls, savedBracket: savedBracket, endedInterval: endedInterval, endedAstro: endedAstro)
+            model, isCountdownToBurst: watchBurstGuard?.isCountingDownToBurst == true, endedBurst: ended.burst,
+            showsControls: showsControls, savedBracket: ended.bracket, endedInterval: ended.interval, endedAstro: ended.astro)
     }
 
     /// The card, or nothing.
     var body: some View {
-        // A stack, not a group: a group's modifiers go to each card, so its change handlers
-        // would start again with each new card and miss the change that brought it.
+        // A stack, also while there is no card, so the rows around it keep their spacing.
         VStack(spacing: 0) {
             if let state { card(for: state) }
-        }
-        .onChange(of: model.drive.lastBurst) { _, result in
-            endedBurst = result.flatMap { ModeCardState.showsEnd($0) ? $0 : nil }
-        }
-        // A watch burst the phone ended for a lost link keeps its card to say so (string 168),
-        // also when it took fewer photos than a summary needs. The guard records it just after
-        // the burst ends.
-        .onChange(of: watchBurstGuard?.lastEndedBurst) { _, ended in
-            if let ended, ended == model.drive.lastBurst { endedBurst = ended }
-        }
-        // The next action clears a burst's end message.
-        .onChange(of: model.drive.mode) { endedBurst = nil }
-        .onChange(of: model.selectedLensID) { endedBurst = nil }
-        .onChange(of: model.astro.isOn) { endedBurst = nil }
-        .onChange(of: model.captureStatus == .capturing) { _, isCapturing in
-            if isCapturing, model.drive.burstProgress == nil { endedBurst = nil }
-        }
-        // A saved bracket's card shows until the next action: another photo, a change to the
-        // bracket, the mode, the lens or Astro.
-        .onChange(of: model.captureStatus) { _, status in
-            savedBracket = BracketCardState.saved(from: status, focusRun: model.bracketing.lastRun)
-        }
-        .onChange(of: model.manual.bracket) { savedBracket = nil }
-        .onChange(of: model.bracketing.focus) { savedBracket = nil }
-        .onChange(of: model.bracketing.isFocusOn) { savedBracket = nil }
-        .onChange(of: model.drive.mode) { savedBracket = nil }
-        .onChange(of: model.selectedLensID) { savedBracket = nil }
-        .onChange(of: model.astro.isOn) { savedBracket = nil }
-        .bracketFeedback(model)
-        // VoiceOver hears once that photos take longer than the interval, when it first applies
-        // (docs/design/finish-1.0.md, section 7); the card's line says it while it lasts.
-        .onChange(of: model.manual.intervalProgress?.isBehindSchedule == true) { _, isBehind in
-            if isBehind { AccessibilityNotification.Announcement(ModeCardText.behindScheduleString).post() }
-        }
-        // A series that missed photos, or stopped for the battery or the storage, says so on its
-        // card until the next action, and VoiceOver hears it once (issue #213).
-        .onChange(of: model.manual.lastIntervalResult) { _, result in
-            let message = result.flatMap(ModeCardText.intervalEndMessage)
-            endedInterval = message == nil ? nil : result
-            if let message { AccessibilityNotification.Announcement(message).post() }
-        }
-        .onChange(of: model.drive.mode) { endedInterval = nil }
-        .onChange(of: model.selectedLensID) { endedInterval = nil }
-        .onChange(of: model.astro.isOn) { endedInterval = nil }
-        .onChange(of: model.manual.interval) { endedInterval = nil }
-        // An astro run that ended by itself says so on Astro's card until the next action, as an
-        // interval series does (owner decision, 2026-12-06). VoiceOver hears it from
-        // ``AstroFeedback``, which announces the same sentence.
-        .onChange(of: model.astro.lastRun) { _, result in
-            endedAstro = result.flatMap { AstroText.endMessage($0) == nil ? nil : $0 }
-        }
-        .onChange(of: model.astro.isOn) { endedAstro = nil }
-        .onChange(of: model.selectedLensID) { endedAstro = nil }
-        .onChange(of: model.astro.frameCount) { endedAstro = nil }
-        .onChange(of: model.astro.startDelay) { endedAstro = nil }
-        .onChange(of: model.drive.countdown.isRunning) { _, isRunning in
-            if isRunning { endedAstro = nil }
         }
     }
 
@@ -1547,7 +1528,7 @@ struct BurstIdleCard: View {
                         StartBurstButton(action: startBurst)
                         // The mark is part of the target, not a second control.
                         Button(action: openOptions) {
-                            ModeCardForwardMark()
+                            ModeCardForwardMark().nopeHitTarget()
                         }
                         .buttonStyle(ModeCardButtonStyle())
                         .accessibilityHidden(true)
@@ -1579,6 +1560,8 @@ struct BurstIdleCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if showsMark { ModeCardForwardMark() }
             }
+            // As high as Start Burst beside it: the two lines alone are less.
+            .frame(minHeight: NopeSize.minTarget)
             .contentShape(.rect)
         }
         .buttonStyle(ModeCardButtonStyle())
@@ -1687,7 +1670,9 @@ extension ModeCard where Detail == Never {
     }
 }
 
-/// A card's title over its detail, read by VoiceOver as one text.
+/// A card's title over its detail, read by VoiceOver as one text. Both are in the text color, which
+/// keeps 7:1 over the live picture in every provided theme (docs/design/tokens.md, "Materials");
+/// the detail is in a smaller font.
 struct ModeCardLines<Detail: View>: View {
     /// The title.
     let title: Text
@@ -1714,7 +1699,7 @@ struct ModeCardLines<Detail: View>: View {
             if let detail {
                 detail
                     .font(NopeFont.pill.monospacedDigit())
-                    .foregroundStyle(CameraColor(NopeColor.labelSecondary))
+                    .foregroundStyle(NopeColor.label)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -1796,6 +1781,8 @@ struct ModeCardButtonStyle: ButtonStyle {
 
 /// A mode card's background: the backing in a `NopeRadius.large` rectangle, with an outline in
 /// night mode (the night outline, as the design draws it) and with Increase Contrast.
+///
+/// It also reports the card's place (``ModeCardBounds``).
 struct ModeCardBackground: ViewModifier {
     /// Whether night mode is on.
     @Environment(\.isNightMode) private var isNightMode
@@ -1824,6 +1811,26 @@ struct ModeCardBackground: ViewModifier {
                     shape.strokeBorder(outline, lineWidth: NopeSize.outline)
                 }
             }
+            .anchorPreference(key: ModeCardBounds.self, value: .bounds) { $0 }
+    }
+}
+
+/// Where the camera's mode card is, or `nil` without one, so the message on the dimmed screen
+/// stays clear of it (``BrightenScreenButton``, issue #415).
+struct ModeCardBounds: PreferenceKey {
+    /// No card.
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    /// Creates the key. It holds no state.
+    init() {}
+
+    /// The first card.
+    ///
+    /// - Parameters:
+    ///   - value: The card found so far.
+    ///   - nextValue: The next view's card.
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 
@@ -1895,7 +1902,9 @@ extension View {
     ///
     /// - Parameter model: The camera model.
     func shutterDriveValue(_ model: CameraModel) -> some View {
-        accessibilityValue(AstroText.shutterValue(model) ?? DriveText.shutterValue(model) ?? Text(verbatim: ""))
+        accessibilityValue(
+            VideoText.waitingValue(waitsToStart: model.video.waitsToStart) ?? VideoText.signingValue(model.video.state, model.video.saveStep) ?? AstroText.shutterValue(model)
+                ?? DriveText.shutterValue(model) ?? Text(verbatim: ""))
             .accessibilityHint(DriveText.shutterHint(model) ?? Text(verbatim: ""))
     }
 }

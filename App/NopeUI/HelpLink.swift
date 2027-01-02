@@ -135,8 +135,9 @@ extension View {
     ///
     /// - Parameters:
     ///   - id: The row's identifier.
-    ///   - screen: The identifier the help map knows the row by; the row's own by default.
-    func settingsRow(_ id: SettingsID, learnMore screen: String? = nil) -> some View {
+    ///   - screen: The identifier the help map knows the row by, or `nil` for the row's own. It has no
+    ///     default value: without this argument a call means the row with no Learn More.
+    func settingsRow(_ id: SettingsID, learnMore screen: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             accessibilityIdentifier(id.rawValue)
             LearnMoreLink(screen: screen ?? id.rawValue)

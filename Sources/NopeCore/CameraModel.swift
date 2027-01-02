@@ -139,8 +139,20 @@ public final class CameraModel {
     /// The formats and metadata choices used for the next photo. A Settings screen changes them
     /// through ``SaveSettings`` and ``MetadataSettings``, whose methods hold the rules.
     public var saveSettings = SaveSettings() {
-        didSet { resolvePictureStyle() }
+        didSet {
+            resolvePictureStyle()
+            if saveSettings.formats != oldValue.formats { formatsDidChange() }
+            if saveSettings.photoDriveID != oldValue.photoDriveID { lastPhotoDriveProblem = nil }
+            // ProRes RAW keeps the lens's correction data only while its detail is on.
+            let item = MetadataItem.lensCorrections
+            if video.isOn, saveSettings.metadata.isOn(item) != oldValue.metadata.isOn(item) {
+                Task { await applyWaitingVideoChanges() }
+            }
+        }
     }
+
+    /// Why the last photo meant for a drive went to Photos, or `nil`: ``photoDriveProblem``.
+    var lastPhotoDriveProblem: PhotoDriveProblem?
 
     /// The person's picture styles (plan group PS). The interface sets it from its
     /// ``PictureStyles`` whenever the library changes; the chosen style's table then reaches the
@@ -150,7 +162,8 @@ public final class CameraModel {
     }
 
     /// Whether Shutter Sound is on (``NopeSettings/shutterSound``), read when each photo is
-    /// requested, so a change applies from the next photo (issue #128).
+    /// requested, so a change applies from the next photo (issue #128). It is for photos taken in
+    /// Photo: a photo taken in Video asks for silence whatever this says.
     public var shutterSoundIsOn = false
 
     /// Location tagging (issue #43), which gives each photo its location while the Location
@@ -164,6 +177,17 @@ public final class CameraModel {
     /// Whether clean view is on: the interface hides every control that isn't essential. Off by
     /// default. Warnings that change what the photo is are never hidden.
     public private(set) var isCleanView = false
+
+    /// Whether the person locked the controls (``CameraIntent/setControlsLocked(_:)``; new in 1.3).
+    /// Off by default, never stored, and ended when the app leaves the foreground
+    /// (``CameraIntent/setInForeground(_:)``).
+    ///
+    /// While it is `true` the interface ignores touches, except on the shutter and on the control
+    /// that unlocks. The model refuses no intent for it: the shutter, the hardware buttons, the Apple
+    /// Watch, Siri and Shortcuts go on working. The one exception is the light press of the capture
+    /// button: its pickers are disabled and a pick changes nothing (``captureControlPickers()``), as it
+    /// is as easily pressed by accident as the screen. Offer it while ``NopeSettings/offersControlsLock``.
+    public internal(set) var areControlsLocked = false
 
     /// Whether the app is in the foreground, as the interface last said with
     /// ``CameraIntent/setInForeground(_:)``. `true` until it says otherwise.
@@ -188,8 +212,36 @@ public final class CameraModel {
     /// The flash and the torch. Their intents arrive as ``CameraIntent/light(_:)``.
     public let light: LightModel
 
+    /// Video: the mode, the settings and the recording (issue #22). Its intents arrive as
+    /// ``CameraIntent/video(_:)``.
+    public let video: VideoModel
+
+    /// What the camera was last started with in Video, or `nil` in Photo or when it didn't start.
+    @ObservationIgnored var runningVideoRequest: VideoRequest?
+
+    /// The refill of ``VideoModel/reservedStorage`` after the last recording, or `nil` before one.
+    @ObservationIgnored var reservedStorageFill: Task<Void, Never>?
+
+    /// The wait that applies video changes once the camera is free, or `nil`.
+    @ObservationIgnored var videoChangeWait: Task<Void, Never>?
+
+    /// The controls hidden during a recording, which go on Auto when it ends
+    /// (``leaveHiddenManualControl(_:)``).
+    @ObservationIgnored var manualControlsToLeave: Set<ManualControl> = []
+
+    /// The wait for that recording to end, or `nil`.
+    @ObservationIgnored var manualControlsWait: Task<Void, Never>?
+
+    /// The restart for a picture style that changes which files a recording makes, or `nil`.
+    @ObservationIgnored var videoLookChange: Task<Void, Never>?
+
     /// The astro helper (issue #60). Its intents arrive as ``CameraIntent/astro(_:)``.
     public let astro = AstroModel()
+
+    /// What a light press of the capture button offers (the Camera Control; new in 1.3): the
+    /// person's choice of items, which arrives as ``CameraIntent/setCaptureControlItems(_:)``,
+    /// and the pickers shown for them (``observeCaptureControls()``).
+    public let captureControls = CaptureControlsModel()
 
     /// The bracket type and the focus bracket (``BracketModel``; docs/design/BRACKETING.md,
     /// section 8). The exposure bracket itself is ``ManualControlsModel/bracket``.
@@ -283,6 +335,40 @@ public final class CameraModel {
     /// asked for (``distortionCorrection(of:)``).
     public internal(set) var correctsDistortion = false
 
+    /// The app's choice of a format it added (``CameraIntent/setAddedFormat(_:)``), or `nil` for
+    /// the package's own formats, as it is until the app sends one. It applies on a lens that
+    /// offers the format (``addedFormat``); on another lens the photo is in the package's format
+    /// and the choice is kept for the next lens that offers it.
+    ///
+    /// It is always the choice the camera was last started with: a change that would restart the
+    /// camera while it is busy waits in ``pendingAddedFormatChoice`` instead, as a photo size does
+    /// (``photoSizeChangeBlocker``).
+    public internal(set) var addedFormatChoice: AddedFormatChoice?
+
+    /// A choice of an added format that arrived while the camera was busy and would have
+    /// restarted it, applied when it is free (``setAddedFormat(_:)``); `nil` when none waits. The
+    /// outer optional says whether one waits, the inner one is the choice. The newest wins.
+    var pendingAddedFormatChoice: AddedFormatChoice??
+
+    /// The wait that applies ``pendingAddedFormatChoice`` once ``canChangePhotoSize`` is true, or
+    /// `nil`.
+    @ObservationIgnored var pendingAddedFormatWait: Task<Void, Never>?
+
+    /// Whether autofocus moves the lens more slowly in Photo
+    /// (``AutoControlIntent/setSmoothsPhotoFocus(_:)``). Off until the app sends its value.
+    public internal(set) var smoothsPhotoFocus = false
+
+    /// Whether photos ask the camera to hold the lens steady while they are taken
+    /// (``CameraIntent/setLensStabilization(_:)``; ``CaptureRequest/stabilizesLens``). Off until
+    /// the app sends its value, as the package took photos before the choice existed.
+    public internal(set) var stabilizesLens = false
+
+    /// Whether a processed photo taken with the flash lets the camera reduce red eyes
+    /// (``CameraIntent/setRedEyeReduction(_:)``; ``CaptureRequest/reducesRedEye``). Off until the
+    /// app sends its value: the package asks every photo for no red-eye reduction unless told
+    /// otherwise.
+    public internal(set) var reducesRedEye = false
+
     /// A Distortion Correction value that arrived while the camera was busy and would have
     /// restarted it, applied when it is free (``setDistortionCorrection(_:)``); `nil` when none
     /// waits. The newest wins.
@@ -291,6 +377,14 @@ public final class CameraModel {
     /// The wait that applies ``pendingDistortionCorrection`` once ``canChangePhotoSize`` is true,
     /// or `nil`.
     @ObservationIgnored var pendingDistortionCorrectionWait: Task<Void, Never>?
+
+    /// The selected formats the next photo is asked with, for a lens without Bayer RAW
+    /// (``Lens/choosing(_:)``): always the ones the camera was last started with where they matter
+    /// (``formatsDidChange()``).
+    var requestedFormats = SaveSettings().formats
+
+    /// The wait that applies the selected formats once ``canChangePhotoSize`` is true, or `nil`.
+    @ObservationIgnored var formatChoiceWait: Task<Void, Never>?
 
     /// The last heat level the backend reported. Keep Screen On reads it, to dim sooner when the
     /// phone is hot (``KeepScreenOnConditions/heatLevel``, issue #119).
@@ -308,6 +402,18 @@ public final class CameraModel {
     @ObservationIgnored var pauseAfterErrorSleep: @Sendable () async throws -> Void = {
         try await Task.sleep(for: .seconds(CameraModel.pauseAfterErrorSeconds))
     }
+
+    /// The restarts made after runtime errors (`restartAfterError()`, issue #402).
+    @ObservationIgnored var errorRestarts = ErrorRestarts()
+
+    /// The start of the camera in progress and the ones asked for meanwhile (`startSession()`).
+    @ObservationIgnored var cameraStarts = CameraStarts()
+
+    /// How many changes of what the camera runs are under way, from the moment one is asked for until the
+    /// camera has it. iOS ends a recording whose camera is set up again, so a recording starts only while
+    /// this is 0 (``startRecording()``), and a change waits for a recording's end
+    /// (``cameraModeChangeBlocker``).
+    var cameraChanges = 0
 
     /// The latest change of the scene phase being applied (``sceneDidChange(isInBackground:)``),
     /// which the next change waits for, so the changes apply in the order they happened.
@@ -500,12 +606,22 @@ public final class CameraModel {
         lastActivityInstant = measure()
         manual = ManualControlsModel(
             driveOptions: driveOptions, backend: backend as? any ManualCaptureBackend, clock: clock, measuredBy: measure)
+        manual.steadyHintQuietTime = timingOptions.steadyHintQuietTime
+        manual.flickerHintQuietTime = timingOptions.flickerHintQuietTime
+        manual.tooBrightHintQuietTime = timingOptions.tooBrightHintQuietTime
+        manual.closeUpHintQuietTime = timingOptions.closeUpHintQuietTime
+        manual.recordingLockSettleTime = timingOptions.recordingLockSettleTime
         drive = DriveModel(clock: clock, measuredBy: measure)
         deviceStatus = DeviceStatus(reader: deviceStatusReader, timing: timingOptions)
         live = LiveViewModel(backend: backend as? any LiveViewBackend)
         light = LightModel(backend: backend as? any LightCaptureBackend)
+        video = VideoModel(backend: backend as? any VideoCaptureBackend)
         comparison = ComparisonModel(backend: backend as? any ComparisonCaptureBackend)
         sessionPhotos = SessionPhotos(saver: saver)
+        deviceStatus.photoDrive = { [weak self] in self?.photoDrive }
+        video.didSave = { [weak self] recording in self?.keepInSession(recording) }
+        video.recordingDidEnd = { [weak self] in self?.manual.endHoldForRecording() }
+        video.saveDidEnd = { [weak self] in self?.fillReservedStorage() }
     }
 
     /// The handle the app turns into the live viewfinder, or `nil` when there is no video.
@@ -534,15 +650,20 @@ public final class CameraModel {
     }
 
     /// The selected lens's distortion correction for its next photo, for the processing note
-    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready.
+    /// (issue #80; decision 211, item A7), or `nil` before the camera is ready and while the next
+    /// photo is in a format the app added (``addedFormat``), whose own capture code configures
+    /// the camera: the package can't say what that photo gets.
     ///
     /// When the next photo is Bayer RAW, the setting doesn't apply ("RAW photo captures never have
     /// GDC applied", `AVCaptureDevice.h`), so the lens's own value is given unchanged, as the
     /// camera is configured the same either way.
     public var selectedLensDistortionCorrection: DistortionCorrection? {
         guard let lens = selectedLens else { return nil }
-        if case .bayerRAW = captureFormat { return lens.distortionCorrection }
-        return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+        switch captureFormat {
+        case .processedFallback: return lens.distortionCorrection.applying(correctsDistortion: correctsDistortion)
+        case .added: return nil
+        default: return lens.distortionCorrection
+        }
     }
 
     /// The lens in use, or `nil` before the camera is ready.
@@ -551,10 +672,11 @@ public final class CameraModel {
         return capabilities?.lens(withID: selectedLensID)
     }
 
-    /// The format the next photo will have: Bayer RAW, or the labeled processed fallback.
+    /// The format the next photo will have: Bayer RAW, the labeled processed fallback, or the
+    /// format the app added and chose, on a lens that offers it (``addedFormat``).
     /// `nil` before the camera is ready.
     public var captureFormat: CaptureFormat? {
-        selectedLens.map { CaptureFormat(for: $0, preference: backend.capturePreference) }
+        selectedLens.map { captureRequest(for: $0).format }
     }
 
     /// Whether any capture can start now: the camera is running, no photo is being taken or
@@ -565,8 +687,10 @@ public final class CameraModel {
     /// Also `false` for the moment between the last waiting photo's result and the report of a
     /// failure held for the photos before it (``SaveQueue/holdsFailure``), so no capture starts
     /// under that report.
+    ///
+    /// Never `true` in Video, where the shutter records (``canStartRecording``).
     public var canCapture: Bool {
-        sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
+        !video.isOn && sessionStatus.canCapture && captureStatus != .capturing && captureStatus != .saving && saveQueue.isEmpty
             && !saveQueue.holdsFailure && !comparison.isPresented
     }
 
@@ -582,7 +706,7 @@ public final class CameraModel {
     /// the shutter looks and reads as it does during a save in 1.0.0 (design release-1.1.md, 3.4).
     @_spi(NopeInternals) public var canTakeNextPhoto: Bool {
         if saveQueue.isEmpty { return canCapture }
-        guard sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
+        guard !video.isOn, sessionStatus.canCapture, captureStatus != .capturing, !comparison.isPresented, nextPressTakesOnePhoto,
             ownResultCaptures == 0
         else { return false }
         return saveQueue.hasRoom(nextPhotoSize: selectedLens.flatMap { $0.photoSize(for: photoSizes[$0.id]) })
@@ -621,12 +745,15 @@ public final class CameraModel {
         case .capture:
             await pressShutter()
         case .manual(let intent):
-            if case .startInterval = intent, intervalBlocker != nil { return }
+            if case .startInterval = intent, intervalBlocker != nil || video.isOn { return }
+            if intent.measuresWhiteBalance, recordingHoldsWhiteBalance { return }
             await manual.handle(intent, capture: intervalCapture)
             await manualControlsDidChange(after: intent)
             bracketDidChange(after: intent)
         case .setCleanView(let isOn):
             isCleanView = isOn
+        case .setControlsLocked(let isLocked):
+            areControlsLocked = isLocked
         case .drive(let intent):
             await handle(intent)
         case .auto(let intent):
@@ -639,15 +766,30 @@ public final class CameraModel {
             await handle(intent)
         case .comparison(let intent):
             comparison.handle(intent)
+        case .video(let intent):
+            await handle(intent)
         case .setPhotoSizes(let sizes):
             await setPhotoSizes(sizes)
         case .setDistortionCorrection(let isOn):
             await setDistortionCorrection(isOn)
+        case .setLensStabilization(let isOn):
+            stabilizesLens = isOn
+            manual.setStabilizesLens(isOn)
+        case .setRedEyeReduction(let isOn):
+            reducesRedEye = isOn
+        case .setCaptureControlItems(let items):
+            captureControls.items = CaptureControlItem.ordered(items)
+        case .setAddedFormat(let choice):
+            await setAddedFormat(choice)
         case .setInForeground(let isInForeground):
             setInForeground(isInForeground)
+            if isInForeground { await askDeferredMicrophoneQuestion() }
             // Privacy: the previews don't outlast the visit, and the viewer closes
             // (docs/PRIVACY.md; BUILD-SPEC.md, decision V7).
             if !isInForeground {
+                // Nothing records in the background (AGENTS.md, "Battery"): what was recorded is
+                // finished and saved.
+                await video.requestStop(.leftForeground)
                 isViewerOpen = false
                 sessionPhotos.releasePreviews()
                 clearReleasedPhotos()
@@ -667,7 +809,11 @@ public final class CameraModel {
         case .setViewerOpen(let isOpen):
             isViewerOpen = isOpen
         case .resumeCamera:
-            await resumeFromIdlePause(by: .touch)
+            if case .failed = sessionStatus {
+                await retryAfterFailure()
+            } else {
+                await resumeFromIdlePause(by: .touch)
+            }
         case .setAssistiveTechnologyRunning(let isRunning):
             isAssistiveTechnologyRunning = isRunning
         case .setKeepScreenOnHold(let hold):
@@ -711,10 +857,16 @@ public final class CameraModel {
     private func handle(_ event: CaptureEvent) async {
         switch event {
         case .interrupted(let reason):
+            await video.requestStop(.interrupted(reason))
             sessionStatus = .interrupted(reason)
             await light.cameraDidPause()
         case .interruptionEnded:
             guard case .interrupted = sessionStatus else { return }
+            guard !errorRestarts.isOwed else {
+                // A runtime error stopped the camera, so it doesn't come back by itself.
+                await startSession()
+                return
+            }
             sessionStatus = .running
             // The camera runs again without a new start, so the light must learn it here: left
             // out, a light asked for after any interruption (a call, or a return from the
@@ -722,10 +874,24 @@ public final class CameraModel {
             await light.sessionDidStart()
         case .heat(let level):
             await applyHeat(level)
+        case .recordingFinished(let movie):
+            video.didFinish(movie)
+            // The free space the next recording has, once this one is saved.
+            Task {
+                await video.save?.value
+                await video.readDrives()
+                deviceStatus.refresh()
+            }
+        case .recordingFailed(let error):
+            // The camera may notice a drive pulled out before the list of drives does.
+            if !video.driveFiles.isEmpty { await video.readDrives() }
+            video.didFail(error)
         case .failed:
+            await video.requestStop(.cameraStopped)
             // Apple's guidance for runtime errors such as a media services reset is to restart
-            // the session (AVCaptureSession.runtimeErrorNotification).
-            await startSession()
+            // the session (AVCaptureSession.runtimeErrorNotification), here a limited number of
+            // times (issue #402).
+            await restartAfterError()
         case .subjectAreaChanged:
             await manual.subjectAreaDidChange()
         case .torchUnavailable:
@@ -742,12 +908,16 @@ public final class CameraModel {
     /// otherwise. An interface offers a button to switch; the app never switches on its own
     /// (issue #51).
     ///
+    /// Always `nil` while the person's setting is off (``SaveSettings/showsCloseUpHint``). Closing
+    /// the hint (``AutoControlIntent/dismissCloseUpSuggestion``) hides it for at least
+    /// ``TimingOptions/closeUpHintQuietTime``, through lens changes too.
+    ///
     /// When both lenses report their closest focus distance (``Lens/minimumFocusDistance``),
     /// the ultra wide lens is offered only if it focuses closer, so the advice can help. When
     /// either doesn't report one, it is still offered: whether the reported distances can be
     /// relied on is device check C2 (docs/TESTING.md).
     public var closeUpLens: Lens? {
-        guard manual.suggestsCloseUpLens, let selected = selectedLens, selected.kind == .wide || selected.kind == .telephoto,
+        guard saveSettings.showsCloseUpHint, manual.suggestsCloseUpLens, let selected = selectedLens, selected.kind == .wide || selected.kind == .telephoto,
             let ultraWide = capabilities?.closeUpFocusLens
         else { return nil }
         if let closest = ultraWide.minimumFocusDistance, let current = selected.minimumFocusDistance, closest >= current {
@@ -789,12 +959,19 @@ public final class CameraModel {
             await manual.setFarFocusLimit(isOn)
         case .setFollowsFaces(let isOn):
             await manual.setFollowsFaces(isOn)
+        case .setSmoothsPhotoFocus(let isOn):
+            smoothsPhotoFocus = isOn
+            if !video.isOn { await manual.setSmoothsFocus(isOn) }
         case .setFastShutter(let choice):
             await manual.setFastShutter(choice)
         case .dismissCloseUpSuggestion:
             manual.dismissCloseUpSuggestion()
         case .dismissSteadyHint:
             manual.dismissSteadyHint()
+        case .dismissFlickerHint:
+            manual.dismissFlickerHint()
+        case .dismissTooBrightHint:
+            manual.dismissTooBrightHint()
         case .setMagnifier(let isOn):
             isMagnifying = isOn
         }
@@ -819,8 +996,10 @@ public final class CameraModel {
         heatLevel = level
         if level.requiresPause {
             guard sessionStatus != .pausedForHeat, selectedLensID != nil else { return }
+            await video.requestStop(.tooHot)
             sessionStatus = .pausedForHeat
             await light.cameraDidPause()
+            video.sound.cameraChanges(recordsSound: false)
             await backend.stopSession()
         } else if sessionStatus == .pausedForHeat {
             await startSession()
@@ -856,6 +1035,7 @@ public final class CameraModel {
                 state = .unavailable
                 return
             }
+            await discoverVideo()
             state = .ready(capabilities)
             selectedLensID = lens.id
             deviceStatus.refresh()
@@ -872,6 +1052,8 @@ public final class CameraModel {
         guard canChangeLens, id != selectedLensID, capabilities?.lens(withID: id) != nil else { return }
         let hadBracket = manual.bracket != nil
         selectedLensID = id
+        // Another lens is a new try, with every restart after an error available again.
+        errorRestarts.count = 0
         await startSession()
         lensDidChange(hadBracket: hadBracket)
         await astroLensDidChange()
@@ -892,18 +1074,58 @@ public final class CameraModel {
     ///   - metadata: The metadata plan. Defaults to ``CaptureRequest/unkeptPlan``, which starting
     ///     the camera uses: the session is not configured by it.
     ///   - flashMode: When the flash fires. Defaults to off.
-    /// - Returns: The request, asking for silence exactly while ``shutterSoundIsOn`` is off. The
-    ///   session is not configured by the silence or the flash either; they apply per photo.
+    /// - Returns: The request, asking for silence while ``shutterSoundIsOn`` is off or the camera
+    ///   is in Video, and for lens stabilization while ``stabilizesLens`` is on and the camera is
+    ///   in Photo: a photo taken in Video is taken as the recording allows, and always asks for
+    ///   silence, so that the shutter sound is not in the recording's sound (the maintainer's
+    ///   decision of 2026-12-28). Where the system requires the sound, it still plays
+    ///   (``ShutterSoundState``). The session is not configured by the silence, the flash or the
+    ///   stabilization either; they apply per photo.
     func captureRequest(for lens: Lens, metadata: MetadataPlan = CaptureRequest.unkeptPlan, flashMode: FlashMode = .off)
         -> CaptureRequest
     {
         CaptureRequest(
-            lens: lens, metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
-            silent: !shutterSoundIsOn, correctsDistortion: correctsDistortion, preference: backend.capturePreference)
+            lens: lens.choosing(requestedFormats), metadata: metadata, flashMode: flashMode, photoSize: lens.photoSize(for: photoSizes[lens.id]),
+            silent: !shutterSoundIsOn || video.isOn, correctsDistortion: correctsDistortion,
+            stabilizesLens: stabilizesLens && !video.isOn, reducesRedEye: reducesRedEye,
+            preference: backend.capturePreference,
+            // Video takes its photos in the format the camera reports for the recording.
+            addedFormat: video.isOn ? nil : addedFormatChoice)
     }
 
     /// Starts or reconfigures the camera for the selected lens, unless the device is too hot.
+    ///
+    /// One start runs at a time. Asked for while another runs (the lens, the mode and the format
+    /// changed quickly after each other), the camera is started once more when that one ends, with
+    /// what is chosen by then, and every caller returns after the last start. Left to overlap, the
+    /// older start could configure the camera last, or its error could be shown over a camera that
+    /// runs.
     func startSession() async {
+        cameraChanges += 1
+        defer { cameraChanges -= 1 }
+        // This start takes the place of a restart that waits after a runtime error.
+        errorRestarts.cameraStarts()
+        guard !cameraStarts.isRunning else {
+            cameraStarts.isAskedAgain = true
+            await withCheckedContinuation { cameraStarts.waiting.append($0) }
+            return
+        }
+        cameraStarts.isRunning = true
+        repeat {
+            cameraStarts.isAskedAgain = false
+            await startSessionOnce()
+        } while cameraStarts.isAskedAgain
+        let waiting = cameraStarts.waiting
+        cameraStarts = CameraStarts()
+        for caller in waiting { caller.resume() }
+    }
+
+    /// Makes one start of ``startSession()``. When another was asked for meanwhile, this one's result
+    /// is dropped: the camera's controls and status follow the last.
+    ///
+    /// A camera that couldn't be configured is stopped: it could still run as it was before, with its
+    /// picture behind the message that it couldn't start.
+    private func startSessionOnce() async {
         // An idle pause still stopping the camera ends first; left out, its stop could arrive
         // after this start and leave the camera stopped while the status says it runs.
         if let stop = idlePauseStop { await stop.value }
@@ -915,20 +1137,38 @@ public final class CameraModel {
         sessionStatus = .starting
         // Every start puts the viewfinder back at its full rate (`SystemCaptureHardware`).
         previewRate = .full
-        manual.lensWillStart(lens)
+        // In Video the controls offer the video format's ranges.
+        let last = video.plan ?? (video.isOn ? video.planOfWaitingShutter : nil)
+        video.plan = video.isOn ? video.plan(for: lens) : nil
+        if video.isOn { video.planOfWaitingShutter = nil }
+        if video.settings.keepsShutterAngle, let last, let plan = video.plan {
+            manual.keepShutterAngle(from: last, to: plan)
+        }
+        manual.matchingShutter = video.plan?.matchingShutter
+        // The exposure bracket uses the camera's own bracket call, which an added format has none of.
+        manual.takesExposureBrackets = addedFormat == nil
+        manual.lensWillStart(video.plan?.lens(lens) ?? lens)
         light.lensWillStart(lens)
         do {
-            try await backend.startSession(captureRequest(for: lens))
+            try await startBackend(for: lens)
+            guard !cameraStarts.isAskedAgain else { return }
             // An interruption or heat event may have arrived while starting; it wins.
             if sessionStatus == .starting { sessionStatus = .running }
             // Starting the camera returns its controls to automatic; apply the manual ones again.
             await manual.sessionDidStart()
             await light.sessionDidStart()
+            followVideoLook()
         } catch {
+            guard !cameraStarts.isAskedAgain else { return }
+            // The end of an interruption, such as a return from another app, then starts the camera
+            // instead of only saying that it runs.
+            errorRestarts.isOwed = true
             sessionStatus = .failed(error)
             // The camera didn't start, so a light waiting for it is turned off rather than left
             // waiting (issue #75).
             await light.cameraDidPause()
+            video.sound.cameraChanges(recordsSound: false)
+            await backend.stopSession()
         }
     }
 
@@ -966,14 +1206,7 @@ public final class CameraModel {
         lastPressPhotos = []
         captureStatus = .capturing
         let settings = saveSettings
-        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
-        // carries the mirroring and location fields below.
-        var plan = saver?.plan(for: settings.metadata)
-            ?? MetadataPlan(
-                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
-                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
-        plan.location = location?.location(isOn: settings.metadata.isOn(.location))
-        plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
+        let plan = photoMetadataPlan(settings, lens: lens)
         // The flash is hidden while a bracket is on (issue #92), so no photo fires it then.
         let usesFlash = bracket == nil && manual.bracket == nil
         let request = captureRequest(for: lens, metadata: plan, flashMode: usesFlash ? light.flashModeForCapture : .off)
@@ -1001,6 +1234,49 @@ public final class CameraModel {
             await save(photo, lens: lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch .blankPicture {
             await recoverFromBlankPicture(request, settings: settings)
+        } catch {
+            await reportCaptureFailure(error)
+        }
+    }
+
+    /// What a photo's file may say, with a lens and the settings it is taken with.
+    ///
+    /// - Parameters:
+    ///   - settings: The person's saving choices.
+    ///   - lens: The lens.
+    /// - Returns: The plan.
+    private func photoMetadataPlan(_ settings: SaveSettings, lens: Lens) -> MetadataPlan {
+        // Without a saver nothing is kept (``CaptureError/savingUnavailable``), so the plan only
+        // carries the mirroring and location fields below.
+        var plan = saver?.plan(for: settings.metadata)
+            ?? MetadataPlan(
+                settings: settings.metadata, policy: CaptureRequest.unkeptPlan.policy,
+                metadataText: CaptureRequest.unkeptPlan.metadataText, dngPreview: CaptureRequest.unkeptPlan.dngPreview)
+        plan.location = location?.location(isOn: settings.metadata.isOn(.location))
+        plan.mirrorsHorizontally = lens.kind == .front && settings.mirrorsFrontCamera
+        return plan
+    }
+
+    /// Takes one photo during a recording and saves it as any other photo: the same details, signing,
+    /// copies and place in Last Photo (decision V18). Nothing is done to the camera for it, so a photo
+    /// that comes back blank is reported and not taken again: that would restart the camera and end the
+    /// recording. No flash fires.
+    ///
+    /// Side effects: may show the add-only Photos prompt; adds the photo to Photos.
+    func takePhotoWhileRecording() async {
+        guard canTakePhotoWhileRecording, let lens = selectedLens, let format = video.photoFormat, let videoBackend = video.backend
+        else { return }
+        deviceStatus.refresh()
+        lastPressPhotos = []
+        captureStatus = .capturing
+        let settings = saveSettings
+        let request = CaptureRequest(captureRequest(for: lens, metadata: photoMetadataPlan(settings, lens: lens)), format: format)
+        do {
+            let start = now()
+            let takenAt = wallClock()
+            let photo = try await videoBackend.captureVideoPhoto(request)
+            beginPending(photo)
+            await save(photo, lens: lens, takenAt: takenAt, settings: settings, captureDuration: now() - start)
         } catch {
             await reportCaptureFailure(error)
         }
@@ -1153,6 +1429,7 @@ public final class CameraModel {
     ///   - request: The request whose photo was blank.
     ///   - settings: The settings the photo is taken with.
     private func recoverFromBlankPicture(_ request: CaptureRequest, settings: SaveSettings) async {
+        video.sound.cameraChanges(recordsSound: false)
         await backend.stopSession()
         await startSession()
         guard sessionStatus == .running else {
@@ -1324,6 +1601,7 @@ public final class CameraModel {
         _ result: (saved: SavedPhoto, preview: PhotoPreview?), lens: Lens, takenAt: Date, previewWasSkipped: Bool = false
     ) {
         lastPressPhotos.append(result.saved)
+        notePlace(of: result.saved)
         activityCount += 1
         sessionPhotos.add(
             result.saved, lens: lens, takenAt: takenAt, preview: isInForeground ? result.preview : nil,

@@ -37,7 +37,7 @@ signed with Content Credentials when signing is on.
 | `NopeCapture` | AVFoundation and PhotoKit adapters: `AVFoundationCaptureBackend` (writes each file with allowlisted metadata), `PhotoKitLibrary` (add-only saving) and the camera permission adapter; the location and motion adapters: `CoreLocationProvider` (implements `LocationProviding`) and `MotionGravitySource` (implements `GravitySource`) | `NopeCore`, AVFoundation, Photos, CoreLocation, CoreMotion |
 | `NopeDevelop` | RAW development and encoding: `RAWDeveloper` (Core Image, system encoders, `EncodingSettings`) and `ImageIOReadBack` | `NopeCore`, Core Image, ImageIO |
 | `NopeSigning` | C2PA signing. Now: `ContentCredentialsSigner` (implements `PhotoSigning`), a new Secure Enclave key and self-issued certificate for every file, fully offline | `NopeCore`, CryptoKit, Security, C2PA, X509 and SwiftASN1 (swift-certificates, for the certificate) |
-| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone. With `viewfinderColorTable(_:)` set, it draws the live frames through a `ColorLookupTable` with Core Image instead (issue #350) | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
+| `NopeViewfinder` | The live viewfinder (decision 183): `Viewfinder`, which shows a `CaptureSessionPreviewSource`'s preview layer or a placeholder (`ViewfinderPlaceholder`), and `CameraPreviewView`, the shared preview layer alone. With `viewfinderColorTable(_:)` set, it draws the live frames through a `ColorLookupTable` with Core Image instead (issue #350). With `cleanMonitorPicture(_:)` set, a connected monitor shows the live frames alone (iOS 27) | `NopeCore`, `NopeCapture`, SwiftUI, UIKit, AVFoundation, Core Image, Metal |
 | `NopeWatchLink` | Both ends of the Apple Watch link over WatchConnectivity (decision 199): `PhoneWatchSession` (implements `WatchLink`), `WatchSessionLink` (implements `PhoneLink`), the `WatchConnectivitySession` protocol and `SystemWatchSession` | `NopeCore`, WatchConnectivity |
 | `NopeUI` (the app's framework target in `App/NopeUI/`, not part of the package) | SwiftUI views. Now: `CameraScreen` (the 1.0.0 layout of issue #74, direction B: format status and state pills, warning chips, viewfinder, lens row with the Manual Controls button, drive strip and mode cards, manual readouts and dial, shutter row with Q (the quick menu), camera flip, last-photo slot, failure banner, first-run screen) and `SettingsScreen` (search, Presets, Photos, Privacy, Camera, Screen, More: Accessibility, Honesty, About and licenses) | `NopeCore`, SwiftUI |
 | App (`NopeApp`) | Wires `AVFoundationCaptureBackend` and a `PhotoSaver` (`RAWDeveloper`, `ImageIOReadBack`, `PhotoKitLibrary`, `ContentCredentialsSigner`) into `NopeCore`, supplies the viewfinder (`NopeViewfinder`, with its Debug UI-test pictures) and the hardware shutter, hosts `NopeUI`, holds the App Intents, and activates the Apple Watch link (`PhoneWatchSession` from `NopeWatchLink`) | Everything |
@@ -79,11 +79,11 @@ every app (the read-back, one checked Bayer frame per RAW, the signed claim's se
 AGENTS.md, "The package's guarantees".
 
 Photivra Nope Camera sets every value in one folder, `App/NopeUI/Configs/`, one Swift file per
-configuration, and `AppConfigurationTests` pins each one. Two values there aren't passed to the
-package as configuration: the copies' compression (`FilesConfig.copyQuality`) and the HEIF's bit
-depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save
+configuration, and `AppConfigurationTests` pins each one. Three values there aren't passed to the
+package as configuration: the copies' compression (`FilesConfig.copyQuality`), their size
+(`FilesConfig.copySize`) and the HEIF's bit depth (`FilesConfig.heifBitDepth`) replace the person's `DevelopedFileOptions` values in the save
 settings the app hands to `CameraModel`
-(`FilesConfig.withCopyQuality(_:)`), so the package keeps both choices for other apps. A developer building another app on the
+(`FilesConfig.withCopyQuality(_:)`), so the package keeps these choices for other apps. A developer building another app on the
 package can use that folder and its `README.md` as a guide: copy the files, change the values,
 and build `NopeConfiguration` the same way as `NopeConfiguration+App.swift`.
 [BUILDING-YOUR-OWN-CAMERA.md](BUILDING-YOUR-OWN-CAMERA.md) walks through the folder file by file,
@@ -122,7 +122,8 @@ and the example app writes the same values out in one file
    `.failed(error)`.
 6. Backend events (`CaptureEvent`) update `sessionStatus`: interruptions (calls, other apps,
    multitasking), critical heat (the model stops the camera and restarts it when the device
-   cools), and runtime errors (the model restarts the camera).
+   cools), and runtime errors (the model restarts the camera, at most three times without a steady
+   run in between; then the status is `.failed`, and the interface offers to try again).
 7. The interface renders the new state. It holds no rules of its own.
 
 ### One clock (issue #107)
@@ -293,17 +294,25 @@ when the camera opens and when the option changes.
   returns to continuous auto at the center. A lock adjusts once and then locks (`.autoFocus` and
   `.autoExpose`), and stays until it is unlocked, another point is tapped, the lens changes or
   All Auto. With manual controls on, the point aims only what is still automatic.
-- **Fast shutter (full auto only)** sets `activeMaxExposureDuration` so the camera's own auto
+  Only while Metering is Center does auto exposure meter at the point
+  (`DeviceControls.exposurePoint`): setting one returns the region of Spot or Whole Frame to its
+  default size (issue #307).
+- **Fast shutter (full auto in Photo only)** sets `activeMaxExposureDuration` so the camera's own auto
   exposure raises ISO instead of slowing the shutter: no slower than the `FastShutter` choice or
   1/(2 × the 35 mm-equivalent focal length, computed from the field of view). When even the
   handheld limit can't expose the scene at the lens's highest ISO (`ISO × time × 2^(−offset)`
   from the readings), the limit is lifted and the screen says "Hold it steady or use a tripod."
   With manual controls on nothing is limited; the hint shows when the shutter is slower than the
-  handheld rule.
+  handheld rule. In Video neither applies: `activeMaxExposureDuration` goes back to the device's
+  default, so auto exposure chooses the shutter for the frame rate (the maintainer's decision of
+  2026-12-28).
 - **Close-Up** sets `autoFocusRangeRestriction = .near`; **Far Focus** (manual controls on, issue
   #57) sets `.far`, and the two replace each other. **Focus on Faces** (Settings, off by default, issue
   #80) leaves face-driven autofocus and auto exposure to the system, or turns both off
-  (`DeviceControls.followsFaces`). The **photo size** of a lens without Bayer RAW
+  (`DeviceControls.followsFaces`). **Smooth autofocus** (`DeviceControls.smoothsFocus`) moves the lens
+  more slowly while focus is automatic, where the lens can; Photo and Video each have their own
+  choice, and `CameraModel` applies the one of the mode it is in. A change of Video's waits for the
+  end of a recording. The **photo size** of a lens without Bayer RAW
   (`CameraIntent.setPhotoSizes`, `Lens.photoSizeChoices`) is configured when the session starts;
   a new size while a photo or series is taken waits until the camera is free (`CameraModel.photoSizeChangeBlocker`).
 - The **close-up hint** suggests the ultra
@@ -644,8 +653,8 @@ from Settings. `SetFastShutterIntent` and `SetFaceDetectionIntent` change only s
 (`NopeSettings.setFastShutter(_:)`, `setFollowsFaces(_:)`), as `SetNightModeIntent` does, so they
 run without opening the app. None of them changes a manual value. App Shortcuts allows ten per
 app, all used by capture and eyes-free actions (photo, bracket, open, lens, light, interval and
-night mode), Help, Quick Start and the Light Meter, so these settings, which are set rather than used while shooting, are Shortcuts
-actions that a person can still run by voice through a shortcut they name. Requests that need the
+night mode), Help, the Light Meter and Start Recording (in Quick Start's place since 1.3.0, issue #22), so
+these settings, which are set rather than used while shooting, are Shortcuts actions that a person can still run by voice through a shortcut they name. Requests that need the
 camera open the app, because the camera, the light and a series run only in the foreground
 (AGENTS.md, "Battery"). Turning the light off and stopping a series don't open the app: without
 a camera screen serving the inbox (`ShortcutInbox.isServed`) nothing is running, so they end at
@@ -665,6 +674,11 @@ app and the control extension (`App/Shared`), as Apple requires for a control th
 runs in the app and makes the same request through `LightMeterControlActions`. On a locked device it
 asks to unlock (`authenticationPolicy`): the Lock Screen camera can't be opened at the meter, for the
 reason below.
+
+The "Open nope. in Video" control (`VideoControl`, issue #22) is built the same way:
+`OpenVideoControlIntent` makes the request `ScreenRequest.wantsVideo`, which the ready camera takes
+(`FollowsVideoRequest`). It changes the camera to Video and never starts a recording, so a press in a
+pocket records nothing; with the camera set to Photo Only an alert says where to change that.
 
 Siri on a locked device: the app's intents can't take a photo without unlocking. A request that
 opens the app needs the device unlocked (iOS asks first), and the camera only runs in the
@@ -778,10 +792,17 @@ The person's settings live in one place that every target of the app can read: t
 - **The Lock Screen camera can't open the App Group** (Apple: a capture extension "can't read from
   or write to the App Group's shared container"). The app hands it a copy of the settings through
   `OpenCameraIntent.updateAppContext(_:)` at launch and after every change, and again when the app
-  returns to the foreground (`LockScreenCopyStatus`, issue #134). The copy is a `NopeSettingsSnapshot` (every
-  `NopeSettings.` key) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
-  length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most half
-  of Apple's 4 KB `appContext` limit, and a copy over the limit is never sent. Every hand-off is
+  returns to the foreground (`LockScreenCopyStatus`, issue #134). After a hand-off that wasn't received it
+  tries again by itself after each wait in `TimingConfig.lockScreenCopyRetryDelays` (5 s, 20 s, 60 s,
+  120 s), then stops: iOS can refuse a hand-off for a while and accept the same one later. The copy is a `NopeSettingsSnapshot` (every
+  `NopeSettings.` key, and of the video settings those this camera uses that differ from the factory
+  settings; `makeLockScreenSnapshot()`; its keys have `.` in place of `NopeSettings.`) in a `LockScreenSettingsCopy`: its values compressed with zlib, with their
+  length and a checksum, so a damaged copy is refused; a test keeps the longest copy at most
+  3,584 of the 4,096 bytes Apple allows for `appContext`, and a copy over Apple's limit is never
+  sent. Up to 1.2 the test allowed 2,048, but it left out moved overlays and counted the interval
+  settings too short; with both at their longest, the copy is 2,352 to 2,421 bytes (median 2,385,
+  625 readings, four lenses with photo sizes), and 3,039 to 3,091 with 1.3.0's settings
+  (eight launches), so the 3,072 the test allowed for a while was too little. Every hand-off is
   read back and compared (`LockScreenCopyOutcome`), one at a time, the newest deciding. When the
   read-back shows the change didn't arrive, Settings shows a notice with Try Again
   (`LockScreenCopyNotice`); a hand-off that can't be read back shows nothing. The extension shows
@@ -796,6 +817,16 @@ The person's settings live in one place that every target of the app can read: t
   it exchanges only commands, the camera's status and results with the iPhone over
   WatchConnectivity ("Apple Watch remote shutter"
   below).
+
+- **Settings of an app built on the package.** `AppSetting` declares one, and `NopeSettings` reads,
+  changes and resets it (`value(of:)`, `setValue(_:of:)`, `resetValue(of:)`). With the scope
+  `.withSettings` its key is under `NopeSettings.app.`, so presets, Factory Defaults and the Lock
+  Screen camera's copy hold it like any setting; with `.onItsOwn` it is under `NopeApp.` and nothing
+  else holds it. `StoredDataUpdate` changes an app's stored data once per device when a new version
+  needs it. A preset saved before a setting existed returns it to its default, or leaves it as it is
+  after `SettingsPresets.olderPresetsKeep(_:)`. Photivra Nope Camera declares two, for Camera Body
+  Look (`App/NopeUI/Logic/NopeSkinSettings.swift`), and needs no `StoredDataUpdate`. [STORED-DATA.md](STORED-DATA.md) is the guide, and lists
+  every stored key.
 
 ### Settings presets (issue #72)
 
@@ -871,6 +902,13 @@ app is reachable; a result the watch missed comes with its next reply. While no 
 shown (the app in the background, or launched in the background by a watch message), the reply
 says the camera isn't running.
 
+In Video (issue #22) the same link carries two more commands, start and stop recording, and status
+values for ready, starting, recording and saving. The phone sends when the recording started, as time
+already elapsed, and the watch counts on from there, so no message is sent each second. A recording's
+`WatchResult` holds its length and how it was signed. The person's Watch Haptics travel with the
+events they belong to, and the watch plays the system pattern; Try on Apple Watch sends one pattern
+(`WatchHapticTrial`), and only while the watch app is reachable.
+
 On the watch, `WatchSessionLink` (in `NopeWatchLink`) is the WatchConnectivity adapter, and `RemoteShutterView` the
 only screen: the status and result lines (symbol and words; teal for a verified fact, amber for a
 warning), the shutter or Cancel Timer, and the delay as a pushed list. Haptics confirm the
@@ -936,8 +974,8 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   (`docs/design/level-haptic.md`).
 - **Live analysis** (`LiveViewModel`, `CameraModel.live`, `LiveViewBackend`): focus peaking,
   the histogram with clipping indicators, zebras and false color. `SystemLiveView` adds an `AVCaptureVideoDataOutput`
-  only while one of them is shown (`LiveAnalysisNeeds`: peaking whenever on; the histogram only
-  outside clean view). It delivers preview-sized frames with the
+  only while one of them is shown (`LiveAnalysisNeeds`; in clean view only the
+  groups the person keeps there, `CleanViewTools`); Video keeps the output attached (see "Video", "Live aids"). It delivers preview-sized frames with the
   `.photo` preset; at most four a second (two in Low Power Mode or at serious heat, none at
   critical heat, `LiveUpdateRate`) are sampled to about 160 × 120 cells (`LumaSampler`), turned to
   the viewfinder's orientation and analyzed (`Histogram`, `FocusPeakingMap`). The photo output
@@ -946,11 +984,18 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   when they appear and disappear (`LiveViewModel.interfaceDidAppear()`/`interfaceDidDisappear()`);
   the analysis and readout stop only when no copy of them is left, because a layout change can
   replace the overlays with a new copy that has already asked for the same aids.
+  `FocusPeakingMap` holds the marked cells of every `FocusPeakingStrength`: a strength is the weakest
+  edge ever marked (80, 40 or 20 of 255) and the share of the picture that may be marked (5, 10 or
+  20%), chosen on fixed pictures (`FocusPeakingStrengthTests`). So the marks follow a new strength or
+  color at once (`LiveViewModel.setFocusPeaking(color:strength:)`, called by `ViewfinderOverlays`).
+  The package names the colors (`FocusPeakingColor`); the interface decides how they look
+  (`NopeColor.peaking(_:)`) and draws them in magenta in Night Mode, whose red multiply would leave
+  green and blue almost black (`FocusPeakingText.drawn(_:isNightMode:)`).
 - **Zebras and false color** (issue #207; `docs/design/release-1.1-final.md`, section 12): two
   more needs of the same analysis, `LiveAnalysisNeeds.zebras` and `.falseColor`, measured from
   the same sampled grid at the same rate, so they add no frames and no second output. Like focus
   peaking they are measured whenever their switch is on (`OverlayOptions.showsZebras`,
-  `zebraLevel`, `showsFalseColor`), also in full auto and clean view; with both on, only false
+  `zebraLevel`, `showsFalseColor`), also in full auto, and in clean view while the guides are kept; with both on, only false
   color is measured and drawn. `ExposureBands.swift` holds the one rule: each cell is classified
   by comparing its own brightness with fixed bounds (`ExposureBand.band(forLuma:)`,
   `ZebraLevel.includes(_:)`), never through a table indexed by brightness, and the Clipping zebra
@@ -969,7 +1014,16 @@ legend and the readout take a touch, to be moved (below); every other touch reac
 - **Live camera readout** ("stats for nerds"): the values AVFoundation reports
   (`CameraStatsReading`), built from the camera readings' own key-value observations (at most
   four a second) while the readout is shown; no second set of observations and no video. Hidden
-  in clean view (`OverlayOptions.showsLiveReadout(inCleanView:)`).
+  in clean view unless the scopes are kept there (`CameraModel.shownTools(keeping:)`, issue #447).
+- **Waveform and vectorscope** (issue #417; `docs/design/waveform.md`): `Waveform` counts the
+  same cells into 64 levels for each column of the grid; `LiveAnalysisNeeds.waveform` asks for it.
+  With the RGB style (`OverlayOptions.waveformStyle`) or the vectorscope on, and only then
+  (`LiveAnalysisNeeds.needsColor`), `LumaSampler` also reads each cell's two color values from the
+  frame's color plane and the frame's color standard (`ChromaSamples`, `YCbCrMatrix`); `RGBParade`
+  and `Vectorscope` are made from them. A frame with no color plane or no named standard gives
+  neither: the standard is never guessed. `WaveformView` and `VectorscopeView` draw them
+  (`ScopeMarks` works out the marks) in the aids column, and both can be moved. Reading the color
+  plane is not compiled or tried on a device yet.
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
   section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
@@ -1010,7 +1064,11 @@ chooses the arrangement from the space and the text size:
   and tells `NopeUI` which way up the phone is (`EnvironmentValues.cameraUprightRotation`, from
   `UIDevice.orientation`); icons and text blocks turn upright as units (`UprightUnit`), and the
   format status, pills and warnings move to the picture's upper edge. While Settings or another sheet is
-  open, the app lets the interface rotate (`EnvironmentValues.cameraPresentsSheet`).
+  open, the app lets the interface rotate (`EnvironmentValues.cameraPresentsSheet`). It turns the
+  window only once the sheet has finished opening or closing, because iOS takes back a turn made
+  during that, and it opens the sheet the way the camera's controls are turned, which also holds with
+  the iPhone lying flat. The camera isn't drawn while its window lies on its side
+  (`EnvironmentValues.hidesCameraInSidewaysWindow`).
 - **iPad, or any window wider than tall (column):** the interface rotates; the picture sits
   beside a trailing column (Settings, the lenses and Manual Controls at the top, Q above the
   shutter and the last photo below it) with the shutter centered, the drive strip on the
@@ -1102,6 +1160,14 @@ shows the thumbnail in the last-photo slot: a tap opens the Photos app (through
 chooses (issue #263). With Viewer, its accessibility actions offer Open in Photos and Photo
 Details; with Photos, touch and hold and the action Open Viewer open the viewer.
 
+**Last video and its details (issue #22).** `RecordingSaver` reads a video's first frame through
+`MoviePictures` (a `MovieFrameReading`, which `SystemMovieFrameReader` implements, and the photo
+previewer) after the read-back and before signing, builds `VideoDetails` from the same read-back,
+and returns both as `SavedRecording.contents`. `CameraModel` keeps the video as a `SavedPhoto` with
+`video` and `videoDetails` in `sessionPhotos`, among the photos; `VideoModel.state` holds no
+picture. `VideoFacts` (`App/NopeUI/Logic/`) works out the rows that `VideoDetailsSheet` and the
+viewer show.
+
 **Last Photo viewer (docs/design/BUILD-SPEC.md, 3.14).** `PhotoViewer.swift` presents
 `PhotoViewerScreen` in a full-screen cover while `CameraModel.isViewerOpen` is true: the
 thumbnail sends `CameraIntent.setViewerOpen(true)`, and closing sends `false`. The model closes
@@ -1119,7 +1185,7 @@ camera names (`LensAndCamera`), a DNG's structure (`RAWStructure`), each written
 (`ItemReceipt.value`: text, a `Date`, or a `PhotoLocation`), every entry of each file grouped by
 where it lives (`File.entries`, `TagEntry`, built as `MetadataComparison` builds its items),
 the developed copies' color space and quality, how Photos pairs a RAW and a copy
-(`PhotosPairing`), whether the Standard File Tags were written, and what the camera reported
+(`PhotosPairing`), whether the Color Space Tags were written, and what the camera reported
 (`CaptureReport`: shutter, ISO and lens, shown only where the files don't hold them).
 `NopeUI` decodes nothing; it formats these values and hides identifying ones until asked.
 
@@ -1171,7 +1237,400 @@ would split every pair the Lock Screen camera takes, or that finishes saving aft
 locks, into two photos, and keep a JPEG from being saved. If a JPEG can't be staged, nothing is
 saved and the app says so.
 
+### Video (issue #22)
+
+`CameraModel.video` (`VideoModel`) holds the mode, the settings, the plan and the recording's
+state; an interface sends `CameraIntent.video` and reads them. `VideoPlan` works out one recording
+from the person's settings, the lens and the storage; the camera is configured with it, the format
+line shows it, and the file is made with it.
+
+```
+ CameraModel ── VideoRequest(lens, plan) ──► VideoCaptureBackend
+   │                                          AVFoundationCaptureBackend / SystemVideo
+   │                                          (AVCaptureMovieFileOutput, a temporary folder or a drive)
+   ▼
+ recordingFinished(RecordedMovie) ──► RecordingSaver (NopeCore)
+   1. MovieReader reads every box of the file; MovieAllowlist, from the recording's
+      MovieMetadataPlan, says what may be there
+   2. anything else, or a timecode to add: MovieRewriting (SystemMovieRewriter) copies the same
+      samples into a new file, which is read back in the same way
+      with a LUT in use, an HEVC recording is copied through it first (below)
+   3. RecordingSigning (ContentCredentialsSigner) when signing is on: a signed copy of the
+      checked file is written beside it and read back; the file that isn't used is deleted
+   4. MovieLibrary (PhotoKitMovieLibrary) moves the file into Photos, add-only, named by ClipName;
+      on an external drive the file stays there and gets its name
+   5. any other failure: nothing is saved, the files are deleted and the reason is shown
+```
+
+`MovieMetadataPlan` is made when a recording starts, from the person's details
+(`MetadataSettings`) and the app's `MovieMetadataOptions` (`VideoConfig.metadata(appVersion:)`):
+the texts the app writes, the keys of iOS's own items it keeps, and the first frame's
+`MovieTimecode`, which the camera screen counts on from with Show Timecode. A recording that needs
+only its timecode is saved without it when the copy can't be made (`SavedRecording.isMissingTimecode`).
+
+**Frame rates and drop-frame timecode.** A rate is a `VideoFrameRate`: a whole number, or 23.98, 29.97
+or 59.94 kept as the exact fractions 24000/1001, 30000/1001 and 60000/1001, so no duration worked out
+from one drifts. `VideoCatalog` offers each where the camera's format has it, `CMTime(frameAt:)` sets the
+camera's frame duration, and `ShutterAngle` and Keep Shutter Angle use the exact rate. A time-lapse plays at
+24, 25 or 30. In settings and presets a whole rate is stored as the number it always was and the others by
+name (`"29.97"`), so stored settings need no update step.
+
+The camera decides how closely it keeps a rate. An iPad (9th generation) ran up to 0.8% slow at 29.97 and
+59.94, and up to 4% at 23.98, with automatic exposure, and within 0.06% with the shutter at 180° (docs/TESTING.md,
+"Broadcast frame rates on a device").
+
+`MovieTimecode` counts 24 frames a second at 23.98 and leaves out no number, so its count falls 3.6 s an
+hour behind the clock; Time of Day is right at the start of each recording. At 29.97 and 59.94 it is
+drop-frame timecode (SMPTE ST 12-1): the first 2 or 4 numbers of every minute but each tenth are left out,
+which keeps Time of Day with the clock. No frame is dropped. It is shown with a semicolon before the frames
+(`01:30:15;07`), the timecode track has the drop-frame flag (Apple's Technical Note TN2310), and the
+read-back refuses a file whose flag differs.
+
+**Record Run.** `RecordRun` is where the last saved recording ended, as a `MovieTimecode`.
+`VideoModel.recordRun` gives a recording its first timecode, and moves on by the frames in the file (its
+length times `VideoPlan.fileFrameRate`) once the recording has been saved; one that wasn't saved, or that
+started before a reset, doesn't move it. At another frame rate the next recording starts at the next whole
+second with no number used. `NopeSettings.recordRun` keeps it on the device, under a key outside the
+settings' prefix, so presets, Factory Defaults and the Lock Screen camera's copy hold the choice but not the
+count: the Lock Screen camera starts at zero each time it opens, and the app never sees its count.
+`FollowsVideoSettings` passes it both ways. While Date and Time Taken is off,
+`MovieMetadataOptions.keepsRecordRunWithoutDate` says whether it goes on; in Photivra Nope Camera it
+does.
+
+**Dropped frames.** iOS's movie file output reports no dropped frames, so `RecordingSaver` reads the frame
+times of the checked file (`MovieReader.frameTimes(in:)`) and `MovieFrameTimes` counts a gap of one and a
+half frames or more at the camera's fixed rate. A time-lapse's file has no gaps, so its
+`TimeLapseSchedule` counts the slots without a frame (`RecordedMovie.missedFrames`).
+`SavedRecording.droppedFrames` is the count, `nil` when the app couldn't tell, and of two files the higher
+one (`droppedFramesFile`). An interface shows it above 0 only, and never says that nothing is missing.
+Nothing is written into the file. The method isn't checked on a device yet (docs/TESTING.md, "Dropped
+frames on a device").
+
+**Pause and resume.** `VideoIntent.pauseRecording` and `resumeRecording` leave one file without a gap.
+`RecordingState.paused(elapsed:)` holds the time recorded so far, and `recording(since:)` after a pause
+starts earlier by it, so every clock and timecode counts recorded time only. iOS's movie file output pauses
+by itself (`pauseRecording()`, `resumeRecording()`); the app's own writer (`LookMovieWriter`) leaves out the
+frames and sound of the pause and moves the later ones earlier. `RecordedMovie.pauses` says where the
+pauses are, and `MovieFrameTimes` doesn't count the largest gap within half a second of each as dropped
+frames, so a frame lost exactly there goes unsaid. `VideoModel` itself counts the time paused, for every kind of
+file, and the saved recording's plan carries it (`VideoPlan.timePaused`) to What's in This Video and to the
+signed claim, which say that it isn't one unbroken take. `CameraModel.offersRecordingPause` says when an interface
+shows the button: never for a time-lapse, nor while `TimingOptions.recordingPauseLimit` is zero. A recording
+paused for that long ends with `RecordingEnd.pausedTooLong` and is saved. The Apple Watch gets
+`WatchRecording.isPaused`. Not checked on a device yet (docs/TESTING.md, "Pause and resume on a device").
+
+**Slow motion and time-lapse.** Slow motion is only a frame rate: `VideoCatalog` offers 100, 120 and
+240 fps where the camera has them, and the file holds every frame at the rate recorded (decision V16).
+Some apps slow such files down on their own, so one above `VideoPlan.fastestUsualFrameRate` says how it is
+meant to be played (Slow Motion Playback, `VideoSettings.slowMotionPlayback`), in the metadata item Apple
+documents for it (`AVMetadataKey.quickTimeMetadataKeyFullFrameRatePlaybackIntent`).
+
+**ProRes RAW.** The format needs one white balance for the whole recording (`VideoPlan.holdsWhiteBalance`).
+`WhiteBalanceHold` decides when: on automatic the camera follows the light for a second after Video opens,
+the lens changes or Auto is chosen, and then keeps what it measured; `SystemCaptureHardware` also holds it
+when a recording starts sooner. `CameraModel.holdsAutomaticWhiteBalance` lets the interface say so.
+
+**Locked exposure and white balance.** With `VideoSettings.locksExposureAndWhiteBalance` on,
+`CameraModel.startRecording()` first asks `ManualControlsModel` to hold what the camera sets by itself. It
+waits until the camera has finished adjusting, for `TimingOptions.recordingLockSettleTime` at most
+(`ManualCaptureBackend.waitUntilSteady(atMost:)`), then applies the same settings again with
+`DeviceControls.holdsExposure` and `holdsWhiteBalance`. Full auto becomes the locked exposure mode, where
+Apple documents that the bias still changes the exposure; in a priority mode the camera's own parameters
+are kept at their current values. A value the person set, AE-L and a lock at a point are never held, and
+focus isn't touched. `SystemCaptureHardware` changes nothing else when only the hold differs
+(`DeviceControls.differsOnlyInHold(from:)`), so a point isn't focused again. When the recording ends or
+fails, the controls return to automatic before the save. A camera that refuses the hold records without
+it, and nothing then says "Held" (`ManualControlsModel.holdsAutomatic(_:)`).
+
+**White balance from a gray card** (issue #418). `ManualCaptureBackend.measureWhiteBalance()` reads the
+camera's own gray card value once (`AVCaptureDevice.grayWorldDeviceWhiteBalanceGains`, which assumes a
+neutral subject in the middle of the picture), limits it to the gains the camera accepts and returns it as
+a temperature and tint (`MeasuredWhiteBalance`); the app analyzes no image. `ManualControlsModel` holds
+where a measurement stands (`whiteBalanceMeasurement`: the box is shown, held, held at the camera's limit,
+or failed) and takes three intents: `.beginWhiteBalanceMeasurement` shows the box and changes nothing,
+`.takeWhiteBalanceMeasurement` measures and sets, `.cancelWhiteBalanceMeasurement` closes the box. The
+result is an ordinary manual white balance marked `WhiteBalance.isMeasured`, which is sent to the camera
+unrounded and outside the dial's range (`WhiteBalance.forCamera`); changing the temperature or the tint
+makes it a dialed value again. It reaches `WhiteBalanceHold` as a fixed value, so a ProRes RAW recording
+keeps it; while such a recording runs no measurement is taken (`CameraModel.canMeasureWhiteBalance`). A
+preset stores the temperature and the tint only, so a measured value loaded from a preset is a dialed one,
+limited to the dial's range. The box's size is the app's (`ViewfinderConfig.whiteBalanceBoxSide`).
+`MeasureWhiteBalanceIntent` (Shortcuts only, no Siri phrase) sends `ShortcutRequest.measureWhiteBalance`,
+which measures and sets in one step.
+
+**Pro Video Storage.** On an iPhone that has it, iOS keeps space free for recording at a high data rate, as
+the person set it up in iOS Settings (`AVProVideoStorage`, iOS 27). `ReservedVideoStorage` is a reading of
+it, and `isUsed(for:)` the one rule for when a ProRes recording to the device is written there: iOS isn't
+busy with it and at least 10 GB is left. Where `isRequired`, ProRes is recorded to the device only there
+(`ReservedStorageRequirement`: by the hardware model, from the iPhone 18 Pro on, because iOS has no value for it).
+The model list is a guess for every model that wasn't tried, so iOS's own answer corrects it: `SystemVideo`
+starts a recording through `NopeCatchException` (the target `NopeExceptionCatcher`, Objective-C, because
+Swift can't catch the exception iOS raises), and a ProRes recording to the device that iOS refuses fails
+its start instead of ending the app, with `RecordingError.formatRefused`, and the camera says that the recording didn't start in this format.
+An iPhone then counts as needing the space for the rest of the run: the camera model reads the space
+again and goes on in a format the device records. An iPad keeps the chosen format (the maintainer's
+decision of 2026-12-29): nothing shows that the space is what it is missing, so the person chooses. Whether the
+movie output can be used again after such an exception is an assumption until the device check.
+A reading also says what iOS is doing with the space (`activities`, from `AVProVideoStorage.busyReasons`),
+which Settings shows in place of the size, and `VideoModel.reservedStorageWasNotFilled` says that the last
+fill left it short (`isShort`), by the app's own rule or by iOS. A ProRes video with a LUT, which the app
+writes itself, goes there too (`AVAssetWriter.usesProVideoStorage`, set in `SystemFrameRecorder.videoWriter`);
+a writer iOS refuses with it is taken without it, an assumption until the device check. The storage's row is
+on the Format page as well while a format is dimmed for want of it (`VideoSettingsRows.formatPageRows`).
+Without it `VideoPlan` chooses a format the device records, and `VideoChoices` says what is missing
+(`needsReservedStorage`). `SystemVideo` asks it as a recording starts, and
+`CameraModel.recordingSecondsLeft(at:)` for the time left. After a recording's save has ended the camera
+model asks iOS to fill the space again, unless that would leave under 5 GB free for photos. Drives, HEVC and
+time-lapses never use it. `VideoIntent.openReservedStorageSettings` opens its page in iOS Settings.
+
+**A photo while recording** (decision V18). `VideoRequest.photos` asks for it; `SystemCaptureHardware`
+keeps its photo output beside the movie output when the camera can carry both (`hardwareCost`), and
+`VideoCaptureBackend.videoPhotoFormat()` says what a photo will be: Bayer RAW where the format offers it,
+otherwise HEIF, never ProRAW. `CameraIntent.video(.takePhoto)` takes one and sends it through the same
+`PhotoSaver` as any photo. Nothing is done to the camera for it, so a blank photo is reported, not taken
+again. Apple Log 2 and Video Only have none, and neither does an app that passes
+`VideoOptions(offersPhotoWhileRecording: false)`, as Photivra Nope Camera does for now (the maintainer's
+decision of 2026-12-31; issue #448).
+
+**Every ProRes codec the device has** (the maintainer's decisions of 2026-12-28). `VideoFormat` is one
+list: ProRes RAW HQ and ProRes RAW; Apple Log 2, Apple Log and standard video, each in ProRes 422 HQ, 422,
+422 LT and 422 Proxy; and standard video in HEVC, which every lens that records has. `VideoFormat.picture`
+and `VideoFormat.codec` say what a format is made of. Which of them an app offers is its own choice
+(`VideoOptions.offeredFormats`): Photivra Nope Camera leaves out ProRes 422 Proxy, which keeps the least
+(the maintainer's decision of 2026-12-29), and records a stored choice of it in ProRes 422 LT. Apple Log is recorded in ProRes only: on an iPhone
+18 Pro the movie output refused it in HEVC every time (2026-12-28). ProRes 4444 and 4444 XQ are left out,
+because they need a 4:4:4 source or more than 10 bits a channel and no capture format has either (Apple,
+TN3104).
+
+Which ProRes codecs a camera writes can't be read ahead: the movie output lists them only once the camera
+runs in a format for them (TN3104, "Configuring the output"). So `VideoCatalog` offers all four ProRes 422
+codecs where a lens has a 10-bit 4:2:2 format, and both ProRes RAW codecs where it has the RAW one. When
+the camera is configured, `SystemVideo` keeps the formats whose codec the output doesn't list, of those
+recorded from the pixels the camera then runs in (`VideoCatalog.unwrittenFormats`): in the 4:2:0 format HEVC
+is recorded from, the output lists no ProRes, though the same camera writes it from 4:2:2. HEVC in turn is
+never recorded from a 4:2:2 format, where the output lists only ProRes (iPhone 16 Pro Max, iOS 27.3.1,
+2026-12-29). `videoCapabilities()` leaves them out from then on, and `CameraModel`
+reads the capabilities again after every start in Video. A format the camera refuses is replaced by the
+nearest one (`VideoFormat.substitutes`: the same picture in another codec first) and the camera is started
+again, each format once. A 128 GB iPhone and a 256 GB iPad record ProRes inside in 1080p up to 30 frames a second only
+(TN3104; Apple's iPad Pro technical specifications), which `VideoCatalog` reads from `VideoHardware.deviceStorageBytes()`. Before the person
+chooses a format, an app that always records the largest size (`VideoOptions.recordsLargestSize`) starts
+in the first of its preferred formats that gives up neither the frame rate nor the size another format has
+(`VideoPlan.formatsOfTheLargestSize`; the maintainer's decision of 2026-12-28): Photivra Nope Camera
+starts such a device in HEVC in 4K, not in ProRes 422 HQ in 1080p. Open gate counts as 4K there, so a lens
+with open gate only in HEVC still starts in ProRes in 4K (the maintainer's decision of 2026-12-29). A chosen format is kept. Not yet checked on a
+device: which codecs each iPhone lists, and that the start with the next format works
+(docs/TESTING.md, "Every ProRes codec on a device").
+
+**Which way a video lies.** The bottom of a video is the bottom of the device as it is held when the
+recording starts, and no pixel is turned or cropped for it. The movie output gets the rotation
+coordinator's capture angle on its connection, which it writes as the track's matrix. A video the app
+writes itself (a time-lapse, one with a LUT) gets the angle as its writer input's
+transform, less the angle its frames' connection already applied (`FrameTurn`). The file keeps that
+orientation when the device is turned during the recording (`RecordedOrientation`). Not yet checked on a
+device (docs/TESTING.md, "Which way a video lies on a device").
+
+A time-lapse (`VideoPlan.timeLapse`, decision V17) replaces the movie output, which writes every
+frame, with a video data output (`SystemFrameRecorder`). The camera runs at its rate nearest the playback
+rate, `TimeLapseSchedule` says which frames are due, and `TimeLapseWriter` gives each to an
+`AVAssetWriter` as the camera made it, with its new time. `VideoPlan.fileFrameRate` is the rate the
+file plays at, which the format line and the timecode use.
+
+With the Automatic interval the schedule starts at two frames a second and doubles the spacing each
+time it has 1,200 evenly spaced frames. The extra frames taken earlier are left out at the end:
+`RecordedMovie.selection` names the frames to keep, and `SystemMovieRewriter` leaves the others out
+of its copy without decoding any (`FrameSelector`), which is why each HEVC frame of such a recording is
+encoded on its own. When the copy can't be made, every frame is saved and the camera says so
+(`SavedRecording.isUnevenlySpaced`). A time-lapse counts as a series for the screen, which stays on
+and dims (`CameraModel.keepsScreenForSeries`).
+
+**A LUT in a recording.** HEVC recordings take the LUT in use (decision V10,
+`VideoFormat.takesPictureStyles`); Log and RAW video never do. The viewfinder shows it
+(`CameraModel.appliedPictureStyle`), and a recording keeps the one it started with. The picture is
+recorded through it: a video data output (`SystemFrameRecorder`) hands each of the camera's frames to
+`LookMovieWriter`, `MovieFrameDrawer` has it drawn by `MovieLookRenderer` (`NopeDevelop`, the filters
+photos' copies go through) into a 10-bit buffer, and an `AVAssetWriter` encodes that in 10-bit HEVC at the
+plan's data rate, once. The microphone's sound comes from the level meter's output
+(`SystemSound.forward`) and is stored as "Sound", below, says. The app hands the renderer
+to `AVFoundationCaptureBackend`, because `NopeCapture` doesn't import Core Image.
+
+A frame that comes while the encoder or the GPU is busy is left out. After a second without a frame that
+could be drawn (a second's worth of frames, or the second frame in a row when the GPU takes that long to
+give up on them), or when the storage is nearly full, the recording ends and what there is is saved. How
+many frames a second an iPhone draws, and how warm it gets, is not measured yet (VS8 of
+docs/plans/1.3.0.md).
+
+Each recording has its own `MovieLookRenderer`, so a failure never reaches the next one. Within a
+recording, a frame that couldn't be drawn has the renderer's Core Image context replaced, and with it the
+Metal command queue, at most once a second (`Renewable`): Metal can refuse everything a queue is given
+after an error. `TableFrameRenderer`, which draws the viewfinder and a connected monitor through a LUT,
+does the same with its queue. On an iPad (9th generation) a new renderer drew again after each of the
+GPU's timeouts, and so did the old one, so that the replacement itself is what helps is not proven.
+
+With Settings › Video › Also Save Unmodified (`VideoSettings.alsoSavesUnmodified`) the movie output
+records the unmodified video at the same time. `LookRecording` joins the two: the recording has started
+when both files have, and when one ends the other is stopped. `RecordedMovie.hasLook` and `unmodified`
+say what came of it. The file with the LUT is saved first. If it can't be made or saved, the unmodified
+one is saved in its place (`RecordingStyle.failed`); `SavedRecording.unmodified` says what became of
+the second file. Both are checked and copied at the same time (`MoviePreparer.attempt`) when the
+device has room for two copies and `RecordingFiles.reservedBytes` beside them; on a drive, or with less room,
+one after the other. Signing, a question to the person and adding to Photos keep their order either way. The encoder doesn't keep up with two 4K files above 30 fps (about 86 frames a second on
+an iPhone 16 Pro Max, where two at 60 need 120), so `VideoPlan` records them at up to
+`VideoPlan.fastestRateOfTwoFiles`, and `VideoChoices.frameRatesTooFastForTwoFiles` are dimmed. Open gate has
+almost half again as many pixels and lost 8 to 11% of its frames at 30 fps there, so two open gate files
+record at up to `VideoPlan.fastestRateOfTwoOpenGateFiles` (25 fps, where three takes of 30 seconds lost
+none) and faster rates in 4K (`VideoPlan.sizesOfTwoFiles(_:at:)`). How slower
+devices keep up is not measured. A time-lapse with a LUT has each due frame drawn before `TimeLapseWriter` writes it.
+
+Which outputs the session needs depends on the files, so `VideoRequest.lookUse` is part of what the
+camera runs, and choosing a first LUT, or none, restarts it in Video; going from one LUT to another
+doesn't.
+
+**Signing a recording.** A signed copy is written, not the checked file changed, so a signature that
+fails leaves that file as it was; it is then saved unsigned, and the camera says why
+(`RecordingSignature`). The copy may differ from it by the Content Credentials box and
+nothing else (`RecordingSaver.isSignedCopy(_:of:)`). It needs as much room again, which the time
+left already counts (`RecordingTimeLeft`). `VideoModel.saveStep` says whether the recording is being
+saved or signed, and how much of the signing is done.
+
+The app passes `VideoConfig.options`, the metadata options and the saver in `NopeApp.makeModel()`, and
+`FollowsVideoSettings` sends the person's settings to the camera.
+
+**The Lock Screen camera** (decision V8) passes the same, without drives, LUTs or the person's tables,
+and sets `VideoModel.runsOverLockScreen`: it never asks for the microphone, and a recording's temporary
+file can be read while the device is locked. Apple tells a capture extension nothing before it is
+dismissed, and its scene always counts as in the background, so `ExpiringActivityTime` holds time from
+the start of each recording to the end of its save. The recording itself ends when the system interrupts
+the session. The "Open nope. in Video" control still asks to unlock: the system starts the extension for
+any `CameraCaptureIntent` and doesn't say which control was pressed.
+
+Siri and Shortcuts (`App/NopeApp/Intents/VideoIntents.swift`) send `ShortcutRequest`s for Start
+Recording, Stop Recording and Set Camera Mode through the inbox photos use; Start Recording doesn't
+leave Photo by itself. Set Sound and Set Video Option change stored settings. All go through Assistant
+Access.
+
+**The data rate.** `VideoOptions.hevcDataRate` says how much data HEVC may use; the app passes `.high`,
+and `VideoEncoding` asks the encoder for that rate unless iOS's own is higher.
+
+Settings › Video (`VideoSettingsView`) draws the groups and rows of `VideoSettingsRows`
+(`App/NopeUI/Logic/`), whose comment says how to add a row. What each row offers comes from
+`VideoModel.choices(for:settings:)`, worked out with the plan, so the page, search and the format
+line agree. The time left on the format line is `CameraModel.recordingSecondsLeft(at:)`: an estimate
+from the free space and `VideoPlan.estimatedBytesPerSecond`: Apple's published rate for ProRes, the
+upper end of what Apple says for ProRes RAW, and the rate the encoder is asked for in HEVC. It says
+nothing where that rate is left to iOS, and counts both files of Also Save Unmodified.
+
+**External drives (issue #251).** `VideoModel.storage` is the app's `ExternalStorage`
+(`SystemExternalStorage` in `NopeCapture`; none in the Lock Screen camera). `VideoModel.drives` holds
+the access and the connected drives, and `VideoModel.place` says where recordings go: the device, a
+drive, or a chosen drive that is missing. With a missing drive a recording goes to the device and to
+Photos, as a photo does, until the drive is connected again (the maintainer's decision of 2026-12-29);
+a format that needs a drive is never written to the device, so the plan goes to another format
+meanwhile. `CameraModel.observeDrives()`,
+which the interface runs beside `observeEvents()`, follows drives as they come and go; a recording
+whose drive is gone stops.
+
+- **The file.** `ExternalStorage.newFile(on:)` gives the place of each new file, which iOS chooses, and
+  starts the app's access to it. The camera writes there, and `RecordingSaver` makes its copies there
+  too (`RecordingFiles`). Every file ends with `finish(_:named:)`, `discard(_:)` or, on a drive that is
+  gone, `leave(_:)`, each of which ends the access.
+- **The result.** A `RecordingDestination.drive` skips Photos. `SavedRecording.place` says which drive
+  and which name the file has; `FollowsVideoSettings` raises the take when it is the clip's name.
+- **The name.** The app's `ClipNamePattern` (`VideoOptions.clipNames`) makes it from the person's camera,
+  reel, scene and take. `VideoModel.goodTake` says whether the newest recording can be marked as a good
+  take; `VideoIntent.markGoodTake` then adds the pattern's suffix to its files' names with
+  `ExternalStorage.append(_:toNamesOf:on:)`, all or none. The storage remembers the newest finished
+  files for that, until the app is closed.
+- **Access** is asked for only by `VideoIntent.findDrives`, which the Save To and Save To pages
+  send.
+- **Photos** go to a drive when `SaveSettings.photoDriveID` names one and the pipeline has drives
+  (`PhotoSaver.savingToDrives(of:)`; the Lock Screen camera's has none). `PhotoDriveWriter` writes the
+  finished files of one photo together, all or none, under one name. What the drive can't take goes to
+  Photos: `SavedPhoto.place` says where a photo is, `CameraModel.photoDriveProblem` why photos go to
+  Photos instead, and `CameraModel.storageWarningDrive` whether the storage warning is about the drive.
+
+**Sound.** `VideoModel.sound` (`SoundModel`) holds the level meter, the microphones and the
+headphones. A `VideoCaptureBackend` that also conforms to `SoundCaptureBackend` feeds it through
+`CameraModel.observeSound()`, which the interface runs beside `observeEvents()`.
+
+- **Levels.** `SystemSound` adds an audio data output beside the movie output, only while a
+  microphone is in the session. `SoundPeaks` reads every sample, `SoundAccumulator` sends the
+  loudest since the last update ten times a second (five in Low Power Mode or when the device is
+  hot), and `SoundMeter` holds the peak for two seconds and the clip mark until the recording ends
+  or the person clears it. The movie is written by the movie output from the same microphone and
+  never passes through this code.
+- **The microphone.** The app configures its audio session itself
+  (`automaticallyConfiguresApplicationAudioSession` is off), so the chosen microphone holds.
+  Automatic leaves the choice to iOS. A Bluetooth microphone is used only when it is chosen
+  (`SoundSessionRules.options`), and the app never changes the microphone during a recording.
+- **The direction.** The built-in input's data sources give the directions to choose from
+  (`SoundStatus.directions`), and the chosen one is set as its preferred data source
+  (`SoundSessionRules`). Where that source has no stereo polar pattern, one channel is asked for.
+- **How it is stored.** iOS lists the keys a movie output takes, not the sound formats, and only for a
+  session that is set up. So `SystemVideo.prepareSound` asks for the microphone's samples unchanged each
+  time Video opens in a format, and reads back what the output will write; for a movie the app writes
+  itself the writer is asked (`AVAssetWriter.canApply`). The answer goes to
+  `SoundModel.formatsWithoutUncompressedSound`, and Settings hides Uncompressed Sound with those formats.
+  Where iOS refuses, or `VideoSettings.recordsUncompressedSound` is off, the best compressed sound is
+  asked for: Apple Lossless, then AAC at the highest bit rate of the device's encoder
+  (`AVAudioConverter.applicableEncodeBitRates`), then iOS's own choice. `SoundEncoding` holds the
+  settings to try, in order, and `VideoDetails.Sound.codec` says what the saved file holds.
+- **Gain and headphones** change while the camera runs, also during a recording, without starting it
+  again (`SoundControls`). Monitoring plays a copy through an audio engine, only to headphones; sound
+  that would be late is left out (`SoundMonitorQueue`).
+
+**Live aids.** The histogram, zebras, peaking and readout work in Video as in Photo.
+
+- **The output stays attached.** Changing a session's outputs ends a movie recording
+  (`AVError.Code.sessionConfigurationChanged`). In Video, `SystemLiveView` therefore keeps its data
+  output in the session (`LiveVideoOutputRule.belongsInSession`) and turns its connection on and
+  off, so an aid can be switched while recording. Its frames are the camera's size divided by a
+  whole number (`LiveVideoFrameSize`), not iOS's preview size, which makes focus and exposure change
+  faster (AVCaptureVideoDataOutput.h, `deliversPreviewSizedOutputBuffers`).
+- **What the histogram measures.** `CameraModel.histogramSignal` is `.log` while the plan's format
+  has a log curve and `.preview` otherwise, and the caption says which (decision V19).
+  `LumaSampler` reads 8-bit and 10-bit frames (`LumaFormat`).
+- **On the video's picture.** The picture area has a photo's 4:3 shape, and a 16:9 video fills only
+  part of it (decision V30). `FrameGuideGeometry.picture` says which part; `VideoPictureArea` keeps
+  the grid, zebras, false color, focus peaking and the frame guide on it.
+- **Frame guides.** `FrameGuideGeometry.guide` works out the rectangle and `FrameGuideLayer` draws it.
+  A guide lies as the file does: `RecordedOrientation` follows the way the device is held until a
+  recording starts, and then keeps it. The safe area (`VideoSettings.showsSafeArea`) is a box in the
+  middle of the guide, or of the picture without one (`FrameGuideGeometry.safeArea`), drawn by the same
+  layer as lines alone. The app sets its size, 90%, in `ViewfinderConfig.safeAreaShare`.
+- **False color in Log.** The frames hold the Log signal (`VideoFormat.liveSignal`), so
+  `ExposureBand.lumaRange(in: .log)` has the preview's bands moved through the sRGB curve and
+  `AppleLogCurve` to where the same light is. Each cell is still compared with the bounds, with no
+  table. The legend says "Approximate" while `CameraModel.falseColorIsApproximate`.
+- **Readout and status line.** The readout adds the format, the timecode and the shutter angle
+  (`ShutterAngle`), which Manual Controls show beside the shutter's value (`CameraModel.shutterAngle`).
+  The app shows the angle only while the person's Show Shutter Angle is on
+  (`VideoSettings.showsShutterAngle`, off in the app's factory settings; `SlotValue.angle` and
+  `LiveReadoutText.Recording.showsShutterAngle`); the model works it out either way.
+  While `VideoSettings.keepsShutterAngle` is on, `CameraModel.startSession()` changes a shutter speed
+  set by hand with the frame rate (`ManualControlsModel.keepShutterAngle(from:to:)`), for whichever
+  reason the rate changes: the setting, the format or the lens. A time-lapse's rate doesn't count.
+  `ManualControlsModel.matchingShutter` is the 180° speed at the camera's rate, set at each start. It is a
+  step of the shutter's `scale(for:)`, in place of a marked speed within 1% of it, and
+  `ManualControlIntent.matchShutterToFrameRate` sets it (`MatchingShutterButton` in the app). VoiceOver
+  says the angle at that speed while Show Shutter Angle is off too (`SlotValue.spokenAngle`).
+  An app chooses whether the person picks the size (`VideoOptions.recordsLargestSize`): Photivra
+  Nope Camera passes `true`, so `VideoPlan` takes the frame rate first, from every rate the format
+  has in any size, and then the largest size that has the rate and the stabilization asked for
+  (`VideoPlan.largest(of:at:stabilized:)`); `VideoChoices.resolution(at:)` says which size a rate has.
+  Photo and Video each keep their own ISO, shutter speed and aperture
+  (`VideoOptions.keepsExposurePerMode`): `ManualControlsModel` holds the values of the mode in use in
+  `settings` and swaps them with the other mode's when the mode changes. A frame rate changed while in
+  Photo still counts for Video's waiting shutter.
+  `CameraModel.showsTooBrightHint` (`TooBrightRule`) says when only an ND filter or a faster shutter helps.
+  The status line starts with the short format name, and `VideoPill`
+  (`App/NopeUI/Logic/`), whose comment says how to add one, lists the settings that aren't at their
+  defaults. The pills a recording fixes are dimmed while it runs.
+
 ### Picture styles (issue #362)
+
+The interface, Help and the site call them LUTs since 1.3.0. The code, the stored settings and the
+stable package interface keep the name picture styles.
 
 The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are package logic in
 `NopeCore`; `NopeUI` only shows them and sends intents.
@@ -1184,7 +1643,7 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   through the same checks. `PictureStyles` is the observable the interface and the App Intents
   share; `PictureStyleBackup` makes and restores the ZIP backup.
 - **Saving.** `SaveSettings.pictureStyle` names the style in use. `PhotoSaver` develops a styled
-  copy with a `CopyRendering` built from the style, Tone Curve with Styles and the app's
+  copy with a `CopyRendering` built from the style, Tone Curve with LUTs and the app's
   `PictureStyleRenderingOptions`; the RAW data is unchanged, and Also Save Unmodified adds the plain
   copy as a separate photo. The styled file carries `AppliedPictureStyle`, which the signer turns
   into a `c2pa.color_adjustments` action (docs/PRIVACY.md, "Picture styles"); its
@@ -1192,12 +1651,12 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
 - **In the RAW file.** An app that passes `DNGLookOptions` to `PhotoSaver` (Photivra Nope Camera
   does, `PictureStylesConfig.dngLook`) can also write the style into the DNG as develop settings
   (`PhotoSaver.canStoreStyleInRAW`), and does so while `SaveSettings.storesPictureStyleInRAW`
-  (Picture Style in RAW Files, off by default) is on.
+  (LUT in RAW Files, off by default) is on.
   `DNGLookSettings` (`NopeCore`) makes the XMP packet; `DNGLookWriting`, which `RAWDeveloper`
   implements with `DNGLookLayout` (`NopeDevelop`), places it in IFD0 as tag 700 and leaves the RAW
   image data as it was. `MetadataPlan.allowlist(for:signed:developSettings:)` permits the tag with
   exactly those bytes. After that check `PhotoSaver` marks the DNG for the signer
-  (`PhotoFile.storesPictureStyle`), with the style's name when Picture Style Name is on
+  (`PhotoFile.storesPictureStyle`), with the style's name when LUT Name is on
   (`PhotoFile.storedPictureStyleName`), and its claim says so. When the file with the settings
   can't be made, checked or signed, the DNG is saved without them and the photo is saved.
   `CameraModel.savesStyleInRAW` tells the interface that both hold, so a style also applies with RAW
@@ -1210,6 +1669,80 @@ The person's `.cube` styles (plan `docs/plans/1.2.0-picture-styles.md`) are pack
   every color.
 - **Viewfinder.** `ViewfinderTableChoice` gives the viewfinder the style's table, unless the red
   viewfinder's table is on, which wins. The Lock Screen camera applies no style.
+
+### Viewfinder tables for Log video (issue #393)
+
+A table to preview Log video through is not a picture style (plan 1.3.0, decision V33): it changes
+the viewfinder only and is never recorded. The package lets an app offer tables the person imports.
+Photivra Nope Camera has only its own, Normal Contrast (the maintainer's decision of 2026-12-28).
+
+- **Reading.** `ShapedCubeFile` reads Resolve's `.cube` files: a 1D "shaper" table before a 3D
+  table in one file, and input ranges other than 0 to 1. It shares `CubeReader` with `CubeFile`,
+  which still refuses those files, so none can become a picture style. The layout is the one
+  Blackmagic Design's product manager for DaVinci Resolve described on 2015-09-30
+  (<https://forum.blackmagicdesign.com/viewtopic.php?p=232952>); it isn't in the Cube LUT
+  Specification.
+- **One table.** `viewfinderTable()` folds a file into one 65-step table over 0 to 1, so the
+  viewfinder draws it as it draws any table. Measured on 2026-12-23 against the exact two-step
+  lookup, for six files (a LogC to video table, and five others generated or taken from a test
+  set), with 20,000 random colors each and values clipped to 0 to 1: the mean error is under 0.6
+  steps of 10-bit video, on the gray axis at most 4 steps, for 99 colors in 100 at most 14 steps,
+  and at worst 163 steps (16%), in saturated colors where a table clips. The two-step lookup
+  itself was compared with colour-science 0.4.7 on the same files: within 0.00001 for tables with
+  a shaper. The frame rate on a device is not measured yet.
+- **Keeping.** `ViewfinderTables` keeps the list through the picture styles' importer and store,
+  in a folder and with an identifier type of its own.
+- **Choosing.** `VideoSettings.viewfinderLook` and `viewfinderTable` hold the choice;
+  `ViewfinderTables.preview(for:recording:)` gives a table only while the camera records Log.
+  In Photivra Nope Camera, the Normal Contrast LUT switch, on the Video page and in Manual Tools,
+  sets it (`VideoSettings.showsNormalContrast`).
+- **Normal Contrast.** The app's own table: `NormalContrastConfig` names
+  two bundled tables, one for each log curve, from luts-from-aces 1.0.0
+  (<https://github.com/Photivra/luts-from-aces>): the ACES 2.0 view "SDR 100 nits (Rec.709)" for an
+  sRGB screen, 65 points along each axis. `scripts/build_log_preview_tables.py` checks the release's
+  files and packs the same values into `.previewtable` files (0.9 and 0.8 MB, where the `.cube` files
+  have 7.4 MB each), which `PreviewTableFile` reads and `security/allowed-preview-tables.txt` pins.
+  `LogPreview` says whether the camera shows it.
+- **Drawing.** The app gives the table to the viewfinder with `viewfinderColorTable(_:input:)`: the
+  frame's values reach the table with no color conversion. The output of a table a person imports is read as
+  Rec. 709 (`.recordedSignal`), and that of Normal Contrast as sRGB (`.recordedSignalToSRGB`), so no
+  second curve is applied to it. Red Viewfinder's table wins, as over a style.
+- **A connected monitor.** With `cleanMonitorPicture(_:)` set on the viewfinder, a monitor connected
+  by cable or AirPlay shows the camera's picture alone (`MonitorPicture`, iOS 27). The viewfinder
+  registers a scene for the display (`UISceneAccessory.externalNonInteractive`, UIKit, "Presenting
+  content on a connected display"); while it asks for no picture the registration is off and the
+  system mirrors the device. The picture is drawn from the live video frames, not shown in a second
+  preview layer: the frames reach it beside the viewfinder (`PreviewFrameFeed.setMonitorHandler`),
+  turned by the capture angle and never mirrored (`PreviewFrame.turnedAsRecorded()`), one at a time
+  on a queue of its own (`MonitorFrameRelay`), at most 1920 pixels along the longer side
+  (`MonitorPictureSize`). In Video the video data output is in the session all the time
+  (`LiveVideoOutputRule`), so a monitor that comes or goes changes no session configuration and
+  can't end a recording. The app decides what is shown in `CleanMonitorRule` (`App/NopeUI/Logic/`):
+  only in Video with the person's Clean Picture on Monitor on
+  (`VideoSettings.showsCleanMonitorPicture`), as recorded, through a LUT that is recorded, or
+  through Normal Contrast LUT while that is on; never Red Viewfinder's table or a live aid. The
+  display's frame rate and color are left to the system (`AVCaptureExternalDisplayConfigurator` is
+  not used yet). Not checked with a monitor: docs/TESTING.md, "A clean picture on a monitor".
+- **How exact it is.** The lookup is tetrahedral (`TetrahedralTableKernel`), because `CIColorCube`
+  interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2 Simulator). The kernel is part
+  of the app's code as text; Core Image compiles it in the background when a table is set, and
+  `CIColorCube` draws until it is ready. While Log is recorded the live frames are asked for in 10 bits
+  (`LiveFrameFormat`). Worked out on 2026-12-24 with OpenColorIO 2.6.0 against the exact ACES
+  view, for 100,000 random colors over 12 stops, as the mean error in steps of 10-bit video (four are
+  one step of an 8-bit screen):
+
+  | | Apple Log | Apple Log 2 |
+  |---|---|---|
+  | 8-bit frames, trilinear lookup | 3.1 | 3.9 |
+  | 8-bit frames, tetrahedral lookup | 3.0 | 3.7 |
+  | 10-bit frames, tetrahedral lookup (used) | 1.0 | 1.3 |
+
+  Grays are then within 1 step. The largest errors, up to 60 steps, are in saturated colors. These are
+  calculations, not measurements of the screen, and leave out the frames' reduced color resolution.
+- **Not known yet.** That live frames hold the Log signal while the camera records Log, that a device
+  offers 10-bit live frames beside a recording, and the frame rate with all this, wait for an iPhone. A
+  `.cube` file doesn't say which signal it was made for, so the app can't tell a table for another
+  camera's Log.
 
 ### Signing
 
@@ -1230,12 +1763,21 @@ says so. `NopeSigning` implements the hook:
    ├─ OfflineC2PAContext: every fetch off, no network host
    ├─ DNGManifestSlot: a DNG's tag 52545 inserted into IFD0 in place, so iOS still opens it
    │                   as a DNG; signed with the library's data-hash workflow (issue #66)
-   └─ InMemoryFile and InMemoryStream: the C2PA library reads and writes memory, never a file
+   ├─ InMemoryFile and InMemoryStream: the C2PA library reads and writes memory, never a file
+   └─ MovieManifestSlot and DiskFile, for a recording, which doesn't fit in memory: the copy is
+                       written with an empty box after `ftyp`, the library hashes it and signs, and
+                       the box is filled in place (issue #22)
 ```
 
-The C2PA library is c2pa-rs built from source with every network feature off
-(`c2pa-lib/README.md`), and its Swift wrapper is vendored without its networking code
-(`Vendor/c2pa-swift`). Details and the exact contents are in [`PRIVACY.md`](PRIVACY.md),
+For a recording the library is only given the finished copy to hash, and never writes a file. Its own
+writer (`Builder.sign`, c2pa-rs 0.92.9) first copies the whole movie to a temporary file of its own,
+which would be outside the app's protected folder and take the space of a third copy.
+`MovieManifestSlot` moves the media offsets (`stco` and `co64`) by the length of the box and refuses
+a movie it can't move them in: one in fragments, or a 32-bit offset that would no longer fit.
+
+The C2PA library is c2pa-rs built from source with every network feature off, with its Swift
+wrapper without its networking code, as one Swift package:
+[c2pa-swift-offline](https://github.com/Shackelford-Creative/c2pa-swift-offline) (issue #401). Details and the exact contents are in [`PRIVACY.md`](PRIVACY.md),
 "Content Credentials".
 
 ### Comparison shot (issue #55)
@@ -1298,9 +1840,9 @@ network. The app target creates one `NopeSettings` and passes it to `CameraScree
 from the Settings button in the column and on the screens before the camera is ready, and at a
 page or row through `openSettingsAt` (`SettingsID`, `SettingsNavigation`). Settings is a short
 grouped list with a search field (`SettingsSearch.swift`): Presets (see "Settings presets"),
-Photos (Formats with the RAW pairing, HEIF and JPEG Copies with the look and the file options,
-Photo Size, Mirror Front Camera), Privacy (Details in Each Photo, with the master switch, and
-Sign Each Photo), Camera (Fast Shutter, Focus on Faces, and Pinch with two or more rear lenses), Screen (Start in Clean View, Viewfinder
+Photos (Format with the RAW pairing, HEIF and JPEG Copies with the look and the file options,
+Photo Size, Mirror Front Camera), Privacy (Details in Each File, with the master switch, and
+Sign Each File), Camera (Fast Shutter, Focus on Faces, and Pinch with two or more rear lenses), Screen (Start in Clean View, Viewfinder
 Overlays, Show Processed Marker, Night Mode, Keep Night Mode After Astro where the device offers
 Astro, Red Viewfinder, Live Activity) and More
 (Accessibility, Honesty, About). Manual controls are turned on and off on the camera, with the
@@ -1313,8 +1855,8 @@ plan: `MetadataPlan.mirrorsHorizontally` (a front camera photo with mirroring on
 switch is on). `LocationTagging` holds the location rules (ask when the switch is turned on;
 updates only while the camera runs) behind the `LocationProviding` protocol; `NopeCapture`
 implements it with Core Location (`CoreLocationProvider`), and the app starts or stops it from
-`.task(id:)` as the switch and the session change. The name and copyright have no switch yet
-(`MetadataItem.isOfferedInSettings`): text entry isn't built, so they stay off.
+`.task(id:)` as the switch and the session change. Copyright Line shows a text
+field under its switch while it is on (`CopyrightLineField`); `CopyrightLine` cleans what is typed.
 
 The Honesty screen and About are static: every Honesty statement comes from
 [`research/privacy-claims.md`](research/privacy-claims.md), and About shows bundled copies of
@@ -1331,53 +1873,33 @@ Simulator (docs/TESTING.md). Release builds always use `AVFoundationCaptureBacke
 
 ## Appearance
 
-The camera screen and its own sheets (the format details, What's in This Photo, Compare, the
-astro and interval settings, Manual Tools) are always dark: a camera is used in every light, and a
-dark frame doesn't change how a scene looks. Settings and its pages, Presets (from Settings or
-Q), Honesty, About and Licenses, first run and the camera access screens
-follow the system's light or dark setting, as a sheet on iPhone and a popover on iPad (owner
-decision for 0.3.0). A sheet changes with the setting while it is open; the iPad popover keeps
-the setting it opened with until it closes, because a popover whose scheme changed while open
-kept its glass half in the old appearance, a mid gray behind white text. The brief state before
-the camera state is known is black, like the camera it leads to and the launch screen before it
-(below). Night mode is red on black everywhere: `NightModeStyle` on
-the dark appearance. Settings pages and sheets use `NopeForm` and `NopeList`, the system's `Form`
-and `List` with night mode rows: `#1C0000` rows on a black page, where the night red is 5.0:1
-(docs/design/tokens.md, "Night mode rows").
+Every screen is dark, whatever the device's light or dark setting (the maintainer's decision of
+2026-12-29): a camera is used in every light, a dark frame doesn't change how a scene looks, and no
+screen opened from the camera glares after it. Before 1.3.0, Settings and its pages, Presets,
+first run and the camera access screens followed the setting. A theme with dark text on a light
+background (White, for example) is light on every screen. Night mode is red on black everywhere:
+`NightModeStyle` on the dark appearance. Settings pages and sheets use `NopeForm` and `NopeList`,
+the system's `Form` and `List` with night mode rows: `#1C0000` rows on a black page, where the
+night red is 5.0:1 (docs/design/tokens.md, "Night mode rows").
 
-`ScreenAppearance` holds the rule: `.camera` is always dark, `.system` is the system's scheme,
-and night mode is dark for both; `ScreenAppearance.of(_:)` picks it from the camera state.
-SwiftUI applies a window's `preferredColorScheme(_:)` to the whole window scene, after which
-nothing in the scene (and not `UIScreen`) shows the system's setting, and a sheet presented
-from the dark camera inherits dark unless it names a scheme. So the app target sets the
-appearance itself (`ProvidesSystemAppearance` in `App/NopeApp/Camera/SystemAppearance.swift`,
-also in the Lock Screen camera), on requests from `CameraScreen` through
-`EnvironmentValues.windowAppearance` (`WindowAppearanceRequest`):
-- the window's `overrideUserInterfaceStyle` is dark while the camera shows (`.camera(.dark)`),
-  so the camera stays dark under any sheet, and unspecified on first run and the access screens;
-- the window scene's `traitOverrides` are dark too while no screen that follows the system is
-  open, so the camera's own sheets sit in a dark scene, as they did with
-  `preferredColorScheme(_:)`: with a light scene the accessibility audit measured their
-  navigation titles (What's in This Photo, Astro Settings) as low contrast;
-- while Settings or Presets is open (`.showsSystemScreen(true)`, sent by
-  `screenAppearance(.system, isNightMode:)`, not in night mode), the scene isn't overridden: it
-  shows the system's setting, which the app reads, follows with `registerForTraitChanges`, and
-  passes as `EnvironmentValues.systemColorScheme`. Settings and Presets ask their sheet or
-  popover for that scheme by name. The value read before may be stale (the setting can change
-  while the scene shows the camera's dark), so on `.showsSystemScreen(true)` the app removes the
-  scene's override at once, reads the scene's style and returns it; the screen opens with it.
-
-The bridge applies the styles and reports the system's setting on the next turn of the main
-actor, never while SwiftUI updates its views (which SwiftUI warned about as "Modifying state
-during view update"), and doesn't report an unchanged setting again.
+`ScreenAppearance.colorScheme(isNightMode:theme:)` holds the rule. `CameraScreen` asks for the
+scheme through `EnvironmentValues.windowAppearance`, and the app target sets it
+(`SetsWindowAppearance` in `App/NopeApp/Camera/WindowAppearance.swift`, also in the Lock Screen
+camera): the window's `overrideUserInterfaceStyle`, which covers what the window presents, and the
+window scene's `traitOverrides`, so sheets sit in a scene of the same appearance: with a light scene
+the accessibility audit measured the camera sheets' navigation titles (What's in This Photo, Astro
+Settings) as low contrast. The bridge applies the style on the next turn of the main actor, never
+while SwiftUI updates its views (which SwiftUI warned about as "Modifying state during view
+update"). Settings, Presets, Appearance and Help also ask their sheet or popover for the scheme
+(`screenAppearance(isNightMode:)`).
 
 Without the app's action (tests, previews) `CameraScreen` falls back to
-`preferredColorScheme(_:)` and Settings stays dark. The status bar, system menus and alerts over
-the camera follow the window and stay dark.
+`preferredColorScheme(_:)`. The status bar, system menus and alerts over the app follow the window.
+What iOS draws outside it, such as the permission prompts, follows the device.
 
-`AppearanceUITests` checks light and dark Settings, Presets and first run by sampling the
-screen, a change of the setting while Settings is open and while only the camera shows, and
-that the camera's sheets stay dark in the light setting; the Settings screens are audited in both settings (docs/TESTING.md).
+`ScreenAppearanceTests` checks the rule, and `AppearanceUITests` samples the screen in the device's
+light setting: first run, the camera and its sheets, Settings, Presets, Camera Access Is Off and
+Help (docs/TESTING.md).
 
 ### Launch screen
 
@@ -1391,12 +1913,12 @@ in `App/NopeApp/Assets.xcassets`. The generated empty dictionary
 status bar's content white on the black in the light appearance.
 
 The app's first frames match it. `CameraScreen`'s background is `NopeColor.launchBackground`
-(black) whenever the camera's appearance applies or night mode is on, so it doesn't depend on
+(black) in every camera state with Standard, so it doesn't depend on
 the window's dark style, which the app applies a turn of the main actor later. Before the
 camera state is known (`.starting`) it draws only that background: no spinner and no Settings
 button. While `CameraModel.isFirstStart` is `true` it shows `StartIndicator` over the whole
-screen: `StartMark`, the same three shapes in the icon's fixed colors (white in night mode, so
-night mode's multiply makes it red), with its center at the window's center, and, once the
+screen: `StartMark`, the same three shapes in the icon's colors with Standard and in the theme's
+text color in another theme (white in night mode, so night mode's multiply makes it red), with its center at the window's center, and, once the
 camera is ready and starting, "Starting the camera…" under it on a black plate; the session's
 spinner (`SessionStatusView`) isn't drawn meanwhile. Nothing is drawn under the plate: in the
 scrolling layout (accessibility text sizes) `CameraReadyView` lays out everything that scrolls
@@ -1405,7 +1927,9 @@ the pinned row (Last Photo, shutter, Q) is drawn from the start; the pinned row 
 edge (`PinnedRowTop`), and where the plate would come within `NopeSpace.s` of it the indicator
 leaves out the words and the plate and shows the mark alone (docs/design/LAUNCH-SCREEN.md, 13).
 The indicator fades (`NopeMotion.fade`)
-when the first start ends; later starts use the spinner. The Lock Screen camera has no launch
+when the first start ends; later starts use the spinner, on the camera screen only once a start has
+lasted one second (`SlowStart`, `App/NopeUI/Logic/`), so that a restart for a LUT, a lens, a photo size or
+a camera mode shows no message. The Lock Screen camera has no launch
 screen of its own: it draws black until its settings arrive, then the same `CameraScreen`, so it
 shows the indicator for its first start too. `scripts/check-launch-screen.sh` checks the color
 set, the image and, given a built app, its Info.plist; `LaunchHandOffUITests` checks the first

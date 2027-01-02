@@ -324,13 +324,17 @@ struct SettingsPageRow: View {
         Button {
             navigation.path.append(page)
         } label: {
-            SettingsValueRow(title: SettingsText.title(of: page.id), value: value, mark: .chevron, details: note.map { [$0] } ?? [])
+            SettingsValueRow(title: SettingsText.rowTitle(of: page), value: value, mark: .chevron, details: note.map { [$0] } ?? [])
         }
         .foregroundStyle(.primary)
         .modifier(SettingsRowButtonStyling())
         // On the button too, the element Voice Control acts on: with a note, its name stays the
-        // title alone. A row without a note keeps the system's input labels.
-        .accessibilityInputLabels([Text(SettingsText.title(of: page.id))], isEnabled: note != nil)
+        // title alone. A row whose title another row shows too also answers to a name of its own
+        // (``SettingsText/voiceControlNames(of:)``). Any other row without a note keeps the system's
+        // input labels.
+        .accessibilityInputLabels(
+            SettingsText.voiceControlNames(of: page).map { Text($0) },
+            isEnabled: note != nil || SettingsText.voiceControlNames(of: page).count > 1)
         .settingsRow(page.id)
     }
 }
@@ -373,7 +377,7 @@ enum SettingsChoiceText {
 /// JPEG Copies, Paired with RAW, Photo Size, Interval's Start Delay, and the pickers of the
 /// Astro, Bracket and Focus Bracket sheets (issue #240).
 ///
-/// - **Menu** (``init(title:selection:choices:details:menuName:)``), for up to about five short
+/// - **Menu** (``init(title:selection:choices:dimmed:details:menuName:)``), for up to about five short
 ///   choices that need no explanation of their own. The row is drawn as an ordinary view and a
 ///   clear system menu button covers it as the target (``SettingsMenuButton``), so the row stays
 ///   drawn while the menu is open, and the menu opens from the value at the trailing edge. Step
@@ -406,8 +410,9 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     /// How the row offers its choices.
     private enum Kind {
         /// A menu on the row, with each choice's name as plain text, as a system menu takes it,
-        /// and the explanation and notes as resources, for the button's accessibility label.
-        case menu(name: (Choice) -> String, details: [LocalizedStringResource])
+        /// the explanation and notes as resources, for the button's accessibility label, and the
+        /// choices that can't be chosen now.
+        case menu(name: (Choice) -> String, details: [LocalizedStringResource], dimmed: Set<Choice>)
 
         /// A pushed page.
         case page(Page)
@@ -445,11 +450,12 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     ///   - selection: The choice in use.
     ///   - choices: The choices in the order shown, in groups set apart by a divider; one group
     ///     for none.
+    ///   - dimmed: The choices shown that can't be chosen now; a detail says why. Defaults to none.
     ///   - details: The explanation and notes under the title, as resources: the system button
     ///     that is the row's accessibility element takes its label as plain text.
     ///   - menuName: A choice's name, localized: the menu's item and the row's value.
     init(
-        title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]],
+        title: LocalizedStringResource, selection: Binding<Choice>, choices: [[Choice]], dimmed: Set<Choice> = [],
         details: [LocalizedStringResource] = [], menuName: @escaping (Choice) -> String
     ) {
         self.title = Text(title)
@@ -457,7 +463,7 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
         self.selection = selection
         self.choices = choices
         self.details = details.map { Text($0) }
-        self.kind = .menu(name: menuName, details: details)
+        self.kind = .menu(name: menuName, details: details, dimmed: dimmed)
         self.name = { Text(verbatim: menuName($0)) }
     }
 
@@ -509,7 +515,7 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     /// The row, with its menu or as the button that pushes its page.
     var body: some View {
         switch kind {
-        case .menu(let menuName, let detailResources): menuRow(menuName, details: detailResources)
+        case .menu(let menuName, let detailResources, let dimmed): menuRow(menuName, details: detailResources, dimmed: dimmed)
         case .page(.pushedByForm(let isPresented)): pageRow(isPresented)
         case .page(.pushedByRow(let notes)):
             pageRow($showsOwnPage)
@@ -526,12 +532,15 @@ struct SettingsChoiceRow<Choice: Hashable>: View {
     /// - Parameters:
     ///   - menuName: A choice's name in the menu.
     ///   - details: The explanation and notes, for the button's label.
-    private func menuRow(_ menuName: @escaping (Choice) -> String, details: [LocalizedStringResource]) -> some View {
+    ///   - dimmed: The choices that can't be chosen now.
+    private func menuRow(
+        _ menuName: @escaping (Choice) -> String, details: [LocalizedStringResource], dimmed: Set<Choice>
+    ) -> some View {
         drawnRow(mark: .menu)
             .accessibilityHidden(true)
             .overlay {
                 SettingsMenuButton(
-                    selection: selection, choices: choices, name: menuName,
+                    selection: selection, choices: choices, dimmed: dimmed, name: menuName,
                     accessibility: titleResource.map { title in
                         SettingsMenuButton<Choice>.Accessibility(
                             title: String(localized: title), details: details.map { String(localized: $0) },
@@ -763,6 +772,9 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
     /// The choices in the order shown, in groups set apart by a divider.
     let choices: [[Choice]]
 
+    /// The choices the menu shows dimmed.
+    let dimmed: Set<Choice>
+
     /// A choice's name in the menu.
     let name: (Choice) -> String
 
@@ -774,14 +786,17 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
     /// - Parameters:
     ///   - selection: The choice in use.
     ///   - choices: The choices in the order shown, in groups set apart by a divider.
+    ///   - dimmed: The choices the menu shows dimmed. Defaults to none.
     ///   - name: A choice's name in the menu.
     ///   - accessibility: What assistive technologies are told, or `nil` to leave the button
     ///     hidden from them.
     init(
-        selection: Binding<Choice>, choices: [[Choice]], name: @escaping (Choice) -> String, accessibility: Accessibility?
+        selection: Binding<Choice>, choices: [[Choice]], dimmed: Set<Choice> = [], name: @escaping (Choice) -> String,
+        accessibility: Accessibility?
     ) {
         self.selection = selection
         self.choices = choices
+        self.dimmed = dimmed
         self.name = name
         self.accessibility = accessibility
     }
@@ -829,13 +844,16 @@ struct SettingsMenuButton<Choice: Hashable>: UIViewRepresentable {
 
     /// The menu: one inline group per group of choices, which the system sets apart with a
     /// divider, and the system's checkmark on the choice in use.
-    private func menu() -> UIMenu {
+    func menu() -> UIMenu {
         let selected = selection.wrappedValue
         let groups = choices.map { group in
             UIMenu(
                 options: .displayInline,
                 children: group.map { choice in
-                    UIAction(title: name(choice), state: choice == selected ? .on : .off) { _ in
+                    UIAction(
+                        title: name(choice), attributes: dimmed.contains(choice) ? .disabled : [],
+                        state: choice == selected ? .on : .off
+                    ) { _ in
                         selection.wrappedValue = choice
                     }
                 })

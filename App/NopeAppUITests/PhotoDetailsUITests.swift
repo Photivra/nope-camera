@@ -153,14 +153,14 @@ extension NopeAppUITests {
         // The lens and the time the shutter took it, from the session, as the viewer's caption
         // (BUILD-SPEC.md, 3.15, group 0; section 6, item 15).
         XCTAssertNotNil(
-            summary.label.range(of: "1× · [0-9]{1,2}:[0-9]{2}", options: .regularExpression), summary.label)
+            plainSpaces(summary.label).range(of: "1× · [0-9]{1,2}:[0-9]{2}", options: .regularExpression), summary.label)
         // Exposure Settings is off: the camera's shutter and ISO, each "Not in the files".
         let shutter = element(app, containing: "1/60")
         XCTAssertTrue(shutter.appears(timeout: 5))
         XCTAssertTrue(shutter.label.contains("Not in the files"), shutter.label)
         XCTAssertTrue(element(app, containing: "100, Not in the files").exists)
         XCTAssertTrue(element(app, containing: "Exposure Settings is off").exists)
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         let lens = element(app, containing: "Lens, 1×")
         XCTAssertTrue(scrollDetails(app, to: lens))
         XCTAssertTrue(lens.label.contains("Not in the files"), lens.label)
@@ -269,7 +269,7 @@ extension NopeAppUITests {
     func testDetailsSignatureStates() throws {
         let cases: [(scenario: String, arguments: [String], sentence: String)] = [
             ("manual", Self.signingOn, "The signature lets anyone check"),
-            ("manual", [], "Sign Each Photo is off in Settings"),
+            ("manual", [], "Sign Each File is off in Settings"),
             ("signingFails", Self.signingOn, "couldn't create the signature for this photo"),
         ]
         for (scenario, arguments, sentence) in cases {
@@ -309,8 +309,10 @@ extension NopeAppUITests {
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
         }
         XCTAssertTrue(show.isHittable)
-        show.tap()
-        XCTAssertTrue(element(app, containing: "0.5°").appears(timeout: 5))
+        assertTargetSize(show, "Show Value")
+        nearTargetLowerEdge(app, of: show.frame).tap()
+        XCTAssertTrue(
+            element(app, containing: "0.5°").appears(timeout: 5), "Show Value didn't answer a tap 3 points inside its target's lower edge")
         XCTAssertFalse(show.exists)
         // Closed and opened again: hidden again. Done returns to the Last Photo viewer, Close to
         // the camera, and the thumbnail opens the viewer again.
@@ -432,7 +434,7 @@ extension NopeAppUITests {
                 "Warning, Not signed, The signature couldn't be made", "5 optional details in the files", "No location in the files",
             ])
         try audit(app)
-        XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Standard File Tags")))
+        XCTAssertTrue(scrollDetails(app, to: element(app, containing: "Color Space Tags")))
         try audit(app, afterScrolling: true)
         XCTAssertTrue(scrollDetails(app, to: app.buttons["Open in Photos"]))
         try audit(app, afterScrolling: true)

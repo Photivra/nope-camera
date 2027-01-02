@@ -4,7 +4,7 @@ import XCTest
 /// every state of the table in 26.3 shows exactly one status and at most one result, the main
 /// button's label and whether it can be used, nothing cut by the bottom edge at the default text
 /// size, the last result's chip and its sheet, the largest text size, right to left and Always On.
-/// Run them on the 40 mm, 41 mm and 49 mm Simulators.
+/// Run them on the 40 mm, 41 mm, 42 mm, 44 mm and 49 mm Simulators.
 extension NopeWatchUITests {
     /// One row of the table in 26.3, as a simulated phone shows it.
     struct WatchState {
@@ -80,6 +80,19 @@ extension NopeWatchUITests {
             in: taking)
     }
 
+    /// A warning that fits above the bottom bar keeps the normal spacing, also as the first thing
+    /// after launch: its main button is 56 points tall. Only the 40 mm watch draws it 44 points tall.
+    /// "No camera to use" fits on every other size; "Camera not available" wraps on 41 mm and 44 mm
+    /// and is too tall there.
+    @MainActor
+    func testAWarningThatFitsKeepsTheNormalSpacing() {
+        let app = launch("noCamera")
+        XCTAssertTrue(waitForLabel(status(in: app), "No camera to use"), status(in: app).label)
+        let isSmallestWatch = app.windows.firstMatch.frame.height <= Self.smallestWatchHeight
+        XCTAssertEqual(shutter(in: app).frame.height, isSmallestWatch ? 44 : 56, accuracy: 1)
+        XCTAssertTrue(columnFits(in: app))
+    }
+
     /// The issue's case: after a photo, the camera stops on the phone. One warning, and the
     /// earlier photo as a dated chip, not a second status line (figure panel 4).
     @MainActor
@@ -132,7 +145,7 @@ extension NopeWatchUITests {
     func testTheSheetNamesTheReasonForEachUnsignedCase() throws {
         let cases: [(scenario: String, result: String, lines: [String], figure: String)] = [
             ("ready", "Saved and signed", [], "watch-sheet-signed"),
-            ("notSignedByChoice", "Saved, not signed", ["Sign Each Photo is off in the app's settings on your phone."], "watch-sheet-by-choice"),
+            ("notSignedByChoice", "Saved, not signed", ["Sign Each File is off in the app's settings on your phone."], "watch-sheet-by-choice"),
             ("notSigned", "Saved, not signed", ["Signing failed, so the photo was saved without a signature. Open the photo on your phone for details."], "watch-sheet-failed"),
             ("notSignedNoReason", "Saved, not signed", [], "watch-sheet-no-reason"),
             ("severalNotSigned", "Photos saved, not all signed", ["Signing failed, so the photo was saved without a signature. Open the photo on your phone for details."], "watch-sheet-several"),

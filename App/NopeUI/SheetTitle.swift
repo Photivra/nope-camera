@@ -14,7 +14,7 @@ extension View {
     /// sheet that has "?" and Done, in place of `navigationTitle(_:)` and
     /// `navigationBarTitleDisplayMode(.inline)`.
     ///
-    /// A page that is pushed inside a stack rather than shown as a sheet's root (Formats and
+    /// A page that is pushed inside a stack rather than shown as a sheet's root (Format and
     /// Presets in Settings, Light Meter in Manual Tools) keeps the inline title, as every pushed
     /// page does: its parent sets ``EnvironmentValues/isPushedPage``.
     ///

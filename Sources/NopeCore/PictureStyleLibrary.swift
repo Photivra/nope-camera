@@ -75,6 +75,41 @@ public enum PictureStyleImportResult: Equatable, Sendable {
     case finished([PictureStyleImportItem])
 }
 
+/// What an imported table is for, which decides the files it can come from.
+enum CubeTableUse: Sendable {
+    /// A picture style, for the copies and the viewfinder: the files of the Cube LUT
+    /// Specification, and a backup's settings file.
+    case pictureStyle
+    /// A viewfinder table, for previewing log video only (decision V33): those files and DaVinci
+    /// Resolve's (``ShapedCubeFile``). It has no backup, so a settings file isn't one of its
+    /// files.
+    case viewfinder
+
+    /// Whether a file is read as a backup's settings.
+    ///
+    /// - Parameter fileName: The file's name.
+    /// - Returns: Whether it is.
+    func readsSettingsFile(_ fileName: String) -> Bool {
+        self == .pictureStyle && PictureStyleBackup.isSettingsFile(fileName)
+    }
+
+    /// Reads and checks a file's table, as one three-dimensional table.
+    ///
+    /// - Parameter data: The file's bytes.
+    /// - Returns: The table.
+    /// - Throws: A ``ColorLookupTableError`` for a file this use doesn't take.
+    func table(from data: Data) throws(ColorLookupTableError) -> ColorLookupTable {
+        switch self {
+        case .viewfinder: return try ShapedCubeFile(data: data).viewfinderTable()
+        case .pictureStyle:
+            switch try CubeFile(data: data) {
+            case .threeDimensional(let table): return table
+            case .oneDimensional(let table): return ColorLookupTable(expanding: table)
+            }
+        }
+    }
+}
+
 /// Which way the viewfinder's swipe steps through the styles (PS6).
 public enum PictureStyleStep: Equatable, Sendable {
     /// To the next style in library order.
@@ -104,15 +139,21 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     /// Creates a library.
     ///
     /// - Parameters:
-    ///   - styles: The styles, in order. Styles beyond `capacity` are dropped.
-    ///   - capacity: The most styles the library holds; a negative value is read as 0.
+    ///   - styles: The styles, in order. Imported styles beyond `capacity` are dropped; the
+    ///     styles the app comes with (``PictureStyle/isBuiltIn``) are all kept.
+    ///   - capacity: The most imported styles the library holds; a negative value is read as 0.
     public init(styles: [PictureStyle] = [], capacity: Int) {
         self.capacity = max(capacity, 0)
-        self.styles = Array(styles.prefix(self.capacity))
+        var left = self.capacity
+        self.styles = styles.filter { style in
+            guard !style.isBuiltIn else { return true }
+            left -= 1
+            return left >= 0
+        }
     }
 
-    /// How many more styles fit.
-    public var room: Int { capacity - styles.count }
+    /// How many more styles fit. The styles the app comes with take no room.
+    public var room: Int { capacity - styles.count { !$0.isBuiltIn } }
 
     /// The enabled styles, in library order: the steps of the swipe after None.
     public var enabledStyles: [PictureStyle] { styles.filter(\.isEnabled) }
@@ -190,19 +231,24 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     /// - Parameter file: The picked file.
     /// - Returns: The file's table, its settings or why it was refused.
     public static func read(_ file: PictureStyleFile) -> ReadFile {
-        if PictureStyleBackup.isSettingsFile(file.fileName) {
+        read(file, use: .pictureStyle)
+    }
+
+    /// Reads and checks one picked file for a use (``read(_:)``).
+    ///
+    /// - Parameters:
+    ///   - file: The picked file.
+    ///   - use: What the table is for.
+    /// - Returns: The file's table, its settings or why it was refused.
+    static func read(_ file: PictureStyleFile, use: CubeTableUse) -> ReadFile {
+        if use.readsSettingsFile(file.fileName) {
             return ReadFile(fileName: file.fileName, content: .settings(file.data))
         }
         guard PictureStyleName.isCubeFileName(file.fileName) else {
             return ReadFile(fileName: file.fileName, content: .refused(.notCubeFile))
         }
         do throws(ColorLookupTableError) {
-            switch try CubeFile(data: file.data) {
-            case .threeDimensional(let table):
-                return ReadFile(fileName: file.fileName, content: .table(table))
-            case .oneDimensional(let table):
-                return ReadFile(fileName: file.fileName, content: .table(ColorLookupTable(expanding: table)))
-            }
+            return ReadFile(fileName: file.fileName, content: .table(try use.table(from: file.data)))
         } catch {
             return ReadFile(fileName: file.fileName, content: .refused(PictureStyleRefusal(error)))
         }
@@ -283,7 +329,7 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     ///   nothing readable is left of the name.
     @discardableResult
     public mutating func rename(_ id: PictureStyleID, to name: String) -> Bool {
-        guard let index = styles.firstIndex(where: { $0.id == id }),
+        guard let index = styles.firstIndex(where: { $0.id == id }), !styles[index].isBuiltIn,
             let cleaned = PictureStyleName.cleaned(name)
         else { return false }
         styles[index].name = cleaned
@@ -319,7 +365,7 @@ public struct PictureStyleLibrary: Equatable, Sendable {
     ///
     /// - Parameter id: The style's identifier.
     public mutating func delete(_ id: PictureStyleID) {
-        styles.removeAll { $0.id == id }
+        styles.removeAll { $0.id == id && !$0.isBuiltIn }
     }
 
     /// Moves a style to a new place in the order.

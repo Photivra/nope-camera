@@ -6,21 +6,32 @@ extension EnvironmentValues {
     /// sets it to a Core Motion source; `NopeUI` doesn't import Core Motion.
     @Entry public var cameraGravitySource: (any GravitySource)?
 
-    /// Whether a sheet, popover or full-screen cover is over the camera (Settings, Formats,
+    /// The side of the gray card box as a part of each side of the picture, 0 to 1, or `nil` to
+    /// draw no box (issue #418). The app target sets it from its configuration
+    /// (`ViewfinderConfig.whiteBalanceBoxSide`); `NopeUI` holds no value of its own.
+    @Entry public var whiteBalanceBoxSide: Double?
+
+    /// The safe area's part of the picture's width and height, above 0 and up to 1, or `nil` to draw
+    /// none. The app target sets it from its configuration (`ViewfinderConfig.safeAreaShare`);
+    /// `NopeUI` holds no value of its own.
+    @Entry public var safeAreaShare: Double?
+
+    /// Whether a sheet, popover or full-screen cover is over the camera (Settings, Format,
     /// What's in This Photo, Compare, Presets and the others), so the level's tap is held back.
     /// The camera screen sets it; `false` by default.
     @Entry var cameraIsCovered = false
 }
 
-/// The guides drawn over the viewfinder, the grid and the level, and the live analysis that
+/// The guides drawn over the viewfinder, the grid, the level, a video's frame guide and the gray card box, and the live analysis that
 /// the aids show. The histogram, the live camera readout, the zebra line (``LiveAidsPanel``) and
 /// the false-color legend (``FalseColorLegend``) are laid out with everything else over the
 /// picture by ``PictureOverlay``, so they never lie on another part (docs/design/BUILD-SPEC.md,
 /// 3.1); the guides lie under everything.
 ///
 /// Everything here is on screen only and never written to the photo (issues #40, #47, #51 and
-/// #52). Nothing takes touches, so the viewfinder's own gestures still work. The guides stay in
-/// clean view; the histogram and the readout don't.
+/// #52). Nothing takes touches, so the viewfinder's own gestures still work. In clean view each stays
+/// only where the person keeps it (`NopeSettings.cleanViewTools`; issue #447); the gray card box shows
+/// whenever its card is measured.
 ///
 /// It tells the model what the live analysis must measure and whether the readout is on, as
 /// the options and the screen change; both are turned off when the last copy of the overlays
@@ -32,8 +43,17 @@ struct ViewfinderOverlays: View {
     /// The person's settings.
     let settings: NopeSettings
 
+    /// Which way a recording lies, which the frame guide follows.
+    let recordedOrientation: RecordedOrientation
+
     /// Where the level's readings come from, or `nil` without motion sensors.
     @Environment(\.cameraGravitySource) private var gravitySource
+
+    /// The gray card box's side, or `nil` for no box.
+    @Environment(\.whiteBalanceBoxSide) private var whiteBalanceBoxSide
+
+    /// The safe area's part of the picture, or `nil` for none.
+    @Environment(\.safeAreaShare) private var safeAreaShare
 
     /// Whether a sheet is over the camera, which holds the level's tap back.
     @Environment(\.cameraIsCovered) private var isCovered
@@ -50,27 +70,33 @@ struct ViewfinderOverlays: View {
     /// - Parameters:
     ///   - model: The camera model.
     ///   - settings: The person's settings.
-    init(model: CameraModel, settings: NopeSettings) {
+    ///   - recordedOrientation: Which way a recording lies. The camera screen keeps it, so a layout
+    ///     change, which replaces these overlays, doesn't lose it while recording.
+    init(model: CameraModel, settings: NopeSettings, recordedOrientation: RecordedOrientation) {
         self.model = model
         self.settings = settings
+        self.recordedOrientation = recordedOrientation
     }
 
     /// The overlay options.
     private var options: OverlayOptions { settings.overlays }
 
+    /// The groups of tools that show now: both, or in clean view what the person keeps in this mode.
+    private var shown: CleanViewTools.Groups { model.shownTools(keeping: settings.cleanViewTools) }
+
     /// What the live analysis must measure now.
     private var needs: LiveAnalysisNeeds {
         guard model.live.isSupported, model.sessionStatus == .running else { return [] }
-        var needs = LiveAnalysisNeeds.needed(for: options, isCleanView: model.isCleanView)
+        var needs = LiveAnalysisNeeds.needed(for: options, showing: shown)
         // Focus peaking shows while an end of a focus bracket's range is set, whatever its
         // switch says (docs/design/BRACKETING.md, section 5).
         if model.bracketing.rangeEditing != nil { needs.insert(.focusPeaking) }
         return needs
     }
 
-    /// Whether the live readout is shown: on, supported, and not in clean view.
+    /// Whether the live readout is shown: on, supported, and not hidden with the controls.
     private var showsStats: Bool {
-        options.showsLiveReadout(inCleanView: model.isCleanView) && model.live.isSupported && model.sessionStatus == .running
+        options.showsLiveReadout && shown.contains(.scopes) && model.live.isSupported && model.sessionStatus == .running
     }
 
     /// Whether the level's tap is held back: by the camera (`CameraModel.holdsBackLevelTap`),
@@ -87,11 +113,26 @@ struct ViewfinderOverlays: View {
             // hidden made SwiftUI expose an unlabeled element instead.) The clear layer keeps the
             // overlays the picture's size when no guide is on.
             Color.clear
-            if options.showsGrid {
+            let showsGuides = shown.contains(.guides)
+            if showsGuides, let dimensions = model.videoDimensions, settings.video.frameGuide != .off || settings.video.showsSafeArea {
+                FrameGuideLayer(
+                    guide: settings.video.frameGuide, dimensions: dimensions, orientation: recordedOrientation,
+                    safeAreaShare: settings.video.showsSafeArea ? safeAreaShare : nil)
+            }
+            if showsGuides, options.showsGrid {
                 GridOverlay(style: options.gridStyle)
+                    .modifier(VideoPictureArea(dimensions: model.videoDimensions))
                     .allowsHitTesting(false)
             }
-            if options.showsLevel, let gravitySource {
+            if model.manual.whiteBalanceMeasurement == .aiming, let whiteBalanceBoxSide {
+                // The box to fill with a gray card (issue #418). The White Balance dial says what to
+                // do with it, so the box itself is a shape only.
+                FrameGuideOverlay(place: WhiteBalanceMeasureText.box(side: whiteBalanceBoxSide))
+                    .modifier(VideoPictureArea(dimensions: model.videoDimensions))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+            if showsGuides, options.showsLevel, let gravitySource {
                 LevelOverlay(state: level.state, holdsBackTap: holdsBackLevelTap)
                     .allowsHitTesting(false)
                     .task { await level.run(gravitySource) }
@@ -99,6 +140,12 @@ struct ViewfinderOverlays: View {
         }
         .onAppear { model.live.interfaceDidAppear() }
         .onChange(of: options.zebraLevel, initial: true) { _, level in model.live.setZebraLevel(level) }
+        .onChange(of: options.focusPeakingColor, initial: true) { _, color in
+            model.live.setFocusPeaking(color: color, strength: options.focusPeakingStrength)
+        }
+        .onChange(of: options.focusPeakingStrength) { _, strength in
+            model.live.setFocusPeaking(color: options.focusPeakingColor, strength: strength)
+        }
         .task(id: needs) { await model.live.setNeeds(needs) }
         .task(id: showsStats) { await model.live.setShowsStats(showsStats) }
         // Stops the aids only when no copy of the overlays is left: a layout change replaces
@@ -127,10 +174,11 @@ struct FocusPeakingLayer: View {
         ZStack {
             ExposureAidsLayer(model: model)
             if model.live.needs.contains(.focusPeaking), let map = model.live.analysis?.focusPeaking {
-                FocusPeakingOverlay(map: map)
+                FocusPeakingOverlay(map: map, color: model.live.focusPeakingColor, strength: model.live.focusPeakingStrength)
                     .allowsHitTesting(false)
             }
         }
+        .modifier(VideoPictureArea(dimensions: model.videoDimensions))
     }
 }
 
@@ -152,12 +200,16 @@ struct GridOverlay: View {
         self.style = style
     }
 
+    /// The strength of the marks on the picture.
+    @MarkStrength(.grid) private var strength
+
     /// The lines: a dark outline under a white line, drawn as shapes (not a canvas), so they
     /// add nothing to the accessibility tree.
     var body: some View {
         let shape = GridShape(style: style)
-        shape.stroke(NopeColor.pictureGuide.opacity(0.9), lineWidth: Self.lineWidth)
-            .background(shape.stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: Self.outlineWidth))
+        // The line and its edge fade each on its own: a view's opacity would put them in a group.
+        shape.stroke(NopeColor.pictureGuide.opacity(0.9 * strength), lineWidth: Self.lineWidth)
+            .background(shape.stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: Self.outlineWidth))
     }
 
     /// The grid's lines at a size.
@@ -198,26 +250,40 @@ struct GridShape: Shape {
     }
 }
 
-/// Focus peaking: the in-focus cells of the live preview filled in magenta, a color that stands
-/// out over most scenes and isn't one of the camera's teal, amber or white meanings.
+/// Focus peaking: the in-focus cells of the live preview filled in the person's color. Magenta, the
+/// default, stands out over most scenes and isn't one of the camera's teal, amber or white meanings.
 struct FocusPeakingOverlay: View {
     /// The map of in-focus cells.
     let map: FocusPeakingMap
 
-    /// The highlight color: magenta, a color the interface uses for nothing else
-    /// (``NopeColor/peaking``).
-    static var color: Color { NopeColor.peaking }
+    /// The person's color.
+    let color: FocusPeakingColor
+
+    /// How readily an edge is marked.
+    let strength: FocusPeakingStrength
+
+    /// Whether Night Mode is on: the marks are red then, whatever the color.
+    @Environment(\.isNightMode) private var isNightMode
 
     /// Creates the overlay.
     ///
-    /// - Parameter map: The map of in-focus cells.
-    init(map: FocusPeakingMap) {
+    /// - Parameters:
+    ///   - map: The map of in-focus cells.
+    ///   - color: The person's color.
+    ///   - strength: How readily an edge is marked.
+    init(map: FocusPeakingMap, color: FocusPeakingColor, strength: FocusPeakingStrength) {
         self.map = map
+        self.color = color
+        self.strength = strength
     }
+
+    /// The strength of the marks on the picture.
+    @MarkStrength(.focusPeaking) private var markStrength
 
     /// The highlighted cells, drawn as a shape so they add nothing to the accessibility tree.
     var body: some View {
-        PeakingShape(map: map).fill(Self.color.opacity(0.75))
+        PeakingShape(map: map, strength: strength)
+            .fill(NopeColor.peaking(FocusPeakingText.drawn(color, isNightMode: isNightMode)).opacity(0.75 * markStrength))
     }
 }
 
@@ -226,11 +292,17 @@ struct PeakingShape: Shape {
     /// The map.
     let map: FocusPeakingMap
 
+    /// How readily an edge is marked.
+    let strength: FocusPeakingStrength
+
     /// Creates the shape.
     ///
-    /// - Parameter map: The map.
-    init(map: FocusPeakingMap) {
+    /// - Parameters:
+    ///   - map: The map.
+    ///   - strength: How readily an edge is marked.
+    init(map: FocusPeakingMap, strength: FocusPeakingStrength) {
         self.map = map
+        self.strength = strength
     }
 
     /// One rectangle per in-focus cell.
@@ -240,7 +312,7 @@ struct PeakingShape: Shape {
         var path = Path()
         guard map.width > 0, map.height > 0 else { return path }
         let cell = CGSize(width: rect.width / CGFloat(map.width), height: rect.height / CGFloat(map.height))
-        for (index, inFocus) in map.cells.enumerated() where inFocus {
+        for (index, inFocus) in map.cells(at: strength).enumerated() where inFocus {
             let origin = CGPoint(
                 x: rect.minX + CGFloat(index % map.width) * cell.width, y: rect.minY + CGFloat(index / map.width) * cell.height)
             path.addRect(CGRect(origin: origin, size: cell))
@@ -282,6 +354,9 @@ struct LevelOverlay: View {
 
     /// The farthest the inner circle moves, in points.
     static let maximumOffset: CGFloat = 60
+
+    /// The strength of the marks on the picture.
+    @MarkStrength(.level) private var strength
 
     /// Creates the level.
     ///
@@ -339,7 +414,7 @@ struct LevelOverlay: View {
                 .fill(NopeColor.pictureGuide)
                 .frame(width: length, height: isLevel ? 4 : 2)
                 .overlay(Capsule().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
-                .opacity(isLevel ? 1 : 0.8)
+                .opacity((isLevel ? 1 : 0.8) * strength)
                 .rotationEffect(.degrees(-rotation))
         }
     }
@@ -347,9 +422,9 @@ struct LevelOverlay: View {
     /// A short fixed mark beside the horizon bar.
     private var mark: some View {
         Rectangle()
-            .fill(NopeColor.pictureGuide)
+            .fill(NopeColor.pictureGuide.opacity(strength))
             .frame(width: 16, height: 2)
-            .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 1))
+            .overlay(Rectangle().stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: 1))
     }
 
     /// The top-down and the up level: a fixed ring, and an inner circle that moves toward the
@@ -366,13 +441,13 @@ struct LevelOverlay: View {
             height: max(min(CGFloat(-pitch) * Self.pointsPerDegree, Self.maximumOffset), -Self.maximumOffset))
         return ZStack {
             Circle()
-                .stroke(NopeColor.pictureGuide, lineWidth: 2)
-                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
+                .stroke(NopeColor.pictureGuide.opacity(strength), lineWidth: 2)
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: 4))
                 .frame(width: 48, height: 48)
             Circle()
-                .fill(isLevel ? NopeColor.pictureGuide : Color.clear)
-                .overlay(Circle().stroke(NopeColor.pictureGuide, lineWidth: 2))
-                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6), lineWidth: 4))
+                .fill(isLevel ? NopeColor.pictureGuide.opacity(strength) : Color.clear)
+                .overlay(Circle().stroke(NopeColor.pictureGuide.opacity(strength), lineWidth: 2))
+                .background(Circle().stroke(NopeColor.pictureGuideEdge.opacity(0.6 * strength), lineWidth: 4))
                 .frame(width: 24, height: 24)
                 .offset(offset)
         }

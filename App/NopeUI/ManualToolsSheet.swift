@@ -11,7 +11,7 @@ import SwiftUI
 /// their one home, so no second control behaves differently (docs/design/SETTINGS-PLAN.md,
 /// decision 8; docs/design/BRACKETING.md, decision 1). Each section
 /// appears only when the selected lens supports it. Like the camera it covers, the sheet is dark
-/// in either system setting (``ScreenAppearance/camera``), and it covers the whole window on
+/// (``ScreenAppearance``), and it covers the whole window on
 /// every device. Done is the check mark in the top bar, after the "?", as on every other sheet
 /// (design 19, decision 128).
 ///
@@ -27,11 +27,17 @@ struct ManualToolsSheet: View {
     /// Dismisses the sheet.
     @Environment(\.dismiss) private var dismiss
 
+    /// Opens Settings at a page, or `nil` where Settings can't be opened.
+    @Environment(\.openSettingsAt) private var openSettingsAt
+
+    /// Whether Settings opens at Manual Controls once the sheet has gone.
+    @State private var opensControlsShown = false
+
     /// Counts presses of Set All Controls to Auto, to trigger the haptic.
     @State private var setAllAutoPresses = 0
 
-    /// Whether the Zebra Level page of the live aids is shown (issue #207).
-    @State private var showsZebraLevel = false
+    /// Which page of the live aids is shown.
+    @State private var liveAidPages = LiveAidPages()
 
     /// Creates the sheet.
     ///
@@ -57,33 +63,44 @@ struct ManualToolsSheet: View {
                 // One group, as drawn (docs/design/screens/manual-pro-tools), with the Light
                 // Meter row after Metering (release-1.1.md, 36.5).
                 Section {
-                    if manual.exposureModes.count > 1 {
+                    if manual.shownExposureModes.count > 1 {
                         exposureModePicker
                     }
                     if manual.capabilities.meteringModes.count > 1 {
                         meteringPicker
                     }
                     lightMeterRow
+                    if let settings, openSettingsAt != nil, !model.video.state.isActive {
+                        controlsShownRow(settings)
+                    }
                 }
                 if manual.capabilities.supportsExposureLock || manual.capabilities.supportsFocusLock {
                     locksSection
                 }
                 if let settings {
                     Section {
-                        LiveAidToggles(settings: settings, showsZebraLevel: $showsZebraLevel)
+                        // Video's Frame Guides, with Safe Area, first (the maintainer's decision of 2026-12-28).
+                        FrameGuidePicker(model: model, settings: settings)
+                        LiveAidToggles(settings: settings, pages: $liveAidPages)
+                        NormalContrastToggle(model: model, settings: settings)
                     } header: {
                         Text("Live Aids", bundle: .module, comment: "Settings section header above focus peaking, the histogram, the live camera readout, zebras and false color.")
                     }
                 }
             }
             .sheetTitle(ManualToolsText.title)
-            .modifier(ZebraLevelPage(isPresented: $showsZebraLevel, settings: settings))
+            .modifier(LiveAidPagesModifier(pages: $liveAidPages, settings: settings))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     DoneButton { dismiss() }
                 }
             }
             .sheetHelpButton("sheet.manualTools")
+        }
+        .onDisappear {
+            guard opensControlsShown else { return }
+            opensControlsShown = false
+            openSettingsAt?(.manualControls)
         }
     }
 
@@ -127,16 +144,17 @@ struct ManualToolsSheet: View {
         Task { await model.send(.manual(intent)) }
     }
 
-    /// The exposure mode picker: P, S, I or M, as the lens supports.
+    /// The exposure mode picker: P, A, S, I or M, as the lens supports, less the modes that set a
+    /// control the person hid (issue #441).
     private var exposureModePicker: some View {
         Picker(
-            selection: Binding(get: { manual.settings.exposureMode }, set: { send(.setExposureMode($0)) })
+            selection: Binding(get: { manual.exposureMode }, set: { send(.setExposureMode($0)) })
         ) {
-            ForEach(manual.exposureModes, id: \.self) { mode in
+            ForEach(manual.shownExposureModes, id: \.self) { mode in
                 Text(verbatim: ControlText.name(mode)).tag(mode)
             }
         } label: {
-            Text("Exposure Mode", bundle: .module, comment: "Name of the picker for the exposure mode: P, S, I or M.")
+            Text("Exposure Mode", bundle: .module, comment: "Name of the picker for the exposure mode: P, A, S, I or M.")
         }
         // No frame of its own: the whole row opens the menu, so the row, as tall as the form's
         // other rows, is the target. A 44-point frame inside the row made the row 22 points
@@ -156,6 +174,33 @@ struct ManualToolsSheet: View {
             Text("Metering", bundle: .module, comment: "Picker for how auto exposure measures the scene.")
         }
         .accessibilityIdentifier("manualTools.metering")
+    }
+
+    /// The row that closes the sheet and opens Settings at Manual Controls (issue #441), as the Photo
+    /// Format sheet's rows do: the camera can't show both at once. Left out where Settings can't be
+    /// opened and during a recording.
+    ///
+    /// - Parameter settings: The person's settings.
+    private func controlsShownRow(_ settings: NopeSettings) -> some View {
+        Button {
+            opensControlsShown = true
+            dismiss()
+        } label: {
+            HStack(spacing: NopeSpace.xs) {
+                LabeledContent {
+                    ManualControlsSettingsText.summary(hidden: settings.hiddenManualControls)
+                } label: {
+                    ManualControlsSettingsText.controlsShown
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(CameraStyle.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .tint(.primary)
+        .accessibilityIdentifier("manualTools.controlsShown")
     }
 
     /// The Light Meter row (issue #184): pushes the Light Meter page inside this sheet.
@@ -245,21 +290,20 @@ enum ManualToolsText {
     }
 }
 
-/// Pushes the Zebra Level page of the live aids, when Manual Tools has the settings that show
-/// them (issue #207).
-private struct ZebraLevelPage: ViewModifier {
-    /// Whether the page is shown.
-    let isPresented: Binding<Bool>
+/// Pushes the pages of the live aids' choices, when Manual Tools has the settings that show them.
+private struct LiveAidPagesModifier: ViewModifier {
+    /// Which page is shown.
+    let pages: Binding<LiveAidPages>
 
     /// The settings, or `nil` when the sheet shows no live aids.
     let settings: NopeSettings?
 
-    /// The content, with the page while there are settings.
+    /// The content, with the pages while there are settings.
     ///
     /// - Parameter content: The sheet's form.
     func body(content: Content) -> some View {
         if let settings {
-            content.zebraLevelPage(isPresented: isPresented, settings: settings)
+            content.liveAidPages(pages, settings: settings)
         } else {
             content
         }

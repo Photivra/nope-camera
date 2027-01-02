@@ -345,6 +345,16 @@ struct NopeSettingsReloadTests {
     }
 }
 
+/// An optional type, whatever it wraps, for looking at a property's type.
+private protocol OptionalType {
+    /// The type it wraps.
+    static var wrapped: Any.Type { get }
+}
+
+extension Optional: OptionalType {
+    static var wrapped: Any.Type { Wrapped.self }
+}
+
 @MainActor
 struct NopeSettingsSnapshotTests {
     @Test func snapshotCarriesEverySettingToAnotherStore() throws {
@@ -384,24 +394,65 @@ struct NopeSettingsSnapshotTests {
     /// number or choice name the settings store (checked below).
     private static let placeholder = String(repeating: "x", count: 64)
 
+    /// Whether a value of a type is always short in the store, so ``placeholder`` can stand for it: a
+    /// Boolean, a number or a case of a choice. Text, collections and structures aren't.
+    ///
+    /// - Parameter type: The type of a ``NopeSettings`` property.
+    private static func isShortValue(_ type: Any.Type) -> Bool {
+        let type = (type as? any OptionalType.Type)?.wrapped ?? type
+        return type is Bool.Type || type is any BinaryInteger.Type || type is any BinaryFloatingPoint.Type
+            || (type is any CaseIterable.Type && type is any RawRepresentable.Type)
+    }
+
+    @Test func aPlaceholderStandsOnlyForShortValues() {
+        for type: Any.Type in [Bool.self, Int.self, Double.self, FlashMode.self, FlashMode?.self] {
+            #expect(Self.isShortValue(type), "\(type)")
+        }
+        // The types of `interval`, `video`, `save` and `photoSizes`, and text of any length.
+        for type: Any.Type in [
+            IntervalSettings?.self, VideoSettings.self, SaveSettings.self, [Lens.ID: PhotoDimensions].self, String.self,
+            Data.self,
+        ] {
+            #expect(!Self.isShortValue(type), "\(type)")
+        }
+    }
+
     /// The size check of issue #134: the full copy, every setting at its longest value, is at most
-    /// half the system's limit once encoded as the app context holds it (``LockScreenSettingsCopy``), so a release can't reach the "too large" notice and settings added
-    /// later still fit.
+    /// 3,584 of the system's 4,096 bytes once encoded as the app context holds it
+    /// (``LockScreenSettingsCopy``), so a release can't reach the "too large" notice and settings
+    /// added later still fit.
+    ///
+    /// Up to 1.2 the check allowed 2,048 bytes, half the limit, a margin of the app's own. The copy
+    /// met it only because the check left out moved overlays and counted the interval settings with
+    /// ``placeholder``. With both at their longest, and before the Lock Screen camera had Video, 625 readings in 25 launches gave 2,352 to 2,421
+    /// bytes, 2,385 in the middle (Simulator, 2026-12-24). The size differs between readings because
+    /// the order of the keys does; the check holds for each reading. With the video settings that
+    /// camera uses, the copyright line and the live aids of 1.3.0, eight launches gave 3,039 to 3,091 bytes
+    /// (Simulator, 2026-12-26), so the check allows seven eighths of the limit instead of the three
+    /// quarters it allowed until then. Photo sizes are counted for four
+    /// lenses, the most a supported iPhone has: three at the rear and one at the front, or two and
+    /// two on iPhone Duo. The app still never sends a copy over 4,096 bytes
+    /// (``NopeSettingsSnapshot/appContextLimit``).
     ///
     /// Every setting is found by enumeration, not listed here: each stored property of
     /// ``NopeSettings`` (the same reflection the presets tests use) must have a key in the copy, and
-    /// one this test doesn't set to its longest value (a setting added later, such as #130's or
-    /// #132's) is counted with ``placeholder`` under its key. A setting stored as JSON (like
-    /// `save` and `photoSizes`) is set to its largest value here; a new one needs a line below,
-    /// because a placeholder can't stand for it (an assumption the scalar check can't make).
-    @Test func theFullCopyIsAtMostHalfTheAppContextLimit() throws {
+    /// one this test doesn't set to its longest value (a setting added later) is counted with
+    /// ``placeholder`` under its key. A placeholder can stand only for one short value
+    /// (``isShortValue(_:)``): a new setting of any other type, stored as JSON like `save` and
+    /// `photoSizes`, fails the test until it is set to its largest value here.
+    @Test func theFullCopyIsAtMostSevenEighthsOfTheAppContextLimit() throws {
         let app = ScratchDefaults()
         let settings = NopeSettings(defaults: app.defaults)
         for format in PhotoFormat.allCases { settings.setFormat(format, isSelected: true) }
         settings.setRemovesAllOptionalDetails(false)
         for item in MetadataItem.allCases { settings.setMetadataItem(item, isIncluded: true) }
+        // A full copyright line that zlib can't shorten much: 90 different characters, then some again.
+        settings.setCopyrightNotice(
+            String((0..<CopyrightLine.maximumByteCount).map { Character(UnicodeScalar(UInt8(33 + $0 * 37 % 90))) }))
+        #expect(settings.metadata.copyrightNotice.utf8.count == CopyrightLine.maximumByteCount)
         settings.setSignsPhotos(true)
-        settings.setWritesStandardFileTags(false)
+        settings.setWritesColorSpaceTags(false)
+        settings.setWritesRAWPreview(false)
         settings.setRAWPairing(.heif)
         settings.setMirrorsFrontCamera(true)
         var files = DevelopedFileOptions()
@@ -418,8 +469,23 @@ struct NopeSettingsSnapshotTests {
         overlays.gridStyle = Self.longest(GridStyle.self)
         overlays.showsLevel = true
         overlays.showsFocusPeaking = true
+        overlays.focusPeakingColor = Self.longest(FocusPeakingColor.self)
+        overlays.focusPeakingStrength = Self.longest(FocusPeakingStrength.self)
         overlays.showsHistogram = true
+        overlays.showsWaveform = true
+        overlays.waveformStyle = Self.longest(WaveformStyle.self)
+        overlays.showsVectorscope = true
         overlays.showsLiveReadout = true
+        overlays.showsZebras = true
+        overlays.zebraLevel = Self.longest(ZebraLevel.self)
+        overlays.showsFalseColor = true
+        // Every overlay moved in every layout, no place twice.
+        for (row, overlay) in MovableOverlay.allCases.enumerated() {
+            for (column, layout) in OverlayLayout.allCases.enumerated() {
+                overlays.places[overlay, layout] = OverlayPlace(
+                    x: 0.137 + 0.211 * Double(column) + 0.043 * Double(row), y: 0.891 - 0.173 * Double(row) - 0.059 * Double(column))
+            }
+        }
         settings.setOverlays(overlays)
         settings.setFastShutter(Self.longest(FastShutter.self))
         settings.setFlashMode(Self.longest(FlashMode.self))
@@ -431,18 +497,42 @@ struct NopeSettingsSnapshotTests {
         settings.setKeepsNightModeAfterAstro(true)
         settings.setShowsLiveActivity(true)
         settings.setFollowsFaces(false)
+        settings.setSmoothsPhotoFocus(true)
+        settings.setStabilizesLens(true)
+        for item in CaptureControlItem.allCases { settings.setCaptureControl(item, isOn: true) }
+        settings.setOffersControlsLock(true)
         settings.setPinch(Self.longest(PinchAction.self))
         for mode in ShootingMode.allCases { settings.setShootingMode(mode, isShown: false) }
         settings.setShowsSteadyHint(false)
+        settings.setShowsCloseUpHint(false)
         settings.storeRememberedDrive(
-            RememberedDrive(timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true))
+            RememberedDrive(
+                timerDelay: .tenSeconds, burstSpeed: Self.longest(BurstSpeed.self), startsOnTimer: true,
+                interval: IntervalSettings(
+                    interval: 1234.5678901234567, count: 987, stopAfter: Self.longest(IntervalSettings.StopAfter.self),
+                    duration: 76543.210987654321, startDelay: .tenSeconds, stopsOnLowBattery: false, checksStorage: false,
+                    retakesInterruptedPhotos: false, showsEstimate: false)))
+        settings.setWhenSharing(Self.longest(WhenSharing.self))
+        settings.setNeutralFileNames(true)
+        settings.setShowsNoRAWOnLensButtons(false)
+        settings.setShowsFocalLengths(true)
+        settings.setCorrectsDistortion(true)
+        settings.setMeterMatch(MeterMatch(thirds: -6))
+        settings.setLastPhotoOpens(Self.longest(LastPhotoOpens.self))
         settings.setCustomColor(NopeRGB(hex: 0x12_34_56), for: .background)
         settings.setCustomColor(NopeRGB(hex: 0xFE_DC_BA), for: .foreground)
         settings.setAppearance("purpleAndYellow")  // Photivra Nope Camera's longest identifier
         settings.setShutterSound(true)
+        settings.setOverlayOpacity(.solid)
+        settings.setCleanViewTools(CleanViewTools(photo: .all, video: .all))
+        settings.setHiddenManualControls([.exposureCompensation, .aperture, .shutter, .focus, .whiteBalance])
         settings.setShowsProcessedMarker(false)
         settings.setAssistantAccess(true)
         settings.setAssistantAsk(Self.longest(AssistantAskLevel.self))
+        settings.setVideo(Self.longestVideo(factory: settings.factoryVideo))
+        settings.setPhotoDrive(UUID().uuidString)
+        settings.setCameraMode(Self.longest(CameraMode.self))
+        settings.setCameraModeOffer(Self.longest(CameraModeOffer.self))
         // A larger size for every lens kind, under identifiers as long as AVFoundation's
         // `uniqueID` ("com.apple.avfoundation.avcapturedevice.built-in_video:0").
         for (index, kind) in Lens.Kind.allCases.enumerated() {
@@ -453,29 +543,142 @@ struct NopeSettingsSnapshotTests {
             settings.setPhotoSize(sizes[1], for: lens)
         }
 
-        var values = try #require(
+        var values = try #require(settings.makeLockScreenSnapshot().storedValues())
+        // The waveform's and the vectorscope's places stay out of this copy, to keep it under the
+        // limit; the other overlays' places, and the two graphs' switches and style, are in it.
+        let places = try #require(values[OverlayOptions.placesKey] as? String)
+        #expect(!places.contains("wave@") && !places.contains("scope@"))
+        #expect(places.contains("histogram@upright=") && places.contains("legend@") && places.contains("readout@"))
+        #expect(values["NopeSettings.overlays.showsWaveform"] as? Bool == true)
+        #expect(values["NopeSettings.overlays.waveformStyle"] as? String == Self.longest(WaveformStyle.self).rawValue)
+        #expect(values["NopeSettings.overlays.showsVectorscope"] as? Bool == true)
+        let whole = try #require(
             PropertyListSerialization.propertyList(from: settings.makeSnapshot().values, format: nil) as? [String: Any])
-        // The placeholder is longer than every value this test set that isn't JSON.
-        for value in values.values where !(value is Data) {
-            #expect(String(describing: value).count < Self.placeholder.count)
+        #expect((whole[OverlayOptions.placesKey] as? String)?.contains("wave@sideways=") == true, "presets keep them")
+        // The placeholder is longer than every value this test set that isn't JSON or a list of places.
+        // A list of names, as the Camera Control settings are stored, counts as its names: its
+        // description adds brackets, line breaks and indents that aren't in the store.
+        for (key, value) in values where !(value is Data) && key != OverlayOptions.placesKey {
+            let text = (value as? [String])?.joined(separator: ",") ?? String(describing: value)
+            #expect(text.count < Self.placeholder.count, "\(key)")
         }
         // Every setting, by enumeration: one without a key in the copy is counted at the
         // placeholder's length.
-        let notSettings: Set<String> = ["store", "configuration", "$observationRegistrar", "isNightModeFromAstro"]
-        let properties = SettingsPresetsTests.storedProperties(of: settings).filter { !notSettings.contains($0) }
+        // `appValues` holds the settings of an app built on the package, which keeps them small itself
+        // (docs/STORED-DATA.md); Photivra Nope Camera has none.
+        let notSettings: Set<String> = [
+            "store", "configuration", "$observationRegistrar", "isNightModeFromAstro", "recordRun", "factoryVideo", "appValues",
+            // Kept outside the settings' prefix, so no copy holds them (`UnrecognizedEntryNotesTests`).
+            "notesUnrecognizedEntries", "notedUnrecognizedEntries",
+        ]
+        let properties = Mirror(reflecting: settings).children.compactMap { child in
+            child.label.map { (name: $0.hasPrefix("_") ? String($0.dropFirst()) : $0, type: type(of: child.value)) }
+        }
+        .filter { !notSettings.contains($0.name) }
         #expect(properties.count >= 20, "the enumeration found the settings")
         for property in properties {
-            let key = SharedSettingsStore.keyPrefix + property
+            let key = SharedSettingsStore.keyPrefix + property.name
             let isStored = values.keys.contains { $0 == key || $0.hasPrefix(key + ".") }
-            if !isStored { values[key] = Self.placeholder }
+            guard !isStored else { continue }
+            #expect(
+                Self.isShortValue(property.type),
+                "\(property.name) can be longer than the placeholder: set it to its largest value above")
+            values[key] = Self.placeholder
+        }
+        // The keys as the copy writes them.
+        let short = values.map { key, value in
+            (key.hasPrefix(SharedSettingsStore.keyPrefix) ? "." + key.dropFirst(SharedSettingsStore.keyPrefix.count) : key, value)
         }
         let full = NopeSettingsSnapshot(
-            values: try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0))
+            values: try PropertyListSerialization.data(
+                fromPropertyList: Dictionary(uniqueKeysWithValues: short), format: .binary, options: 0))
 
         let size = try LockScreenSettingsCopy(full).encodedSize()
-        #expect(size <= NopeSettingsSnapshot.appContextLimit / 2, "the full copy is \(size) bytes")
+        #expect(size <= 3584, "the full copy is \(size) bytes")
         #expect(size < (try full.encodedSize()), "compressed: smaller than the form 1.0.0 wrote")
         #expect(NopeSettingsSnapshot.appContextLimit == 4096)
+    }
+
+    /// Every video setting the Lock Screen camera's copy holds, different from the factory's and as
+    /// long as it gets.
+    private static func longestVideo(factory: VideoSettings) -> VideoSettings {
+        var video = factory
+        video.format = Self.longest(VideoFormat.self)
+        video.resolution = Self.longest(VideoResolution.self)
+        video.frameRate = .fps23_98
+        video.keepsShutterAngle.toggle()
+        video.stabilization = Self.longest(VideoStabilization.self)
+        video.reducesLowLightNoise.toggle()
+        video.smoothsFocus.toggle()
+        video.locksExposureAndWhiteBalance.toggle()
+        video.recordsSound.toggle()
+        video.soundChannels = .mono
+        video.recordsUncompressedSound.toggle()
+        video.usesSystemSoundProcessing.toggle()
+        // As a USB microphone's `AVAudioSessionPortDescription.uid`, which is longer than a built-in one's.
+        video.microphoneID = "AppleUSBAudioEngine:Manufacturer Name:Microphone Model Name:0123456789ABCDEF:1"
+        video.microphoneDirection = .bottom
+        video.inputGain = 0.123456789012
+        video.monitorsSound.toggle()
+        video.monitorVolume = 0.987654321098
+        video.timecode = .recordRun
+        video.showsTimecode.toggle()
+        video.showsShutterAngle.toggle()
+        video.showsCleanMonitorPicture.toggle()
+        video.slowMotionPlayback = .markedAsSlowMotion
+        video.isTimeLapse.toggle()
+        video.timeLapseInterval = 12.345678901234
+        video.timeLapsePlaybackRate = 25
+        video.photoWhileRecording = .heif
+        video.frameGuide = Self.longest(VideoSettings.FrameGuide.self)
+        video.showsSafeArea.toggle()
+        video.viewfinderLook = .normalContrast
+        video.showsRedFrame.toggle()
+        video.showsFlickerHint.toggle()
+        video.showsTooBrightHint.toggle()
+        video.recordsInThemeColor.toggle()
+        return video
+    }
+
+    /// The Lock Screen camera's copy writes its keys short, to stay under Apple's limit; both forms give the
+    /// stored keys, and the copy of an earlier version is still read.
+    @Test func theLockScreenCopyWritesItsKeysShort() throws {
+        let settings = NopeSettings(defaults: ScratchDefaults().defaults)
+        settings.setNightMode(true)
+        settings.setOverlayOpacity(.solid)
+        let copy = try settings.makeLockScreenSnapshot(), whole = try settings.makeSnapshot()
+        let written = try #require(PropertyListSerialization.propertyList(from: copy.values, format: nil) as? [String: Any])
+        #expect(!written.isEmpty && written.keys.allSatisfy { $0.hasPrefix(".") })
+        #expect(copy.values.count < whole.values.count)
+        #expect(try #require(copy.storedValues()) as NSDictionary == #require(whole.storedValues()) as NSDictionary)
+        for snapshot in [copy, whole] {
+            let lockScreen = NopeSettings(defaults: ScratchDefaults().defaults)
+            #expect(lockScreen.applyLockScreenCopy(snapshot))
+            #expect(lockScreen.isNightModeOn && lockScreen.overlayOpacity == .solid)
+        }
+        let other = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(fromPropertyList: ["other": 1], format: .binary, options: 0))
+        #expect(other.storedValues()?.keys.first == "other", "no setting's key")
+        #expect(NopeSettingsSnapshot(values: Data("nope".utf8)).storedValues() == nil)
+    }
+
+    /// The one settings key without the prefix keeps its name in the copy, and a key in both forms is
+    /// one value.
+    @Test func aKeyWithoutThePrefixKeepsItsName() throws {
+        let store = InMemorySettingsStore()
+        let settings = NopeSettings(store: store, configuration: .test)
+        store.set(true, forKey: NopeSettings.Key.legacyManualControls)
+        let copy = try settings.makeLockScreenSnapshot()
+        let written = try #require(PropertyListSerialization.propertyList(from: copy.values, format: nil) as? [String: Any])
+        #expect(written[NopeSettings.Key.legacyManualControls] as? Bool == true)
+        let stored = try #require(copy.storedValues())
+        #expect(stored[NopeSettings.Key.legacyManualControls] as? Bool == true)
+
+        let key = SharedSettingsStore.keyPrefix + "twice"
+        let both = NopeSettingsSnapshot(
+            values: try PropertyListSerialization.data(fromPropertyList: [".twice": 1, key: 1], format: .binary, options: 0))
+        let one = try #require(both.storedValues())
+        #expect(one.count == 1 && one[key] as? Int == 1)
     }
 
     @Test func unreadableSnapshotChangesNothing() {

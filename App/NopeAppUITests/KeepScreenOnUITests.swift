@@ -24,13 +24,13 @@ extension NopeAppUITests {
     ]
 
     /// The Dim After note, under every choice.
-    static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo."
+    static let dimAfterNote = "With Keep Screen On, the screen dims after this long without a touch or photo, except while recording."
 
     /// The Dim After note's addition with Never chosen. The string has device variants: it
     /// names the iPad on an iPad and the phone on an iPhone.
     @MainActor var dimAfterNeverNote: String {
         let device = isPad ? "iPad" : "phone"
-        return "Never uses more battery and can warm the \(device). The screen still dims in Low Power Mode and when the \(device) is hot."
+        return "Uses more battery and can warm the \(device). Still dims in Low Power Mode and when the \(device) is hot."
     }
 
     /// The cover of the dimmed screen.
@@ -41,37 +41,32 @@ extension NopeAppUITests {
 
     @MainActor
     func testKeepScreenOnRow() throws {
-        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``).
-        try inLightAndDark(navigationBar: "Settings", {
-            let app = launch("denied")
-            openSettingsScreen(app)
-            return app
-        }) { app in
-            let red = settingsElement(app, "settings.redViewfinder")
-            let row = settingsElement(app, "settings.keepScreenOn")
-            XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
-            XCTAssertTrue(row.label.hasPrefix("Keep Screen On"), row.label)
-            XCTAssertTrue(row.label.contains("While the camera is showing, the screen stays on, and the camera stays live until the screen dims."), row.label)
-            XCTAssertTrue(row.label.contains("Not used while Battery Low shows."), row.label)
-            // The dimming moved to Dim After (issue #119).
-            XCTAssertFalse(row.label.contains("dims after"), row.label)
-            if red.exists {
-                XCTAssertLessThan(red.frame.minY, row.frame.minY, "Keep Screen On comes after Red Viewfinder")
-            }
-            XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
-            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        let app = launch("denied")
+        openSettingsScreen(app)
+        let red = settingsElement(app, "settings.redViewfinder")
+        let row = settingsElement(app, "settings.keepScreenOn")
+        XCTAssertTrue(row.exists, "Keep Screen On is in Settings")
+        XCTAssertTrue(row.label.hasPrefix("Keep Screen On"), row.label)
+        XCTAssertTrue(row.label.contains("Keeps the screen on in the camera, and the picture live until it dims."), row.label)
+        XCTAssertTrue(row.label.contains("Not used while Battery Low shows."), row.label)
+        // The dimming moved to Dim After (issue #119).
+        XCTAssertFalse(row.label.contains("dims after"), row.label)
+        if red.exists {
+            XCTAssertLessThan(red.frame.minY, row.frame.minY, "Keep Screen On comes after Red Viewfinder")
         }
+        XCTAssertEqual(row.switches.firstMatch.value as? String, "0", "off by default")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         let night = launch("denied", extraArguments: Self.nightModeOn)
         openSettingsScreen(night)
-        let row = settingsElement(night, "settings.keepScreenOn")
-        XCTAssertTrue(row.exists)
+        let nightRow = settingsElement(night, "settings.keepScreenOn")
+        XCTAssertTrue(nightRow.exists)
         // The night row is the switch itself (NightModeSwitch).
-        XCTAssertEqual(row.value as? String ?? row.switches.firstMatch.value as? String, "0")
+        XCTAssertEqual(nightRow.value as? String ?? nightRow.switches.firstMatch.value as? String, "0")
         XCTAssertEqual(nonRedPixels(night, outside: .zero), 0)
         try audit(night, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
         // Night Mode's explanation no longer says the app never changes the brightness.
         let nightMode = settingsElement(night, "settings.nightMode")
-        XCTAssertTrue(nightMode.label.contains("Night Mode doesn't change the screen's brightness."), nightMode.label)
+        XCTAssertTrue(nightMode.label.contains("Doesn't change the brightness."), nightMode.label)
     }
 
     @MainActor
@@ -248,29 +243,26 @@ extension NopeAppUITests {
 
     @MainActor
     func testDimAfterRow() throws {
-        // Light, then dark in the same run on iPhone (``inLightAndDark(navigationBar:_:_:)``). The
-        // checks end on 2 Minutes, the default, as they start.
-        try inLightAndDark(navigationBar: "Settings", { launch("denied", extraArguments: Self.dimAfterRowAtLaunch) }) { app in
-            let row = checkDimAfterRow(app)
-            XCTAssertTrue(self.row(row, shows: "2 Minutes"), "2 Minutes by default: \(row.debugDescription)")
-            XCTAssertFalse(self.row(row, shows: "Never uses more battery"), "no Never note by default")
-            try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-            // Usable with Keep Screen On off; each choice shows, and Never adds its cost.
-            for choice in ["1 Minute", "5 Minutes", "1 Hour", "Never", "2 Minutes"] {
-                chooseCopiesOption(app, choice, inRow: "settings.dimAfter")
-                let chosen = settingsElement(app, "settings.dimAfter")
-                XCTAssertTrue(self.row(chosen, shows: choice), "\(choice): \(chosen.debugDescription)")
-                XCTAssertTrue(self.row(chosen, shows: Self.dimAfterNote), choice)
-                XCTAssertEqual(self.row(chosen, shows: dimAfterNeverNote), choice == "Never", choice)
-                if choice == "Never" {
-                    try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
-                }
+        let app = launch("denied", extraArguments: Self.dimAfterRowAtLaunch)
+        let row = checkDimAfterRow(app)
+        XCTAssertTrue(self.row(row, shows: "2 Minutes"), "2 Minutes by default: \(row.debugDescription)")
+        XCTAssertFalse(self.row(row, shows: "Uses more battery and can warm"), "no Never note by default")
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        // Usable with Keep Screen On off; each choice shows, and Never adds its cost.
+        for choice in ["1 Minute", "5 Minutes", "1 Hour", "Never", "2 Minutes"] {
+            chooseCopiesOption(app, choice, inRow: "settings.dimAfter")
+            let chosen = settingsElement(app, "settings.dimAfter")
+            XCTAssertTrue(self.row(chosen, shows: choice), "\(choice): \(chosen.debugDescription)")
+            XCTAssertTrue(self.row(chosen, shows: Self.dimAfterNote), choice)
+            XCTAssertEqual(self.row(chosen, shows: dimAfterNeverNote), choice == "Never", choice)
+            if choice == "Never" {
+                try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
             }
         }
         // Night mode: red on black, with the Never note.
         let night = launch("denied", extraArguments: Self.nightModeOn + ["-NopeSettings.dimAfter", "never"] + Self.dimAfterRowAtLaunch)
-        let row = checkDimAfterRow(night)
-        XCTAssertTrue(self.row(row, shows: dimAfterNeverNote), row.debugDescription)
+        let nightRow = checkDimAfterRow(night)
+        XCTAssertTrue(self.row(nightRow, shows: dimAfterNeverNote), nightRow.debugDescription)
         XCTAssertEqual(nonRedPixels(night, outside: .zero), 0)
         try audit(night, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
     }
@@ -305,7 +297,7 @@ extension NopeAppUITests {
         }
         let otherTexts = [
             "Dim After", "\u{200E}Dim After\u{200E}", Self.dimAfterNote,
-            "Never uses more battery and can warm the phone. The screen still dims in Low Power Mode and when the phone is hot.",
+            "Uses more battery and can warm the phone. Still dims in Low Power Mode and when the phone is hot.",
             "Keep Screen On", "Dim After, 2 Minutes", "Live Activity, Off", "With Keep Screen On",
             "Pinching to switch lenses is optional. The lens buttons do the same.", "2 Minutes", "Never", "", "Shows a series",
         ]
@@ -340,7 +332,7 @@ extension NopeAppUITests {
             XCTAssertTrue(result.appears(timeout: 5), "search for \"\(word)\" finds Dim After")
             XCTAssertTrue(result.label.contains("Screen"), result.label)
         }
-        try audit(app, checksDynamicType: false, checksContrast: !isPad)
+        try audit(app, checksDynamicType: false)
         app.buttons["settings.search.settings.dimAfter"].tap()
         let row = app.descendants(matching: .any).matching(identifier: "settings.dimAfter").firstMatch
         XCTAssertTrue(row.appears(timeout: 5))

@@ -31,6 +31,9 @@ connection to the running session, and attaching one on the main thread froze th
 With a color table set (``SwiftUICore/View/viewfinderColorTable(_:)``), the view draws the
 live frames through the table instead, over the hidden layer (issue #350).
 
+With a monitor's picture set (``SwiftUICore/View/cleanMonitorPicture(_:)``), a connected monitor
+shows the live frames alone. They are drawn from the same frames, not shown in a second layer.
+
 ## `CameraPreviewView/body`
 
 public, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -39,7 +42,45 @@ public, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 @MainActor var body: some View { get }
 ```
 
-The host of the session's shared preview layer.
+The host of the session's shared preview layer, with the picture for a connected monitor
+behind it (``SwiftUICore/View/cleanMonitorPicture(_:)``).
+
+## `CameraPreviewView/cleanMonitorPicture(_:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+
+```
+
+Shows the camera's picture alone on a monitor connected to the device, by cable or by
+AirPlay, for every ``Viewfinder`` and ``CameraPreviewView`` inside this view; with `nil`, the
+system mirrors the device's screen, as it does by itself.
+
+The monitor shows the live frame whole, over black, turned the way a recording started now
+would lie and not mirrored, also for the front camera. Nothing drawn over the viewfinder is
+on it. The picture changes only that screen: photos and videos are not affected. It is
+shown while a viewfinder with this value is in the app's interface and a monitor is
+connected; the system decides when to connect it. It needs iOS or iPadOS 27
+(``MonitorPicture/isSupported``), and does nothing before.
+
+The frames are the session's live video frames, drawn on the GPU at most 60 times a second
+(30 in Low Power Mode or when the device is hot), and no larger than
+``MonitorPictureSize/longestSide`` pixels along the longer side. In Video, connecting a
+monitor or changing this value never reconfigures the capture session, so it can't end a
+recording. In Photo the session's video output is added while the picture is shown.
+
+The app itself sends nothing anywhere: a monitor the person connects over AirPlay is served
+by the system, as its mirroring is.
+
+```swift
+Viewfinder(source: model.previewSource, background: .black)
+    .cleanMonitorPicture(showsCleanPicture ? MonitorPicture() : nil)
+```
+
+- Parameter picture: How the monitor shows the picture, or `nil` for none.
+- Returns: The view with the monitor's picture set for its viewfinders.
 
 ## `CameraPreviewView/init(source:)`
 
@@ -78,9 +119,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -95,6 +136,40 @@ Viewfinder(source: model.previewSource)
 - Parameter table: The table, or `nil` for none.
 - Returns: The view with the table set for its viewfinders.
 
+## `CameraPreviewView/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
+- Returns: The view with the table set for its viewfinders.
+
+## `EnvironmentValues/cleanMonitorPicture`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+var cleanMonitorPicture: MonitorPicture? { get set }
+```
+
+The picture a connected monitor shows, or `nil` for none. Set it with
+``SwiftUICore/View/cleanMonitorPicture(_:)``.
+
 ## `EnvironmentValues/viewfinderColorTable`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
@@ -105,6 +180,953 @@ var viewfinderColorTable: ColorLookupTable? { get set }
 
 The color table the viewfinder draws the live picture through, or `nil` for the preview
 layer as it is. Set it with ``SwiftUICore/View/viewfinderColorTable(_:)``.
+
+## `EnvironmentValues/viewfinderColorTableInput`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+var viewfinderColorTableInput: ViewfinderTableInput { get set }
+```
+
+What the color table reads. Set it with
+``SwiftUICore/View/viewfinderColorTable(_:input:)``.
+
+## `FramePacer`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct FramePacer
+```
+
+Chooses which of the camera's frames the table mode draws, so that no more than one per interval
+is drawn on average and a camera at the capped rate loses none.
+
+Asking for a whole interval since the last drawn frame (`RateLimiter`) refuses each frame that
+comes a little early, and the next is a whole frame later: a simulated camera at 30 frames a second
+showed 16 to 19 (2026-12-27). So the times frames are due are kept an interval apart, whenever the
+frames themselves come, and a frame may come ``earliness`` before its time.
+
+## `FramePacer/earliness`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static let earliness: Double
+```
+
+How early a frame may come, as a part of the interval: a fifth. A camera at twice or four times
+the capped rate has a frame half or a quarter of an interval before the one that is due, which
+must not take its place.
+
+## `FramePacer/init()`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+init()
+```
+
+Creates a pacer that draws the first frame it gets.
+
+## `FramePacer/shouldDraw(at:interval:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+mutating func shouldDraw(at time: Double, interval: Double) -> Bool
+```
+
+Whether a frame should be drawn, and records it if so.
+
+- Parameters:
+  - time: The frame's time, in seconds: the camera's own (`PreviewFrame.time`), which is even
+    when the frame's arrival is not.
+  - interval: The time between two drawn frames, in seconds.
+- Returns: `true` for the first frame and for each one that is due.
+
+## `MonitorContent`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Sendable`.
+
+```swift
+struct MonitorContent
+```
+
+What a monitor shows: whose frames, and how.
+
+## `MonitorContent/init(source:picture:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+init(source: any MonitorFrameSource, picture: MonitorPicture)
+```
+
+Creates the description of what a monitor shows.
+
+- Parameters:
+  - source: The preview handle whose frames are shown.
+  - picture: How they are shown.
+
+## `MonitorContent/picture`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+let picture: MonitorPicture
+```
+
+How they are shown.
+
+## `MonitorContent/source`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+let source: any MonitorFrameSource
+```
+
+The preview handle whose frames are shown.
+
+## `MonitorFeed`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Sendable`.
+
+```swift
+@MainActor final class MonitorFeed
+```
+
+Starts and stops the frames of a monitor's picture.
+
+The picture is shown while there is something to show and the monitor's screen has the view.
+Showing it asks the source for frames; hiding it stops them, so in Photo the video output leaves
+the session again unless an analysis or a viewfinder needs it. The requests reach the source in
+the order they were made.
+
+## `MonitorFeed/init(receiver:relay:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor init(receiver: any TableFrameReceiving, relay: MonitorFrameRelay? = nil)
+```
+
+Creates the feed, showing nothing.
+
+- Parameters:
+  - receiver: What draws the frames.
+  - relay: Passes the frames on. The default draws on a serial queue of its own.
+
+## `MonitorFeed/isActive`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor var isActive: Bool { get }
+```
+
+Whether frames are being shown.
+
+## `MonitorFeed/picture`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor var picture: MonitorPicture? { get }
+```
+
+The picture set last.
+
+## `MonitorFeed/settled()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func settled() async
+```
+
+Waits until every request so far has reached its source.
+
+## `MonitorFeed/update(content:isOnScreen:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@discardableResult @MainActor func update(content: MonitorContent?, isOnScreen: Bool) -> Bool
+```
+
+Follows what the monitor shows and whether its screen has the view.
+
+- Parameters:
+  - content: What to show, or `nil` for nothing.
+  - isOnScreen: Whether the monitor's screen has the view.
+- Returns: Whether frames are being shown afterwards.
+
+## `MonitorFrameGate`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class MonitorFrameGate
+```
+
+Lets one frame at a time through to a monitor's picture.
+
+The monitor's picture is drawn on a queue of its own, so that drawing it never holds up the
+video queue, which the viewfinder's color table mode and the live analysis share. A frame that
+arrives while the one before is still being drawn is dropped, as the video output drops late
+frames, so at most one frame is held at a time.
+
+`Sendable`: its one value is behind a lock.
+
+## `MonitorFrameGate/enter()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+func enter() -> Bool
+```
+
+Lets a frame in, if none is being drawn.
+
+- Returns: Whether the frame may be drawn; if so, call ``leave()`` when it is.
+
+## `MonitorFrameGate/init()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+init()
+```
+
+Creates a gate with no frame in it.
+
+## `MonitorFrameGate/leave()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+func leave()
+```
+
+Says that the frame let in has been drawn.
+
+## `MonitorFrameRelay`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+final class MonitorFrameRelay
+```
+
+Passes the camera's frames to what draws a monitor's picture, turned as a recording lies, one at
+a time, on a queue of its own.
+
+Privacy rule: a frame is for drawing on a screen only (`PreviewFrame`). The one frame being
+drawn is held until it is drawn and then let go; nothing is stored, copied or logged.
+
+`Sendable`: its parts are, and the queue is serial.
+
+## `MonitorFrameRelay/init(receiver:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+convenience init(receiver: any TableFrameReceiving)
+```
+
+Creates a relay that draws on a serial queue of its own.
+
+- Parameter receiver: What draws the frames.
+
+## `MonitorFrameRelay/init(receiver:run:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+init(receiver: any TableFrameReceiving, run: @escaping @Sendable (@escaping @Sendable () -> Void) -> Void)
+```
+
+Creates a relay.
+
+- Parameters:
+  - receiver: What draws the frames.
+  - run: Runs the drawing of one frame, away from the video queue.
+
+## `MonitorFrameRelay/relay(_:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+func relay(_ frame: PreviewFrame)
+```
+
+Takes a frame from the video queue and has it drawn, unless the one before is still being
+drawn.
+
+- Parameter frame: The frame, as the viewfinder gets it.
+
+## `MonitorFrameSource`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Sendable`, `SendableMetatype`.
+
+```swift
+protocol MonitorFrameSource : AnyObject, Sendable
+```
+
+A preview handle that can send its live video frames to a monitor's picture: the capture
+session's, or a fake in the tests.
+
+## `MonitorFrameSource/setMonitorFrameHandler(_:for:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+func setMonitorFrameHandler(_ handler: PreviewFrameHandler?, for viewer: ObjectIdentifier) async
+```
+
+Starts or stops sending frames to one monitor picture, beside the viewfinder's.
+
+- Parameters:
+  - handler: Called for each frame, or `nil` to stop.
+  - viewer: The identity of the picture the handler belongs to.
+
+## `MonitorPicture`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Equatable`, `Sendable`, `SendableMetatype`.
+
+```swift
+struct MonitorPicture
+```
+
+How a connected monitor shows the camera's picture.
+
+Stability: stable since 1.3.
+
+Set it with ``SwiftUICore/View/cleanMonitorPicture(_:)``. The picture is the live frame alone,
+whole, turned the way a recording lies and never mirrored, over black. Nothing an interface
+draws over its viewfinder is on it.
+
+## `MonitorPicture/init(table:input:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+init(table: ColorLookupTable? = nil, input: ViewfinderTableInput = .displayedColor)
+```
+
+Creates the description of a monitor's picture.
+
+- Parameters:
+  - table: The color table to draw through, or `nil`. Defaults to `nil`.
+  - input: What the table reads. Defaults to the displayed color.
+
+## `MonitorPicture/input`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+var input: ViewfinderTableInput
+```
+
+What the table reads, and with no table how the frames are shown: ``ViewfinderTableInput/displayedColor``
+for ordinary video, ``ViewfinderTableInput/recordedSignal`` for the recorded values as they
+are, which shows a Log signal flat.
+
+## `MonitorPicture/isSupported`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+static var isSupported: Bool { get }
+```
+
+Whether this system can show the picture: iOS and iPadOS 27 and later, where an app
+registers a scene for a connected display (UIKit, `UISceneAccessory`). On an earlier system
+``SwiftUICore/View/cleanMonitorPicture(_:)`` does nothing, and the system mirrors the
+device's screen.
+
+## `MonitorPicture/table`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+var table: ColorLookupTable?
+```
+
+The color table the picture is drawn through, or `nil` for the frames as they are.
+
+## `MonitorPictureCenter`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `Sendable`.
+
+```swift
+@MainActor final class MonitorPictureCenter
+```
+
+What the app's viewfinders ask a connected monitor to show, for the monitor's screen to follow.
+
+Several viewfinders of one camera can be in the interface at once: the camera screen's stays
+under the Light Meter page's. Each says what it asks for; the newest that asks for a picture
+decides, and when it leaves, the one before decides again. The monitor's screen, which the
+system connects and disconnects by itself, reads ``content`` and is told of each change.
+
+## `MonitorPictureCenter/content`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor var content: MonitorContent? { get }
+```
+
+What a monitor shows now, or `nil` for nothing.
+
+## `MonitorPictureCenter/init()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor init()
+```
+
+Creates a center with nothing to show.
+
+## `MonitorPictureCenter/listen(for:_:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func listen(for owner: ObjectIdentifier, _ listener: @escaping @MainActor (MonitorContent?) -> Void)
+```
+
+Tells a screen of each change from now on, and of what is shown now.
+
+- Parameters:
+  - owner: The screen's identity.
+  - listener: Called on the main actor with what to show.
+
+## `MonitorPictureCenter/set(_:for:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func set(_ content: MonitorContent?, for owner: ObjectIdentifier)
+```
+
+Records what one viewfinder asks for, and tells the screens.
+
+- Parameters:
+  - content: What to show, or `nil` when the viewfinder asks for nothing or leaves.
+  - owner: The viewfinder's identity.
+
+## `MonitorPictureCenter/shared`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor static let shared: MonitorPictureCenter
+```
+
+The center of the app's one interface.
+
+## `MonitorPictureCenter/stopListening(for:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func stopListening(for owner: ObjectIdentifier)
+```
+
+Stops telling a screen.
+
+- Parameter owner: The screen's identity.
+
+## `MonitorPictureModifier`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+Conforms to: `Sendable`, `ViewModifier`.
+
+```swift
+@MainActor struct MonitorPictureModifier
+```
+
+Adds the monitor's picture to a viewfinder, where the system can show one.
+
+## `MonitorPictureModifier/body(content:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func body(content: Content) -> some View
+
+```
+
+The viewfinder, with the registration behind it from iOS 27 on.
+
+- Parameter content: The viewfinder.
+
+## `MonitorPictureModifier/init(source:picture:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor init(source: CaptureSessionPreviewSource, picture: MonitorPicture?)
+```
+
+Creates the modifier.
+
+- Parameters:
+  - source: The preview handle whose frames the monitor shows.
+  - picture: How the monitor shows them, or `nil` for nothing.
+
+## `MonitorPictureModifier/picture`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor let picture: MonitorPicture?
+```
+
+How the monitor shows them, or `nil` for nothing.
+
+## `MonitorPictureModifier/source`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor let source: CaptureSessionPreviewSource
+```
+
+The preview handle whose frames the monitor shows.
+
+## `MonitorPictureSize`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum MonitorPictureSize
+```
+
+The size a monitor's picture is drawn at.
+
+## `MonitorPictureSize/drawableSize(for:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+static func drawableSize(for area: CGSize) -> CGSize
+```
+
+The drawing area for a screen area, in pixels: the area itself, or the largest of its shape
+within ``longestSide``.
+
+- Parameter area: The screen area, in pixels.
+- Returns: The drawing area, in whole pixels; zero for an empty area.
+
+## `MonitorPictureSize/longestSide`
+
+internal, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+static let longestSide: CGFloat
+```
+
+The most pixels along the picture's longer side: 1920, a 1080p picture. In Video the live
+frames are asked for at 1600 to 3199 pixels along the long side (`LiveVideoFrameSize` in
+NopeCapture; 1920 for a 4K recording), so drawing a 4K monitor's 3840 would cost four times
+the GPU work for no more detail, beside a recording (AGENTS.md, "Battery"). The monitor
+scales the picture up.
+
+## `MonitorRegistration`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+Conforms to: `Sendable`, `UIViewControllerRepresentable`, `View`.
+
+```swift
+@MainActor struct MonitorRegistration
+```
+
+Places ``MonitorRegistrationController`` behind a viewfinder.
+
+## `MonitorRegistration/cleanMonitorPicture(_:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+
+```
+
+Shows the camera's picture alone on a monitor connected to the device, by cable or by
+AirPlay, for every ``Viewfinder`` and ``CameraPreviewView`` inside this view; with `nil`, the
+system mirrors the device's screen, as it does by itself.
+
+The monitor shows the live frame whole, over black, turned the way a recording started now
+would lie and not mirrored, also for the front camera. Nothing drawn over the viewfinder is
+on it. The picture changes only that screen: photos and videos are not affected. It is
+shown while a viewfinder with this value is in the app's interface and a monitor is
+connected; the system decides when to connect it. It needs iOS or iPadOS 27
+(``MonitorPicture/isSupported``), and does nothing before.
+
+The frames are the session's live video frames, drawn on the GPU at most 60 times a second
+(30 in Low Power Mode or when the device is hot), and no larger than
+``MonitorPictureSize/longestSide`` pixels along the longer side. In Video, connecting a
+monitor or changing this value never reconfigures the capture session, so it can't end a
+recording. In Photo the session's video output is added while the picture is shown.
+
+The app itself sends nothing anywhere: a monitor the person connects over AirPlay is served
+by the system, as its mirroring is.
+
+```swift
+Viewfinder(source: model.previewSource, background: .black)
+    .cleanMonitorPicture(showsCleanPicture ? MonitorPicture() : nil)
+```
+
+- Parameter picture: How the monitor shows the picture, or `nil` for none.
+- Returns: The view with the monitor's picture set for its viewfinders.
+
+## `MonitorRegistration/dismantleUIViewController(_:coordinator:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor static func dismantleUIViewController(_ controller: MonitorRegistrationController, coordinator: ())
+```
+
+Withdraws the picture when the viewfinder leaves the interface.
+
+- Parameters:
+  - controller: The controller.
+  - coordinator: The coordinator, which isn't used.
+
+## `MonitorRegistration/init(source:picture:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor init(source: CaptureSessionPreviewSource, picture: MonitorPicture?)
+```
+
+Creates the registration's view.
+
+- Parameters:
+  - source: The preview handle whose frames the monitor shows.
+  - picture: How the monitor shows them, or `nil` for nothing.
+
+## `MonitorRegistration/makeUIViewController(context:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func makeUIViewController(context: Context) -> MonitorRegistrationController
+```
+
+Creates the controller.
+
+- Parameter context: The representable context.
+- Returns: The controller.
+
+## `MonitorRegistration/picture`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor let picture: MonitorPicture?
+```
+
+How the monitor shows them, or `nil` for nothing.
+
+## `MonitorRegistration/source`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor let source: CaptureSessionPreviewSource
+```
+
+The preview handle whose frames the monitor shows.
+
+## `MonitorRegistration/updateUIViewController(_:context:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func updateUIViewController(_ controller: MonitorRegistrationController, context: Context)
+```
+
+Follows a new picture or preview handle.
+
+- Parameters:
+  - controller: The controller.
+  - context: The representable context.
+
+## `MonitorRegistration/viewfinderColorTable(_:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?) -> some View
+
+```
+
+Draws the live picture of every ``Viewfinder`` and ``CameraPreviewView`` inside this view
+through a color lookup table, or shows the preview layer as it is with `nil`.
+
+The table changes only the screen: photos, RAW files and developed copies are not
+affected, whatever the table. While a table is set, the viewfinder reads the session's
+live video frames (the same video output the histogram reads) and draws each through the
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+work as without a table.
+
+The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
+mapped onto the table's input domain; its output is drawn as sRGB-encoded color. On a
+device without Metal the viewfinder shows the preview layer as it is.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(isNight ? redTable : nil)
+```
+
+- Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `MonitorRegistration/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
+- Returns: The view with the table set for its viewfinders.
+
+## `MonitorRegistrationController`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+Conforms to: `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSCoding`, `NSExtensionRequestHandling`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`, `UIActivityItemsConfigurationProviding`, `UIAppearanceContainer`, `UIContentContainer`, `UIFocusEnvironment`, `UIPasteConfigurationSupporting`, `UIResponderStandardEditActions`, `UIStateRestoring`, `UITraitChangeObservable`, `UITraitEnvironment`, `UIUserActivityRestoring`, `__UITraitChangeObservable`.
+
+```swift
+@MainActor final class MonitorRegistrationController
+```
+
+Registers the monitor's picture with the system for one viewfinder, and says what it shows.
+
+From iOS 27 the system connects a scene for a connected display only for an app that registered
+a scene accessory on a view controller in its interface; while the registration is off, or none
+exists, the system mirrors the device's screen (UIKit, "Presenting content on a connected
+display"). So the registration is on only while the viewfinder asks for a picture.
+
+**Assumptions,** to be checked on a device with a monitor: a controller SwiftUI hosts as a child
+counts as one "in the app's main interface"; the scene stays connected while a sheet covers the
+camera; and the app needs no `UIApplicationSupportsMultipleScenes` for it.
+
+## `MonitorRegistrationController/show(_:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func show(_ content: MonitorContent?)
+```
+
+Follows what the viewfinder asks for.
+
+- Parameter content: What to show, or `nil` for nothing: the system then mirrors the
+  device's screen, unless another viewfinder asks for a picture.
+
+## `MonitorRegistrationController/viewDidLoad()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor override func viewDidLoad()
+```
+
+Registers the picture's scene, off until a picture is asked for.
+
+## `MonitorRegistrationController/withdraw()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func withdraw()
+```
+
+Withdraws the picture when the viewfinder leaves the interface.
+
+## `MonitorSceneDelegate`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+Conforms to: `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`, `UIActivityItemsConfigurationProviding`, `UIPasteConfigurationSupporting`, `UIResponderStandardEditActions`, `UISceneDelegate`, `UIUserActivityRestoring`, `UIWindowSceneDelegate`.
+
+```swift
+@MainActor final class MonitorSceneDelegate
+```
+
+The delegate of the scene the system connects for a monitor while a viewfinder asks for a clean
+picture (UIKit, "Presenting content on a connected display": a scene with the role
+`windowExternalDisplayNonInteractive`, which spans the monitor's full screen).
+
+## `MonitorSceneDelegate/scene(_:willConnectTo:options:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions)
+```
+
+Puts the picture's window on the monitor's screen.
+
+The window is shown but not made key: the app's own window keeps the keyboard and the
+hardware shutter buttons.
+
+- Parameters:
+  - scene: The monitor's scene.
+  - session: The scene's session.
+  - connectionOptions: How it was connected.
+
+## `MonitorSceneDelegate/sceneDidDisconnect(_:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor func sceneDidDisconnect(_ scene: UIScene)
+```
+
+Lets the window go when the monitor is disconnected or the picture is turned off; its view
+stops the frames as it leaves the window.
+
+- Parameter scene: The monitor's scene.
+
+## `MonitorSceneDelegate/window`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor var window: UIWindow?
+```
+
+The window on the monitor's screen.
+
+## `MonitorScreenController`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+Conforms to: `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSCoding`, `NSExtensionRequestHandling`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`, `UIActivityItemsConfigurationProviding`, `UIAppearanceContainer`, `UIContentContainer`, `UIFocusEnvironment`, `UIPasteConfigurationSupporting`, `UIResponderStandardEditActions`, `UIStateRestoring`, `UITraitChangeObservable`, `UITraitEnvironment`, `UIUserActivityRestoring`, `__UITraitChangeObservable`.
+
+```swift
+@MainActor final class MonitorScreenController
+```
+
+The view controller of the monitor's screen.
+
+## `MonitorScreenController/loadView()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor override func loadView()
+```
+
+Makes the monitor's picture the controller's view.
+
+## `MonitorScreenController/prefersStatusBarHidden`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor override var prefersStatusBarHidden: Bool { get }
+```
+
+The monitor shows no status bar.
+
+## `MonitorScreenView`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+Conforms to: `CALayerDelegate`, `CLBodyIdentifiable`, `CMBodyIdentifiable`, `CVarArg`, `CustomDebugStringConvertible`, `CustomStringConvertible`, `Equatable`, `Hashable`, `NSCoding`, `NSObjectProtocol`, `Sendable`, `SendableMetatype`, `UIAccessibilityIdentification`, `UIActivityItemsConfigurationProviding`, `UIAppearance`, `UIAppearanceContainer`, `UICoordinateSpace`, `UIDynamicItem`, `UIFocusEnvironment`, `UIFocusItem`, `UIFocusItemContainer`, `UILargeContentViewerItem`, `UIPasteConfigurationSupporting`, `UIPopoverPresentationControllerSourceItem`, `UIResponderStandardEditActions`, `UITraitChangeObservable`, `UITraitEnvironment`, `UIUserActivityRestoring`, `__UITraitChangeObservable`.
+
+```swift
+@MainActor final class MonitorScreenView
+```
+
+The view on the monitor's screen: the camera's picture alone, over black.
+
+It follows what the app's viewfinders ask for (``MonitorPictureCenter``) while it is in a
+window, and shows black while they ask for nothing or the camera delivers no frames.
+
+## `MonitorScreenView/didMoveToWindow()`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor override func didMoveToWindow()
+```
+
+Follows the viewfinders while the view is on the monitor's screen, and stops the frames
+when it leaves.
+
+## `MonitorScreenView/init(center:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor init(center: MonitorPictureCenter)
+```
+
+Creates the view.
+
+- Parameter center: Where the viewfinders say what to show.
+
+## `MonitorScreenView/init(coder:)`
+
+internal, declared in `Sources/NopeViewfinder/MonitorScreen.swift`
+
+```swift
+@MainActor required init?(coder: NSCoder)
+```
+
+Not used: the view is made in code.
+
+- Parameter coder: The coder.
 
 ## `PreviewFrameSource`
 
@@ -145,6 +1167,43 @@ Conforms to: `Sendable`, `UIViewRepresentable`, `View`.
 
 The UIKit host of ``CameraPreviewView``.
 
+## `PreviewHost/cleanMonitorPicture(_:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+
+```
+
+Shows the camera's picture alone on a monitor connected to the device, by cable or by
+AirPlay, for every ``Viewfinder`` and ``CameraPreviewView`` inside this view; with `nil`, the
+system mirrors the device's screen, as it does by itself.
+
+The monitor shows the live frame whole, over black, turned the way a recording started now
+would lie and not mirrored, also for the front camera. Nothing drawn over the viewfinder is
+on it. The picture changes only that screen: photos and videos are not affected. It is
+shown while a viewfinder with this value is in the app's interface and a monitor is
+connected; the system decides when to connect it. It needs iOS or iPadOS 27
+(``MonitorPicture/isSupported``), and does nothing before.
+
+The frames are the session's live video frames, drawn on the GPU at most 60 times a second
+(30 in Low Power Mode or when the device is hot), and no larger than
+``MonitorPictureSize/longestSide`` pixels along the longer side. In Video, connecting a
+monitor or changing this value never reconfigures the capture session, so it can't end a
+recording. In Photo the session's video output is added while the picture is shown.
+
+The app itself sends nothing anywhere: a monitor the person connects over AirPlay is served
+by the system, as its mirroring is.
+
+```swift
+Viewfinder(source: model.previewSource, background: .black)
+    .cleanMonitorPicture(showsCleanPicture ? MonitorPicture() : nil)
+```
+
+- Parameter picture: How the monitor shows the picture, or `nil` for none.
+- Returns: The view with the monitor's picture set for its viewfinders.
+
 ## `PreviewHost/colorTable`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -155,12 +1214,12 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 The color table to draw the live picture through, or `nil`.
 
-## `PreviewHost/init(source:colorTable:)`
+## `PreviewHost/init(source:colorTable:tableInput:)`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 
 ```swift
-@MainActor init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?)
+@MainActor init(source: CaptureSessionPreviewSource, colorTable: ColorLookupTable?, tableInput: ViewfinderTableInput = .displayedColor)
 ```
 
 Creates a host for a preview handle.
@@ -168,6 +1227,7 @@ Creates a host for a preview handle.
 - Parameters:
   - source: The preview handle whose session to show.
   - colorTable: The color table to draw the live picture through, or `nil`.
+  - tableInput: What the color table reads.
 
 ## `PreviewHost/makeUIView(context:)`
 
@@ -191,6 +1251,16 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 ```
 
 The preview handle whose session to show.
+
+## `PreviewHost/tableInput`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor let tableInput: ViewfinderTableInput
+```
+
+What the color table reads.
 
 ## `PreviewHost/updateUIView(_:context:)`
 
@@ -221,9 +1291,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -236,6 +1306,29 @@ Viewfinder(source: model.previewSource)
 ```
 
 - Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `PreviewHost/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
 - Returns: The view with the table set for its viewfinders.
 
 ## `PreviewHostView`
@@ -347,6 +1440,21 @@ Makes the table mode's view and switch for a preview handle.
 - Parameter source: The preview handle.
 - Returns: The view and the mode, or `nil` on a device without Metal.
 
+## `PreviewHostView/setTable(_:input:)`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
+```
+
+Sets the color table and what it reads together, so no frame is drawn through a table with
+another table's input.
+
+- Parameters:
+  - table: The table, or `nil` for the preview layer.
+  - input: What the table reads.
+
 ## `PreviewHostView/source`
 
 internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
@@ -356,6 +1464,16 @@ internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
 ```
 
 The preview handle whose layer to show.
+
+## `PreviewHostView/tableInput`
+
+internal, declared in `Sources/NopeViewfinder/CameraPreviewView.swift`
+
+```swift
+@MainActor var tableInput: ViewfinderTableInput { get }
+```
+
+What the color table reads. Set it with ``setTable(_:input:)``.
 
 ## `PreviewHostView/tableMode`
 
@@ -548,12 +1666,12 @@ analysis rounds it; the rotation coordinator gives only quarter turns
 - Parameter angle: The clockwise angle, in degrees.
 - Returns: The EXIF orientation value.
 
-## `TableFrameGeometry/image(for:cube:area:)`
+## `TableFrameGeometry/image(for:cube:input:area:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-static func image(for frame: PreviewFrame, cube: (size: Int, data: Data), area: CGSize) -> CIImage
+static func image(for frame: PreviewFrame, cube: (size: Int, data: Data)?, input: ViewfinderTableInput = .displayedColor, area: CGSize) -> CIImage
 ```
 
 The picture to draw for a frame: turned and mirrored as the viewfinder shows it, through
@@ -561,9 +1679,30 @@ the table, fitted into the drawing area over black.
 
 - Parameters:
   - frame: The frame.
-  - cube: The table's size and Core Image data (``TableCubeData``).
+  - cube: The table's size and Core Image data (``TableCubeData``), or `nil` to draw the
+    frame with no table (``plain(_:input:)``).
+  - input: What the table reads.
   - area: The drawing area's size, in pixels.
 - Returns: The picture, with the drawing area as its extent.
+
+## `TableFrameGeometry/looked(_:cube:input:kernel:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func looked(_ picture: CIImage, cube: (size: Int, data: Data), input: ViewfinderTableInput, kernel: CIKernel? = TetrahedralTableKernel.ready) -> CIImage?
+```
+
+A picture through a table.
+
+- Parameters:
+  - picture: The picture, read for the same input (``picture(of:input:)``).
+  - cube: The table's size and Core Image data (``TableCubeData``).
+  - input: What the table reads.
+  - kernel: The lookup for the recorded signal, or `nil` for `CIColorCube`'s, which is used
+    until the kernel is compiled, and always if Core Image can't compile it.
+- Returns: The picture, in Core Image's working color space, or `nil` when Core Image
+  can't make it.
 
 ## `TableFrameGeometry/mirroredOrientation`
 
@@ -574,6 +1713,41 @@ static let mirroredOrientation: Int32
 ```
 
 The EXIF orientation that mirrors left to right: 2.
+
+## `TableFrameGeometry/picture(of:input:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func picture(of pixelBuffer: CVPixelBuffer, input: ViewfinderTableInput) -> CIImage
+```
+
+A frame as Core Image reads it for a table.
+
+- Parameters:
+  - pixelBuffer: The frame's pixels.
+  - input: What the table reads.
+- Returns: The picture, in the sensor's orientation.
+
+## `TableFrameGeometry/plain(_:input:)`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+static func plain(_ picture: CIImage, input: ViewfinderTableInput) -> CIImage
+```
+
+A picture with no table, for a monitor's picture as recorded.
+
+For the displayed color it is the picture as Core Image reads it. For the recorded signal,
+which was read with no color conversion, the values are shown as they are: taken as being in
+the input's output color space, so a Log signal looks flat, as a monitor without a LUT of
+its own shows a camera's Log output.
+
+- Parameters:
+  - picture: The picture, read for the same input (``picture(of:input:)``).
+  - input: How the picture was read.
+- Returns: The picture, in Core Image's working color space.
 
 ## `TableFrameRate`
 
@@ -598,7 +1772,7 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 static func interval(isLowPowerMode: Bool, heat: HeatLevel) -> Double
 ```
 
-The shortest time between two drawn frames.
+The time between two drawn frames, which ``FramePacer`` keeps.
 
 The picture keeps moving at every heat level: at a critical level the camera pauses
 anyway (`HeatLevel.requiresPause`).
@@ -616,9 +1790,10 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 static let normalInterval: Double
 ```
 
-The normal shortest time between two drawn frames, in seconds: 30 a second, the camera's
-usual preview rate (**assumption** for the formats the app uses, to be measured in device
-check 8). The camera delivers no more than its own rate.
+The normal time between two drawn frames, in seconds: 60 a second. The camera delivers no more
+than its own rate, so with a table every frame of a camera at up to 60 is drawn, as the
+preview layer shows them (the maintainer's goal of 2026-12-26, to be measured on a device); a
+faster camera, for slow motion, is held to 60.
 
 ## `TableFrameRate/reducedInterval`
 
@@ -628,9 +1803,9 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 static let reducedInterval: Double
 ```
 
-The shortest time between two drawn frames in Low Power Mode or at a serious or critical
-heat level, in seconds: 15 a second, half the normal rate, as the analyses halve theirs
-(`LiveUpdateRate`).
+The time between two drawn frames in Low Power Mode or at a serious or critical heat level, in
+seconds: 30 a second, half the normal rate, as the analyses halve theirs (`LiveUpdateRate`).
+Only a camera faster than that is drawn less smoothly than the preview layer then.
 
 ## `TableFrameReceiving`
 
@@ -656,17 +1831,19 @@ Draws a frame, if one is due. Called on the video queue.
 
 - Parameter frame: The frame.
 
-## `TableFrameReceiving/setTable(_:)`
+## `TableFrameReceiving/setTable(_:input:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-func setTable(_ table: ColorLookupTable?)
+func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 ```
 
 Uses a new table, or none.
 
-- Parameter table: The table.
+- Parameters:
+  - table: The table.
+  - input: What the table reads.
 
 ## `TableFrameRenderer`
 
@@ -680,8 +1857,8 @@ final class TableFrameRenderer
 
 Draws the table mode's frames into a Metal layer on the GPU (issue #350).
 
-Frames arrive on the capture session's video queue and are drawn there, at most one per
-``TableFrameRate`` interval; the rest return at once. What is drawn is decided in
+Frames arrive on the capture session's video queue and are drawn there, one per
+``TableFrameRate`` interval (``FramePacer``); the rest return at once. What is drawn is decided in
 ``TableFrameGeometry`` and ``TableCubeData``.
 
 Its drawing needs a GPU and a running camera, so it is checked on a device (device check 8);
@@ -691,21 +1868,80 @@ the table mode's switching is unit-tested with a fake receiver.
 here, is allowed off the main thread; Apple's documentation of `CAMetalLayer.nextDrawable()`
 doesn't name a thread.
 
+A frame the GPU gives up on doesn't freeze the picture: the command queue is replaced by a new one,
+because Metal can refuse everything a queue is given after an error ("Ignored (for causing
+prior/excessive GPU errors)"), and this renderer lives as long as the viewfinder does.
+**Assumption** until a device shows it: that a new queue draws again.
+
 `@unchecked Sendable`: its state is behind a lock, and Core Image's context and the Metal
 command queue are thread-safe ("CIContext and CIImage objects are immutable, which means each
 can be shared safely among threads", Core Image Programming Guide; `MTLCommandQueue`).
 
-## `TableFrameRenderer/init(layer:)`
+## `TableFrameRenderer/completion(of:)`
 
 internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
 
 ```swift
-init?(layer: CAMetalLayer)
+func completion(of number: Int) -> MTLCommandBufferHandler
+```
+
+What to do when a frame's command buffer has ended.
+
+- Parameter number: Which drawer it was drawn with.
+- Returns: The handler. Metal calls it on a thread of its own.
+
+## `TableFrameRenderer/currentCube()`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func currentCube() -> (cube: (size: Int, data: Data), input: ViewfinderTableInput)?
+```
+
+The Core Image data of the table in use, built the first time and then kept; what the table
+reads comes with it, so a frame never goes through one table with another's input. Called on
+the video queue.
+
+- Returns: The data and the input, or `nil` with no table.
+
+## `TableFrameRenderer/drawerNumber`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+var drawerNumber: Int { get }
+```
+
+How many times what the frames are drawn with was replaced.
+
+## `TableFrameRenderer/frameEnded(_:hasFailed:at:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+func frameEnded(_ number: Int, hasFailed: Bool, at time: Double)
+```
+
+Replaces what the frames are drawn with after a frame that failed.
+
+- Parameters:
+  - number: Which drawer the frame was drawn with.
+  - hasFailed: Whether the GPU gave up on it.
+  - time: The time, in seconds since the device started.
+
+## `TableFrameRenderer/init(layer:drawsWithoutTable:)`
+
+internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
+
+```swift
+init?(layer: CAMetalLayer, drawsWithoutTable: Bool = false)
 ```
 
 Creates a renderer for a layer, or `nil` on a device without Metal.
 
-- Parameter layer: The layer to draw into.
+- Parameters:
+  - layer: The layer to draw into.
+  - drawsWithoutTable: Whether frames are drawn with no table set too. Defaults to `false`.
 
 ## `TableFrameRenderer/layer`
 
@@ -743,17 +1979,22 @@ Follows the drawing area's size. Called on the main thread.
 
 - Parameter size: The size, in pixels.
 
-## `TableFrameRenderer/setTable(_:)`
+## `TableFrameRenderer/setTable(_:input:)`
 
 internal, declared in `Sources/NopeViewfinder/TableFrameRenderer.swift`
 
 ```swift
-func setTable(_ table: ColorLookupTable?)
+func setTable(_ table: ColorLookupTable?, input: ViewfinderTableInput)
 ```
 
-Uses a new table, or none. Called on the main thread.
+Uses a new table, or none. Called on the main thread, so the table's data is not built here
+but for the first frame drawn through it, on the video queue: for a 65-point table that took
+longer than a frame of the interface may (issue #405). A table for the recorded signal also
+starts compiling its lookup, in the background; frames are drawn with Core Image's until then.
 
-- Parameter table: The table.
+- Parameters:
+  - table: The table.
+  - input: What the table reads.
 
 ## `TableFrameView`
 
@@ -837,6 +2078,16 @@ Creates the mode, off.
   - source: The preview handle whose frames to draw.
   - receiver: What draws the frames.
 
+## `TableMode/input`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor var input: ViewfinderTableInput { get }
+```
+
+What the table reads.
+
 ## `TableMode/isActive`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
@@ -867,20 +2118,156 @@ internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 The table in use, or `nil`.
 
-## `TableMode/update(table:isOnScreen:)`
+## `TableMode/update(table:input:isOnScreen:)`
 
 internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
 
 ```swift
-@discardableResult @MainActor func update(table: ColorLookupTable?, isOnScreen: Bool) -> Bool
+@discardableResult @MainActor func update(table: ColorLookupTable?, input: ViewfinderTableInput = .displayedColor, isOnScreen: Bool) -> Bool
 ```
 
 Follows the viewfinder's table and whether it is on screen.
 
 - Parameters:
   - table: The table set on the viewfinder, or `nil`.
+  - input: What the table reads.
   - isOnScreen: Whether the viewfinder is on screen.
 - Returns: Whether the mode is on afterwards.
+
+## `TetrahedralTableKernel`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+Conforms to: `BitwiseCopyable`, `Sendable`.
+
+```swift
+enum TetrahedralTableKernel
+```
+
+Looks colors up in a table on the GPU by tetrahedral interpolation, as
+`ColorLookupTable.color(for:)` does on the CPU (issue #393).
+
+Core Image's own `CIColorCube` interpolates trilinearly (measured on 2026-12-25 in the iOS 27.2
+Simulator; its documentation doesn't say). For Log video the way matters: the tables bend sharply there, and luts-from-aces measured trilinear
+interpolation to be less exact than tetrahedral on every kind of color (its docs/ACCURACY.md).
+
+The kernel is part of the app's code, as text that Core Image compiles on the device: a Swift
+package can't pass Xcode the build settings a compiled Core Image kernel needs. Nothing is
+loaded or downloaded.
+
+## `TetrahedralTableKernel/kernel`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static let kernel: CIKernel?
+```
+
+The kernel, compiled the first time it is asked for, or `nil` if Core Image refuses it.
+
+Compiling it the first time ever took 2.6 seconds on a Mac (2026-12-25), so a frame never waits
+for it: drawing uses ``ready``.
+
+## `TetrahedralTableKernel/looked(_:cube:kernel:)`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static func looked(_ picture: CIImage, cube: (size: Int, data: Data), kernel: CIKernel) -> CIImage?
+```
+
+A picture looked up in a table, with no color conversion before or after.
+
+- Parameters:
+  - picture: The picture; its values are the table's input, held to 0 to 1.
+  - cube: The table's size and Core Image data (``TableCubeData``).
+  - kernel: The kernel.
+- Returns: The picture, or `nil` when Core Image can't make it.
+
+## `TetrahedralTableKernel/make(from:)`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static func make(from source: String) -> CIKernel?
+```
+
+Compiles a kernel.
+
+- Parameter source: The Metal source.
+- Returns: Its first kernel, or `nil` when it doesn't compile.
+
+## `TetrahedralTableKernel/prepare(then:)`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static func prepare(then completion: @escaping @Sendable () -> Void = {})
+```
+
+Compiles the kernel in the background, once however often it is called.
+
+- Parameter completion: Called on a background queue when ``ready`` is set.
+
+## `TetrahedralTableKernel/ready`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static var ready: CIKernel? { get }
+```
+
+The kernel if ``prepare(then:)`` has compiled it, otherwise `nil`. Never waits.
+
+## `TetrahedralTableKernel/source`
+
+internal, declared in `Sources/NopeViewfinder/TetrahedralTableKernel.swift`
+
+```swift
+static let source: String
+```
+
+The Metal source. The table is a picture `size²` wide and `size` high: red changes fastest
+along a row, then green, and each row is one blue, the first at the top. A color's cell is cut
+into six tetrahedra; the color lies in the one whose corners are reached by stepping along the
+axes in the order of the color's fractions, largest first.
+
+## `View/cleanMonitorPicture(_:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+
+```
+
+Shows the camera's picture alone on a monitor connected to the device, by cable or by
+AirPlay, for every ``Viewfinder`` and ``CameraPreviewView`` inside this view; with `nil`, the
+system mirrors the device's screen, as it does by itself.
+
+The monitor shows the live frame whole, over black, turned the way a recording started now
+would lie and not mirrored, also for the front camera. Nothing drawn over the viewfinder is
+on it. The picture changes only that screen: photos and videos are not affected. It is
+shown while a viewfinder with this value is in the app's interface and a monitor is
+connected; the system decides when to connect it. It needs iOS or iPadOS 27
+(``MonitorPicture/isSupported``), and does nothing before.
+
+The frames are the session's live video frames, drawn on the GPU at most 60 times a second
+(30 in Low Power Mode or when the device is hot), and no larger than
+``MonitorPictureSize/longestSide`` pixels along the longer side. In Video, connecting a
+monitor or changing this value never reconfigures the capture session, so it can't end a
+recording. In Photo the session's video output is added while the picture is shown.
+
+The app itself sends nothing anywhere: a monitor the person connects over AirPlay is served
+by the system, as its mirroring is.
+
+```swift
+Viewfinder(source: model.previewSource, background: .black)
+    .cleanMonitorPicture(showsCleanPicture ? MonitorPicture() : nil)
+```
+
+- Parameter picture: How the monitor shows the picture, or `nil` for none.
+- Returns: The view with the monitor's picture set for its viewfinders.
 
 ## `View/viewfinderColorTable(_:)`
 
@@ -897,9 +2284,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -912,6 +2299,29 @@ Viewfinder(source: model.previewSource)
 ```
 
 - Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `View/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
 - Returns: The view with the table set for its viewfinders.
 
 ## `Viewfinder`
@@ -968,6 +2378,43 @@ The capture session's preview handle, when the source has one.
 
 - Parameter source: The preview handle from the camera model.
 - Returns: The AVFoundation preview handle, or `nil` for any other source.
+
+## `Viewfinder/cleanMonitorPicture(_:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+
+```
+
+Shows the camera's picture alone on a monitor connected to the device, by cable or by
+AirPlay, for every ``Viewfinder`` and ``CameraPreviewView`` inside this view; with `nil`, the
+system mirrors the device's screen, as it does by itself.
+
+The monitor shows the live frame whole, over black, turned the way a recording started now
+would lie and not mirrored, also for the front camera. Nothing drawn over the viewfinder is
+on it. The picture changes only that screen: photos and videos are not affected. It is
+shown while a viewfinder with this value is in the app's interface and a monitor is
+connected; the system decides when to connect it. It needs iOS or iPadOS 27
+(``MonitorPicture/isSupported``), and does nothing before.
+
+The frames are the session's live video frames, drawn on the GPU at most 60 times a second
+(30 in Low Power Mode or when the device is hot), and no larger than
+``MonitorPictureSize/longestSide`` pixels along the longer side. In Video, connecting a
+monitor or changing this value never reconfigures the capture session, so it can't end a
+recording. In Photo the session's video output is added while the picture is shown.
+
+The app itself sends nothing anywhere: a monitor the person connects over AirPlay is served
+by the system, as its mirroring is.
+
+```swift
+Viewfinder(source: model.previewSource, background: .black)
+    .cleanMonitorPicture(showsCleanPicture ? MonitorPicture() : nil)
+```
+
+- Parameter picture: How the monitor shows the picture, or `nil` for none.
+- Returns: The view with the monitor's picture set for its viewfinders.
 
 ## `Viewfinder/init(source:background:)`
 
@@ -1034,9 +2481,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -1049,6 +2496,29 @@ Viewfinder(source: model.previewSource)
 ```
 
 - Parameter table: The table, or `nil` for none.
+- Returns: The view with the table set for its viewfinders.
+
+## `Viewfinder/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
 - Returns: The view with the table set for its viewfinders.
 
 ## `ViewfinderPlaceholder`
@@ -1085,6 +2555,43 @@ public, declared in `Sources/NopeViewfinder/Viewfinder.swift`
 
 The plain area.
 
+## `ViewfinderPlaceholder/cleanMonitorPicture(_:)`
+
+public, declared in `Sources/NopeViewfinder/MonitorPicture.swift`
+
+```swift
+@MainActor func cleanMonitorPicture(_ picture: MonitorPicture?) -> some View
+
+```
+
+Shows the camera's picture alone on a monitor connected to the device, by cable or by
+AirPlay, for every ``Viewfinder`` and ``CameraPreviewView`` inside this view; with `nil`, the
+system mirrors the device's screen, as it does by itself.
+
+The monitor shows the live frame whole, over black, turned the way a recording started now
+would lie and not mirrored, also for the front camera. Nothing drawn over the viewfinder is
+on it. The picture changes only that screen: photos and videos are not affected. It is
+shown while a viewfinder with this value is in the app's interface and a monitor is
+connected; the system decides when to connect it. It needs iOS or iPadOS 27
+(``MonitorPicture/isSupported``), and does nothing before.
+
+The frames are the session's live video frames, drawn on the GPU at most 60 times a second
+(30 in Low Power Mode or when the device is hot), and no larger than
+``MonitorPictureSize/longestSide`` pixels along the longer side. In Video, connecting a
+monitor or changing this value never reconfigures the capture session, so it can't end a
+recording. In Photo the session's video output is added while the picture is shown.
+
+The app itself sends nothing anywhere: a monitor the person connects over AirPlay is served
+by the system, as its mirroring is.
+
+```swift
+Viewfinder(source: model.previewSource, background: .black)
+    .cleanMonitorPicture(showsCleanPicture ? MonitorPicture() : nil)
+```
+
+- Parameter picture: How the monitor shows the picture, or `nil` for none.
+- Returns: The view with the monitor's picture set for its viewfinders.
+
 ## `ViewfinderPlaceholder/init(background:)`
 
 public, declared in `Sources/NopeViewfinder/Viewfinder.swift`
@@ -1113,9 +2620,9 @@ through a color lookup table, or shows the preview layer as it is with `nil`.
 The table changes only the screen: photos, RAW files and developed copies are not
 affected, whatever the table. While a table is set, the viewfinder reads the session's
 live video frames (the same video output the histogram reads) and draws each through the
-table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most
-``TableFrameRate/normalInterval`` apart (``TableFrameRate/reducedInterval`` in Low Power
-Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
+table on the GPU with Core Image's `CIColorCubeWithColorSpace`, at most one
+per ``TableFrameRate/normalInterval`` on average (``TableFrameRate/reducedInterval`` in Low
+Power Mode or when the device is hot). Tap to focus, rotation and the front camera's mirroring
 work as without a table.
 
 The table's input is each pixel's sRGB-encoded color, red, green and blue from 0 to 1,
@@ -1129,3 +2636,87 @@ Viewfinder(source: model.previewSource)
 
 - Parameter table: The table, or `nil` for none.
 - Returns: The view with the table set for its viewfinders.
+
+## `ViewfinderPlaceholder/viewfinderColorTable(_:input:)`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+@MainActor func viewfinderColorTable(_ table: ColorLookupTable?, input: ViewfinderTableInput) -> some View
+
+```
+
+Draws the live picture through a color lookup table, as ``viewfinderColorTable(_:)`` does,
+with a choice of what the table reads (issue #393). A table that reads the recorded signal is
+looked up by tetrahedral interpolation, as `ColorLookupTable.color(for:)` does.
+
+```swift
+Viewfinder(source: model.previewSource)
+    .viewfinderColorTable(logTable, input: .recordedSignal)
+```
+
+- Parameters:
+  - table: The table, or `nil` for none.
+  - input: What the table reads.
+- Returns: The view with the table set for its viewfinders.
+
+## `ViewfinderTableInput`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+Conforms to: `Equatable`, `Hashable`, `Sendable`, `SendableMetatype`.
+
+```swift
+enum ViewfinderTableInput
+```
+
+What a viewfinder's color table reads from the live picture.
+
+Stability: stable since 1.3.
+
+## `ViewfinderTableInput/displayedColor`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+case displayedColor
+```
+
+The color the viewfinder would show, sRGB-encoded: for a table made for ordinary pictures.
+
+## `ViewfinderTableInput/outputColorSpace`
+
+internal, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+var outputColorSpace: CFString { get }
+```
+
+The color space a table's output is read in.
+
+## `ViewfinderTableInput/recordedSignal`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+case recordedSignal
+```
+
+The values the camera records, with no color conversion before the table: for a table made
+for log video, which reads the log signal itself. The table's output is drawn as Rec. 709
+video.
+
+**Assumptions,** to be checked on a device (docs/plans/1.3.0.md, VS2 and VS13): while the
+camera records Log, its live frames hold the log signal too; and the table was made for
+Rec. 709 output, which the file doesn't say.
+
+## `ViewfinderTableInput/recordedSignalToSRGB`
+
+public, declared in `Sources/NopeViewfinder/ColorTableMode.swift`
+
+```swift
+case recordedSignalToSRGB
+```
+
+The values the camera records, as for ``recordedSignal``, for a table whose output is made
+for an sRGB screen: it is drawn as sRGB, with no other curve in between.

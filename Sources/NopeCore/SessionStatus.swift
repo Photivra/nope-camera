@@ -23,7 +23,9 @@ public enum SessionStatus: Equatable, Sendable {
     /// device cools down.
     case pausedForHeat
 
-    /// The camera couldn't start or stopped with an error. Show the error's message.
+    /// The camera couldn't start, or stopped with an error again and again although the app
+    /// restarted it (issue #402). Show the error's message as a button that sends
+    /// ``CameraIntent/resumeCamera``, which tries again. Selecting another lens tries again too.
     case failed(CaptureError)
 
     /// The camera runs and delivers frames, but they are blank (zero-filled), even after
