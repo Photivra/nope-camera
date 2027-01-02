@@ -57731,6 +57731,22 @@ keeps unrecognized entries let pass (``UnrecognizedEntries/kept``).
 - Returns: The identifiers of those entries, as ``MetadataComparison`` names its items; empty
   under a policy that refuses them, whose files hold none.
 
+## `PhotoDetails/unrecognizedEntryNames(in:plan:)`
+
+internal, declared in `Sources/NopeCore/PhotoDetails.swift`
+
+```swift
+static func unrecognizedEntryNames(in checked: CheckedFile, plan: MetadataPlan) -> [String]
+```
+
+The names of the entries a checked file holds although its allowlist doesn't name them, as
+the photo's details show them.
+
+- Parameters:
+  - checked: The file with its read-back.
+  - plan: The plan it was written with.
+- Returns: The names, once each, in file order; empty when every entry is recognized.
+
 ## `PhotoDetails/unrecognizedEntryNames`
 
 public, declared in `Sources/NopeCore/PhotoDetailsValues.swift`
@@ -70809,6 +70825,21 @@ let savedInventory: MetadataInventory
 
 The saved file's read-back.
 
+## `ShareWithoutDetails/Copy/unrecognizedEntryNames`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+var unrecognizedEntryNames: [String]
+```
+
+The names of the entries in the copy that no list names, once each, in file order:
+what a policy with ``UnrecognizedEntries/kept`` let pass. Empty under a policy that
+refuses such entries, and until ``PhotoSaver`` sets it.
+
+Privacy rule (AGENTS.md, "An entry the policy doesn't name"): the app says that such an
+entry is in the file, so the summary of a copy says so too.
+
 ## `ShareWithoutDetails/Failure`
 
 public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
@@ -70991,6 +71022,17 @@ let savedWasSigned: Bool
 ```
 
 Whether the saved file was signed, so the summary says the copy is not (string 32).
+
+## `ShareWithoutDetails/Summary/unrecognizedEntryNames`
+
+public, declared in `Sources/NopeCore/ShareWithoutDetails.swift`
+
+```swift
+var unrecognizedEntryNames: [String]
+```
+
+The names of the entries that stay in the copies although no list names them, once
+each (``Copy/unrecognizedEntryNames``). An interface lists them as not recognized.
 
 ## `ShareWithoutDetails/held(_:in:appName:genericCameraModel:)`
 

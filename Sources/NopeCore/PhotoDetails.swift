@@ -643,6 +643,22 @@ extension PhotoDetails {
             })
     }
 
+    /// The names of the entries a checked file holds although its allowlist doesn't name them, as
+    /// the photo's details show them.
+    ///
+    /// - Parameters:
+    ///   - checked: The file with its read-back.
+    ///   - plan: The plan it was written with.
+    /// - Returns: The names, once each, in file order; empty when every entry is recognized.
+    static func unrecognizedEntryNames(in checked: CheckedFile, plan: MetadataPlan) -> [String] {
+        var seen: Set<String> = []
+        return entries(
+            of: checked.readBack.file.inventory, appName: plan.softwareName,
+            genericCameraModel: plan.metadataText.genericCameraModel,
+            unrecognized: unrecognizedEntries(in: checked, plan: plan)
+        ).filter { $0.control == .notRecognized && seen.insert($0.name).inserted }.map(\.name)
+    }
+
     /// One file's details.
     ///
     /// - Parameters:

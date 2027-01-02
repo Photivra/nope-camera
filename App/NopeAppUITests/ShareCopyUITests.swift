@@ -381,12 +381,33 @@ extension NopeAppUITests {
         closeShareSheet(app)
     }
 
+    /// An entry the app doesn't recognize stays in the copy, and the summary names it under What
+    /// Stays in the File. A UI test, because only the running app shows that the row is there and
+    /// read as one element; its names are unit-tested (`PhotoSaverShareTests`, `ShareCopyTests`).
+    @MainActor
+    func testTheSummaryNamesAnEntryTheAppDoesNotRecognize() throws {
+        let app = launch(
+            "manual",
+            extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails")
+                + Self.simulatedShare("unrecognizedEntry"))
+        takeAPhotoAndOpenTheViewer(app)
+        tapShare(app)
+        XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15), "the summary wasn't shown")
+        let entry = revealShareElement(app, "share.summary.notRecognized")
+        XCTAssertTrue(entry.exists)
+        XCTAssertTrue(self.row(entry, shows: "Not recognized"), entry.label)
+        XCTAssertTrue(self.row(entry, shows: "primary 0xC7FF"), entry.label)
+        try audit(app, afterScrolling: true, checksDynamicType: false, checksContrast: !isPad)
+        XCTAssertTrue(revealShareElement(app, "share.continue").isEnabled)
+    }
+
     @MainActor
     func testCancelOnTheSummarySharesNothing() throws {
         let app = launch("manual", extraArguments: Self.shareNothingKept + Self.whenSharing("withoutOptionalDetails"))
         takeAPhotoAndOpenTheViewer(app)
         tapShare(app)
         XCTAssertTrue(shareElement(app, "share.summary.title").appears(timeout: 15))
+        XCTAssertFalse(shareElement(app, "share.summary.notRecognized").exists, "every entry is recognized")
         // Nothing optional was saved, and the photo wasn't signed: every row says so.
         let location = revealShareElement(app, "share.summary.location")
         XCTAssertTrue(self.row(location, shows: "Not in the file"), location.label)

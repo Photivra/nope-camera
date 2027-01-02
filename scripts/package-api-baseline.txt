@@ -6032,6 +6032,7 @@ NopeCore	ShareWithoutDetails/Copy/genericCameraModel	let genericCameraModel: Str
 NopeCore	ShareWithoutDetails/Copy/init(saved:savedInventory:copy:copyInventory:appName:genericCameraModel:)	init(saved: PhotoFile, savedInventory: MetadataInventory, copy: PhotoFile, copyInventory: MetadataInventory, appName: String, genericCameraModel: String)
 NopeCore	ShareWithoutDetails/Copy/saved	let saved: PhotoFile
 NopeCore	ShareWithoutDetails/Copy/savedInventory	let savedInventory: MetadataInventory
+NopeCore	ShareWithoutDetails/Copy/unrecognizedEntryNames	var unrecognizedEntryNames: [String]
 NopeCore	ShareWithoutDetails/Failure	: Equatable
 NopeCore	ShareWithoutDetails/Failure	: Hashable
 NopeCore	ShareWithoutDetails/Failure	: Sendable
@@ -6061,6 +6062,7 @@ NopeCore	ShareWithoutDetails/Summary/init(rows:savedWasSigned:name:formats:)	ini
 NopeCore	ShareWithoutDetails/Summary/name	let name: ExportFileName
 NopeCore	ShareWithoutDetails/Summary/rows	let rows: [Row]
 NopeCore	ShareWithoutDetails/Summary/savedWasSigned	let savedWasSigned: Bool
+NopeCore	ShareWithoutDetails/Summary/unrecognizedEntryNames	var unrecognizedEntryNames: [String]
 NopeCore	ShareWithoutDetails/holdsAnOptionalDetail(_:appName:genericCameraModel:)	static func holdsAnOptionalDetail(_ inventory: MetadataInventory, appName: String, genericCameraModel: String) -> Bool
 NopeCore	ShareWithoutDetails/imageDataMatches(saved:copy:)	static func imageDataMatches(saved: PhotoFile, copy: PhotoFile) -> Bool
 NopeCore	ShareWithoutDetails/settings(from:)	static func settings(from current: MetadataSettings) -> MetadataSettings

@@ -421,10 +421,12 @@ public struct PhotoSaver: Sendable {
                     genericCameraModel: plan.metadataText.genericCameraModel),
                 copyImageDataCheck(file, copy)
             else { return .failed(.readBackFailed) }
-            copies.append(
-                ShareWithoutDetails.Copy(
-                    saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory,
-                    appName: softwareName, genericCameraModel: plan.metadataText.genericCameraModel))
+            var checked = ShareWithoutDetails.Copy(
+                saved: file, savedInventory: saved.file.inventory, copy: copy, copyInventory: readBack.file.inventory,
+                appName: softwareName, genericCameraModel: plan.metadataText.genericCameraModel)
+            checked.unrecognizedEntryNames = PhotoDetails.unrecognizedEntryNames(
+                in: PhotoDetails.CheckedFile(file: copy, readBack: readBack), plan: plan)
+            copies.append(checked)
         }
         return .copies(copies)
     }

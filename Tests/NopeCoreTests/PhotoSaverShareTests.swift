@@ -14,6 +14,8 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
         case none
         /// The clean copy with a tag the plan doesn't allow.
         case leaksATag
+        /// The clean copy with a tag no list names.
+        case addsAnUnrecognizedTag
         /// The clean copy with a location the plan doesn't allow.
         case leaksALocation
         /// The clean copy with other image data.
@@ -38,6 +40,7 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
         let extra: [(TIFFDirectory, UInt16)] =
             switch mode {
             case .leaksATag: [(.exif, 0x927C)]
+            case .addsAnUnrecognizedTag: [(.primary, 0xEEEE)]
             case .leaksALocation: [(.gps, 0x0002)]
             default: []
             }
@@ -62,7 +65,7 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
             data += [0]
         case .changesTheFormat:
             return PhotoFile(format: file.format == .jpeg ? .heif : .jpeg, data: data)
-        case .clean, .leaksATag, .leaksALocation: break
+        case .clean, .leaksATag, .addsAnUnrecognizedTag, .leaksALocation: break
         }
         return PhotoFile(format: file.format, data: data)
     }
@@ -88,11 +91,12 @@ struct DatingReader: MetadataReading {
 /// given to Photos (issue #133; 3.10), with fakes. The real writers are tested in
 /// `NopeDevelopTests` and, with real signed files, in `NopeSigningTests`.
 struct PhotoSaverShareTests {
-    static func saver(_ mode: CopyingDeveloper.Mode = .clean, reader: any MetadataReading = BytesReader(), library: FakeLibrary = FakeLibrary())
-        -> PhotoSaver
-    {
+    static func saver(
+        _ mode: CopyingDeveloper.Mode = .clean, reader: any MetadataReading = BytesReader(), library: FakeLibrary = FakeLibrary(),
+        policy: MetadataPolicy = .documented
+    ) -> PhotoSaver {
         PhotoSaver(
-            developer: CopyingDeveloper(mode: mode), signer: nil, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
+            developer: CopyingDeveloper(mode: mode), signer: nil, reader: reader, library: library, appVersion: "0.2.0", softwareName: TestBrand.softwareName, metadataPolicy: policy, metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview, viewer: TestConfiguration.viewer)
     }
 
     /// The saved files of a photo taken with every optional detail on.
@@ -175,6 +179,31 @@ struct PhotoSaverShareTests {
         #expect(
             Self.saver(mode).detailFreeCopies(of: Self.savedFiles([format]), metadata: MetadataSettings())
                 == .failed(.readBackFailed), "\(mode) \(format)")
+    }
+
+    /// An entry no list names stops the copy under the package's own policy. An app that keeps such
+    /// entries gets the copy with the entry's name, and the summary lists it once for a pair.
+    @Test(arguments: formatSets)
+    func anUnrecognizedEntryIsNamedOnlyWhereThePolicyKeepsIt(formats: [PhotoFormat]) {
+        let files = Self.savedFiles(formats)
+        #expect(
+            Self.saver(.addsAnUnrecognizedTag).detailFreeCopies(of: files, metadata: MetadataSettings()) == .failed(.readBackFailed))
+        var policy = MetadataPolicy.documented
+        policy.unrecognizedEntries = .kept
+        let outcome = Self.saver(.addsAnUnrecognizedTag, policy: policy).detailFreeCopies(of: files, metadata: MetadataSettings())
+        guard case .copies(let copies) = outcome else {
+            Issue.record("\(formats): \(outcome)")
+            return
+        }
+        #expect(copies.allSatisfy { $0.unrecognizedEntryNames == ["primary 0xEEEE"] })
+        let name = ExportFileName(base: "A", isDated: false)
+        let summary = ShareWithoutDetails.summary(of: copies, savedSignature: .unsigned(.turnedOff), name: name)
+        #expect(summary.unrecognizedEntryNames == ["primary 0xEEEE"])
+        guard case .copies(let clean) = Self.saver(policy: policy).detailFreeCopies(of: files, metadata: MetadataSettings()) else {
+            Issue.record("no clean copies")
+            return
+        }
+        #expect(ShareWithoutDetails.summary(of: clean, savedSignature: .unsigned(.turnedOff), name: name).unrecognizedEntryNames.isEmpty)
     }
 
     @Test func oneFailedFileOfAPairFailsThePhoto() {

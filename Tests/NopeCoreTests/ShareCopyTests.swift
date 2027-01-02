@@ -380,6 +380,16 @@ struct ShareWithoutDetailsSummaryTests {
         #expect(summary.rows.allSatisfy { !$0.wasInSavedFile })
         #expect(summary.savedWasSigned)
         #expect(summary.formats.isEmpty)
+        #expect(summary.unrecognizedEntryNames.isEmpty)
+    }
+
+    @Test func theUnrecognizedEntriesOfAllCopiesAreListedOnceInOrder() {
+        var copies = [PhotoFormat.raw, .heif].map { ShareCopyTests.copy(of: PhotoFile(format: $0, data: Data([1]))) }
+        copies[0].unrecognizedEntryNames = ["A", "B"]
+        copies[1].unrecognizedEntryNames = ["B", "C"]
+        let summary = ShareWithoutDetails.summary(
+            of: copies, savedSignature: .signed, name: ExportFileName(base: "A", isDated: false))
+        #expect(summary.unrecognizedEntryNames == ["A", "B", "C"])
     }
 
     @Test func aDetailIsRemovedOnlyWhenTheSavedFileHeldIt() {
