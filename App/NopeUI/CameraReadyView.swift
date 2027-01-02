@@ -2869,10 +2869,10 @@ struct CameraReadyView: View {
         }
     }
 
-    /// The bottom stack on the picture's lower edge, from the top: hints, the open dial, the
+    /// The bottom stack on the picture's lower edge, from the top: hints, the
     /// running mode's card, Video's sound meter and format line or Photo's drive strip where they
-    /// are on the picture, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). The
-    /// readouts are always the lowest (the maintainer's decision of 2027-01-02: "Always keep manual
+    /// are on the picture, the open dial, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). The
+    /// readouts, with their dial, are always the lowest (the maintainer's decision of 2027-01-02: "Always keep manual
     /// settings at the bottom position of the overlay stack"). While a series runs, the readouts
     /// and dials are hidden.
     ///
@@ -2889,14 +2889,6 @@ struct CameraReadyView: View {
                 model: model, showsSteadyHint: $showsSteadyHint, showsFlickerHint: $showsFlickerHint,
                 showsTooBrightHint: $showsTooBrightHint)
                 .frame(maxWidth: otherWidth)
-            if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
-                if let openControl, model.manual.isEnabled {
-                    ControlDial(model: model, control: openControl)
-                } else if showsExposureDial {
-                    AutoExposureDial(model: model) { showsExposureDial = false }
-                        .frame(maxWidth: otherWidth)
-                }
-            }
             Group {
                 if !model.video.isOn { modeCards }
                 pictureStyleHint
@@ -2920,6 +2912,15 @@ struct CameraReadyView: View {
                 }
             }
             if isColumn { columnRowOnPicture }
+            // Right above the row of its control, whatever else is on the picture.
+            if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
+                if let openControl, model.manual.isEnabled {
+                    ControlDial(model: model, control: openControl)
+                } else if showsExposureDial {
+                    AutoExposureDial(model: model) { showsExposureDial = false }
+                        .frame(maxWidth: otherWidth)
+                }
+            }
             if showsManualReadouts {
                 // Each control has its own backing (docs/design/manual-controls-1.3.md).
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
@@ -2949,7 +2950,7 @@ struct CameraReadyView: View {
         }
         .frame(maxWidth: NopeSize.pictureStackMaxWidth)
         .padding(.top, NopeSpace.s - NopeSpace.xs)
-        .padding(.bottom, showsManualReadouts ? NopeSpace.s - NopeSpace.xs : 0)
+        .padding(.bottom, showsManualReadouts || showsExposureDial ? NopeSpace.s - NopeSpace.xs : 0)
     }
 
     /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`

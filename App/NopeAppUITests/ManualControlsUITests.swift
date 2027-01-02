@@ -97,6 +97,14 @@ extension NopeAppUITests {
         if app.buttons["Take Photo"].frame.minX >= picture.frame.maxX - 0.5, let strip = frameOnPicture("driveStrip") {
             XCTAssertLessThanOrEqual(strip.maxY, more.frame.minY + 0.5, "the drive strip is under the manual controls")
         }
+        // An open dial is right above its row, with the drive strip above the dial.
+        let dial = app.descendants(matching: .any)["controlDial"].firstMatch
+        readout(app, "ISO").tap()
+        XCTAssertTrue(dial.appears(timeout: 5))
+        settle()
+        XCTAssertEqual(dial.frame.maxY, more.frame.minY, accuracy: 9, "something is between the dial and its row")
+        readout(app, "ISO").tap()
+        XCTAssertTrue(dial.waitForNonExistence(timeout: 5))
         app.buttons["cameraModeButton"].tap()
         XCTAssertTrue(app.buttons["Record"].appears(timeout: 10))
         settle()
@@ -123,6 +131,13 @@ extension NopeAppUITests {
                 }
             }
             keepScreenshot("manual-row-lowest-video-\(orientation.rawValue)")
+            readout(app, "ISO").tap()
+            XCTAssertTrue(dial.appears(timeout: 5), "\(orientation.rawValue)")
+            settle()
+            let gap = topIsLeft ? more.frame.minX - dial.frame.maxX : dial.frame.minX - more.frame.maxX
+            XCTAssertEqual(gap, 0, accuracy: 9, "something is between the dial and its row, \(orientation.rawValue)")
+            readout(app, "ISO").tap()
+            XCTAssertTrue(dial.waitForNonExistence(timeout: 5), "\(orientation.rawValue)")
         }
     }
 
