@@ -226,4 +226,14 @@ struct SkinDrawingTests {
         let image = try #require(UIImage(named: texture.rawValue, in: .module, compatibleWith: nil))
         #expect(image.size == texture.size)
     }
+
+    /// Decoded once, a texture has the asset catalog's pixels, and the same picture comes back each time.
+    @Test(arguments: NopeSkinTexture.allCases)
+    func eachTextureIsKeptPixelForPixel(texture: NopeSkinTexture) throws {
+        let catalog = try #require(UIImage(named: texture.rawValue, in: .module, compatibleWith: nil)?.cgImage)
+        let decoded = try #require(SkinTextures.decoded(texture))
+        #expect(try DrawnPixels(of: decoded) == DrawnPixels(of: catalog))
+        #expect(CGFloat(decoded.width) / SkinTextures.scale == texture.size.width)
+        #expect(SkinTextures.image(texture) == SkinTextures.image(texture))
+    }
 }
