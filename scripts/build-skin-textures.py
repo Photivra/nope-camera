@@ -100,7 +100,7 @@ def crinkle():
     """Small folds lit from above and a little from the left."""
     size = 768
     rows = noise(4, size, size)
-    fine, coarse = smoothed(rows, 2.0), smoothed(rows, 4.6)
+    fine, coarse = smoothed(rows, 4.4), smoothed(rows, 10.1)
     folds = [[a - b for a, b in zip(one, other)] for one, other in zip(fine, coarse)]
     lit = []
     for index, row in enumerate(folds):
