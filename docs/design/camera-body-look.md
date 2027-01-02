@@ -38,7 +38,7 @@ Where the plate ends there is a polished line and a dark gap, 0.67 points each (
 
 ## 4. Colors and contrast
 
-The colors are worked out from the theme (`NopeSkinPalette`), and unit tests check them for every theme the app provides: 7:1 for text on the plate and on metal, measured at the lightest and darkest place of the metal's light and grain. Where the theme's own background isn't dark or light enough as a label on metal, the label is moved toward black or white until it is. Custom colors are drawn as chosen and not checked.
+The colors are worked out from the theme (`NopeSkinPalette`), and unit tests check them for every theme the app provides: 7:1 for text on the plate and on metal, worked out at the lightest and darkest place of the light, with the grain one standard deviation from its middle (`grainReach`). Single lines of the brushing go further: measured on a Simulator, at least 95% of the metal behind the letter of a selected button keeps 7.48:1 in Pink and Orange, and the brightest lines of the brushing, about 2% of the pixels in Pink, fall below 7:1, to 4.8:1 at the lowest. Where the theme's own background isn't dark or light enough as a label on metal, the label is moved toward black or white until it is. Custom colors are drawn as chosen and not checked.
 
 **Night Mode and Increase Contrast draw the flat screen.** The switch stays on.
 
@@ -54,6 +54,6 @@ The textures are three pictures drawn by `scripts/build-skin-textures.py`, which
 
 ## 7. Still to check
 
-- iPhone Duo: the accessibility audit.
+- An open iPhone Duo and a closed one held sideways: the accessibility audit. The closed one held upright passes.
 - On a device: the look itself, frame rate and energy with the look on and off.
 - The accessibility pass by hand with the look on.
