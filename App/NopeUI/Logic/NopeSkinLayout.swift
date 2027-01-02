@@ -45,6 +45,17 @@ struct NopeSkinLayout: Equatable, Sendable {
         return margin >= leastBandMargin ? margin : nil
     }
 
+    /// The space between the app's name in a band and the grip, in points: as much as the row above
+    /// a picture keeps at its end (`NopeSpace.xs`).
+    static let bandMarkGripSpace: CGFloat = 8
+
+    /// The space after the app's name in a band that is as wide as the picture.
+    ///
+    /// - Parameter touchesGrip: Whether the grip starts at the picture's edge, as on an iPhone Duo.
+    ///   Elsewhere the plate goes on after the picture (``columnMargin``).
+    /// - Returns: The space, in points.
+    static func bandMarkInset(touchesGrip: Bool) -> CGFloat { touchesGrip ? bandMarkGripSpace : 0 }
+
     /// The smallest space beside the picture that shows the plate, in points: less is the rest of a
     /// rounded length.
     static let leastSpace: CGFloat = 1

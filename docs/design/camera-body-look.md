@@ -44,7 +44,7 @@ The colors are worked out from the theme (`NopeSkinPalette`), and unit tests che
 
 ## 5. The logo
 
-The wordmark is etched into the plate where a row or a band has free room, and is left out everywhere else. Nothing moves or shrinks for it, a state pill takes its place, and there is at most one on a screen. It reads the same way in right-to-left layouts. It is decoration: assistive technologies don't see it, and the contrast rules for text don't apply to it.
+The wordmark is etched into the plate where a row or a band has free room, and is left out everywhere else. Nothing moves or shrinks for it, a state pill takes its place, and there is at most one on a screen. Where the controls start right at the picture (iPhone Duo), it keeps 8 points from them. It reads the same way in right-to-left layouts. It is decoration: assistive technologies don't see it, and the contrast rules for text don't apply to it.
 
 ## 6. Room for other skins
 
