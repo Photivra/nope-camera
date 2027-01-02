@@ -126,7 +126,9 @@ for any user-facing claim comes from
   read-back finds an entry in it that the switches leave out, its metadata is written again from
   the allowlist around the unchanged picture, and that copy is read back. It is saved only when it
   passes and its picture is the camera's, byte for byte; otherwise the photo isn't saved
-  (`PhotoSaver.cleaned`). Such a copy never holds a location, also with Location on.
+  (`PhotoSaver.cleaned`). Such a copy never holds a location, also with Location on,
+  and lacks the two version numbers `ExifVersion` and `FlashpixVersion`, which the system's copy
+  leaves out.
 - **Signing:** every file is signed with Content Credentials when the signature switch is on
   (off by default, issue #80), and the screen says "Saved and signed." With it off, the screen
   says "Saved. Not signed: signing is off in Settings." If signing fails, the photo is saved
