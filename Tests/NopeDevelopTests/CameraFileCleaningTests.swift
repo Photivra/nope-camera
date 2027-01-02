@@ -21,9 +21,17 @@ extension ImageIOTests {
         /// made-up contents.
         static let unknownSegment: [UInt8] = [0xFF, 0xEA, 0x00, 0x08] + Array("TEST".utf8) + [0, 1]
 
+        /// The documented policy with the app's own choice for an entry no list names: it is kept and marked
+        /// (`MetadataConfig.unrecognizedEntries`).
+        static let policy: MetadataPolicy = {
+            var policy = MetadataPolicy.documented
+            policy.unrecognizedEntries = .kept
+            return policy
+        }()
+
         static func plan(_ settings: MetadataSettings) -> MetadataPlan {
             MetadataPlan(
-                settings: settings, appVersion: "1.3.0", softwareName: TestBrand.softwareName, policy: .documented,
+                settings: settings, appVersion: "1.3.0", softwareName: TestBrand.softwareName, policy: policy,
                 metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         }
 
@@ -54,7 +62,7 @@ extension ImageIOTests {
             let saver = PhotoSaver(
                 developer: RAWDeveloper(renderer: FakeRenderer(image: nil, properties: [:])), signer: nil,
                 reader: ImageIOReadBack(), library: library,
-                appVersion: "1.3.0", softwareName: TestBrand.softwareName, metadataPolicy: .documented,
+                appVersion: "1.3.0", softwareName: TestBrand.softwareName, metadataPolicy: Self.policy,
                 metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview,
                 viewer: TestConfiguration.viewer)
             let photo = CapturedPhoto(
