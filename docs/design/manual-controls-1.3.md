@@ -15,6 +15,10 @@ Code: `ManualControlRow` and `ManualControlLook` (`App/NopeUI/Logic/ManualContro
 ## The row
 
 - One row, 44 points tall, 8 points between controls. It covers no more of the picture than before (48).
+- It is always the lowest thing in the picture's bottom stack (the maintainer's decision of 2027-01-02:
+  "Always keep manual settings at the bottom position of the overlay stack"), in Photo and Video and on
+  every device. Cards, hints, an open dial, Video's sound meter and format line, and the drive strip where
+  it is on the picture, stand above it.
 - Order: ISO, shutter, aperture, exposure compensation, focus, white balance. The exposure triangle comes
   first by the maintainer's decision; the order of the other three is a judgment, because the app
   collects no use data.

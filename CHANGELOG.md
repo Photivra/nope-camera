@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- The row of manual controls is always the lowest thing over the picture, in development for 1.3.0 (the maintainer's decision of 2027-01-02). In Video on an iPhone held sideways the sound meter and the format line now stand above it, and so do the drive strip and the format line where they are on the picture beside a column of controls (iPhone Duo, a low iPad window).
 - While a burst started from an Apple Watch goes on and the watch loses the phone, the watch says "The phone ends the burst if this lasts.", in development for 1.3.0 (the maintainer's decision of 2027-01-01). The longer sentence before it didn't fit above the bottom bar on 41, 42 and 44 mm watches.
 - Fixed, in development for 1.3.0: on a 41, 42 or 44 mm Apple Watch a warning such as "Camera access needed" and its instruction stand above the bottom bar without scrolling. A warning that doesn't fit at the default text sizes takes the tighter spacing the 40 mm watch has; one that fits looks as before.
 - The store listing and the site's home page say earlier that the app is open source, in development for 1.3.0 (the maintainer's decision of 2027-01-01): the subtitle is "Unprocessed RAW. Open source.", the promotional text and the description open with it, and "Honest about the limits" is the description's second section and the home page's. No statement is new; the keywords are unchanged.

@@ -9056,6 +9056,9 @@ sideways both ways round:
    meter clears it.
 7. Turning the iPhone moves neither the picture nor the shutter. Upright, the line is under the lens row.
 8. With another frame rate or Stabilization than the defaults, no pill names them.
+9. With Manual Controls on, their row is the lowest, with the meter and the line above it
+   (`testTheManualRowIsTheLowestOverlay`, which also checks Photo's drive strip and Video's format line
+   where they are on the picture of an iPad or an iPhone Duo).
 
 ### A wide video as wide as the screen (issue #439)
 

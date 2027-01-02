@@ -2778,27 +2778,10 @@ struct CameraReadyView: View {
                     // Q's panel may cover them; they return when it closes.
                     if !isQuickMenuOpen {
                         if isColumn {
-                            // The switch is centered under the mode card, 12 points apart; its
-                            // capsule fits its words (docs/design/release-1.2.md, section 8).
-                            VStack(spacing: NopeSpace.s) {
-                                pictureBottomStack(isColumn: true)
-                                // While a series runs the switch can't change the mode, so it is
-                                // set aside and the running card takes its place, 8 points above
-                                // the picture's lower edge (decision 107 (a)).
-                                if showsVideoReadings {
-                                    // Under the picture where the space there holds it.
-                                    if !columnFormatLineLiesOutside {
-                                        columnFormatLine.frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                                    }
-                                } else if !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
-                                    columnDriveStrip
-                                        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
-                                        .transition(.opacity)
-                                }
-                            }
-                            .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
-                            // The manual controls may be wider than the rest.
-                            .modifier(ManualControlsWidth())
+                            pictureBottomStack(isColumn: true)
+                                .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
+                                // The manual controls may be wider than the rest.
+                                .modifier(ManualControlsWidth())
                         } else {
                             pictureBottomStack(isColumn: false)
                         }
@@ -2930,8 +2913,11 @@ struct CameraReadyView: View {
     }
 
     /// The bottom stack on the picture's lower edge, from the top: hints, the open dial, the
-    /// running mode's card, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). While
-    /// a series runs, the readouts and dials are hidden.
+    /// running mode's card, Video's sound meter and format line or Photo's drive strip where they
+    /// are on the picture, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). The
+    /// readouts are always the lowest (the maintainer's decision of 2027-01-02: "Always keep manual
+    /// settings at the bottom position of the overlay stack"). While a series runs, the readouts
+    /// and dials are hidden.
     ///
     /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
     /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
@@ -2960,10 +2946,6 @@ struct CameraReadyView: View {
                 guideCard
             }
             .frame(maxWidth: otherWidth)
-            if showsControls, model.manual.isEnabled, !hidesReadouts {
-                // Each control has its own backing (docs/design/manual-controls-1.3.md).
-                ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
-            }
             if showsVideoReadings, showsMeterInBottomStack {
                 SidewaysVideoBottomRow {
                     soundStatus
@@ -2972,11 +2954,38 @@ struct CameraReadyView: View {
                         // Only text while a recording is under way: a tap there focuses, as beside it.
                         .allowsHitTesting(!model.video.state.isActive)
                 }
-                // On a wide video as far from the picture's edge as the lens buttons are from
-                // its end, so both keep the same room from the red frame of a recording.
-                .padding(.bottom, wideVideoMeterRowLift)
+            }
+            if isColumn { columnRowOnPicture }
+            if showsManualReadouts {
+                // Each control has its own backing (docs/design/manual-controls-1.3.md).
+                ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
         }
+        // On a wide video as far from the picture's edge as the lens buttons are from its end, so
+        // both keep the same room from the red frame of a recording.
+        .padding(.bottom, showsVideoReadings && showsMeterInBottomStack ? wideVideoMeterRowLift : 0)
+    }
+
+    /// Whether the row of manual readouts is on the picture.
+    private var showsManualReadouts: Bool { showsControls && model.manual.isEnabled && !hidesReadouts }
+
+    /// The column layout's own row in the bottom stack, where the space under the picture doesn't
+    /// hold it: Video's format line or Photo's drive strip. It is 12 points from the card above it
+    /// and from the readouts under it (docs/design/release-1.2.md, section 8).
+    ///
+    /// While a series runs the switch can't change the mode, so it is set aside and the running card
+    /// takes its place, 8 points above the picture's lower edge (decision 107 (a)).
+    @ViewBuilder private var columnRowOnPicture: some View {
+        Group {
+            if showsVideoReadings {
+                if !columnFormatLineLiesOutside { columnFormatLine }
+            } else if !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
+                columnDriveStrip.transition(.opacity)
+            }
+        }
+        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+        .padding(.top, NopeSpace.s - NopeSpace.xs)
+        .padding(.bottom, showsManualReadouts ? NopeSpace.s - NopeSpace.xs : 0)
     }
 
     /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`
