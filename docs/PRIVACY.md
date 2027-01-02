@@ -43,7 +43,7 @@ for any user-facing claim comes from
   (`AVAudioSession.Mode.measurement`) unless the person turns on Settings › Video › iOS Sound
   Processing, off by default (the maintainer's decision of 2026-12-29), which asks for iOS's
   processing for video recording; the app can ask, and can't check what iOS then does.
-- **External drives (1.3.0, in development; issue #251):** with Settings › Video › Save To set to a
+- **External drives (from 1.3.0; issue #251):** with Settings › Video › Save To set to a
   drive, a recording is written to that drive and nowhere else: not to the device, and not to Photos.
   iOS asks for access to drives only after a tap on Record to a Drive… there. iOS chooses the file's
   place in the drive's `DCIM` folder and gives the app access to that file alone; the app can't list
@@ -58,7 +58,7 @@ for any user-facing claim comes from
   temporary file and then Photos, and the camera and Settings say so. The
   drive's identifier is stored with the app's settings, and in a preset; neither it nor the drive's
   name is written into a video or a log.
-- **Photos on an external drive (1.3.0, in development; issue #251):** with Settings › Save To
+- **Photos on an external drive (from 1.3.0; issue #251):** with Settings › Save To
   set to a drive, a photo's files are written to that drive and not to Photos. Each file is finished,
   read back and signed in memory first, as for Photos, so nothing unchecked is written, and the drive
   gets no temporary copy. iOS chooses the files' place and gives the app access to those files alone, as
@@ -69,7 +69,7 @@ for any user-facing claim comes from
   each one shows isn't checked yet (docs/TESTING.md, "Photos on an external drive"). The drive's
   identifier is stored with the app's settings, and in a preset, but not in the Lock Screen camera's
   copy: that camera always saves to Photos.
-- **Videos (1.3.0, in development; issue #22):** a recording is written to a file in the app's own
+- **Videos (from 1.3.0; issue #22):** a recording is written to a file in the app's own
   temporary folder, because a video doesn't fit in memory. Settings › Video › Finish Saving While
   Locked decides the file's protection. On, the default (the maintainer's decision of 2026-12-23), it
   is in `tmp/NopeRecordingWhileLocked` and is encrypted until the device is first unlocked after it
@@ -639,7 +639,7 @@ Descriptions (written into the file in English; owner-approved wording pending):
 - HEIF or JPEG from a lens without Bayer RAW: "Captured by Photivra Nope Camera and processed by the device's
   camera, because this lens can't save RAW."
 
-- A recording (1.3.0, in development; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
+- A recording (from 1.3.0; wording approved by the maintainer, 2026-12-23): what was recorded and what the camera did to
   it, for example "Recorded by Photivra Nope Camera in Apple Log, ProRes 422 HQ. The device's camera reduced
   noise and developed each frame." The codec is under Apple's name for it (ProRes RAW HQ, ProRes RAW,
   ProRes 422 HQ, ProRes 422, ProRes 422 LT) or HEVC; the codec names in these
@@ -1023,7 +1023,7 @@ device or link photos (`docs/TESTING.md`, "What was tested on real hardware").
 
 ### Videos
 
-In development for 1.3.0 (issue #22). One set of switches, Settings › Privacy › Details in Each
+From 1.3.0 (issue #22). One set of switches, Settings › Privacy › Details in Each
 File, covers photos and videos, with the same defaults: Remove All Optional Details is on, so a
 video holds only what it needs to play.
 

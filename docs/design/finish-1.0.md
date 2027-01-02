@@ -242,7 +242,7 @@ video leaves inside it, and the rows stand at the video's own edge. The gap is 8
 leaves down to 4 pt. With the controls in a side strip (1.10) a video has its own shape and fills the
 height, so there the status stays on the picture. Photo follows the same rule since 2026-12-30: its format
 above the picture and its drive strip under it where the space holds both, as on an iPad held upright and
-the iPhone Duo closed or open and turned. Not compiled or run.
+the iPhone Duo closed or open and turned.
 
 **A video as tall as the space has the whole height** (the maintainer's decision of 2027-01-02: the
 column with the record button stays beside the picture, "the other borders are optional. And other
@@ -283,7 +283,7 @@ reaches the screen's lower edge. To fit, the shutter is 60 pt and Q 44 pt there,
 the part under the shutter keeps one height in every state so the shutter never moves, and the Photo and
 Video button and Switch Camera leave during a recording. Show Controls is the round "C". A 16:9 video is
 362 × 644 pt there (measured in the Simulator; 340 × 604 before).
-At accessibility text sizes the scrolling layout stays. Not compiled, run or seen on a device; whether the
+At accessibility text sizes the scrolling layout stays. Whether the
 column's controls all fit in the strip's height, and how the screen reads held sideways, is open.
 
 ### 1.13 Even space above and under the controls (1.3.0, issue 439)
@@ -358,7 +358,7 @@ Measured in the iOS 27.2 Simulator: 362 × 644 points to 381 × 678. Photo and o
 like a book is unchanged. It replaces, for this video, the centering of 2026-12-30 (17 points above and
 under).
 
-**Close in the strip (2026-12-30).** On an iPhone Duo, closed and open like a book, Last Photo stands in the strip beside the safe area, outside the Last Photo viewer's frame, so the viewer's rule for Close (issue #143) found no place for it. `CameraLayout.viewerClosePlacement` now takes the safe area's trailing inset and returns `strip(top:edgeInset:)` there: Close alone on Last Photo's frame, drawn by the viewer over the strip, while the viewer's row or column keeps its own places without Close (the strip, 84 pt wide in the Simulator, has no room for the facts and the named actions). Q's panel on the open iPhone Duo, turned, starts under the status on the picture (`QuickPanelMetrics.columnStatusReach`), from the status's height before the panel opened. Not compiled or measured.
+**Close in the strip (2026-12-30).** On an iPhone Duo, closed and open like a book, Last Photo stands in the strip beside the safe area, outside the Last Photo viewer's frame, so the viewer's rule for Close (issue #143) found no place for it. `CameraLayout.viewerClosePlacement` now takes the safe area's trailing inset and returns `strip(top:edgeInset:)` there: Close alone on Last Photo's frame, drawn by the viewer over the strip, while the viewer's row or column keeps its own places without Close (the strip, 84 pt wide in the Simulator, has no room for the facts and the named actions). Q's panel on the open iPhone Duo, turned, starts under the status on the picture (`QuickPanelMetrics.columnStatusReach`), from the status's height before the panel opened. Measured in the Simulator in all three poses.
 
 ## 2. The how-to-use guide (issue 117)
 

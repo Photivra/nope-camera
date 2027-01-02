@@ -23,7 +23,7 @@ The app shows only the camera features the device supports.
 
 ## Languages
 
-Version 1.2.0 is in English only.
+Version 1.3.0 is in English only.
 
 ## Build your own camera app
 
@@ -51,7 +51,7 @@ License and permissions for apps built on the package: to be written; awaiting l
 
 ## License
 
-© 2026 Shackelford Creative, LLC
+© 2026–2027 Shackelford Creative, LLC
 
 The source code is licensed under the GNU General Public License, version 3 only (GPL-3.0-only); see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Third-party material is listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
