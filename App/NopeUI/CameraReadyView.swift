@@ -1553,7 +1553,7 @@ struct CameraReadyView: View {
                 if $0.isRealChange(from: columnAreaSize) { columnAreaSize = $0 }
             }
             // The picture keeps the safe area's height where the row reaches under it.
-            .padding(.bottom, hasSideStrip ? bottomInset : 0)
+            .padding(.bottom, hasSideStrip ? bottomInset - columnPictureInsetReach : 0)
             // Q's panel opens beside the column, its bottom level with Q's while it fits above
             // Q's line; a taller one starts 8 points under the area's top and reaches down,
             // over the space the mode switch and the stack leave while Q is open, to 8 points
@@ -1735,8 +1735,8 @@ struct CameraReadyView: View {
     /// iPhone Duo closed, and open like a book), and on the open iPhone Duo, turned, which has
     /// no strip beside its safe area but nearly the closed display's shape (the maintainer's
     /// decision of 2026-12-30, of the turned pose's pictures under the closed one's: "can this
-    /// bottom row just match the top row?"). There the column keeps its own width and stands
-    /// inside the safe area, under the clock's band.
+    /// bottom row just match the top row?"). There the column is as wide as a strip
+    /// (``CameraLayout/sideStripWidth``) and stands inside the safe area, under the clock's band.
     private var hasStripColumn: Bool { hasSideStrip || isTurnedDuoColumn }
 
     /// Whether the column's controls are spaced and sized as a side strip's: in one
@@ -1842,6 +1842,8 @@ struct CameraReadyView: View {
     /// values it is worked out from.
     private var columnPictureDrop: CGFloat {
         guard layout == .column, columnPictureHeight > 0 else { return 0 }
+        // A video with the screen's whole height has no space to move in.
+        guard columnPictureInsetReach == 0 else { return 0 }
         let outside = columnOutsideHeight + columnOutsideGap
         if bottomInset >= topInset {
             // Beside a side strip the picture may go down into the Home indicator's inset, so a
@@ -1861,6 +1863,17 @@ struct CameraReadyView: View {
         return -VideoPictureFrame.centeringShift(
             larger: topInset, smaller: bottomInset, limit: columnSpaceBesidePicture - (columnHasRoomOutside ? outside : 0)
         ).rounded(.down)
+    }
+
+    /// How far a video's picture reaches into the Home indicator's inset, in points: beside a side
+    /// strip in a window of compact width (the closed iPhone Duo), where the video is as tall as
+    /// the safe area (``VideoPictureFrame/stripVideoReach(areaWidth:safeHeight:videoRatio:bottomInset:)``;
+    /// the maintainer's decision of 2027-01-02). From the space's width and the camera's height,
+    /// which the reach doesn't change. What stands at the picture's lower edge stays above the inset.
+    private var columnPictureInsetReach: CGFloat {
+        guard layout == .column, hasSideStrip, horizontalSizeClass == .compact, model.video.isOn else { return 0 }
+        return VideoPictureFrame.stripVideoReach(
+            areaWidth: columnAreaSize.width, safeHeight: size.height, videoRatio: columnPictureAspectRatio, bottomInset: bottomInset)
     }
 
     /// The gap between the picture and Video's status beside it
@@ -2001,10 +2014,13 @@ struct CameraReadyView: View {
         // In a side strip the column is as wide as the strip, with no margin of its own, and
         // starts right under the clock's 8 points: at 16 points above and below, the lenses and
         // Manual Controls had 60 points of the 140 they need (iPhone Duo Simulator, closed).
-        .frame(minWidth: hasSideStrip ? nil : NopeSize.column)
+        .frame(minWidth: hasStripColumn ? nil : NopeSize.column)
+        // On the open iPhone Duo, turned, the column is as wide as the closed one's strip, and the
+        // picture has the 36 points more (``CameraLayout/sideStripWidth``).
+        .frame(width: isTurnedDuoColumn ? CameraLayout.sideStripWidth : nil)
         .padding(.top, spacesColumnAsStrip ? 0 : NopeSpace.m)
         .padding(.bottom, spacesColumnAsStrip ? sideStripGap : NopeSpace.m)
-        .padding(.horizontal, hasSideStrip ? 0 : NopeSpace.xs)
+        .padding(.horizontal, hasStripColumn ? 0 : NopeSpace.xs)
         // At a start in clean view the lenses and Manual Controls were never shown. Laid out once, not
         // drawn, they give the strip its spaces, so the shutter is where it is with the controls: on the
         // open iPhone Duo, turned, it was 200 points lower, and moved when they came.
@@ -2746,6 +2762,8 @@ struct CameraReadyView: View {
                     if !isQuickMenuOpen {
                         if isColumn {
                             pictureBottomStack(isColumn: true)
+                                // Above the Home indicator where the picture reaches under it.
+                                .padding(.bottom, columnPictureInsetReach)
                                 .animation(reduceMotion ? nil : .default, value: isSeriesUnderWay)
                                 // The manual controls may be wider than the rest.
                                 .modifier(ManualControlsWidth())

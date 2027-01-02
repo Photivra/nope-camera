@@ -384,6 +384,24 @@ enum VideoPictureFrame {
         return area.width / videoRatio > area.height - 2 * room ? 0 : room
     }
 
+    /// How far a video's picture beside a side strip reaches into the Home indicator's inset, in
+    /// points: the whole inset where the video is as tall as the safe area, so it has the screen's
+    /// height and the indicator lies on it, and none where it is as wide as the space first (the
+    /// maintainer's decision of 2027-01-02, of a 16:9 video on the closed iPhone Duo: 362 × 644
+    /// points measured in the iOS 27.2 Simulator, about 381 × 678 worked out with the inset's 34).
+    /// A photo and an open gate video there are as wide as the space and stay clear of it.
+    ///
+    /// - Parameters:
+    ///   - areaWidth: The width of the space beside the strip, in points.
+    ///   - safeHeight: The safe area's height, in points.
+    ///   - videoRatio: The video's width to its height, as it lies on the screen.
+    ///   - bottomInset: The safe area's inset below the camera's space, in points.
+    /// - Returns: The inset, or zero where the picture doesn't grow by it or a value is not positive.
+    static func stripVideoReach(areaWidth: CGFloat, safeHeight: CGFloat, videoRatio: CGFloat, bottomInset: CGFloat) -> CGFloat {
+        guard areaWidth > 0, safeHeight > 0, videoRatio > 0, bottomInset > 0 else { return 0 }
+        return areaWidth / videoRatio > safeHeight ? bottomInset : 0
+    }
+
     /// How far the picture is moved toward the side with more empty space, in points, so that
     /// the space on both sides of it looks the same (the maintainer's request of 2026-12-30:
     /// "Where possible in photo and video mode try to keep dead space on either side of the frame
