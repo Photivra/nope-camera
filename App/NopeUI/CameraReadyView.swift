@@ -1652,9 +1652,13 @@ struct CameraReadyView: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                // Nothing stands above this picture (the open iPhone Duo, turned): the app's name can.
+                // Nothing stands above this picture (an iPhone Duo open and turned, or closed
+                // and held sideways): the app's name can.
                 if !columnStatusLiesOutside {
                     bandMark(margin: NopeSkinLayout.bandMarkMargin(height: columnSpaceBesidePicture + topInset + columnPictureDrop))
+                        // Clear of the strip, which starts at the picture's edge on an iPhone Duo: the
+                        // name's period touched it (closed, held sideways; iOS 27.2 Simulator).
+                        .padding(.trailing, NopeSkinLayout.bandMarkInset(touchesGrip: columnPictureKeepsLeadingEdge))
                         .frame(height: 0, alignment: .bottom)
                 }
             }
