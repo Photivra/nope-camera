@@ -47,6 +47,11 @@ class Drawing(unittest.TestCase):
         amounts = textures.amounts([[0] * 50 + [1000], [0] * 50 + [-1000]])
         self.assertEqual((amounts[0][0], amounts[0][50], amounts[1][50]), (0, 248, -248))
 
+    def test_metal_is_cut_off_earlier(self):
+        rows = [[0, 0, 0, 3], [0, 0, 0, -3]]
+        self.assertLess(textures.amounts(rows)[0][3], 248)
+        self.assertEqual(textures.amounts(rows, textures.METAL_LIMIT)[0][3], 248)
+
     def test_each_texture_has_its_size_in_points_at_three_pixels(self):
         sizes = {"SkinBrushed": (512, 128), "SkinCrinkle": (256, 256), "SkinSpun": (80, 80)}
         self.assertEqual(set(sizes), set(textures.TEXTURES))

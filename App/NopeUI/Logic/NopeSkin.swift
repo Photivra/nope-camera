@@ -313,7 +313,7 @@ struct NopeSkinMaterials: Equatable, Sendable {
 
     /// The most that grain and light move a metal face under a label toward white or black, as an
     /// opacity. Labels are worked out at this worst point.
-    var metalRange: Double
+    var metalRange: NopeSkinPair<Double>
 
     /// A metal button's grain.
     var metalGrain: NopeSkinGrain
@@ -389,7 +389,7 @@ struct NopeSkinMaterials: Equatable, Sendable {
     ///   - mark: The app's name in the plate, or `nil` for a skin without it.
     init(
         standardBody: NopeRGB, plate: NopeSkinGrain, grip: NopeSkinGrain, plateRange: Double, plateTowardText: [NopeSkinShade],
-        plateAwayFromText: [NopeSkinShade], metals: [NopeSkinMetal], metalRange: Double, metalGrain: NopeSkinGrain,
+        plateAwayFromText: [NopeSkinShade], metals: [NopeSkinMetal], metalRange: NopeSkinPair<Double>, metalGrain: NopeSkinGrain,
         selectedLight: [NopeSkinShade], idleGrainShare: Double, idleLight: [NopeSkinShade], discTexture: NopeSkinTexture,
         discLight: [NopeSkinShade], discLightStart: Double, faceEdge: Double, selectedEdgeOpacity: Double,
         selectedEdgeMetal: NopeSkinPair<Double>, idleEdgeText: Double, recess: NopeSkinPair<NopeSkinRecess>,
@@ -470,10 +470,6 @@ struct NopeSkinPalette: Equatable, Sendable {
     /// The step in which a color is moved or a light is tried, as an opacity.
     static let step = 0.005
 
-    /// The share of a texture's strength that its light and shade reach at most one standard
-    /// deviation from their middle (scripts/build-skin-textures.py cuts them off at 2.5).
-    static let grainReach = 0.4
-
     /// The skin's materials.
     let materials: NopeSkinMaterials
 
@@ -526,7 +522,8 @@ struct NopeSkinPalette: Equatable, Sendable {
         let toward = isTextLight ? NopeRGB.white : NopeRGB.black
         let away = isTextLight ? NopeRGB.black : NopeRGB.white
         let isCustom = theme.identifier == .custom
-        let grain = materials.plate.strength.value(isTextLight: isTextLight) * Self.grainReach
+        // The strongest line of the grain, and one step more: each layer is rounded to 8 bits.
+        let grain = materials.plate.strength.value(isTextLight: isTextLight) + Self.step
         // The shares are whole steps, so they are exact.
         func isReadable(onPlate color: NopeRGB) -> Bool {
             let ground = color.mixed(toward: toward, by: grain)
@@ -552,10 +549,10 @@ struct NopeSkinPalette: Equatable, Sendable {
             let chosen = materials.metals[materials.metals.prefix { $0.highestTextLuminance < luminance }.count]
             metal = chosen.color
             ring = chosen.ring
-            engraving = Self.engraving(theme.background, on: chosen.color, range: materials.metalRange)
+            engraving = Self.engraving(theme.background, on: chosen.color, range: materials.metalRange.value(isTextLight: isTextLight))
         }
         metalEdge = metal.mixed(toward: toward, by: 1 - materials.selectedEdgeMetal.value(isTextLight: isTextLight))
-        let idleGrain = materials.metalGrain.strength.value(isTextLight: isTextLight) * materials.idleGrainShare * Self.grainReach
+        let idleGrain = materials.metalGrain.strength.value(isTextLight: isTextLight) * materials.idleGrainShare + Self.step
         let idleLight = materials.idleLight.map { isTextLight ? $0.amount : -$0.amount }.reduce(0, max)
         idle = isCustom
             ? palette.controlFill

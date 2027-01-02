@@ -206,12 +206,12 @@ final class MeasuredContrastTests: XCTestCase {
         XCTAssertFalse(MeasuredContrast.isMetal((255, 214, 10), 0xEDC233))
     }
 
-    /// The label is judged at the face's worst 5%, not at its median.
+    /// The label is judged at the face's single worst pixel, not at its median.
     func testALabelOnABrushedFaceIsMeasuredAtTheWorstLines() throws {
-        let few = pixels((214, 217, 221), [((100, 100, 100), 4)], total: 100)
-        let many = pixels((214, 217, 221), [((100, 100, 100), 10)], total: 100)
-        XCTAssertGreaterThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: few, against: (0, 0, 0))), 14)
-        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: many, against: (0, 0, 0))), 7)
+        let even = pixels((214, 217, 221), [], total: 100)
+        let oneLine = pixels((214, 217, 221), [((100, 100, 100), 1)], total: 100)
+        XCTAssertGreaterThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: even, against: (0, 0, 0))), 14)
+        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: oneLine, against: (0, 0, 0))), 7)
         XCTAssertNil(MeasuredContrast.lowestRatio(ofRGBA: [], against: (0, 0, 0)))
     }
 }

@@ -38,7 +38,7 @@ Where the plate ends there is a polished line and a dark gap, 0.67 points each (
 
 ## 4. Colors and contrast
 
-The colors are worked out from the theme (`NopeSkinPalette`), and unit tests check them for every theme the app provides: 7:1 for text on the plate and on metal, worked out at the lightest and darkest place of the light, with the grain one standard deviation from its middle (`grainReach`). Single lines of the brushing go further: measured on a Simulator, at least 95% of the metal behind the letter of a selected button keeps 7.48:1 in Pink and Orange, and the brightest lines of the brushing, about 2% of the pixels in Pink, fall below 7:1, to 4.8:1 at the lowest. Where the theme's own background isn't dark or light enough as a label on metal, the label is moved toward black or white until it is. Custom colors are drawn as chosen and not checked.
+The colors are worked out from the theme (`NopeSkinPalette`), and unit tests check them for every theme the app provides: 7:1 for text on the plate and on metal, worked out at the lightest and darkest place of the light with the strongest line of the grain on it, so no pixel behind a letter falls below it. For that the metal's grain is cut off at 1.5 standard deviations (`METAL_LIMIT` in `scripts/build-skin-textures.py`) and the crinkle's at 2.5; a strength in `SkinConfig.swift` is the opacity of the strongest line. The UI test of the metal buttons measures every pixel of the face around the letter, without leaving a line out. Where the theme's own background isn't dark or light enough as a label on metal, the label is moved toward black or white until it is. Custom colors are drawn as chosen and not checked.
 
 **Night Mode and Increase Contrast draw the flat screen.** The switch stays on.
 
