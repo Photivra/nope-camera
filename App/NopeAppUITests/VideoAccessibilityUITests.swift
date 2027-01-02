@@ -379,14 +379,14 @@ extension NopeAppUITests {
         XCTAssertTrue(noSound.appears(timeout: 5))
         XCTAssertEqual(noSound.label, "No sound")
         checkIsClearOfTheStatus(noSound, in: app)
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try auditVideoWithNoSound(app)
 
         record.tap()
         let stop = app.buttons["Stop Recording"]
         XCTAssertTrue(stop.appears(timeout: 5))
         XCTAssertTrue(noSound.exists, "the mark stays while recording")
         checkIsClearOfTheStatus(noSound, in: app)
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try auditVideoWithNoSound(app)
         stop.tap()
         XCTAssertTrue(record.appears(timeout: 10))
     }
@@ -474,7 +474,7 @@ extension NopeAppUITests {
 
         let record = app.buttons["Record time-lapse"]
         XCTAssertTrue(record.appears(timeout: 10))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try auditVideoWithNoSound(app)
 
         record.tap()
         let stop = app.buttons["Stop Recording"]
@@ -486,7 +486,7 @@ extension NopeAppUITests {
         try app.performCompleteAccessibilityAudit { _ in false }
         brighten.tap()
         XCTAssertTrue(brighten.waitForNonExistence(timeout: 5))
-        try app.performCompleteAccessibilityAudit { _ in false }
+        try auditVideoWithNoSound(app)
         // The screen may have dimmed again during the audit.
         if brighten.exists { brighten.tap() }
         stop.tap()

@@ -5542,6 +5542,32 @@ measures. The second finding comes from the Watch Haptics row: with the row left
 reported it; with any other part of the page left out, they still did. If a measurement fails, its exception
 is withdrawn.
 
+#### The contrast of "Tint" on an open iPhone Duo
+
+By the maintainer's decision of 2027-01-01 `testWhiteBalanceIsMeasuredFromAGrayCard` sets aside one contrast
+finding in its second audit, after Set: the one on the word "Tint" in the White Balance dial, on an open iPhone
+Duo, and only while the test measures the word at 4.5:1 or more in the picture at that moment. The same finding
+on any other text, in any other test, in the first audit and on any other device still fails
+(`isApprovedTintContrastFinding` in `ApprovedDuoTextFindings.swift`, with its rule test).
+
+The audit reported it in all three rounds, with Camera Body Look and in a build from before it, also as the
+only test after a start of the Simulator. After one start of four it reported nothing in five runs. The word
+measures 20.4:1 (iOS 27.2 Simulator, 2027-01-01). Why the audit reports it isn't known.
+
+#### The contrast of "No sound" on iPad
+
+By the maintainer's decision of 2027-01-02 `testVideoWithNoSoundPassesTheAudit` and
+`testTimeLapseOnTheCameraPassesTheAudit` set aside one contrast finding per audit, on iPad only, and only while
+the test measures the words "No sound" at 4.5:1 or more in the picture at that moment: the finding that names
+those words, or names no element, as it mostly does (`isApprovedNoSoundContrastFinding` in
+`ApprovedContrastFindings.swift`, with its rule test). A second finding, one on any other text, and the audit of
+the dimmed screen of a time-lapse still fail.
+
+With Camera Body Look on, the audit reported it in three runs of three on GitHub's runners and on a Mac; with
+the look off, or with the metal's texture left out of the drawing, in none (iPad Air 11-inch Simulator, iOS 27.2,
+2027-01-02). The words are white on almost black, about 20:1. Why the audit misreads them over the texture isn't
+known. Show Logo on or off makes no difference.
+
 #### The switch rows in Video settings
 
 At the largest text size the audit reported the name and the explanation of four switch rows as
@@ -6028,7 +6054,8 @@ dial, Presets too, from the picture.
 One committed test starts that audit on an open iPhone Duo: `testManualDialForEachControl`, which audits each
 dial. It fails there with "Audit failed to complete in time" when it comes to White Balance, and passes
 elsewhere. `testWhiteBalanceIsMeasuredFromAGrayCard` and `testManualControlsNightMode` also audit with this dial
-open and finished there (2027-01-01). The check stays in the test.
+open and finished there (2027-01-01); the first one's audit reports the word "Tint" (see "The contrast of "Tint" on
+an open iPhone Duo"). The check stays in the test.
 
 ##### The camera list's place at the largest text size
 

@@ -380,6 +380,7 @@
 3 4 ApprovedContrastFindingsTests/testOnlyAControlReachingIntoTheFadeIsInIt 1e 1e
 4 5 ApprovedContrastFindingsTests/testTheFadeIsMirroredFromRightToLeft 1e 1e
 6 6 ApprovedContrastFindingsTests/testWhichWayAnIPhoneDuoIs 1e 1e
+6 6 ApprovedContrastFindingsTests/testOnlyOneReadableNoSoundOnIPadIsSetAside 2e 2e
 1 3 NopeAppUITests/testManualControlsAreHiddenByDefault 12 16
 8 - NopeAppUITests/testManualControlsButtonInAuto 14 -
 4 7 NopeAppUITests/testManualControlsButtonInManual 23 22
@@ -991,6 +992,7 @@
 8 5 NopeAppUITests/testAWideLowWindowAnswersInVideo 1e 234e
 6 7 NopeAppUITests/testTheFirstLineOfTheListIsBesideTheWindowButtons 1e 266e
 2 6 ApprovedDuoTextFindingsTests/testOnlyTheWholeAssistantsTextOnAClosedDuoIsSetAside 2e 2e
+2 6 ApprovedDuoTextFindingsTests/testOnlyAReadableTintOnAnOpenDuoIsSetAside 2e 2e
 2 6 ApprovedDuoTextFindingsTests/testOnlyOneUnnamedFindingBesideWatchHapticsOnAnOpenDuoIsSetAside 2e 2e
 2 6 ApprovedDuoTextFindingsTests/testOnlyThePictureHeadingOnAClosedDuoIsSetAside 2e 2e
 1 1 NopeAppUITests/testCameraBodyLookInStandard 40e 45e

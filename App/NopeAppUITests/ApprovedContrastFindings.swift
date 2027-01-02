@@ -1,7 +1,7 @@
 import XCTest
 
-/// The contrast findings the maintainer set aside on 2026-12-31, each on one element in one state
-/// (docs/TESTING.md, "Contrast findings set aside on 2026-12-31").
+/// The contrast findings the maintainer set aside on 2026-12-31 and 2027-01-02, each on one element in one
+/// state (docs/TESTING.md, "Contrast findings set aside on 2026-12-31" and "The contrast of "No sound" on iPad").
 extension NopeAppUITests {
     /// The manual controls' VoiceOver names, in the row's order.
     static let manualRowNames = ["ISO", "Shutter", "Aperture", "Exposure Compensation", "Focus", "White Balance"]
@@ -79,7 +79,7 @@ extension NopeAppUITests {
         else { return false }
         if isOpen {
             guard element.label == "Save Current Settings", window.contains(element.frame),
-                let ratio = contrastOnTheDuo(element.frame, window: window)
+                let ratio = contrastOnTheDisplay(element.frame, window: window)
             else { return false }
             NSLog("Save Current Settings on the open Duo measured %.2f:1 (at least %.1f)", ratio, MeasuredContrast.nightSetAsideMinimum)
             return ratio >= MeasuredContrast.nightSetAsideMinimum
@@ -90,10 +90,47 @@ extension NopeAppUITests {
         return (typed.isEmpty || typed == "Search") && field.frame.insetBy(dx: -0.5, dy: -0.5).contains(element.frame)
     }
 
+    /// Whether a finding is the contrast finding on the words "No sound" in Video on iPad, while they measure
+    /// 4.5:1 or more in the picture (the maintainer's decision of 2027-01-02). With Camera Body Look's metal
+    /// behind them the audit reports them, mostly without naming an element, once in an audit.
+    ///
+    /// - Parameters:
+    ///   - type: The finding's type.
+    ///   - label: The text of the element it names, or `nil` without one.
+    ///   - isPad: Whether the device is an iPad.
+    ///   - ratio: The contrast of "No sound", measured in the picture, or `nil` if it can't be measured.
+    ///   - earlier: How many findings were set aside by this rule before, in the same audit.
+    static func isApprovedNoSoundContrastFinding(
+        _ type: XCUIAccessibilityAuditType, label: String?, isPad: Bool, ratio: Double?, earlier: Int
+    ) -> Bool {
+        type == .contrast && (label == nil || label == "No sound") && isPad && (ratio ?? 0) >= MeasuredContrast.nightSetAsideMinimum && earlier == 0
+    }
+
+    /// The complete audit of the camera in Video while "No sound" is on screen, with the one finding of
+    /// ``isApprovedNoSoundContrastFinding(_:label:isPad:ratio:earlier:)`` set aside.
+    @MainActor
+    func auditVideoWithNoSound(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) throws {
+        let words = app.descendants(matching: .any)["noSound"].firstMatch
+        XCTAssertTrue(words.exists, "\"No sound\" isn't on screen", file: file, line: line)
+        let window = app.windows.firstMatch.frame
+        let ratio = isPad ? contrastOnTheDisplay(words.frame, window: window) : nil
+        var setAside = 0
+        try app.performCompleteAccessibilityAudit(file: file, line: line) { issue in
+            // An element that is gone again is not one the audit named none for.
+            if issue.element != nil, issue.currentElement == nil { return false }
+            guard Self.isApprovedNoSoundContrastFinding(
+                issue.auditType, label: issue.currentElement?.label, isPad: self.isPad, ratio: ratio, earlier: setAside)
+            else { return false }
+            setAside += 1
+            NSLog("No sound measured %.2f:1, its contrast finding is set aside", ratio ?? 0)
+            return true
+        }
+    }
+
     /// The contrast of a text in the display that shows the app's window, or `nil` if it can't be measured.
     /// `XCUIScreen.main` is the outer display, which is dark while the iPhone is open.
     @MainActor
-    private func contrastOnTheDuo(_ frame: CGRect, window: CGRect) -> Double? {
+    func contrastOnTheDisplay(_ frame: CGRect, window: CGRect) -> Double? {
         guard let picture = pictureOfTheDisplay(showing: window.size, isUpsideDown: false), window.width > 0 else { return nil }
         let scale = CGFloat(picture.width) / window.width
         let cut = CGRect(
@@ -167,6 +204,27 @@ final class ApprovedContrastFindingsTests: XCTestCase {
         let left = CGRect(x: 16, y: 542, width: 44, height: 44)
         let row = [control(301, 386), control(197, 293), control(56, 111), control(-40, 48)]
         XCTAssertEqual(row.map { NopeAppUITests.isInTheManualRowsFade($0, among: row, tools: left) }, [false, false, true, true])
+    }
+
+    /// Only the contrast finding, on "No sound" or naming no element, on an iPad, once, while the words
+    /// measure 4.5:1 or more.
+    func testOnlyOneReadableNoSoundOnIPadIsSetAside() {
+        func isApproved(
+            _ type: XCUIAccessibilityAuditType = .contrast, _ label: String? = nil, isPad: Bool = true, ratio: Double? = 20, earlier: Int = 0
+        ) -> Bool {
+            NopeAppUITests.isApprovedNoSoundContrastFinding(type, label: label, isPad: isPad, ratio: ratio, earlier: earlier)
+        }
+        XCTAssertTrue(isApproved())
+        XCTAssertTrue(isApproved(.contrast, "No sound"))
+        XCTAssertTrue(isApproved(ratio: 4.5))
+        XCTAssertFalse(isApproved(ratio: 4.49), "words that are hard to read fail")
+        XCTAssertFalse(isApproved(ratio: nil), "not measured")
+        XCTAssertFalse(isApproved(isPad: false), "another device")
+        XCTAssertFalse(isApproved(earlier: 1), "a second finding")
+        XCTAssertFalse(isApproved(.contrast, "RAW + HEIF"), "another text")
+        for type: XCUIAccessibilityAuditType in [.textClipped, .dynamicType, .hitRegion, .elementDetection, .trait] {
+            XCTAssertFalse(isApproved(type), "\(type.rawValue)")
+        }
     }
 
     /// Only a device with two displays is an iPhone Duo, open when its window is wide both ways.
