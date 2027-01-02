@@ -181,4 +181,37 @@ final class MeasuredContrastTests: XCTestCase {
         let dim = MeasuredContrast.relativeLuminance(red: 0x55, green: 0x55, blue: 0x55)
         XCTAssertLessThan(MeasuredContrast.ratio(dim, black), MeasuredContrast.setAsideMinimum(isEnabled: false))
     }
+
+    /// A brushed face has no most common color; its median is the metal's.
+    func testTheMedianOfABrushedFaceIsItsMetal() throws {
+        let face = pixels((214, 217, 221), [((190, 193, 197), 30), ((224, 227, 231), 30)], total: 101)
+        let median = try XCTUnwrap(MeasuredContrast.medianColor(ofRGBA: face))
+        XCTAssertTrue(median == (214, 217, 221), "\(median)")
+        XCTAssertNil(MeasuredContrast.medianColor(ofRGBA: []))
+    }
+
+    /// Selected steel, `#D6D9DD`, is told from every flat fill and from the metal of a button that
+    /// isn't selected; so are dark steel and brass from the flat fills of their themes.
+    func testAMetalIsToldFromTheFlatFillsAndTheUnselectedMetal() {
+        for color in [(214, 217, 221), (211, 214, 218), (190, 193, 197), (220, 223, 226)] {
+            XCTAssertTrue(MeasuredContrast.isMetal(color, 0xD6D9DD), "\(color)")
+        }
+        // White, the flat `#959595`, the flat unselected fill, unselected metal, and black.
+        for color in [(255, 255, 255), (149, 149, 149), (44, 44, 46), (55, 55, 57), (0, 0, 0)] {
+            XCTAssertFalse(MeasuredContrast.isMetal(color, 0xD6D9DD), "\(color)")
+        }
+        XCTAssertTrue(MeasuredContrast.isMetal((51, 51, 53), 0x29292B))
+        XCTAssertFalse(MeasuredContrast.isMetal((0, 0, 0), 0x29292B))
+        XCTAssertFalse(MeasuredContrast.isMetal((28, 28, 30), 0x333336))
+        XCTAssertFalse(MeasuredContrast.isMetal((255, 214, 10), 0xEDC233))
+    }
+
+    /// The label is judged at the face's worst 5%, not at its median.
+    func testALabelOnABrushedFaceIsMeasuredAtTheWorstLines() throws {
+        let few = pixels((214, 217, 221), [((100, 100, 100), 4)], total: 100)
+        let many = pixels((214, 217, 221), [((100, 100, 100), 10)], total: 100)
+        XCTAssertGreaterThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: few, against: (0, 0, 0))), 14)
+        XCTAssertLessThan(try XCTUnwrap(MeasuredContrast.lowestRatio(ofRGBA: many, against: (0, 0, 0))), 7)
+        XCTAssertNil(MeasuredContrast.lowestRatio(ofRGBA: [], against: (0, 0, 0)))
+    }
 }

@@ -6030,6 +6030,22 @@ dial. It fails there with "Audit failed to complete in time" when it comes to Wh
 elsewhere. `testWhiteBalanceIsMeasuredFromAGrayCard` and `testManualControlsNightMode` also audit with this dial
 open and finished there (2027-01-01). The check stays in the test.
 
+##### The camera list's place at the largest text size
+
+The contrast check also doesn't finish at one place of the camera's list at the largest text size, found in
+`testLightMeterAtTheLargestTextSize` (iPhone 18 Pro Simulator, iOS 27.2, 2027-01-01). With the name "Aperture"
+85 to 86 points below the top of the screen it ran into the 15 seconds, with Camera Body Look (at 85.0 and 85.3)
+and without it (at 86.0), so the look isn't the cause; without the look it was watched for 2 minutes 45 seconds
+and hadn't ended. At the other places tried, from 101 points to above the screen, it took 0.30 to 0.45 seconds
+either way, and at the top of the list 0.26 to 0.38 seconds. Why it doesn't finish at that place isn't known.
+
+`auditScrollingScreen(_:)` scrolls until the shutter stops moving, but at that text size the shutter is pinned and
+never moves, so the test was left in the middle of the list, at a place that differed by some points between runs.
+It now scrolls until the list itself stops moving, and the audit, with the same checks and time limit, runs at the
+top. The other callers of `auditScrollingScreen(_:)` are unchanged.
+
+##### After an audit that timed out
+
 XCTest gives up after 15 seconds, but the audit itself goes on in the Simulator's `testmanagerd`: a sample
 showed it counting the colors of a picture (`AXAuditContrastDetectionManager`). After several such audits that
 process used 12 or more processor cores for hours and slowed every test on the Mac. So in a pass on the iPhone

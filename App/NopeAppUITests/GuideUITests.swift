@@ -472,7 +472,8 @@ extension NopeAppUITests {
         XCTAssertTrue(app.navigationBars["Quick Start"].exists, "the guide's title isn't Quick Start")
         moveToGuidePage(app, Self.lastPage)
         let title = app.staticTexts.matching(identifier: "guide.title").firstMatch
-        let text = app.staticTexts[Self.lastPageText]
+        // By its label: XCTest looks up an identifier of at most 128 characters.
+        let text = app.staticTexts.matching(NSPredicate(format: "label == %@", Self.lastPageText)).firstMatch
         XCTAssertTrue(text.exists, "the last page's text isn't string 211")
         let openHelp = app.buttons["guide.link"]
         XCTAssertTrue(openHelp.label.hasPrefix("Open Help"), openHelp.label)

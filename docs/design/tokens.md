@@ -265,7 +265,7 @@ States for every custom type: normal, pressed, selected, disabled (the disabled 
 | Night mode, with or without Increase Contrast | white under the multiply (`#FF0000`) | black | none | 5.25:1; 5.25:1 |
 | Another theme | `selectedFill` (F) | `selectedLabel` (B) | none | the theme's pair: 7.92:1 (Red) to 17.01:1 (White) |
 
-Night mode keeps the red: under the multiply `#959595` falls to 2.28:1. A theme keeps its own two colors: against the bar of most themes `#959595` is under 3:1 (1.13:1 in Hot Pink). In every provided theme the fill is held to 3:1 against the background and the rows and the label to 7:1 on the fill, by calculation in `NopeControlAppearanceTests` and measured on screen in `CleanViewContrastUITests`; night mode draws with Standard in every theme. A custom theme takes the person's two colors, as every filled button does. Disabled does not occur (the button is shown only when it can act); if it did, it would keep the disabled look.
+Night mode keeps the red: under the multiply `#959595` falls to 2.28:1. A theme keeps its own two colors: against the bar of most themes `#959595` is under 3:1 (1.13:1 in Hot Pink). In every provided theme the fill is held to 3:1 against the background and the rows and the label to 7:1 on the fill, by calculation in `NopeControlAppearanceTests`; with Camera Body Look, where the button is the theme's selected metal, `CleanViewContrastUITests` measures the same floors on screen (issue 449); night mode draws with Standard in every theme. A custom theme takes the person's two colors, as every filled button does. Disabled does not occur (the button is shown only when it can act); if it did, it would keep the disabled look.
 
 ## Disabled controls
 

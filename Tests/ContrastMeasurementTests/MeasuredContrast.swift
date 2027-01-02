@@ -209,6 +209,57 @@ enum MeasuredContrast {
         return width * height - (colors.values.max() ?? 0)
     }
 
+    /// How far the brushing and the light of Camera Body Look move a metal face toward white or
+    /// black, as an opacity: `metalRange` of its materials (`App/NopeUI/Configs/SkinConfig.swift`).
+    static let metalRange = 0.16
+
+    /// The share of a metal face that may be nearer to the label than ``lowestRatio(ofRGBA:against:)``
+    /// says: 5%, for the single brightest and darkest lines of the brushing.
+    static let brushingShare = 0.05
+
+    /// The median color of pixels in 8-bit RGBA order, each component by itself, or `nil` when there
+    /// are none: the color of a brushed face, whose pixels have no color in common.
+    ///
+    /// - Parameter bytes: Four bytes per pixel: red, green, blue, alpha.
+    static func medianColor(ofRGBA bytes: [UInt8]) -> (red: Int, green: Int, blue: Int)? {
+        let count = bytes.count / 4
+        guard count > 0 else { return nil }
+        let middles = (0..<3).map { component in
+            Int((0..<count).map { bytes[$0 * 4 + component] }.sorted()[count / 2])
+        }
+        return (middles[0], middles[1], middles[2])
+    }
+
+    /// Whether a color is a metal's: between the metal moved toward black and moved toward white by
+    /// ``metalRange``, in each component. A flat fill of black, white or a gray isn't.
+    ///
+    /// - Parameters:
+    ///   - color: The measured color, such as a face's ``medianColor(ofRGBA:)``.
+    ///   - metal: The metal's color, as `0xRRGGBB`.
+    static func isMetal(_ color: (red: Int, green: Int, blue: Int), _ metal: UInt32) -> Bool {
+        zip([color.red, color.green, color.blue], [metal >> 16 & 0xFF, metal >> 8 & 0xFF, metal & 0xFF]).allSatisfy {
+            let base = Double($1)
+            return Double($0) >= (base * (1 - metalRange)).rounded(.down)
+                && Double($0) <= (base + (255 - base) * metalRange).rounded(.up)
+        }
+    }
+
+    /// The contrast that all but ``brushingShare`` of a face's pixels have against a label's color, or
+    /// `nil` when there are no pixels.
+    ///
+    /// - Parameters:
+    ///   - bytes: The face's pixels without the label: red, green, blue, alpha.
+    ///   - label: The label's color.
+    static func lowestRatio(ofRGBA bytes: [UInt8], against label: (red: Int, green: Int, blue: Int)) -> Double? {
+        let count = bytes.count / 4
+        guard count > 0 else { return nil }
+        let own = relativeLuminance(red: UInt8(label.red), green: UInt8(label.green), blue: UInt8(label.blue))
+        let ratios = (0..<count).map {
+            ratio(own, relativeLuminance(red: bytes[$0 * 4], green: bytes[$0 * 4 + 1], blue: bytes[$0 * 4 + 2]))
+        }
+        return ratios.sorted()[Int(Double(count) * brushingShare)]
+    }
+
     /// The relative luminance of a color packed as `0xRRGGBB`.
     private static func luminance(of packed: UInt32) -> Double {
         relativeLuminance(red: UInt8(packed >> 16 & 0xFF), green: UInt8(packed >> 8 & 0xFF), blue: UInt8(packed & 0xFF))

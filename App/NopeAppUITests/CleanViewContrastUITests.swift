@@ -3,9 +3,10 @@ import XCTest
 
 /// UI tests for the Controls button in clean view (issue #231; release-1.1-final.md, section
 /// 2C): the round "C" in Last Photo's place, in every layout (the maintainer's decision of
-/// 2026-12-30; a capsule that read "Controls" before). With Standard it
-/// is a `#959595` gray with black text (7.01:1 each way), in a theme the theme's own filled pair,
-/// in Night Mode the night red with black text. Its colors are measured from a screenshot of its
+/// 2026-12-30; a capsule that read "Controls" before). With Camera Body Look, which is on for new
+/// people (issue #449), it is a button of the theme's selected metal, steel with Standard; in Night
+/// Mode, and with Increase Contrast, it is flat: the night red or white with black text. A metal face
+/// has no single color, so its median is compared with the metal's range (``MeasuredContrast/isMetal(_:_:)``). Its colors are measured from a screenshot of its
 /// frame (the fill against the row, the text against the fill), normal, in every provided theme
 /// and in Night Mode, on iPhone and iPad; its frame at four text sizes, sideways and right to
 /// left.
@@ -27,6 +28,15 @@ extension NopeAppUITests {
 
     /// The provided themes other than Standard, by their launch value.
     static let providedThemes = ["hotPink", "green", "red", "blue", "orange", "purpleAndYellow", "white", "gray"]
+
+    /// Camera Body Look's selected metal for white text, steel (`App/NopeUI/Configs/SkinConfig.swift`).
+    static let steel: UInt32 = 0xD6D9DD
+
+    /// The selected metal of the themes whose text isn't white: dark steel for black and nearly
+    /// black text, brass for yellow.
+    static let themeMetals: [String: UInt32] = [
+        "hotPink": 0x29292B, "orange": 0x29292B, "white": 0x333336, "purpleAndYellow": 0xEDC233,
+    ]
 
     /// A screenshot of an element's frame, cut from a screenshot of the app, as 8-bit sRGB
     /// pixels, with the frame as read once (so the element isn't looked up again in between).
@@ -209,6 +219,70 @@ extension NopeAppUITests {
         return try XCTUnwrap(nil, "no filled button in the picture at \(frame)")
     }
 
+    /// The colors and contrasts of a round metal button, from its frame's pixels.
+    struct MetalMeasure {
+        /// The face: the median color of the circle without the letter and the rim.
+        let face: (red: Int, green: Int, blue: Int)
+        /// The letter: the most common color of the frame's middle, which the letter alone has evenly.
+        let letter: (red: Int, green: Int, blue: Int)
+        /// The row: the median of the four pixels one point in from each corner.
+        let row: (red: Int, green: Int, blue: Int)
+        /// The face against the row.
+        let faceOnRow: Double
+        /// The letter against all but the face's few brightest or darkest lines
+        /// (``MeasuredContrast/lowestRatio(ofRGBA:against:)``).
+        let letterOnFace: Double
+    }
+
+    /// Cuts out a round metal button and measures it.
+    ///
+    /// - Parameters:
+    ///   - app: The app on screen.
+    ///   - element: The button.
+    ///   - metal: The metal it should be, as `0xRRGGBB`: the way the open iPhone Duo's picture is
+    ///     turned is the one that shows it (``measureCapsule(_:_:)``).
+    @MainActor
+    private func measureMetal(_ app: XCUIApplication, _ element: XCUIElement, metal: UInt32) throws -> MetalMeasure {
+        let frame = element.frame
+        var measure: MetalMeasure?
+        for isUpsideDown in XCUIScreen.screens.count > 1 ? [false, true] : [false] {
+            let image = try XCTUnwrap(cutOut(app, element, frame: frame, isUpsideDown: isUpsideDown))
+            measure = measureMetal(
+                try XCTUnwrap(rgba(image)), width: image.width, height: image.height, scale: CGFloat(image.width) / frame.width)
+            if let measure, MeasuredContrast.isMetal(measure.face, metal) { return measure }
+        }
+        return try XCTUnwrap(measure, "no button in the picture at \(frame)")
+    }
+
+    /// Measures a round metal button from its frame's pixels.
+    private func measureMetal(_ bytes: [UInt8], width: Int, height: Int, scale: CGFloat) -> MetalMeasure? {
+        let radius = CGFloat(min(width, height)) / 2 - 2 * scale
+        var face: [UInt8] = [], middle: [UInt8] = [], corners: [UInt8] = []
+        let inset = max(1, Int(scale.rounded()))
+        for y in 0..<height {
+            for x in 0..<width {
+                let offset = (y * width + x) * 4, pixel = bytes[offset..<offset + 4]
+                if (width / 4..<width - width / 4).contains(x), (height / 4..<height - height / 4).contains(y) {
+                    middle += pixel
+                } else if hypot(CGFloat(x) + 0.5 - CGFloat(width) / 2, CGFloat(y) + 0.5 - CGFloat(height) / 2) < radius {
+                    face += pixel
+                } else if [inset, width - 1 - inset].contains(x), [inset, height - 1 - inset].contains(y) {
+                    corners += pixel
+                }
+            }
+        }
+        guard let color = MeasuredContrast.medianColor(ofRGBA: face), let letter = mostCommonColor(middle),
+            let row = MeasuredContrast.medianColor(ofRGBA: corners),
+            let letterOnFace = MeasuredContrast.lowestRatio(ofRGBA: face, against: letter)
+        else { return nil }
+        func luminance(_ color: (red: Int, green: Int, blue: Int)) -> Double {
+            MeasuredContrast.relativeLuminance(red: UInt8(color.red), green: UInt8(color.green), blue: UInt8(color.blue))
+        }
+        return MetalMeasure(
+            face: color, letter: letter, row: row, faceOnRow: MeasuredContrast.ratio(luminance(color), luminance(row)),
+            letterOnFace: letterOnFace)
+    }
+
     /// Whether two colors are within `tolerance` of each other in each component.
     private func isNear(_ color: (red: Int, green: Int, blue: Int), _ other: (red: Int, green: Int, blue: Int), _ tolerance: Int = 2) -> Bool {
         abs(color.red - other.red) <= tolerance && abs(color.green - other.green) <= tolerance
@@ -248,9 +322,10 @@ extension NopeAppUITests {
         abs(show.frame.width - show.frame.height) <= 0.5
     }
 
-    /// Clean view's Controls button with Standard: the `#959595` gray on the black row with
-    /// black text, measured at 7:1 or more each way (7.01:1 by calculation). The audit of clean
-    /// view still passes, and the button still brings the controls back.
+    /// Clean view's Controls button with Standard: selected steel on the dark body with black text,
+    /// measured at 7:1 or more each way. The flat gray, a button that isn't selected and its metal
+    /// aren't in steel's range. The audit of clean view still passes, and the button still brings the
+    /// controls back.
     @MainActor
     func testShowControlsIsFilledInCleanView() throws {
         let app = launch("manual")
@@ -259,33 +334,36 @@ extension NopeAppUITests {
         XCTAssertTrue(show.appears(timeout: 20))
         settle()
         checkControlsButton(show)
-        let (measure, _) = try measureCapsule(app, show)
+        let measure = try measureMetal(app, show, metal: Self.steel)
         NSLog(
-            "Controls: fill %@ on row %@ %.2f:1, text on fill %.2f:1", "\(measure.fill)", "\(measure.row)", measure.fillOnRow,
-            measure.textOnFill)
-        XCTAssertTrue(isNear(measure.fill, (149, 149, 149)), "a #959595 fill, not \(measure.fill)")
-        XCTAssertTrue(max(measure.row.red, measure.row.green, measure.row.blue) <= 2, "the black row, not \(measure.row)")
-        XCTAssertGreaterThanOrEqual(measure.fillOnRow, Self.controlsTextMinimumContrast, "the gray on the black row (7.01:1)")
-        XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the black text on the gray (7.01:1)")
-        XCTAssertTrue(isNear(measure.edge, measure.fill), "no ring: the edge is the fill, not \(measure.edge)")
+            "Controls: face %@ on row %@ %.2f:1, letter %@ on face %.2f:1", "\(measure.face)", "\(measure.row)", measure.faceOnRow,
+            "\(measure.letter)", measure.letterOnFace)
+        XCTAssertTrue(MeasuredContrast.isMetal(measure.face, Self.steel), "selected steel, not \(measure.face)")
+        XCTAssertTrue(isNear(measure.letter, (0, 0, 0)), "a black letter, not \(measure.letter)")
+        // The body is #0B0B0B with its grain and light, darker than a button that isn't selected.
+        XCTAssertTrue(max(measure.row.red, measure.row.green, measure.row.blue) <= 32, "the dark body, not \(measure.row)")
+        XCTAssertGreaterThanOrEqual(measure.faceOnRow, Self.controlsTextMinimumContrast, "the steel on the dark body")
+        XCTAssertGreaterThanOrEqual(measure.letterOnFace, Self.controlsTextMinimumContrast, "the black letter on the steel")
         try audit(app)
         show.tap()
         XCTAssertTrue(quickMenuButton(app).appears(timeout: 10))
     }
 
-    /// In every provided theme, light ones included, the Controls button keeps the theme's own
-    /// filled pair (the owner's choice for 1.1): the fill measured at 3:1 or more against the row
-    /// behind it, and the text at 7:1 or more against the fill (release-1.1-final.md, 2C).
+    /// In every provided theme, light ones included, the Controls button is the theme's selected
+    /// metal: measured at 3:1 or more against the body behind it, and the letter at 7:1 or more
+    /// against the metal (release-1.1-final.md, 2C).
     @MainActor
     func testShowControlsIsReadableInEveryTheme() throws {
         for theme in Self.providedThemes {
             let (app, show) = launchInCleanView(["-NopeSettings.appearance", theme])
-            let (measure, _) = try measureCapsule(app, show)
+            let metal = Self.themeMetals[theme] ?? Self.steel
+            let measure = try measureMetal(app, show, metal: metal)
             NSLog(
-                "Controls in %@: fill %@ on row %@ %.2f:1, text on fill %.2f:1", theme, "\(measure.fill)", "\(measure.row)",
-                measure.fillOnRow, measure.textOnFill)
-            XCTAssertGreaterThanOrEqual(measure.fillOnRow, Self.controlsFillMinimumContrast, "the fill on the row in \(theme)")
-            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast, "the text on the fill in \(theme)")
+                "Controls in %@: face %@ on row %@ %.2f:1, letter %@ on face %.2f:1", theme, "\(measure.face)", "\(measure.row)",
+                measure.faceOnRow, "\(measure.letter)", measure.letterOnFace)
+            XCTAssertTrue(MeasuredContrast.isMetal(measure.face, metal), "the selected metal in \(theme), not \(measure.face)")
+            XCTAssertGreaterThanOrEqual(measure.faceOnRow, Self.controlsFillMinimumContrast, "the metal on the body in \(theme)")
+            XCTAssertGreaterThanOrEqual(measure.letterOnFace, Self.controlsTextMinimumContrast, "the letter on the metal in \(theme)")
             app.terminate()
         }
     }
@@ -452,9 +530,9 @@ extension NopeAppUITests {
             XCTAssertLessThanOrEqual(frame.height, 88, "inside the 88-point row")
             XCTAssertEqual(shutter, upright, "the shutter doesn't move")
             XCTAssertFalse(frame.intersects(shutter))
-            let (measure, _) = try measureCapsule(app, show)
-            XCTAssertTrue(isNear(measure.fill, (149, 149, 149)), "a #959595 fill, not \(measure.fill)")
-            XCTAssertGreaterThanOrEqual(measure.textOnFill, Self.controlsTextMinimumContrast)
+            let measure = try measureMetal(app, show, metal: Self.steel)
+            XCTAssertTrue(MeasuredContrast.isMetal(measure.face, Self.steel), "selected steel, not \(measure.face)")
+            XCTAssertGreaterThanOrEqual(measure.letterOnFace, Self.controlsTextMinimumContrast)
             rotate(app, to: .portrait)
             app.terminate()
         }
