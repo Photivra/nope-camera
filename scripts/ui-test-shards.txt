@@ -635,6 +635,7 @@
 5 - NopeAppUITests/testSwitchCameraTakesTheFrontCameraBesideTheDisplay 25 -
 7 - NopeAppUITests/testOnTheDuoSimulatorTheClosedHingeTakesTheOuterFrontCamera 1 -
 7 - NopeAppUITests/testTheClosedDuosStripHoldsItsControls 1 -
+7 - NopeAppUITests/testTheClosedDuosStripHoldsItsControlsInCameraBodyLook 1e -
 8 6 NopeAppUITests/testTheFrontCameraFollowsTheDisplay 16 17
 2 7 OverlapUITests/testAnAidLeavesForADialAndACardAndComesBack 19 16
 3 6 OverlapUITests/testADialAndACardAtXXXLKeepTheStatusAndTheShutterOnScreen 15 12

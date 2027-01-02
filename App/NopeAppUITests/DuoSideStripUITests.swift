@@ -16,10 +16,12 @@ extension NopeAppUITests {
     }
 
     /// Checks that no two controls of the strip overlap, that all are inside the window, and that Manual
-    /// Controls is drawn whole: its circle's lower edge is as bright as its upper one.
+    /// Controls is drawn whole: its circle's lower edge is as bright as its upper one. Camera Body Look shades
+    /// the circle from top to bottom by less than ten of 255 levels; cut off, the strip shows there, about
+    /// forty levels darker.
     @MainActor
     private func assertSideStripHoldsItsControls(
-        _ app: XCUIApplication, _ context: String, lenses: Int, file: StaticString = #filePath, line: UInt = #line
+        _ app: XCUIApplication, _ context: String, lenses: Int, shading: Int, file: StaticString = #filePath, line: UInt = #line
     ) throws {
         settle()
         let window = app.windows.firstMatch.frame, buttons = sideStripButtons(app)
@@ -51,21 +53,32 @@ extension NopeAppUITests {
         let bottom = try XCTUnwrap(brightness(manual.maxY - 2), context, file: file, line: line)
         NSLog("Side strip, %@: Manual Controls is %d at its upper edge and %d at its lower one", context, top, bottom)
         XCTAssertGreaterThan(top, 20, "\(context): no circle at Manual Controls' upper edge", file: file, line: line)
-        XCTAssertEqual(top, bottom, accuracy: 6, "\(context): Manual Controls is cut off", file: file, line: line)
+        XCTAssertEqual(top, bottom, accuracy: 6 + shading, "\(context): Manual Controls is cut off", file: file, line: line)
     }
 
     /// Every control of the closed iPhone Duo's strip is whole, with two lenses and with three.
     @MainActor
     func testTheClosedDuosStripHoldsItsControls() throws {
+        try checkTheClosedDuosStrip(Self.cameraBodyLookOff, shading: 0)
+    }
+
+    /// The same with Camera Body Look on.
+    @MainActor
+    func testTheClosedDuosStripHoldsItsControlsInCameraBodyLook() throws {
+        try checkTheClosedDuosStrip(Self.cameraBodyLookOn, shading: 6)
+    }
+
+    @MainActor
+    private func checkTheClosedDuosStrip(_ look: [String], shading: Int) throws {
         try XCTSkipUnless(XCUIScreen.screens.count > 1, "only an iPhone Duo has a side strip")
         continueAfterFailure = true
         let sizes = [("default", []), ("XXXL", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])]
         for (scenario, lenses) in [("manual", 2), ("slowSaving", 3)] {
             for (size, arguments) in sizes {
-                let app = launch(scenario, extraArguments: ["-NopeSimulatedVideo"] + arguments)
+                let app = launch(scenario, extraArguments: ["-NopeSimulatedVideo"] + look + arguments)
                 XCTAssertTrue(app.buttons["Take Photo"].appears(timeout: 30))
                 try XCTSkipIf(app.windows.firstMatch.frame.width > 500, "the iPhone Duo is open")
-                try assertSideStripHoldsItsControls(app, "\(lenses) lenses, Photo, \(size)", lenses: lenses)
+                try assertSideStripHoldsItsControls(app, "\(lenses) lenses, Photo, \(size)", lenses: lenses, shading: shading)
                 // The simulated camera with three lenses has no Video.
                 guard lenses == 2 else {
                     app.terminate()
@@ -73,7 +86,7 @@ extension NopeAppUITests {
                 }
                 app.buttons["cameraModeButton"].tap()
                 XCTAssertTrue(app.buttons["pauseRecording"].appears(timeout: 10))
-                try assertSideStripHoldsItsControls(app, "\(lenses) lenses, Video, \(size)", lenses: lenses)
+                try assertSideStripHoldsItsControls(app, "\(lenses) lenses, Video, \(size)", lenses: lenses, shading: shading)
                 app.terminate()
             }
         }

@@ -107,6 +107,12 @@ struct NopeSkinLayoutTests {
         #expect(NopeSkinLayout.bandMarkMargin(height: 0) == nil)
     }
 
+    @Test func aMarkInABandStaysClearOfTheGrip() {
+        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: true) == NopeSpace.xs)
+        // The plate goes on for the column's margin after the picture.
+        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: false) == 0)
+    }
+
     @Test func theWordmarkIsReadWhole() {
         let steps = WordmarkOutline.steps
         // Seven outlines: the letters with their openings, and the period.

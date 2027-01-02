@@ -257,7 +257,8 @@ extension NopeAppUITests {
         XCTAssertTrue(ten.appears(timeout: 5))
         ten.tap()
         XCTAssertTrue(waitForValue(shutter, "Self-timer: 10 seconds"))
-        app.navigationBars["Self-Timer"].buttons["Done"].tap()
+        // Not through the navigation bar: a closed iPhone Duo has a sheet's bar buttons in a column of their own.
+        app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Self-Timer"].waitForNonExistence(timeout: 5))
         app.buttons["Single"].tap()
         XCTAssertTrue(waitForValue(shutter, ""))
