@@ -120,10 +120,11 @@ extension NopeAppUITests {
         XCTAssertTrue(panel.waitForNonExistence(timeout: 5))
         let reopened = openQuickMenu(app)
         // Halfway between the picture's top and the panel's; under the panel where it reaches past
-        // the picture's top (an iPhone Duo with its controls beside the picture).
+        // the picture's top or leaves less than a fingertip there (an iPhone Duo with its controls
+        // beside the picture).
         let viewfinder = app.otherElements["Viewfinder"].frame, panelFrame = reopened.frame
         let top = max(viewfinder.minY, app.buttons["Photo Format"].frame.maxY)
-        let y = panelFrame.minY > top ? (top + panelFrame.minY) / 2 : (panelFrame.maxY + viewfinder.maxY) / 2
+        let y = panelFrame.minY > top + 8 ? (top + panelFrame.minY) / 2 : (panelFrame.maxY + viewfinder.maxY) / 2
         // From the picture's own origin: on the iPhone Duo Simulator held turned, a point from the
         // app's origin lands elsewhere (iOS 27.2).
         app.otherElements["Viewfinder"].coordinate(withNormalizedOffset: .zero)

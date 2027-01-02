@@ -5,9 +5,13 @@ import XCTest
 /// contrast in every theme, is unit-tested (`NopeSkinTests`, `NopeSkinLayoutTests`, `SkinDrawingTests`);
 /// only the running app shows the textures under real text, which Apple's audit measures.
 extension NopeAppUITests {
-    /// The launch arguments that turn Camera Body Look on: the stored form of the skin's name.
-    static var cameraBodyLookOn: [String] {
-        let stored = Data("\"cameraBody\"".utf8).map { String(format: "%02x", $0) }.joined()
+    /// The launch arguments that turn Camera Body Look on, and off.
+    static var cameraBodyLookOn: [String] { skin("cameraBody") }
+    static var cameraBodyLookOff: [String] { skin("none") }
+
+    /// The launch arguments for a skin: the stored form of its name.
+    private static func skin(_ name: String) -> [String] {
+        let stored = Data("\"\(name)\"".utf8).map { String(format: "%02x", $0) }.joined()
         return ["-NopeSettings.app.skin", "<\(stored)>"]
     }
 
