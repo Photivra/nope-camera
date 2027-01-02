@@ -347,6 +347,34 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8) == 0)
     }
 
+    /// The 11-inch iPad's space beside its column: 736 × 1166 points upright and 1112 × 790 sideways.
+    @Test func aColumnVideoKeepsNoRoomWhereItWouldBeSmaller() {
+        let upright = CGSize(width: 736, height: 1166)
+        // 16:9 upright would be 1308 points tall at the space's width: the height stops it, so the
+        // room would only make it smaller.
+        #expect(VideoPictureFrame.columnVideoRoom(area: upright, videoRatio: 9.0 / 16, room: 56) == 0)
+        // Open gate upright is 1028 points tall at the space's width, and 1054 are left with the room.
+        #expect(VideoPictureFrame.columnVideoRoom(area: upright, videoRatio: 1 / 1.397, room: 56) == 56)
+        // With taller rows the room would cost it height.
+        #expect(VideoPictureFrame.columnVideoRoom(area: upright, videoRatio: 1 / 1.397, room: 70) == 0)
+        // 16:9 sideways is 625.5 points tall at the space's width, and 678 are left with the room.
+        let sideways = CGSize(width: 1112, height: 790)
+        #expect(VideoPictureFrame.columnVideoRoom(area: sideways, videoRatio: 16.0 / 9, room: 56) == 56)
+        // Exactly as tall as what the room leaves: the room costs nothing, so it stays.
+        #expect(VideoPictureFrame.columnVideoRoom(area: CGSize(width: 800, height: 562), videoRatio: 16.0 / 9, room: 56) == 56)
+        // No room asked for, a negative one, and nothing measured yet.
+        #expect(VideoPictureFrame.columnVideoRoom(area: upright, videoRatio: 9.0 / 16, room: 0) == 0)
+        #expect(VideoPictureFrame.columnVideoRoom(area: upright, videoRatio: 9.0 / 16, room: -5) == 0)
+        #expect(VideoPictureFrame.columnVideoRoom(area: .zero, videoRatio: 9.0 / 16, room: 56) == 56)
+        #expect(VideoPictureFrame.columnVideoRoom(area: CGSize(width: 10, height: 0), videoRatio: 9.0 / 16, room: 56) == 56)
+        #expect(VideoPictureFrame.columnVideoRoom(area: upright, videoRatio: 0, room: 56) == 56)
+        // Without the room the video has the whole space and is 656 points wide.
+        #expect(VideoPictureFrame.columnVideoTakesWholeSpace(area: upright, photoRatio: 3.0 / 4, videoRatio: 9.0 / 16, room: 0))
+        #expect(
+            VideoPictureFrame.columnPictureLimit(area: upright, photoRatio: 3.0 / 4, room: 0, takesWholeSpace: true)
+                == CGSize(width: 736, height: 1166))
+    }
+
     /// The space beside the column on the open iPhone Duo, turned: 549 × 835 points.
     @Test func theColumnPictureStaysInAPhotosAreaOrTheSpaceBesideItsRows() {
         let area = CGSize(width: 549, height: 835)

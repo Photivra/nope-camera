@@ -356,6 +356,32 @@ enum VideoPictureFrame {
         return withRoom >= inPhotoArea
     }
 
+    /// The room kept above a video's picture beside the column of controls, and the same under
+    /// it, for its status and its format line, in points: none where the room would make the
+    /// picture smaller, because the video is as tall as the space before it is as wide (16:9 on an
+    /// iPad held upright). There the picture has the whole height and the status and the format
+    /// line lie on it (the maintainer's decision of 2027-01-02: the column with the record button
+    /// stays beside the picture, "the other borders are optional. And other controls can be
+    /// overlays"; it replaces the decision of 2026-12-30 that kept those rows off such a picture).
+    /// A video that is as wide as the space first keeps the room, which costs it nothing (16:9 on
+    /// an iPad held sideways).
+    ///
+    /// Worked out from the 11-inch iPad's space beside its column, 736 × 1166 points: a 16:9
+    /// video upright is 656 × 1166 without the room, and 586 × 1041 was measured with it (iOS 27.2
+    /// Simulator).
+    ///
+    /// - Parameters:
+    ///   - area: The space beside the column, in points.
+    ///   - videoRatio: The video's shape as the space lies, width to height.
+    ///   - room: The room the status and the format line need above and under the picture, in
+    ///     points.
+    /// - Returns: `room`, or zero where the picture would be smaller with it; `room` before the
+    ///   area or the shape is known.
+    static func columnVideoRoom(area: CGSize, videoRatio: CGFloat, room: CGFloat) -> CGFloat {
+        guard area.width > 0, area.height > 0, videoRatio > 0, room > 0 else { return max(room, 0) }
+        return area.width / videoRatio > area.height - 2 * room ? 0 : room
+    }
+
     /// How far the picture is moved toward the side with more empty space, in points, so that
     /// the space on both sides of it looks the same (the maintainer's request of 2026-12-30:
     /// "Where possible in photo and video mode try to keep dead space on either side of the frame

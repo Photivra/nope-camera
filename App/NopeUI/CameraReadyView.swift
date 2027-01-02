@@ -1800,12 +1800,22 @@ struct CameraReadyView: View {
     /// gives it. A video with all the space has its own shape in it, less the room its status
     /// needs above it and its format line under it, so both stay off the picture (the
     /// maintainer's request of 2026-12-30: "there is room for the frame to be bigger", of a 16:9
-    /// video upright on the open iPhone Duo).
+    /// video upright on the open iPhone Duo) Where that room would make
+    /// the picture smaller it has none, and both lie on the picture (``columnVideoRoom``).
     private var columnPictureLimit: CGSize {
         guard !hasStripColumn else { return CGSize(width: CGFloat.infinity, height: .infinity) }
         return VideoPictureFrame.columnPictureLimit(
-            area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), room: columnStatusRoom,
+            area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), room: columnVideoRoom,
             takesWholeSpace: columnVideoTakesWholeSpace)
+    }
+
+    /// The room a video's picture keeps above and under itself for its status and its format line
+    /// (``columnStatusRoom``), or none where that would make the picture smaller: a video as tall
+    /// as the space has the whole height, and they lie on it
+    /// (``VideoPictureFrame/columnVideoRoom(area:videoRatio:room:)``; the maintainer's decision of
+    /// 2027-01-02, of a 16:9 video on an iPad held upright).
+    private var columnVideoRoom: CGFloat {
+        VideoPictureFrame.columnVideoRoom(area: columnAreaSize, videoRatio: columnPictureAspectRatio, room: columnStatusRoom)
     }
 
     /// Whether a video has all the space beside the column, with room above and under it for
@@ -1815,7 +1825,7 @@ struct CameraReadyView: View {
     private var columnVideoTakesWholeSpace: Bool {
         model.video.isOn && VideoPictureFrame.columnVideoTakesWholeSpace(
             area: columnAreaSize, photoRatio: CameraLayout.pictureAspectRatio(in: size), videoRatio: columnPictureAspectRatio,
-            room: columnStatusRoom)
+            room: columnVideoRoom)
     }
 
     /// How far the column layout's picture is moved down (or, negative, up), in points, toward

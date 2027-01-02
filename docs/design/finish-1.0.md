@@ -217,7 +217,8 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   with 8 points from the picture, the status is above the picture as one row (format, sound meter,
   pills) and the format line under it (`VideoPictureFrame.liesOutsidePicture`); both or neither. An iPad held upright has that space; held sideways, in a
   small window or with a taller status, they stay on the picture. Notices, hints and the manual
-  readouts stay on the picture. Not measured.
+  readouts stay on the picture. Not measured. Changed on 2027-01-02 for a video that is as tall as the
+  space beside the column, such as 16:9 on an iPad held upright: see 1.11.
 - **Show Controls is a round "C" in Video held sideways** (the maintainer's decision of 2026-12-29), on
   every iPhone, always. Turned upright there, the word's capsule is 85 points long: 5 points from the
   picture in the 88-point shutter row (measured at 440 points), onto the picture under a lower row and,
@@ -240,6 +241,18 @@ leaves down to 4 pt. With the controls in a side strip (1.10) a video has its ow
 height, so there the status stays on the picture. Photo follows the same rule since 2026-12-30: its format
 above the picture and its drive strip under it where the space holds both, as on an iPad held upright and
 the iPhone Duo closed or open and turned. Not compiled or run.
+
+**A video as tall as the space has the whole height** (the maintainer's decision of 2027-01-02: the
+column with the record button stays beside the picture, "the other borders are optional. And other
+controls can be overlays", and "apply that rule to any other similar layout"). Where the room for the
+status and the format line would make a video's picture smaller, because it is as tall as the space before
+it is as wide, it keeps none: the picture has the safe area's whole height and both lie on it, as on an
+iPad held sideways (`VideoPictureFrame.columnVideoRoom`). A 16:9 video on an 11-inch iPad held upright
+goes from 586 × 1041 points (measured, iOS 27.2 Simulator) to 656 × 1166 (worked out, not measured). A
+video that is as wide as the space first, such as 16:9 on an iPad held sideways or open gate held upright,
+keeps the room and its rows off the picture, and Photo is unchanged. The picture stays inside the safe
+area, clear of the clock and the Home indicator (the maintainer's decision of the same day). It replaces,
+for such a video, the decision of 2026-12-30 that kept the rows off the picture. Not compiled or run.
 
 ### 1.12 Open gate: the status above the picture on an iPhone (1.3.0, issue 439)
 

@@ -2128,7 +2128,7 @@ alone, and one turned during three audits fails the test. Checked on the iPhone 
 with the device set to landscape before the test; not yet on a real iPhone turned by hand.
 
 On an iPad held sideways the format status sits on the picture (held upright it lies above the picture
-since 1.3.0), and the audit measures its 44-point frame, which
+since 1.3.0, except in Video with a picture as tall as the space, which has it on the picture too), and the audit measures its 44-point frame, which
 takes in strips of the picture above and below the 28-point capsule. Over false color the audit
 reported a contrast finding on its "RAW" (iPad Air 11-inch (M4) Simulator, iOS 27.2), and the frame measured 5.20:1 in
 Night Mode (red on black reaches about 5.25:1) and 5.63:1 right to left, over the red of
@@ -3175,6 +3175,7 @@ used); the device `iPhone`, `iPad`, `both` or
 | Camera | Video, ready to record | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, recording, with the photo button | default | left to right | dark | both | all | `NopeAppUITests/testVideoRecordsAndReturnsToPhoto` |
 | Camera | Video, ready to record, a 16:9 picture as wide as the screen, with the manual controls | default | left to right | dark | iPhone | all | `NopeAppUITests/testAWideVideoIsAsWideAsTheScreen` |
+| Camera | Video, ready to record, a 16:9 picture with the whole height beside the column, held upright | default | left to right | dark | iPad | all but Dynamic Type and contrast (the status on the picture is measured in `testStatusOnThePictureInTheColumn`) | `NopeAppUITests/testAnUprightVideoHasTheColumnsWholeHeight` |
 | Camera | Video, a recording paused | default | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, a recording paused | largest | left to right | dark | both | all | `NopeAppUITests/testARecordingPausesAndGoesOn` |
 | Camera | Video, asking whether to keep a video that holds a detail | default | left to right | dark | both | all | `NopeAppUITests/testAVideoThatHoldsADetailIsKeptOrDeleted` |
