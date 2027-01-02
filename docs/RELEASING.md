@@ -417,6 +417,32 @@ Review notes, submitting for review, and releasing. A field without a file in
 The tool doesn't publish the version's What's New text, so paste it into App Store Connect
 (the version's "What's New in This Version") before submitting.
 
+**For 1.3.0 (approved by the maintainer on 2027-01-01, its line on Camera Body Look on 2027-01-02).**
+Written from the change log, for someone coming from 1.2.0. Use it as written. Before pasting, check
+each line against the release build, and take out any line whose check fails.
+
+```text
+• Video: record in ProRes RAW, Apple Log, ProRes or HEVC, where your device and lens allow it. The format line names what you record, and HEVC and standard ProRes are marked Processed.
+• Camera Body Look: brushed metal, a textured body and metal buttons on the camera screen, in your theme's colors. If you updated, it is off. To turn it on, tap Q, then Appearance, then Camera Body Look.
+• Time-lapse, slow motion, pause and resume, a self-timer, timecode and a sound level meter for video.
+• Save videos and photos to an external drive, where your device supports it.
+• With Sign Each File on, videos are signed too. Details in Each File decides what photos and videos hold.
+• Picture Styles are now called LUTs. They also work on video in the formats marked Processed. Your styles, presets and shortcuts are kept.
+• Manual Controls are easier to read: larger values in one row, and a control you set by hand is filled and bold. Choose which controls show.
+• Overlay Opacity: choose how solid the backgrounds over the picture are. They start at 90%, darker than before in some themes.
+• Hiding the controls now hides the grid, the level, focus peaking, zebras and false color too. To keep them, turn on Keep Guides and Exposure Aids in All Photo Settings.
+• New tools on the picture: a waveform, a vectorscope, frame guides, and colors for focus peaking.
+• Set the white balance from a gray card, and the aperture on a lens that can change it.
+• Optical Stabilization for photos, off by default, where the lens has it.
+• Copyright Line: one line of your own text in each file, off by default.
+• HEIF and JPEG copies always have the RAW's size. Copy Size is gone.
+• Settings are grouped anew, and every screen is dark unless you choose a theme with dark text.
+• Video from the Apple Watch, Siri, Shortcuts and the Lock Screen camera.
+• Fixed: on a lens without RAW, JPEG without HEIF now saves a JPEG.
+• Fixed: Whole Frame metering holds after a tap on the picture.
+• Fixed: on a sideways iPhone, Settings, menus and explanations open the way you hold it.
+```
+
 **For 1.2.0 (approved by the maintainer on 2026-12-23).** Written from the change log, for someone
 coming from 1.1.0. Use it as written. Before pasting, check each line against the release build, and
 take out any line whose check fails. Five lines rest on a check on an iPhone: a HEIF copy from the

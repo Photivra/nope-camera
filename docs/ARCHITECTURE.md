@@ -1022,8 +1022,7 @@ legend and the readout take a touch, to be moved (below); every other touch reac
   frame's color plane and the frame's color standard (`ChromaSamples`, `YCbCrMatrix`); `RGBParade`
   and `Vectorscope` are made from them. A frame with no color plane or no named standard gives
   neither: the standard is never guessed. `WaveformView` and `VectorscopeView` draw them
-  (`ScopeMarks` works out the marks) in the aids column, and both can be moved. Reading the color
-  plane is not compiled or tried on a device yet.
+  (`ScopeMarks` works out the marks) in the aids column, and both can be moved.
 - **Moving the histogram, legend and readout** (issue #259; `docs/design/release-1.2.md`,
   section 13, decision 171 (b)): each can be dragged, or moved with the
   Move actions, and stays where it is dropped. Where it may stay is decided in `NopeCore` by
