@@ -505,6 +505,58 @@ extension NopeAppUITests {
         XCTAssertTrue(record.appears(timeout: 10))
     }
 
+    /// On an iPad held upright a 16:9 video has the whole height beside the column of controls, with the
+    /// format, the sound meter and the format line on it, and the record button beside it (the maintainer's
+    /// decision of 2027-01-02). The rule is unit tested (`VideoPictureFrameTests`,
+    /// `aColumnVideoKeepsNoRoomWhereItWouldBeSmaller`); this checks that the camera lays the picture and
+    /// its status out that way, which needs the running app.
+    @MainActor
+    func testAnUprightVideoHasTheColumnsWholeHeight() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "the column beside an upright video is an iPad's")
+        XCUIDevice.shared.orientation = .portrait
+        let app = launch("manual", extraArguments: ["-NopeSimulatedVideo"])
+        let mode = app.buttons["cameraModeButton"]
+        XCTAssertTrue(mode.appears(timeout: 20))
+        mode.tap()
+        let record = app.buttons["Record"]
+        XCTAssertTrue(record.appears(timeout: 10))
+        let window = app.windows.firstMatch.frame
+        try XCTSkipIf(window.height <= window.width, "the window isn't upright")
+        let area = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'camera.layout'")).firstMatch
+        /// An element's frame, by its identifier.
+        func frame(_ identifier: String) -> CGRect {
+            app.descendants(matching: .any)[identifier].firstMatch.frame
+        }
+        // The height the camera has: the window's, less 32 points above the picture and 25 under it
+        // (57 measured on four iPads, iOS 27.2 Simulator). With the rows above and under the picture it
+        // was 169 points or more short of the window, so 60 tells the two apart on every iPad.
+        XCTAssertTrue(
+            waitUntil(timeout: .seconds(10)) { area.frame.height >= window.height - 60 }, "\(area.frame) in \(window)")
+        XCTAssertEqual(area.frame.height / area.frame.width, 16.0 / 9.0, accuracy: 0.02)
+        XCTAssertLessThanOrEqual(area.frame.maxY, window.maxY, "the picture leaves the window")
+        XCTAssertGreaterThanOrEqual(area.frame.minY, window.minY, "the picture leaves the window")
+        // The column with the record button stays beside the picture.
+        XCTAssertGreaterThanOrEqual(record.frame.minX, area.frame.maxX - 0.5, "the record button lies on the picture")
+        for identifier in ["videoFormatStatus", "soundMeter", "videoFormatLine"] {
+            let part = frame(identifier)
+            XCTAssertTrue(
+                !part.isEmpty && area.frame.contains(CGPoint(x: part.midX, y: part.midY)),
+                "\(identifier) is not on the picture: \(part)")
+        }
+        XCTAssertFalse(frame("soundMeter").intersects(frame("videoFormatLine")), "the line covers the meter")
+        try audit(app, checksDynamicType: false, checksContrast: false)
+        // Nothing moves when a recording starts.
+        let meterTop = frame("soundMeter").minY
+        let picture = area.frame
+        record.tap()
+        XCTAssertTrue(app.buttons["Stop Recording"].appears(timeout: 5))
+        settle()
+        XCTAssertEqual(area.frame.height, picture.height, accuracy: 0.5, "the picture changed size when the recording started")
+        XCTAssertEqual(frame("soundMeter").minY, meterTop, accuracy: 0.5, "the meter moved when the recording started")
+        app.buttons["Stop Recording"].tap()
+        XCTAssertTrue(record.appears(timeout: 10))
+    }
+
     /// Turning the iPhone moves neither the picture nor the shutter, the lens row's buttons or Last Photo:
     /// in Photo, 16:9 and open gate video, and whichever way it was held at the start (the maintainer's
     /// decision of 2027-01-02). A UI test, because only the running app is turned; the places themselves

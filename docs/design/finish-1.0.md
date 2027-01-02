@@ -217,7 +217,8 @@ photo, the rule that nothing lies on the picture (V32) and the bars of an iPhone
   with 8 points from the picture, the status is above the picture as one row (format, sound meter,
   pills) and the format line under it (`VideoPictureFrame.liesOutsidePicture`); both or neither. An iPad held upright has that space; held sideways, in a
   small window or with a taller status, they stay on the picture. Notices, hints and the manual
-  readouts stay on the picture. Not measured.
+  readouts stay on the picture. Not measured. Changed on 2027-01-02 for a video that is as tall as the
+  space beside the column, such as 16:9 on an iPad held upright: see 1.11.
 - **Show Controls is a round "C" in Video held sideways** (the maintainer's decision of 2026-12-29), on
   every iPhone, always. Turned upright there, the word's capsule is 85 points long: 5 points from the
   picture in the 88-point shutter row (measured at 440 points), onto the picture under a lower row and,
@@ -240,6 +241,21 @@ leaves down to 4 pt. With the controls in a side strip (1.10) a video has its ow
 height, so there the status stays on the picture. Photo follows the same rule since 2026-12-30: its format
 above the picture and its drive strip under it where the space holds both, as on an iPad held upright and
 the iPhone Duo closed or open and turned. Not compiled or run.
+
+**A video as tall as the space has the whole height** (the maintainer's decision of 2027-01-02: the
+column with the record button stays beside the picture, "the other borders are optional. And other
+controls can be overlays", and "apply that rule to any other similar layout"). Where the room for the
+status and the format line would make a video's picture smaller, because it is as tall as the space before
+it is as wide, it keeps none: the picture has the safe area's whole height and both lie on it, as on an
+iPad held sideways (`VideoPictureFrame.columnVideoRoom`). Measured in the iOS 27.2 Simulator, a 16:9
+video held upright, before and after: iPad mini 556 × 989 and 619 × 1101 points, iPad Air 11-inch 569 ×
+1011 and 632 × 1123, iPad Pro 11-inch 586 × 1041 and 649 × 1153, iPad Pro 13-inch 684 × 1216 and 742 ×
+1319. The clock ends 11.5 points above the picture and the picture 25 points above the screen's lower
+edge. Open gate held upright on the 13-inch iPad is such a video too (871 × 1216 to 912 × 1274, with its
+labels on it); on the smaller iPads it is as wide as the space first, keeps the room and its rows off the
+picture, as 16:9 does on an iPad held sideways. Photo is unchanged, and so is the iPhone Duo. The picture
+stays inside the safe area, clear of the clock and the Home indicator (the maintainer's decision of the
+same day). It replaces, for such a video, the decision of 2026-12-30 that kept the rows off the picture.
 
 ### 1.12 Open gate: the status above the picture on an iPhone (1.3.0, issue 439)
 

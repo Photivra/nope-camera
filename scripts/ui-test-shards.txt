@@ -1005,3 +1005,4 @@
 6 6 NopeAppUITests/testCameraBodyLookSideways 45e 45e
 7 7 NopeAppUITests/testCameraBodyLookInVideo 50e 50e
 8 5 NopeAppUITests/testCameraBodyLookAtTheLargestTextSize 50e 50e
+6 4 NopeAppUITests/testAnUprightVideoHasTheColumnsWholeHeight 2e 60e
