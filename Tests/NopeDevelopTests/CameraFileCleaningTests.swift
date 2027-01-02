@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 @_spi(NopeInternals) @testable import NopeCore
 import Testing
 
@@ -35,9 +36,14 @@ extension ImageIOTests {
                 metadataText: TestConfiguration.metadataText, dngPreview: TestConfiguration.dngPreview)
         }
 
-        /// The fewest details' file with `SceneCaptureType`, which the exposure switch leaves out.
-        static func cameraFile(_ format: PhotoFormat) throws -> PhotoFile {
-            var properties = plan(MetadataSettings()).properties(for: format, from: DetailFreeCopyTests.source, orientation: 6)
+        /// The fewest details' file, with a location if given, and `SceneCaptureType`, which the exposure
+        /// switch leaves out.
+        static func cameraFile(_ format: PhotoFormat, location: PhotoLocation? = nil) throws -> PhotoFile {
+            var settings = MetadataSettings()
+            settings.set(.location, isOn: location != nil)
+            var written = plan(settings)
+            written.location = location
+            var properties = written.properties(for: format, from: DetailFreeCopyTests.source, orientation: 6)
             var exif = properties["{Exif}"] as? [String: Any] ?? [:]
             exif["SceneCaptureType"] = 0
             properties["{Exif}"] = exif
@@ -47,10 +53,11 @@ extension ImageIOTests {
             return PhotoFile(format: format, data: data, isProcessedByDevice: true)
         }
 
-        @Test(arguments: [PhotoFormat.jpeg, .heif])
-        func anEntryTheSwitchesLeaveOutIsRemovedAndThePhotoSaved(format: PhotoFormat) async throws {
-            let camera = try Self.cameraFile(format)
+        @Test(arguments: [PhotoFormat.jpeg, .heif], [nil, PhotoLocation(latitude: -33.5, longitude: 151.25, altitude: -4)])
+        func anEntryTheSwitchesLeaveOutIsRemovedAndThePhotoSaved(format: PhotoFormat, location: PhotoLocation?) async throws {
+            let camera = try Self.cameraFile(format, location: location)
             var settings = SaveSettings()
+            settings.metadata.set(.location, isOn: location != nil)
             settings.metadata.signsPhotos = false
             let plan = Self.plan(settings.metadata)
             let refused = MetadataVerifier.blocking(
@@ -75,6 +82,16 @@ extension ImageIOTests {
             let inventory = try ImageIOReadBack().readBack(saved).file.inventory
             #expect(!inventory.tags.contains { $0.directory == .exif && $0.tag == 0xA406 })
             #expect(ShareWithoutDetails.imageDataMatches(saved: camera, copy: saved))
+
+            // The location is the camera file's with its switch on, and absent with it off.
+            let source = try #require(CGImageSourceCreateWithData(saved.data as CFData, nil))
+            let gps = (CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])?["{GPS}"] as? [String: Any]
+            #expect((gps != nil) == (location != nil))
+            guard let location, let gps else { return }
+            #expect(gps["LatitudeRef"] as? String == "S" && gps["LongitudeRef"] as? String == "E")
+            #expect(abs((gps["Latitude"] as? Double ?? 0) - abs(location.latitude)) < 0.000_1)
+            #expect(abs((gps["Longitude"] as? Double ?? 0) - location.longitude) < 0.000_1)
+            #expect(gps["AltitudeRef"] as? Int == 1 && abs((gps["Altitude"] as? Double ?? 0) - 4) < 0.000_1)
         }
     }
 }

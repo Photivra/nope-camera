@@ -24,6 +24,8 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
         case addsAByte
         /// A copy in another format.
         case changesTheFormat
+        /// No copy of a plan with Location on, a clean one without.
+        case cantWriteALocation
     }
 
     var mode = Mode.clean
@@ -56,6 +58,7 @@ struct CopyingDeveloper: PhotoDeveloping, DetailFreeCopying {
         }
         switch mode {
         case .none: return nil
+        case .cantWriteALocation: if plan.settings.isOn(.location) { return nil }
         case .changesTheImage:
             // In a built DNG or JPEG, the last bytes before the end are image data; in a built
             // HEIF, the payload of the `hvcC` property is.
@@ -336,6 +339,29 @@ struct PhotoSaverCleaningTests {
         #expect(file.data != photo.data)
         #expect(file.isProcessedByDevice && file.isProcessedByChoice && file.mayMergeFrames)
         #expect(saved.isProcessedFallback)
+    }
+
+    /// Location on: the copy keeps it, and a copier that can't write one doesn't cost the photo.
+    @Test(arguments: [(CopyingDeveloper.Mode.clean, true), (.cantWriteALocation, false)])
+    func theCopyKeepsTheLocationWhereItCan(mode: CopyingDeveloper.Mode, keepsIt: Bool) async throws {
+        let library = FakeLibrary()
+        var settings = Self.unsigned
+        settings.metadata.set(.location, isOn: true)
+        _ = try await PhotoSaverShareTests.saver(mode, library: library).save(Self.photo(), settings: settings)
+        let file = try #require(await library.added.first?.first?.primary)
+        let tags = MetadataFileReader.read(file.data, format: file.format).inventory.tags
+        #expect(tags.contains { $0.directory == .gps } == keepsIt)
+        #expect(!tags.contains { $0.directory == .exif && $0.tag == 0x927C })
+    }
+
+    @Test func aCopyThatFailsWithAndWithoutTheLocationSavesNothing() async {
+        let library = FakeLibrary()
+        var settings = Self.unsigned
+        settings.metadata.set(.location, isOn: true)
+        await #expect(throws: CaptureError.metadataNotAllowed) {
+            try await PhotoSaverShareTests.saver(.none, library: library).save(Self.photo(), settings: settings)
+        }
+        #expect(await library.added.isEmpty)
     }
 
     @Test func aFileThatPassesIsSavedAsTheCameraMadeIt() async throws {

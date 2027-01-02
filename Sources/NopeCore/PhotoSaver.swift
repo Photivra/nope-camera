@@ -585,8 +585,9 @@ public struct PhotoSaver: Sendable {
     /// asked for: on an iPad (9th generation, iPadOS 27.3.1) every JPEG with the fewest details was
     /// refused (which entry isn't measured; **assumption:** `SceneCaptureType`, which its JPEG has and
     /// its HEIF lacks). The copy is made as a shared one is (``DetailFreeCopying``), and passes only when its
-    /// read-back does and its image data is the camera's, byte for byte. A location is never in the copy,
-    /// also with its switch on; the photo's details come from the copy, so they say so.
+    /// read-back does and its image data is the camera's, byte for byte. With Location on the copy keeps the
+    /// camera file's location; where no copy with one passes, the photo is saved without it rather than
+    /// not at all, and its details, which come from the copy, say so.
     ///
     /// - Parameters:
     ///   - file: The file that failed.
@@ -595,9 +596,29 @@ public struct PhotoSaver: Sendable {
     /// - Returns: The copy with its read-back; `nil` for a file the camera didn't make, one in an added format, a
     ///   developer that makes no copies, and a copy that fails.
     private func cleaned(_ file: PhotoFile, plan: MetadataPlan, timings: inout SaveTimings) -> PhotoDetails.CheckedFile? {
-        guard file.isProcessedByDevice, !Self.isAddedCapture(file),
-            let made = (developer as? any DetailFreeCopying)?.detailFreeCopy(of: file, plan: plan), made.format == file.format
+        guard file.isProcessedByDevice, !Self.isAddedCapture(file), let writer = developer as? any DetailFreeCopying
         else { return nil }
+        if let copy = cleaned(file, by: writer, copying: plan, plan: plan, timings: &timings) { return copy }
+        guard plan.settings.isOn(.location) else { return nil }
+        var settings = plan.settings
+        settings.set(.location, isOn: false)
+        return cleaned(file, by: writer, copying: self.plan(for: settings), plan: plan, timings: &timings)
+    }
+
+    /// One copy of a refused camera file, checked, or `nil` when it can't be made or fails.
+    ///
+    /// - Parameters:
+    ///   - file: The file that failed.
+    ///   - writer: What writes the copy.
+    ///   - copyPlan: The plan the copy is written from: `plan`, or `plan` without its location.
+    ///   - plan: The metadata plan the copy is checked against.
+    ///   - timings: The timings, which get the read-back's time.
+    /// - Returns: The copy with its read-back, or `nil`.
+    private func cleaned(
+        _ file: PhotoFile, by writer: any DetailFreeCopying, copying copyPlan: MetadataPlan, plan: MetadataPlan,
+        timings: inout SaveTimings
+    ) -> PhotoDetails.CheckedFile? {
+        guard let made = writer.detailFreeCopy(of: file, plan: copyPlan), made.format == file.format else { return nil }
         // Only the bytes are taken from the copy: how the picture was made stays as captured, for the signer.
         let copy = PhotoFile(
             format: file.format, data: made.data, isProcessedByDevice: true, isProcessedByChoice: file.isProcessedByChoice,

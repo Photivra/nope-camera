@@ -13,8 +13,8 @@ import ImageIO
 ///   picture ("CGImageDestinationCopyImageSource(_:_:_:_:)": "without recompressing the image
 ///   data"). The new metadata is built from the allowlist: the plan's property dictionary
 ///   (`MetadataPlan.properties(for:from:orientation:)`) from the saved file's own properties,
-///   replacing everything else (`kCGImageDestinationMergeMetadata` false), with GPS and XMP
-///   excluded.
+///   replacing everything else (`kCGImageDestinationMergeMetadata` false), with XMP excluded, and
+///   GPS too unless the plan has Location on.
 /// - A HEIF then has its XMP item removed (``HEIFXMPRemoval``), because the system copy keeps it.
 /// - A DNG is rewritten around its unchanged image data by `DNGDetailFreeWriter`; ImageIO can't
 ///   write DNG.
@@ -81,7 +81,8 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
     static func systemCopy(of data: Data, format: PhotoFormat, plan: MetadataPlan) -> Data? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) == 1,
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
-            let metadata = metadata(from: plan.properties(for: format, from: properties))
+            case let planned = plan.properties(for: format, from: properties),
+            let metadata = metadata(from: planned)
         else { return nil }
         let output = NSMutableData()
         let options: [String: Any] = [
@@ -89,7 +90,9 @@ public struct DetailFreeCopyWriter: DetailFreeCopying {
             // Privacy: replace, never merge, so nothing the file held survives unless the plan
             // wrote it again (AGENTS.md, "Build metadata from the allowlist").
             kCGImageDestinationMergeMetadata as String: false,
-            kCGImageMetadataShouldExcludeGPS as String: true,
+            // A location is in the plan's properties only with its switch on, which a shared copy
+            // never has (`ShareWithoutDetails.settings(from:)`).
+            kCGImageMetadataShouldExcludeGPS as String: planned[MetadataField.gps] == nil,
             kCGImageMetadataShouldExcludeXMP as String: true,
         ]
         let type = ImageIOReadBack.expectedType(of: format) as CFString
