@@ -208,9 +208,10 @@ def leather(size=768, cells=28):
         before, after = row[-1:] + row[:-1], row[1:] + row[:1]
         lit.append([(down - up) + 0.45 * (right - left) for up, down, left, right in zip(above, below, before, after)])
     unit = deviation([value for row in lit for value in row])
-    # A pebble's top is a little lighter than the theme's color, and a crease is the darkest.
-    shares = [[(0.28 + 0.4 * value / unit) * (1 - crease) - crease for value, crease in zip(row, other)]
-              for row, other in zip(lit, creases)]
+    # A pebble's top is a little lighter than the theme's color. A crease is darker, and less so on
+    # the side the light falls on, which keeps it from looking like a drawn line on a light color.
+    shares = [[(0.18 + 0.5 * value / unit) * (1 - crease) + (0.3 * value / unit - 0.65) * crease
+               for value, crease in zip(row, other)] for row, other in zip(lit, creases)]
     return in_steps(shares)
 
 
