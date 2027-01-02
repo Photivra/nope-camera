@@ -4,7 +4,8 @@
 // checks each file as the app does, and keeps none of them. Release builds contain none of this.
 
 import Foundation
-import NopeCore
+@_spi(NopeInternals) import NopeCore
+import NopeUI
 import SwiftUI
 import UIKit
 import os
@@ -24,6 +25,13 @@ enum DeviceSweepLaunch {
     /// Records real videos in 4K with a LUT and Also Save Unmodified instead, and counts the lost frames:
     /// `-NopeRecordingTest`. Its report is `Documents/RecordingTest/report.json`.
     static let recordingArgument = "-NopeRecordingTest"
+
+    /// Draws the flat camera screen, as a person who updates has it: `-NopeDeviceSweepFlat`. Without it a
+    /// sweep or recording test runs with Camera Body Look on. The settings are put back at the end.
+    static let flatArgument = "-NopeDeviceSweepFlat"
+
+    /// Whether this run draws the flat camera screen.
+    static let isFlat = ProcessInfo.processInfo.arguments.contains(flatArgument)
 
     /// Whether this launch is a sweep or the recording test. Neither puts anything in Photos.
     static let isRequested = ProcessInfo.processInfo.arguments.contains(argument) || isRecordingTest
@@ -96,6 +104,9 @@ struct DeviceSweepRow: Codable {
 
     /// Whether the save left no picture for Last Photo.
     var hasNoPicture = false
+
+    /// How the screen kept up while it recorded, in the recording test.
+    var screen: ScreenSpeed?
 }
 
 /// The sweep's report, `Documents/DeviceSweep/report.json`, written again after every row, so a run
@@ -111,6 +122,9 @@ struct DeviceSweepReport: Codable {
     /// taken for this run's.
     var run = UserDefaults.standard.string(forKey: "NopeDeviceSweepRun") ?? ""
 
+    /// Whether Camera Body Look was on.
+    var hasCameraBodyLook: Bool?
+
     /// Whether the sweep ended by itself: after every run, or because the camera didn't start.
     var isFinished = false
 
@@ -119,7 +133,7 @@ struct DeviceSweepReport: Codable {
 
     /// The report's file. Removing the app removes it.
     static let file = URL.documentsDirectory.appending(path: DeviceSweepLaunch.isRecordingTest ? "RecordingTest" : "DeviceSweep", directoryHint: .isDirectory)
-        .appending(path: "report.json")
+        .appending(path: DeviceSweepLaunch.isFlat ? "report-flat.json" : "report.json")
 
     /// Writes the report.
     func write() {
@@ -193,6 +207,10 @@ final class DeviceSweep {
         let before = try? settings.makeSnapshot()
         let mode = settings.cameraMode
         let styleBefore = settings.save.chosenPictureStyle
+        let lookBefore = settings.usesCameraBodyLook
+        settings.setUsesCameraBodyLook(!DeviceSweepLaunch.isFlat)
+        report.hasCameraBodyLook = settings.usesCameraBodyLook
+        defer { settings.setUsesCameraBodyLook(lookBefore) }
         if model.state == .needsPermission { await model.send(.requestPermission) }
         guard await waits(until: { self.model.capabilities != nil }), let lenses = model.capabilities?.lenses else {
             add(DeviceSweepRow(run: "camera", hasEveryDetail: false, result: "the camera didn't start"))
@@ -354,7 +372,9 @@ final class DeviceSweep {
         let clock = ContinuousClock()
         await model.send(.video(.startRecording))
         let started = clock.now
+        let speed = DeviceSweepLaunch.isRecordingTest ? ScreenSpeedMeter() : nil
         try? await Task.sleep(for: video.isTimeLapse ? length * 3 : length)
+        row.screen = speed?.end()
         await model.send(.video(.stopRecording))
         row.seconds = (clock.now - started) / .seconds(1)
         let stopped = clock.now
