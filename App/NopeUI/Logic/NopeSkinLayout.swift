@@ -63,12 +63,31 @@ struct NopeSkinLayout: Equatable, Sendable {
     /// a picture keeps at its end (`NopeSpace.xs`).
     static let bandMarkGripSpace: CGFloat = 8
 
+    /// The space the app's name keeps to the screen's edge where the system's time and signs are beside
+    /// it in the band, in points: on the open iPhone Duo, turned. They and the plain area iOS draws
+    /// behind them take about 126 points there with the time at 9:41 (measured in a picture of the iOS
+    /// 27.2 Simulator). The rest is for a time with one more digit, about 10 points (an estimate), and
+    /// the space to the name (``bandMarkGripSpace``).
+    static let bandMarkClockSpace: CGFloat = 144
+
     /// The space after the app's name in a band that is as wide as the picture.
     ///
-    /// - Parameter touchesGrip: Whether the grip starts at the picture's edge, as on an iPhone Duo.
-    ///   Elsewhere the plate goes on after the picture (``columnMargin``).
+    /// - Parameters:
+    ///   - touchesGrip: Whether the grip starts at the picture's edge, as on an iPhone Duo.
+    ///     Elsewhere the plate goes on after the picture (``columnMargin``).
+    ///   - spaceBesideClock: The space between the picture and the screen's edge where the system's
+    ///     time stands beside the band, in points; `nil` where it doesn't.
     /// - Returns: The space, in points.
-    static func bandMarkInset(touchesGrip: Bool) -> CGFloat { touchesGrip ? bandMarkGripSpace : 0 }
+    static func bandMarkInset(touchesGrip: Bool, spaceBesideClock: CGFloat?) -> CGFloat {
+        let inset = touchesGrip ? bandMarkGripSpace : 0
+        guard let spaceBesideClock else { return inset }
+        return max(inset, bandMarkClockSpace - spaceBesideClock)
+    }
+
+    /// The space after the app's name in an iPhone's status line, in points: the spacing before the line's
+    /// pills, which is there without any too (`NopeSpace.xs`). The name keeps it when the iPhone is
+    /// turned and the line's content leaves, so it stays in its place.
+    static let lineMarkInset: CGFloat = 8
 
     /// The smallest space beside the picture that shows the plate, in points: less is the rest of a
     /// rounded length.

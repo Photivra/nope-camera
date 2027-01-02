@@ -114,9 +114,20 @@ struct NopeSkinLayoutTests {
     }
 
     @Test func aMarkInABandStaysClearOfTheGrip() {
-        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: true) == NopeSpace.xs)
+        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: true, spaceBesideClock: nil) == NopeSpace.xs)
         // The plate goes on for the column's margin after the picture.
-        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: false) == 0)
+        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: false, spaceBesideClock: nil) == 0)
+    }
+
+    @Test func aMarkInABandStaysClearOfTheClockBesideIt() {
+        // The open iPhone Duo, turned, in Photo: 585 of 669 points, and the clock reaches over the picture.
+        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: true, spaceBesideClock: 84) == 60)
+        // A 16:9 video ends before the clock.
+        #expect(NopeSkinLayout.bandMarkInset(touchesGrip: true, spaceBesideClock: 199) == NopeSpace.xs)
+    }
+
+    @Test func theLinesMarkKeepsThePillsSpacing() {
+        #expect(NopeSkinLayout.lineMarkInset == NopeSpace.xs)
     }
 
     @Test func theWordmarkIsReadWhole() {

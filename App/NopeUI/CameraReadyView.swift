@@ -1614,8 +1614,12 @@ struct CameraReadyView: View {
                             height: NopeSkinLayout.bandHeight(
                                 space: columnSpaceBesidePicture + columnPictureDrop, inset: topInset, holdsStatusBar: offersPopovers)))
                         // Clear of the strip, which starts at the picture's edge on an iPhone Duo: the
-                        // name's period touched it (closed, held sideways; iOS 27.2 Simulator).
-                        .padding(.trailing, NopeSkinLayout.bandMarkInset(touchesGrip: columnPictureKeepsLeadingEdge))
+                        // name's period touched it (closed, held sideways; iOS 27.2 Simulator). And clear
+                        // of the system's time, which is wider than the column of the open one, turned.
+                        .padding(
+                            .trailing,
+                            NopeSkinLayout.bandMarkInset(
+                                touchesGrip: columnPictureKeepsLeadingEdge, spaceBesideClock: spaceBesideTurnedDuoClock))
                         .frame(height: 0, alignment: .bottom)
                 }
             }
@@ -1640,6 +1644,13 @@ struct CameraReadyView: View {
                         .frame(height: 0, alignment: .top)
                 }
             }
+    }
+
+    /// The space between the picture and the screen's edge on the open iPhone Duo, turned, in points, whose
+    /// clock stands beside the band above the picture; `nil` in every other layout. Worked out from the
+    /// picture's own height, as its place is (``columnPictureHeight``).
+    private var spaceBesideTurnedDuoClock: CGFloat? {
+        isTurnedDuoColumn ? size.width - columnPictureHeight * columnPictureAspectRatio : nil
     }
 
     /// The space above and under the app's name beside Video's format line, in points, or `nil` where the
@@ -2079,7 +2090,10 @@ struct CameraReadyView: View {
                 .overlay {
                     // The app's name stays in the camera's body where it is with the iPhone upright
                     // (issue #449). The pills are on the picture now, so the whole row is free.
-                    if !model.video.isOn { SkinMarkSlot(width: NopeSkinLayout.lineMarkWidth) }
+                    if !model.video.isOn {
+                        SkinMarkSlot(width: NopeSkinLayout.lineMarkWidth)
+                            .padding(.trailing, NopeSkinLayout.lineMarkInset)
+                    }
                 }
         } else {
             statusLineContent
