@@ -476,9 +476,13 @@ struct NopeSkinPalette: Equatable, Sendable {
     /// Whether the theme's text is lighter than its background.
     let isTextLight: Bool
 
-    /// The color of the plate and the grip, under their grain: the theme's background, moved away
-    /// from the text color by the little it takes to keep text readable on the plate's grain.
+    /// The color of the plate under its grain: the theme's background, moved away from the text
+    /// color by the little it takes to keep text readable on the grain.
     let body: NopeRGB
+
+    /// The color of the grip under its grain, worked out the same way. The grip's grain is the
+    /// stronger one, so in the themes between light and dark this is moved a little further.
+    let gripBody: NopeRGB
 
     /// The most the plate's light moves it toward the text color, as an opacity.
     let plateTowardText: Double
@@ -522,21 +526,26 @@ struct NopeSkinPalette: Equatable, Sendable {
         let toward = isTextLight ? NopeRGB.white : NopeRGB.black
         let away = isTextLight ? NopeRGB.black : NopeRGB.white
         let isCustom = theme.identifier == .custom
-        // The strongest line of the grain, and one step more: each layer is rounded to 8 bits.
-        let grain = materials.plate.strength.value(isTextLight: isTextLight) + Self.step
         // The shares are whole steps, so they are exact.
-        func isReadable(onPlate color: NopeRGB) -> Bool {
-            let ground = color.mixed(toward: toward, by: grain)
+        func isReadable(on color: NopeRGB, under grain: NopeSkinGrain) -> Bool {
+            // The strongest line of the grain, and one step more: each layer is rounded to 8 bits.
+            let ground = color.mixed(toward: toward, by: grain.strength.value(isTextLight: isTextLight) + Self.step)
             return text.contrast(with: ground) >= Self.labelMinimum
                 && palette.labelSecondary.contrast(with: ground) >= NopeThemePalette.secondaryMinimum
         }
         let plain = theme.isStandard ? materials.standardBody : theme.background
-        let body = isCustom ? plain : Self.moved(plain, toward: away, until: isReadable)
+        func ground(under grain: NopeSkinGrain) -> NopeRGB {
+            isCustom ? plain : Self.moved(plain, toward: away) { isReadable(on: $0, under: grain) }
+        }
+        let body = ground(under: materials.plate)
         self.body = body
+        gripBody = ground(under: materials.grip)
 
         let steps = Int((materials.plateRange / Self.step).rounded())
         var step = 0
-        while step < steps, isReadable(onPlate: body.mixed(toward: toward, by: Double(step + 1) * Self.step)) { step += 1 }
+        while step < steps, isReadable(on: body.mixed(toward: toward, by: Double(step + 1) * Self.step), under: materials.plate) {
+            step += 1
+        }
         plateTowardText = Double(step) * Self.step
         plateAwayFromText = Double(steps - step) * Self.step
 
@@ -619,10 +628,10 @@ struct NopeSkinPalette: Equatable, Sendable {
     /// The app's name in the plate in this theme, or `nil` for a skin without it.
     var mark: NopeSkinMark? { materials.mark?.value(isTextLight: isTextLight) }
 
-    /// The ground of the words in a well, such as an unselected lens, without the body's grain.
+    /// The ground of the words in a well, such as an unselected lens, without the grip's grain.
     var wellGround: NopeRGB {
         let end = well.amount < 0 ? NopeRGB.black : NopeRGB.white
-        return body.mixed(toward: end, by: abs(well.amount)).mixed(toward: idle, by: well.fillShare)
+        return gripBody.mixed(toward: end, by: abs(well.amount)).mixed(toward: idle, by: well.fillShare)
     }
 }
 

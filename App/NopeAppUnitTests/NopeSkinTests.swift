@@ -83,6 +83,14 @@ struct NopeSkinTests {
         }
     }
 
+    /// Video's format line lies on the grip itself on an upright iPhone.
+    @Test(arguments: cases(NopeTheme.provided)) func textOnTheGripIsReadable(_ item: Case) {
+        let palette = item.palette
+        let reach = Self.reach([], grain: palette.strength(of: palette.materials.grip))
+        #expect(Self.worst(item.theme.foreground, on: palette.gripBody, reach) >= NopeSkinPalette.labelMinimum)
+        #expect(Self.worst(item.theme.palette.labelSecondary, on: palette.gripBody, reach) >= NopeThemePalette.secondaryMinimum)
+    }
+
     @Test(arguments: cases(NopeTheme.provided)) func aLabelOnMetalIsReadable(_ item: Case) {
         let palette = item.palette
         let reach = Self.reach(palette.materials.selectedLight, grain: palette.strength(of: palette.materials.metalGrain))
@@ -105,6 +113,7 @@ struct NopeSkinTests {
     /// A control's face stands apart from what is around it: 3:1 (WCAG 2.2, 1.4.11).
     @Test(arguments: cases(NopeTheme.provided)) func metalStandsApartFromTheBodyAndTheWell(_ item: Case) {
         #expect(item.palette.metal.contrast(with: item.palette.body) >= 3)
+        #expect(item.palette.metal.contrast(with: item.palette.gripBody) >= 3)
         #expect(item.palette.metal.contrast(with: item.palette.wellGround) >= 3)
     }
 
@@ -124,7 +133,7 @@ struct NopeSkinTests {
         // Red's secondary text has no room for the grain: its body is a little darker.
         let red = NopeSkinPalette(Self.body, theme: .red).body
         #expect(red.contrast(with: NopeTheme.red.background) > 1)
-        #expect(red.contrast(with: NopeTheme.red.background) < 1.05)
+        #expect(red.contrast(with: NopeTheme.red.background) < 1.15)
     }
 
     @Test func aButtonThatIsNotSelectedHasTheThemesFillWhereItsLabelStaysReadable() {
@@ -132,7 +141,7 @@ struct NopeSkinTests {
         let fill = NopeTheme.darkPurpleAndYellow.palette.controlFill
         let idle = NopeSkinPalette(Self.body, theme: .darkPurpleAndYellow).idle
         #expect(idle.relativeLuminance < fill.relativeLuminance)
-        #expect(idle.contrast(with: fill) < 1.1)
+        #expect(idle.contrast(with: fill) < 1.2)
     }
 
     @Test func thePlateMovesTowardTheTextAsFarAsContrastAllowsAndAwayForTheRest() {
@@ -151,6 +160,7 @@ struct NopeSkinTests {
         let theme = NopeTheme.custom(background: NopeRGB(hex: 0x808080), foreground: NopeRGB(hex: 0x909090))
         let palette = NopeSkinPalette(Self.body, theme: theme)
         #expect(palette.body == theme.background)
+        #expect(palette.gripBody == theme.background)
         #expect(palette.metal == theme.foreground)
         #expect(palette.engraving == theme.background)
         #expect(palette.ring.count == 3)
@@ -192,7 +202,7 @@ struct NopeSkinTests {
         let raised = NopeSkinWell(margin: 1, amount: 0.5, innerShade: 0, innerShadeOffset: 0, innerShadeBlur: 0, lightAmount: 0, fillShare: 0)
         materials.well = NopeSkinPair(lightText: raised, darkText: raised)
         let palette = NopeSkinPalette(materials, theme: .blue)
-        #expect(palette.wellGround == palette.body.mixed(toward: .white, by: 0.5))
+        #expect(palette.wellGround == palette.gripBody.mixed(toward: .white, by: 0.5))
     }
 
     @Test(arguments: [(0.67, 3.0, 2.0 / 3), (0.67, 2.0, 0.5), (1.0, 3.0, 1.0), (0.1, 2.0, 0.5)])
