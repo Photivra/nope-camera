@@ -78,7 +78,8 @@ extension NopeAppUITests {
     }
 
     /// The row of manual controls is the lowest thing over the picture, in Photo and Video, upright and
-    /// held sideways (the maintainer's decision of 2027-01-02). A UI test, because the order is the
+    /// held sideways, but for Photo's drive strip, which is under it (the maintainer's decisions of
+    /// 2027-01-02). A UI test, because the order is the
     /// running app's layout, which holds no logic of its own.
     @MainActor
     func testTheManualRowIsTheLowestOverlay() throws {
@@ -95,9 +96,9 @@ extension NopeAppUITests {
         }
         // Photo: the drive strip, where it is on the picture and not in a row of its own under it.
         if app.buttons["Take Photo"].frame.minX >= picture.frame.maxX - 0.5, let strip = frameOnPicture("driveStrip") {
-            XCTAssertLessThanOrEqual(strip.maxY, more.frame.minY + 0.5, "the drive strip is under the manual controls")
+            XCTAssertGreaterThanOrEqual(strip.minY, more.frame.maxY - 0.5, "the drive strip is above the manual controls")
         }
-        // An open dial is right above its row, with the drive strip above the dial.
+        // An open dial is right above its row, with the drive strip under the row.
         let dial = app.descendants(matching: .any)["controlDial"].firstMatch
         readout(app, "ISO").tap()
         XCTAssertTrue(dial.appears(timeout: 5))

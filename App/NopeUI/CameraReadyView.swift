@@ -2924,11 +2924,12 @@ struct CameraReadyView: View {
     }
 
     /// The bottom stack on the picture's lower edge, from the top: hints, the
-    /// running mode's card, Video's sound meter and format line or Photo's drive strip where they
-    /// are on the picture, the open dial, the manual readouts (BUILD-SPEC.md, 3.1, `PictureBottomStack`). The
-    /// readouts, with their dial, are always the lowest (the maintainer's decision of 2027-01-02: "Always keep manual
-    /// settings at the bottom position of the overlay stack"). While a series runs, the readouts
-    /// and dials are hidden.
+    /// running mode's card, Video's sound meter and format line where they are on the picture, the
+    /// open dial, the manual readouts, and Photo's drive strip where it is on the picture
+    /// (BUILD-SPEC.md, 3.1, `PictureBottomStack`). The readouts, with their dial, are under
+    /// everything but the drive strip (the maintainer's decisions of 2027-01-02: "Always keep manual
+    /// settings at the bottom position of the overlay stack", then "Always have the drive mode
+    /// below the manual controls"). While a series runs, the readouts and dials are hidden.
     ///
     /// It sits in ``PictureOverlay``, 8 points inside the picture; in the column layout with the
     /// drive strip, whose edges the mode card shares (docs/design/release-1.1-final.md, section
@@ -2958,7 +2959,7 @@ struct CameraReadyView: View {
                         .allowsHitTesting(!model.video.state.isActive)
                 }
             }
-            if isColumn { columnRowOnPicture }
+            if isColumn { columnFormatLineOnPicture }
             // Right above the row of its control, whatever else is on the picture.
             if showsControls, !hidesReadouts, !dynamicTypeSize.isAccessibilitySize {
                 if let openControl, model.manual.isEnabled {
@@ -2972,6 +2973,8 @@ struct CameraReadyView: View {
                 // Each control has its own backing (docs/design/manual-controls-1.3.md).
                 ManualReadoutRow(model: model, openControl: $openControl, showsManualTools: $showsManualTools)
             }
+            // Under the readouts, as the drive strip is where it has a row of its own.
+            if isColumn { columnDriveStripOnPicture }
         }
         // On a wide video held sideways as far from the picture's edge as the lens buttons are from
         // its end, so both keep the same room from the red frame of a recording.
@@ -2981,23 +2984,33 @@ struct CameraReadyView: View {
     /// Whether the row of manual readouts is on the picture.
     private var showsManualReadouts: Bool { showsControls && model.manual.isEnabled && !hidesReadouts }
 
-    /// The column layout's own row in the bottom stack, where the space under the picture doesn't
-    /// hold it: Video's format line or Photo's drive strip. It is 12 points from the card above it
-    /// and from the readouts under it (docs/design/release-1.2.md, section 8).
+    /// Video's format line in the column layout's bottom stack, where the space under the picture
+    /// doesn't hold it. It is 12 points from the card above it and from the readouts under it
+    /// (docs/design/release-1.2.md, section 8).
+    @ViewBuilder private var columnFormatLineOnPicture: some View {
+        Group {
+            if showsVideoReadings, !columnFormatLineLiesOutside { columnFormatLine }
+        }
+        .frame(maxWidth: NopeSize.pictureStackMaxWidth)
+        .padding(.top, NopeSpace.s - NopeSpace.xs)
+        .padding(.bottom, showsManualReadouts || showsExposureDial ? NopeSpace.s - NopeSpace.xs : 0)
+    }
+
+    /// Photo's drive strip in the column layout's bottom stack, where the space under the picture
+    /// doesn't hold it: the lowest thing on the picture, under the manual readouts (the
+    /// maintainer's decision of 2027-01-02: "Always have the drive mode below the manual
+    /// controls"), 12 points from what is above it (docs/design/release-1.2.md, section 8).
     ///
     /// While a series runs the switch can't change the mode, so it is set aside and the running card
-    /// takes its place, 8 points above the picture's lower edge (decision 107 (a)).
-    @ViewBuilder private var columnRowOnPicture: some View {
+    /// is above the picture's lower edge without it (decision 107 (a)).
+    @ViewBuilder private var columnDriveStripOnPicture: some View {
         Group {
-            if showsVideoReadings {
-                if !columnFormatLineLiesOutside { columnFormatLine }
-            } else if !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
+            if !showsVideoReadings, !model.video.isOn, showsControls, !isSeriesUnderWay, !columnDriveStripLiesOutside {
                 columnDriveStrip.transition(.opacity)
             }
         }
         .frame(maxWidth: NopeSize.pictureStackMaxWidth)
         .padding(.top, NopeSpace.s - NopeSpace.xs)
-        .padding(.bottom, showsManualReadouts || showsExposureDial ? NopeSpace.s - NopeSpace.xs : 0)
     }
 
     /// The invitation to the Quick Start guide (issue #117), while `GuideInvitation.showsCard(_:)`
