@@ -670,17 +670,21 @@ extension NopeAppUITests {
         }
     }
 
-    /// In the column layout the format status sits on the picture's top leading corner and the
-    /// pills on its top trailing corner, both with the backing; right to left too.
+    /// In the column layout, where the picture leaves no room above it (an iPad held sideways), the format
+    /// status sits on the picture's top leading corner and the pills on its top trailing corner, both with
+    /// the backing; right to left too. Upright they are above the picture.
     @MainActor
     func testStatusOnThePictureInTheColumn() throws {
         guard isPad else { throw XCTSkip("The column layout is checked on iPad.") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
         for arguments in [[], Self.rightToLeft, Self.statusNightMode] {
             let app = launch("noRAW", extraArguments: Self.fastShutterPill + ["-NopeSimulatedDeviceStatus", "lowBattery"] + arguments)
             let status = formatStatus(app)
             XCTAssertTrue(waitForStatusValue(status, Self.processedValue))
             let pill = app.buttons["Fast Shutter"]
             XCTAssertTrue(pill.appears(timeout: 5))
+            waitForStillLayout(app, timeout: .seconds(1))
             let picture = app.otherElements["Viewfinder"].frame
             XCTAssertTrue(picture.contains(CGPoint(x: status.frame.midX, y: status.frame.midY)), "the format status isn't on the picture")
             XCTAssertLessThan(status.frame.minY - picture.minY, picture.height / 4, "the format status isn't at the top")
