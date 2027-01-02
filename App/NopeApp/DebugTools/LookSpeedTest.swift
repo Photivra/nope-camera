@@ -397,6 +397,10 @@ final class LookSpeedTest {
         ] as [(String, String, () -> Bool)] {
             words = text
             try? await Task.sleep(for: .milliseconds(300))
+            // Left as it was after the last turn: there is no turn to measure.
+            guard !isReached() else {
+                return report.notDone.append("\(name), look \(hasLook ? "on" : "off"): it was held that way already")
+            }
             let deadline = ContinuousClock.now + Self.longestWait
             while !isReached() {
                 guard ContinuousClock.now < deadline else {
