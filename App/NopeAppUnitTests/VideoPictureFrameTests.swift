@@ -347,7 +347,8 @@ struct VideoPictureFrameTests {
         #expect(VideoPictureFrame.rowsAbovePicture(heights: [0, 0], space: 10, gap: 8, margin: 8) == 0)
     }
 
-    /// The 11-inch iPad's space beside its column: 736 × 1166 points upright and 1112 × 790 sideways.
+    /// A space beside the column about the size of an 11-inch iPad's: 736 × 1166 points upright and
+    /// 1112 × 790 sideways (round numbers, not the measured ones).
     @Test func aColumnVideoKeepsNoRoomWhereItWouldBeSmaller() {
         let upright = CGSize(width: 736, height: 1166)
         // 16:9 upright would be 1308 points tall at the space's width: the height stops it, so the
