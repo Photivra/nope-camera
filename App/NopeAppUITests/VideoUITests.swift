@@ -224,7 +224,8 @@ extension NopeAppUITests {
             XCTContext.runActivity(named: text) { _ in }
             // One pixel, as where the shutter's own place falls between two. Without the shift of
             // `ShutterStyle` it was two pixels at three a point and one and a half at two.
-            let pixel = app.frame.width / CGFloat(try XCTUnwrap(app.screenshot().image.cgImage).width)
+            let window = app.windows.firstMatch.frame
+            let pixel = window.width / CGFloat(try XCTUnwrap(pictureOfTheDisplay(showing: window.size, isUpsideDown: false)).width)
             XCTAssertLessThanOrEqual(max(abs(offset.x), abs(offset.y)), pixel + 0.01, text)
             XCTAssertTrue(record.appears(timeout: 20), "the camera isn't ready, \(name)")
             app.terminate()
@@ -239,15 +240,16 @@ extension NopeAppUITests {
         var side = 0
         var scale: CGFloat = 1
         for _ in 0..<12 {
-            let shot = app.screenshot()
             if brightest.isEmpty {
-                let attachment = XCTAttachment(screenshot: shot)
+                let attachment = XCTAttachment(screenshot: app.screenshot())
                 attachment.name = "Saving, \(name)"
                 attachment.lifetime = .keepAlways
                 add(attachment)
             }
-            let image = try XCTUnwrap(shot.image.cgImage)
-            scale = CGFloat(image.width) / app.frame.width
+            // The window's own display: an open iPhone Duo's app has the dark outer display's picture and frame.
+            let window = app.windows.firstMatch.frame
+            let image = try XCTUnwrap(pictureOfTheDisplay(showing: window.size, isUpsideDown: false))
+            scale = CGFloat(image.width) / window.width
             side = Int((frame.width * scale).rounded())
             let part = try XCTUnwrap(
                 image.cropping(

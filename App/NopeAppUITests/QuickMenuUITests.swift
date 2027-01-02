@@ -294,11 +294,12 @@ extension NopeAppUITests {
         level.tap()
         app.buttons["quick.done"].tap()
         XCTAssertTrue(list.waitForNonExistence(timeout: 5))
-        openQuickMenu(app)
+        // On the list, not the app: on an open iPhone Duo a swipe of the app lands beside it (iOS 27.2 Simulator).
+        let reopened = openQuickMenu(app)
         let settings = app.buttons["quick.settings"]
         var swipes = 0
         while !settings.isHittable && swipes < 8 {
-            app.swipeUp()
+            reopened.swipeUp()
             swipes += 1
         }
         settings.tap()
