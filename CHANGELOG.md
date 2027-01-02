@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Camera Body Look's grip is pebbled leather in place of crinkle paint, and its brushed steel shows more, in development for 1.3.0 (#449; the maintainer's decisions of 2027-01-02). Text on it keeps 7:1.
 - The picture stays where it is when an iPhone is turned, in development for 1.3.0 (the maintainer's decision of 2027-01-02): held sideways, an open gate video's picture and a photo's had places of their own, centered in the black around them, so they moved at every turn, and the lens buttons and the shutter with an open gate video. They keep their upright places now.
 - The row of manual controls is always the lowest thing over the picture, with its open dial right above it, in development for 1.3.0 (the maintainer's decision of 2027-01-02). In Video on an iPhone held sideways the sound meter and the format line now stand above it, and so do the drive strip and the format line where they are on the picture beside a column of controls (iPhone Duo, a low iPad window).
 - While a burst started from an Apple Watch goes on and the watch loses the phone, the watch says "The phone ends the burst if this lasts.", in development for 1.3.0 (the maintainer's decision of 2027-01-01). The longer sentence before it didn't fit above the bottom bar on 41, 42 and 44 mm watches.
