@@ -561,12 +561,52 @@ public struct PhotoSaver: Sendable {
             return retried.unsignedReason == nil ? retried : result
         }
         // Fail closed: the unsigned file must pass before anything else happens to it.
-        let unsigned = try check(
-            file, signed: false, plan: plan, developSettings: developSettings?.packet, rawImageData: rawImageData,
-            timings: &timings)
+        let unsigned: PhotoDetails.CheckedFile
+        do throws(CaptureError) {
+            unsigned = PhotoDetails.CheckedFile(
+                file: file,
+                readBack: try check(
+                    file, signed: false, plan: plan, developSettings: developSettings?.packet, rawImageData: rawImageData,
+                    timings: &timings))
+        } catch {
+            guard let cleaned = cleaned(file, plan: plan, timings: &timings) else { throw error }
+            unsigned = cleaned
+        }
         return await signAndCheck(
-            PhotoDetails.CheckedFile(file: file, readBack: unsigned), signs: signs, plan: plan,
-            developSettings: developSettings, rawImageData: rawImageData, timings: &timings)
+            unsigned, signs: signs, plan: plan, developSettings: developSettings, rawImageData: rawImageData,
+            timings: &timings)
+    }
+
+    /// The camera's own HEIF or JPEG, which failed the read-back, with its metadata written again from
+    /// the plan around the unchanged picture, or `nil` when that can't be done safely.
+    ///
+    /// Privacy rule (AGENTS.md, "Fail closed"): what isn't on the allowlist is removed, and a file it
+    /// can't be removed from isn't saved. The system writes this file and adds entries the app never
+    /// asked for: on an iPad (9th generation, iPadOS 27.3.1) every JPEG with the fewest details was
+    /// refused. The copy is made as a shared one is (``DetailFreeCopying``), and passes only when its
+    /// read-back does and its image data is the camera's, byte for byte. A location is never in the copy,
+    /// also with its switch on; the photo's details come from the copy, so they say so.
+    ///
+    /// - Parameters:
+    ///   - file: The file that failed.
+    ///   - plan: The metadata plan it was checked against.
+    ///   - timings: The timings, which get the read-back's time.
+    /// - Returns: The copy with its read-back; `nil` for a file the camera didn't make, one in an added format, a
+    ///   developer that makes no copies, and a copy that fails.
+    private func cleaned(_ file: PhotoFile, plan: MetadataPlan, timings: inout SaveTimings) -> PhotoDetails.CheckedFile? {
+        guard file.isProcessedByDevice, !Self.isAddedCapture(file),
+            let made = (developer as? any DetailFreeCopying)?.detailFreeCopy(of: file, plan: plan), made.format == file.format
+        else { return nil }
+        // Only the bytes are taken from the copy: how the picture was made stays as captured, for the signer.
+        let copy = PhotoFile(
+            format: file.format, data: made.data, isProcessedByDevice: true, isProcessedByChoice: file.isProcessedByChoice,
+            mayMergeFrames: file.mayMergeFrames)
+        guard
+            let readBack = try? check(
+                copy, signed: false, plan: plan, developSettings: nil, rawImageData: nil, timings: &timings),
+            copyImageDataCheck(file, copy)
+        else { return nil }
+        return PhotoDetails.CheckedFile(file: copy, readBack: readBack)
     }
 
     /// A DNG with its preview for file browsers, read back and passed, or `nil`: for a HEIF or

@@ -301,3 +301,64 @@ struct PhotoSaverShareTests {
         #expect(!decoded.neutralFileNames)
     }
 }
+
+/// The camera's own HEIF or JPEG with an entry the plan refuses: its metadata is written again around
+/// the unchanged picture, and it is saved only when that copy passes.
+struct PhotoSaverCleaningTests {
+    /// A photo the camera processed whose file holds `extra`, which no switch allows.
+    static func photo(
+        _ fallback: ProcessedFallback = .jpeg, extra: [(TIFFDirectory, UInt16)] = [(.exif, 0x927C)]
+    ) -> CapturedPhoto {
+        let format: PhotoFormat = fallback == .heif ? .heif : .jpeg
+        let plan = PhotoSaverShareTests.saver().plan(for: MetadataSettings())
+        let clean = CopyingDeveloper().detailFreeCopy(of: PhotoFile(format: format, data: Data()), plan: plan)
+        let data = extra.isEmpty
+            ? clean : CopyingDeveloper(mode: .leaksATag).detailFreeCopy(of: PhotoFile(format: format, data: Data()), plan: plan)
+        return CapturedPhoto(
+            data: data?.data ?? Data(), format: .processedFallback(fallback), lensID: "wide",
+            dimensions: PhotoDimensions(width: 4, height: 3), exposureDuration: nil, iso: nil, isProcessedByChoice: true,
+            mayMergeFrames: true)
+    }
+
+    static var unsigned: SaveSettings {
+        var settings = SaveSettings()
+        settings.metadata.signsPhotos = false
+        return settings
+    }
+
+    @Test(arguments: [ProcessedFallback.heif, .jpeg])
+    func aRefusedEntryIsRemovedAndThePhotoSaved(fallback: ProcessedFallback) async throws {
+        let library = FakeLibrary()
+        let photo = Self.photo(fallback)
+        let saved = try await PhotoSaverShareTests.saver(library: library).save(photo, settings: Self.unsigned)
+        let file = try #require(await library.added.first?.first?.primary)
+        #expect(file.data == Self.photo(fallback, extra: []).data)
+        #expect(file.data != photo.data)
+        #expect(file.isProcessedByDevice && file.isProcessedByChoice && file.mayMergeFrames)
+        #expect(saved.isProcessedFallback)
+    }
+
+    @Test func aFileThatPassesIsSavedAsTheCameraMadeIt() async throws {
+        let library = FakeLibrary()
+        let photo = Self.photo(extra: [])
+        _ = try await PhotoSaverShareTests.saver(.none, library: library).save(photo, settings: Self.unsigned)
+        #expect(await library.added.first?.first?.primary.data == photo.data)
+    }
+
+    @Test(arguments: [CopyingDeveloper.Mode.none, .leaksATag, .leaksALocation, .changesTheImage, .addsAByte, .changesTheFormat])
+    func aCopyThatCantBeTrustedSavesNothing(mode: CopyingDeveloper.Mode) async {
+        let library = FakeLibrary()
+        await #expect(throws: CaptureError.metadataNotAllowed) {
+            try await PhotoSaverShareTests.saver(mode, library: library).save(Self.photo(), settings: Self.unsigned)
+        }
+        #expect(await library.added.isEmpty)
+    }
+
+    @Test func aDeveloperThatMakesNoCopiesSavesNothing() async {
+        let library = FakeLibrary()
+        await #expect(throws: CaptureError.metadataNotAllowed) {
+            try await PhotoSaverTests.saver(library: library).save(Self.photo(), settings: Self.unsigned)
+        }
+        #expect(await library.added.isEmpty)
+    }
+}
