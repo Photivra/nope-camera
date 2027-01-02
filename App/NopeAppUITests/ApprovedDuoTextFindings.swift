@@ -153,7 +153,7 @@ extension NopeAppUITests {
     func isApprovedTintContrastFinding(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard issue.auditType == .contrast, let element = issue.currentElement, element.label == "Tint" else { return false }
         let window = app.windows.firstMatch.frame, frame = element.frame
-        let ratio = window.contains(frame) ? contrastOnTheDuo(frame, window: window) : nil
+        let ratio = window.contains(frame) ? contrastOnTheDisplay(frame, window: window) : nil
         let isApproved = Self.isApprovedTintContrastFinding(
             issue.auditType, label: element.label,
             isOpenDuo: Self.isOpenDuo(displays: XCUIScreen.screens.count, window: window.size), ratio: ratio)

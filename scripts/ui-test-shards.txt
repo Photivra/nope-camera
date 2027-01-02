@@ -380,6 +380,7 @@
 3 4 ApprovedContrastFindingsTests/testOnlyAControlReachingIntoTheFadeIsInIt 1e 1e
 4 5 ApprovedContrastFindingsTests/testTheFadeIsMirroredFromRightToLeft 1e 1e
 6 6 ApprovedContrastFindingsTests/testWhichWayAnIPhoneDuoIs 1e 1e
+6 6 ApprovedContrastFindingsTests/testOnlyOneReadableNoSoundOnIPadIsSetAside 2e 2e
 1 3 NopeAppUITests/testManualControlsAreHiddenByDefault 12 16
 8 - NopeAppUITests/testManualControlsButtonInAuto 14 -
 4 7 NopeAppUITests/testManualControlsButtonInManual 23 22
